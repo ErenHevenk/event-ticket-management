@@ -1,4 +1,5 @@
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +13,7 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 
         builder.Property(category => category.Name)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(CategoryRules.MaxNameLength);
 
         builder.HasIndex(category => category.Name)
             .IsUnique();
