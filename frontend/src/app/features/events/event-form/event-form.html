@@ -1,0 +1,151 @@
+<section class="form">
+  <p><a routerLink="/organizer/events">← My events</a></p>
+
+  <h1>{{ isEditing() ? 'Edit event' : 'New event' }}</h1>
+
+  @if (loadFailed()) {
+    <p class="note note--error">This event could not be loaded.</p>
+  }
+
+  @if (errorDetail(); as message) {
+    <p class="note note--error">{{ message }}</p>
+  }
+
+  @if (clash(); as message) {
+    <p class="note note--error">{{ message }}</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  <form class="card" [formGroup]="form" (ngSubmit)="saveDraft()">
+    <div class="field">
+      <label class="field__label" for="title">Title</label>
+      <input
+        id="title"
+        class="field__control"
+        type="text"
+        formControlName="title"
+        [maxlength]="maxTitleLength" />
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <p class="field__error">A title is required, and at most {{ maxTitleLength }} characters.</p>
+      }
+    </div>
+
+    <div class="form__row">
+      <div class="field">
+        <label class="field__label" for="categoryId">Category</label>
+        <select id="categoryId" class="field__control" formControlName="categoryId">
+          <option value="">Choose a category</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+          <p class="field__error">Choose a category.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="venueId">Venue</label>
+        <select id="venueId" class="field__control" formControlName="venueId">
+          <option value="">Choose a venue</option>
+          @for (venue of venues(); track venue.id) {
+            <option [value]="venue.id">{{ venue.name }} ({{ venue.capacity }} seats)</option>
+          }
+        </select>
+        @if (selectedVenue(); as venue) {
+          <p class="field__hint">{{ venue.address }} · holds {{ venue.capacity }}</p>
+        }
+        @if (form.controls.venueId.touched && form.controls.venueId.invalid) {
+          <p class="field__error">Choose a venue.</p>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="description">Description</label>
+      <textarea
+        id="description"
+        class="field__control"
+        rows="6"
+        formControlName="description"
+        [maxlength]="maxDescriptionLength"></textarea>
+      <p class="field__hint">
+        {{ form.controls.description.value.length }} / {{ maxDescriptionLength }}
+      </p>
+    </div>
+
+    <div class="form__row">
+      <div class="field">
+        <label class="field__label" for="startDate">Starts</label>
+        <input id="startDate" class="field__control" type="datetime-local" formControlName="startDate" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="endDate">Ends</label>
+        <input id="endDate" class="field__control" type="datetime-local" formControlName="endDate" />
+      </div>
+    </div>
+
+    <div class="form__row">
+      <div class="field">
+        <label class="field__label" for="registrationStartDate">Registration opens</label>
+        <input
+          id="registrationStartDate"
+          class="field__control"
+          type="datetime-local"
+          formControlName="registrationStartDate" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="registrationEndDate">Registration closes</label>
+        <input
+          id="registrationEndDate"
+          class="field__control"
+          type="datetime-local"
+          formControlName="registrationEndDate" />
+        <p class="field__hint">Must close by the time the event starts.</p>
+      </div>
+    </div>
+
+    <div class="form__row">
+      <div class="field">
+        <label class="field__label" for="capacity">Capacity</label>
+        <input id="capacity" class="field__control" type="number" min="1" formControlName="capacity" />
+        @if (exceedsVenue()) {
+          <p class="field__error">
+            {{ selectedVenue()?.name }} holds {{ selectedVenue()?.capacity }} people. This will be
+            refused.
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="imageUrl">Image URL</label>
+        <input id="imageUrl" class="field__control" type="url" formControlName="imageUrl" />
+      </div>
+    </div>
+
+    @for (entry of fieldErrors() | keyvalue; track entry.key) {
+      <p class="field__error">{{ entry.key }}: {{ entry.value.join(' ') }}</p>
+    }
+
+    <div class="form__actions">
+      <button class="button" type="submit" [disabled]="!canSubmit()">
+        {{ isEditing() ? 'Save' : 'Save as draft' }}
+      </button>
+
+      @if (canPublish()) {
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="!canSubmit()"
+          (click)="saveAndPublish()">
+          Save and publish
+        </button>
+      }
+    </div>
+  </form>
+</section>

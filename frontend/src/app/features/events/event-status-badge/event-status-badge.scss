@@ -1,0 +1,38 @@
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--colour-border, #e2e5ea);
+  border-radius: 999px;
+  background: var(--colour-background, #f6f7f9);
+  color: var(--colour-text-muted, #5d6675);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A draft is the organizer's own business, so it stays quiet. */
+.badge--draft {
+  border-style: dashed;
+}
+
+.badge--published {
+  border-color: var(--colour-success, #1f8a4c);
+  background: var(--colour-success-surface, #eaf6ef);
+  color: var(--colour-success, #1f8a4c);
+}
+
+.badge--registrationclosed {
+  border-color: var(--colour-primary, #2f6feb);
+  color: var(--colour-primary, #2f6feb);
+}
+
+.badge--completed {
+  border-color: var(--colour-text-muted, #5d6675);
+  color: var(--colour-text-muted, #5d6675);
+}
+
+.badge--cancelled {
+  border-color: var(--colour-danger, #c1362f);
+  background: var(--colour-danger-surface, #fdeceb);
+  color: var(--colour-danger, #c1362f);
+}
