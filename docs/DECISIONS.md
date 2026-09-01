@@ -214,6 +214,42 @@ FluentValidation for the same reason.
 
 Applies to every list endpoint that grows a search box, not only venues.
 
+## ADR-0201 - A draft does not reserve its venue; publishing does
+
+**Status:** accepted
+
+`EventRules.HoldsTheVenue` counts an event as occupying its room in every status except
+`Draft` and `Cancelled`. The double-booking check therefore ignores drafts, and publishing
+is where the room is actually claimed.
+
+The alternative was to let a draft hold the room from the moment it is created. It reads
+as the safer option and it is worse: a draft is private to its organizer, so a room would
+be blocked by something nobody else can see, and an abandoned draft would hold a Saturday
+evening until somebody went looking for why.
+
+The consequence is deliberate. Two organizers may both draft the same evening in the same
+room, and both drafts are legal. Whichever publishes first takes it; the second gets a 409
+naming the event in the way. That is a real refusal an organizer can act on, at the moment
+it means something, rather than a warning weeks earlier about a plan that may not happen.
+
+Cancelling gives the room back, which is the other half of the same decision.
+
+## ADR-0202 - Venue occupancy treats an event as a half-open range
+
+**Status:** accepted
+
+`EventRules.Overlaps` uses `startA < endB && startB < endA`, so `[start, end)`.
+
+A workshop that ends at 12:00 and a talk that starts at 12:00 do not collide. Closed ranges
+would refuse the second booking, and a room used back to back all day is the normal case,
+not the exception.
+
+The check exists twice and cannot be written once: the rule is a pure function, and the
+query in `VenueAvailability` has to be an expression PostgreSQL can run. Two handler tests
+pin them together - `Back_to_back_bookings_are_allowed` and `A_draft_does_not_reserve_the_room`
+both fail if the query drifts from the rule. That pairing is the point; without it the
+duplication is a bug waiting to happen.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
