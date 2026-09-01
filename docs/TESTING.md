@@ -4,8 +4,7 @@
 dotnet test
 ```
 
-44 tests at the founding commit. xUnit, and NSubstitute available where a stub is easier
-than a hand-written fake.
+77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
@@ -38,17 +37,37 @@ The same was done for the unique index on `(event_id, user_id)` and the partial 
 `ux_tickets_event_user_active`. If you add a constraint, do this once and paste the error
 into your pull request. A constraint nobody has seen reject a row is a guess.
 
+## The in-memory provider will lie to you about LINQ
+
+It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
+including things Npgsql cannot translate, which throw at runtime against the real database.
+
+A green handler test therefore does not prove the query runs. When you change a `Where`,
+an `OrderBy` or a projection, exercise the endpoint once against the running container
+before opening the pull request.
+
+Concretely: `feedback.Comment.Trim() != ""` was added to the summary handler and passed
+in memory immediately. Whether PostgreSQL would accept it is a separate question, and it
+was answered by putting a whitespace-only comment in the table by hand and watching the
+endpoint come back `NothingToProcess` rather than `500`.
+
 ## Break it before you trust it
 
 A test asserting that something does **not** happen proves nothing until it has failed.
 Green is the default state of a test that checks the wrong thing.
 
-Both negative suites here were mutation-checked at the founding commit:
+Every negative suite here has been mutation-checked:
 
-- `FeedbackRules.HasAttendingTicket` was widened to accept `Cancelled`. Three tests went
-  red, including the handler test. Reverted, green again.
-- The `HttpRequestException` catch in `GeminiAiService` was disabled. One test went red -
-  `Reports_a_dead_provider_instead_of_throwing`. Reverted, green again.
+- `FeedbackRules.HasAttendingTicket` widened to accept `Cancelled`. Three tests went red,
+  including the handler test.
+- The `HttpRequestException` catch in `GeminiAiService` disabled. One test went red,
+  `Reports_a_dead_provider_instead_of_throwing`.
+- `AiPromptFactory` stopped flattening line breaks. Two tests went red, the two that say a
+  caller-supplied field cannot fake the structure of the prompt.
+- The organizer check in `SummarizeAiFeedbacksCommandHandler` replaced with `if (false)`.
+  `Refuses_an_organizer_who_does_not_run_this_event` went red.
+
+Each was reverted and the suite went green again.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.

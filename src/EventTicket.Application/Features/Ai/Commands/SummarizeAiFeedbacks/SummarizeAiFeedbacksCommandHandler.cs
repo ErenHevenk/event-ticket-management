@@ -38,9 +38,12 @@ public sealed class SummarizeAiFeedbacksCommandHandler(
 
         var comments = await context.Feedbacks
             .AsNoTracking()
+            // Trimmed before the comparison: the submit handler already stores a blank
+            // comment as null, but a row written by a migration or by hand can still hold
+            // nothing but spaces, and there is no reason to spend a slot on it.
             .Where(feedback => feedback.EventId == request.EventId
                                && feedback.Comment != null
-                               && feedback.Comment != "")
+                               && feedback.Comment.Trim() != "")
             .OrderByDescending(feedback => feedback.CreatedDate)
             .Take(MaxCommentsSent)
             .Select(feedback => feedback.Comment!)
