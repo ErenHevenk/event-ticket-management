@@ -81,7 +81,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Organizer feedback screen with the average, the distribution and the comment list
 - [x] Assist description assistant component for the event form
 - [x] Assist summary card on the organizer feedback screen
-- [ ] Component tests once the screens settle
+- [x] Component tests once the screens settle
 
 ### Shared
 
