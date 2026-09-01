@@ -1,0 +1,23 @@
+@if (readonly()) {
+  <span class="star-rating__display" [attr.aria-label]="label() + ': ' + value() + ' out of 5'">
+    @for (star of stars(); track star) {
+      <span class="star" [class.star--filled]="star <= value()" aria-hidden="true">&#9733;</span>
+    }
+  </span>
+} @else {
+  <span class="star-rating__group" role="radiogroup" [attr.aria-label]="label()">
+    @for (star of stars(); track star) {
+      <button
+        type="button"
+        class="star star--button"
+        role="radio"
+        [class.star--filled]="star <= value()"
+        [attr.aria-checked]="star === value()"
+        [attr.aria-label]="star + ' out of 5'"
+        (click)="select(star)"
+      >
+        &#9733;
+      </button>
+    }
+  </span>
+}

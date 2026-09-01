@@ -50,7 +50,8 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] Category management
 - [ ] Event list with search, filter and pagination
 - [ ] Angular event form and event list screens
-- [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
+- [ ] Drop `<app-ai-description-assistant>` into the event form and delete
+      `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
 
 ### Intern 3 - Tickets and capacity
 
@@ -75,11 +76,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] `GetEventFeedbacksQuery` and `GetEventFeedbackSummaryStatsQuery`
 - [x] `IAiService`, the Gemini client, resilience, and the disabled implementation
 - [x] `GenerateAiDescriptionCommand` and `SummarizeAiFeedbacksCommand`
-- [ ] Star rating component
-- [ ] Participant feedback form
-- [ ] Organizer feedback screen with the average, the distribution and the comment list
-- [ ] Assist description assistant component for the event form
-- [ ] Assist summary card on the organizer feedback screen
+- [x] Star rating component, usable by keyboard
+- [x] Participant feedback form
+- [x] Organizer feedback screen with the average, the distribution and the comment list
+- [x] Assist description assistant component for the event form
+- [x] Assist summary card on the organizer feedback screen
+- [ ] Component tests once the screens settle
 
 ### Shared
 
