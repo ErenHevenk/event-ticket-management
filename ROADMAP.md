@@ -46,7 +46,8 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [ ] Event create, update, save as draft, publish
 - [ ] Event status transitions and the venue capacity rule
-- [ ] Venue management and the double-booking check
+- [x] Venue management, and the guard against shrinking a venue below an event it holds
+- [ ] The venue double-booking check
 - [ ] Category management
 - [ ] Event list with search, filter and pagination
 - [ ] Angular event form and event list screens

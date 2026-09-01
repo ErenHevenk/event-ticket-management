@@ -31,6 +31,8 @@ Until this exists, `tools/dev-token.ps1` mints a token for a seeded account.
 
 ## Events, venues, categories - Intern 2
 
+### Events
+
 Not implemented yet. Planned surface:
 
 | Method | Path | Purpose |
@@ -40,8 +42,85 @@ Not implemented yet. Planned surface:
 | `POST` | `/api/events` | create as draft |
 | `PUT` | `/api/events/{id}` | update |
 | `POST` | `/api/events/{id}/publish` | publish |
-| `GET` `POST` `PUT` | `/api/venues` | venue management |
-| `GET` `POST` `PUT` | `/api/categories` | category management |
+| `POST` | `/api/events/{id}/cancel` | cancel |
+
+### `GET /api/venues`
+
+The venue list, alphabetical. **Any signed-in user** - an organizer cannot be offered a
+venue selector otherwise.
+
+Query: `search` (matches name or address, ignoring case), `page` (default 1), `pageSize`
+(default 20, max 100).
+
+`200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "id": "01a05bd7-0000-7000-8000-000000000010",
+      "name": "Main Auditorium",
+      "address": "Teknopark Istanbul, Pendik, Istanbul",
+      "capacity": 250
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasPrevious": false,
+  "hasNext": false
+}
+```
+
+A search that matches nothing is an empty page, not a `404`.
+
+### `GET /api/venues/{id}`
+
+One venue, with the capacity the event form checks an event against. **Any signed-in user.**
+
+| Status | When |
+| --- | --- |
+| `404` | no such venue |
+
+### `POST /api/venues`
+
+Adds a venue. **Admin only** - venues are a base definition.
+
+```json
+{ "name": "Rooftop Terrace", "address": "Kadikoy, Istanbul", "capacity": 80 }
+```
+
+`201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
+
+| Status | When |
+| --- | --- |
+| `400` | empty name or address, name over 200 or address over 500 characters, capacity below 1 |
+| `403` | the caller is not an Admin |
+
+Two venues may share an address - one building, two rooms, which is what the seed data
+looks like - so nothing is rejected as a duplicate.
+
+### `PUT /api/venues/{id}`
+
+Corrects a venue. **Admin only.** The venue comes from the route, so the body carries no id.
+
+```json
+{ "name": "Main Hall", "address": "Teknopark Istanbul, Pendik, Istanbul", "capacity": 200 }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | the same field rules as the create |
+| `403` | the caller is not an Admin |
+| `404` | no such venue |
+| `409` | the new capacity is below an event already standing at this venue |
+
+That `409` is business rule 3 held from the other side. The rule stops an event exceeding
+its venue at publish time; the same pair of numbers can also be broken afterwards by
+shrinking the venue, which would strand an event that was legal when it was published. A
+`Cancelled` event is not standing there any more and does not pin the capacity; every other
+status does.
 
 ---
 
