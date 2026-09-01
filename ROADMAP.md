@@ -28,7 +28,8 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Angular 22 application, auth service and interceptor, role guard, SignalR client.
 - Feedback and rating end to end on the API, and both assist endpoints.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
-- 73 tests, three of them mutation-checked.
+- Venue and category management end to end on the API.
+- 145 tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -47,8 +48,9 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [ ] Event create, update, save as draft, publish
 - [ ] Event status transitions and the venue capacity rule
-- [ ] Venue management and the double-booking check
-- [ ] Category management
+- [x] Venue management, and the guard against shrinking a venue below an event it holds
+- [ ] The venue double-booking check
+- [x] Category management
 - [ ] Event list with search, filter and pagination
 - [ ] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)

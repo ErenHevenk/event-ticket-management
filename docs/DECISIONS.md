@@ -191,6 +191,29 @@ It is deliberately outside the application: no endpoint, no service registration
 compiled into the API. It checks no password and it must never grow one. Delete it in the
 pull request that lands the real login endpoint.
 
+## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
+
+**Status:** accepted
+
+A search term is folded with `ToLowerInvariant()`; the column beside it stays `ToLower()`.
+The test assembly is pinned to the invariant culture in `TestSupport/InvariantCultureForTests`.
+
+The two sides look inconsistent and are not. The term is lowercased by .NET, on the culture
+of whatever machine the API runs on - and on a tr-TR machine `"ISTANBUL".ToLower()` is
+`"ıstanbul"` with a dotless i, which matches nothing in the database. The column is never
+touched by .NET at all: EF translates it to PostgreSQL's own `lower()`, which has no
+culture. `ToLowerInvariant()` has no SQL translation, so it cannot be used on that side.
+
+This was not theoretical. The first venue search test failed on exactly this, on a Turkish
+Windows machine, before the rule above was written down.
+
+The test pin is a separate problem with the same cause: the handler tests run on the EF
+in-memory provider, so the column side is executed by .NET after all. Without the pin, a
+suite that is green in Ankara can be red in Berlin, or the reverse. ADR-0012 pinned
+FluentValidation for the same reason.
+
+Applies to every list endpoint that grows a search box, not only venues.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
@@ -219,3 +242,64 @@ parallel with `&`/`wait` at a one-seat event: one came back `201` with a ticket,
 showed exactly one row. Also exercised in the same session and all correct: duplicate
 registration, registration outside the window, viewing or cancelling somebody else's ticket,
 double-cancel, and re-registering after a cancellation frees the seat.
+
+## ADR-0500 - A route points at a page component, never at a shared one
+
+**Status:** accepted
+
+`provideRouter` runs with `withComponentInputBinding()`. For any input the route has no
+matching parameter, query value or data entry, Angular assigns `undefined`. It does not skip
+the input and it does not leave the declared default in place.
+
+So a route aimed straight at a reusable component silently erases that component's defaults.
+`input(true, { transform: booleanAttribute })` arrives as `booleanAttribute(undefined)`,
+which is `false`. A defaulted string arrives empty. TypeScript does not object, because the
+input is typed correctly and the router injects `undefined` at runtime.
+
+Nothing reports it. The route resolves, the guard passes, the component mounts, the build is
+clean and the console is silent. Only the pixels are wrong. This shipped once already:
+`/events/:eventId/feedback` drew an empty grey box instead of the feedback form, and it took
+opening the page in a browser to notice.
+
+Each route therefore gets a small page component that declares only the inputs the route
+genuinely supplies, and passes everything else on explicitly. `ParticipantFeedbackPage` and
+`EventDescriptionDraftPage` are the examples. The cost is about ten lines per route.
+
+Only the component the router instantiates is affected. A component used as a child is fine:
+its parent template passes its inputs, and the router never touches it.
+
+Two alternatives were rejected. Dropping `withComponentInputBinding()` and injecting
+`ActivatedRoute` everywhere puts boilerplate in every screen to solve a problem that appears
+in a few. Making every shared component tolerate `undefined` in its transforms spreads
+router-specific defensiveness into components that should not know the router exists, and it
+has to be remembered for every input anyone ever adds.
+
+`docs/TEAM_SYNC.md` carries the rule; this records why it is not worth simplifying away.
+
+## ADR-0501 - CI runs both suites on every pull request
+
+**Status:** accepted
+
+`docs/TEAM_SYNC.md` asks for a green suite before a pull request is opened, but nothing
+checked it. "The tests pass" reached the reviewer as a claim, and the reviewer's only way to
+verify it was to check the branch out and run it themselves, which nobody does every time.
+
+A GitHub Actions workflow now runs `dotnet build` and `dotnet test`, and `npm test` and
+`npm run build`, on every pull request to `develop`.
+
+Both jobs run on every pull request, with no path filters. A filtered job that does not run
+reports no status, and a reviewer cannot tell that apart from a job still in progress; the
+few wasted minutes are worth more than that ambiguity.
+
+The build does not run with `-warnaserror`. `Directory.Build.props` does not set
+`TreatWarningsAsErrors`, and TEAM_SYNC keeps "clean, warnings included" as something a human
+reads. Making it a hard gate here would be a stricter policy than the team agreed to, decided
+by whoever happened to write the workflow.
+
+`@angular/build:unit-test` fails outright when no spec matches its patterns, so a repository
+with a configured runner and no specs cannot have a green frontend job. `frontend/src/app/app.spec.ts`
+exists to keep that floor in place, so the workflow does not depend on another branch merging
+first.
+
+Whether a failing check should block merging is a repository setting, not a file, and is left
+to the repository owner.
