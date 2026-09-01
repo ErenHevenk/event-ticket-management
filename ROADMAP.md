@@ -29,7 +29,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Feedback and rating end to end on the API, and both assist endpoints.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
-- 145 tests, every negative suite mutation-checked.
+- 151 tests, every negative suite mutation-checked.
 
 ## Task board
 
