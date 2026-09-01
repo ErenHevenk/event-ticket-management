@@ -101,6 +101,11 @@ Every negative suite here has been mutation-checked:
   `Refuses_registration_once_capacity_is_full` went red.
 - The ownership check in `GetTicketDetailsQueryHandler` replaced with `if (false)`.
   `Refuses_to_return_somebody_elses_ticket` went red.
+- The ownership check in `CancelTicketCommandHandler` replaced with `if (false)`.
+  `Refuses_to_cancel_somebody_elses_ticket` went red.
+- The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
+  refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
+  happens to let the accepted case through by accident.
 
 Each was reverted and the suite went green again.
 
