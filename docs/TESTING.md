@@ -97,6 +97,10 @@ Every negative suite here has been mutation-checked:
   `Refuses_an_organizer_who_does_not_run_this_event` went red, and only that one.
 - The `string.IsNullOrWhiteSpace` filter in `SummarizeAiFeedbacksCommandHandler` removed.
   `Leaves_out_ratings_that_came_without_a_comment` went red.
+- The capacity check in `RegisterForEventCommandHandler` replaced with `if (false)`.
+  `Refuses_registration_once_capacity_is_full` went red.
+- The ownership check in `GetTicketDetailsQueryHandler` replaced with `if (false)`.
+  `Refuses_to_return_somebody_elses_ticket` went red.
 
 Each was reverted and the suite went green again.
 
