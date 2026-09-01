@@ -4,8 +4,8 @@
 dotnet test
 ```
 
-74 tests after the check-in and dashboard handlers landed. xUnit, and NSubstitute available where a stub is easier
-than a hand-written fake.
+113 tests after venue/category landed on `develop` and the check-in suite
+joined it. xUnit, and NSubstitute available where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
