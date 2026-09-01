@@ -1,0 +1,76 @@
+# Runs the two checks docs/TEAM_SYNC.md asks for before a pull request is opened, so that
+# "the suite is green" is something a reviewer can see rather than something they have to
+# take the author's word for.
+#
+# Both jobs run on every pull request, with no path filters. A filtered job that never runs
+# reports no status at all, which is indistinguishable from a job that has not finished yet -
+# and that is exactly the wrong thing for a reviewer to have to interpret.
+#
+# The build is not run with -warnaserror. Directory.Build.props does not set
+# TreatWarningsAsErrors, and TEAM_SYNC keeps "clean, warnings included" as a human check;
+# turning it into a hard gate here would quietly be a stricter policy than the team agreed.
+
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop]
+
+# A newer push to the same branch makes the run in flight pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore EventTicket.sln
+
+      - name: Build
+        run: dotnet build EventTicket.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test EventTicket.sln --no-build --configuration Release
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # The specs run in jsdom, so no browser is installed here on purpose.
+      # --watch=false is explicit rather than relying on the runner having no TTY.
+      - name: Test
+        run: npx ng test --watch=false
+
+      - name: Build
+        run: npx ng build
