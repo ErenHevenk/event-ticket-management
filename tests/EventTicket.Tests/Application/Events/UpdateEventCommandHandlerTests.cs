@@ -163,6 +163,58 @@ public class UpdateEventCommandHandlerTests
         Assert.Equal("Same slot, new title", result.Title);
     }
 
+    // --- the claim is serialized, not only checked ---------------------------------------
+
+    [Fact]
+    public async Task Editing_an_event_that_holds_a_room_takes_the_lock_on_it()
+    {
+        // Moving a published event is a claim on the room it is moving into, so it has to
+        // serialize against a publish arriving at the same instant. See ADR-0203.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Published));
+
+        var venueLock = new FakeVenueScheduleLock();
+
+        await HandlerFor(context, venueLock: venueLock).Handle(Command(), CancellationToken.None);
+
+        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.Acquired));
+        Assert.Equal(1, venueLock.Commits);
+    }
+
+    [Fact]
+    public async Task Editing_a_draft_takes_no_lock_at_all()
+    {
+        // A draft holds nothing, so there is nothing to serialize against and no reason to
+        // open a transaction. ADR-0201 is what makes that safe.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Draft));
+
+        var venueLock = new FakeVenueScheduleLock();
+
+        await HandlerFor(context, venueLock: venueLock).Handle(Command(), CancellationToken.None);
+
+        Assert.Empty(venueLock.Acquired);
+        Assert.Equal(0, venueLock.Commits);
+    }
+
+    [Fact]
+    public async Task A_refused_edit_never_commits_the_lock()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(id: EventId, status: EventStatus.Published, startHour: 16, endHour: 18),
+            EventWorld.NewEvent(title: "Jazz Night", status: EventStatus.Published, startHour: 10, endHour: 14));
+
+        var venueLock = new FakeVenueScheduleLock();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, venueLock: venueLock)
+                .Handle(Command(startHour: 12, endHour: 15), CancellationToken.None));
+
+        Assert.Single(venueLock.Acquired);
+        Assert.Equal(0, venueLock.Commits);
+    }
+
     [Fact]
     public async Task Reports_an_unknown_event_as_not_found()
     {
@@ -177,8 +229,11 @@ public class UpdateEventCommandHandlerTests
     private static UpdateEventCommandHandler HandlerFor(
         ApplicationDbContext context,
         Guid? userId = null,
-        UserRole role = UserRole.Organizer) =>
-        new(context, new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role));
+        UserRole role = UserRole.Organizer,
+        FakeVenueScheduleLock? venueLock = null) =>
+        new(context,
+            new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
+            venueLock ?? new FakeVenueScheduleLock());
 
     private static UpdateEventCommand Command(int startHour = 10, int endHour = 14) =>
         new(

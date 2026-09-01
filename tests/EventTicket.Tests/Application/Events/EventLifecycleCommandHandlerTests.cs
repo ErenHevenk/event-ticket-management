@@ -122,6 +122,57 @@ public class EventLifecycleCommandHandlerTests
             new PublishEventCommand(Guid.CreateVersion7()), CancellationToken.None));
     }
 
+    // --- the claim is serialized, not only checked ---------------------------------------
+
+    [Fact]
+    public async Task Publishing_takes_the_lock_on_the_room_it_is_claiming()
+    {
+        // The in-memory provider cannot show a race. What it can show is that the handler
+        // asked for the lock and committed it - which is the part a refactor could quietly
+        // drop, leaving the check-then-act gap ADR-0203 exists to close.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.MainHallId));
+
+        var venueLock = new FakeVenueScheduleLock();
+
+        await Publisher(context, venueLock: venueLock).Handle(
+            new PublishEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.Acquired));
+        Assert.Equal(1, venueLock.Commits);
+    }
+
+    [Fact]
+    public async Task A_refused_publish_holds_the_lock_but_never_commits_it()
+    {
+        // Disposing without committing is what rolls the transaction back, so a refusal must
+        // not commit. If it did, a partial write could survive a rejection.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.SmallRoomId, capacity: 100));
+
+        var venueLock = new FakeVenueScheduleLock();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Publisher(context, venueLock: venueLock).Handle(
+                new PublishEventCommand(EventId), CancellationToken.None));
+
+        Assert.Single(venueLock.Acquired);
+        Assert.Equal(0, venueLock.Commits);
+    }
+
+    [Fact]
+    public async Task An_unknown_event_is_refused_before_any_lock_is_taken()
+    {
+        await using var context = EventWorld.Create();
+        var venueLock = new FakeVenueScheduleLock();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            Publisher(context, venueLock: venueLock).Handle(
+                new PublishEventCommand(Guid.CreateVersion7()), CancellationToken.None));
+
+        Assert.Empty(venueLock.Acquired);
+    }
+
     // --- the rest of the lifecycle ------------------------------------------------------
 
     [Theory]
@@ -194,8 +245,11 @@ public class EventLifecycleCommandHandlerTests
     private static PublishEventCommandHandler Publisher(
         ApplicationDbContext context,
         Guid? userId = null,
-        UserRole role = UserRole.Organizer) =>
-        new(context, new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role));
+        UserRole role = UserRole.Organizer,
+        FakeVenueScheduleLock? venueLock = null) =>
+        new(context,
+            new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
+            venueLock ?? new FakeVenueScheduleLock());
 
     private static ChangeEventStatusCommandHandler Changer(
         ApplicationDbContext context,

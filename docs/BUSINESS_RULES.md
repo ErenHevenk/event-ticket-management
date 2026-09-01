@@ -28,6 +28,7 @@ Two more the data model adds:
 | One review per participant per event | `SubmitFeedbackCommandHandler` | unique index on `feedbacks (event_id, user_id)` |
 | A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
 | Only an `Active` ticket can be cancelled | `TicketRules.CanBeCancelled` | ticket update carries `xmin`, so a ticket checked in a moment earlier loses the race with a `409` rather than being silently cancelled |
+| No two events hold the same venue at the same hours | `EventRules.Overlaps` and `VenueAvailability` | `PostgresVenueScheduleLock` - a row lock on the venue, so two publishes cannot both read "free" (ADR-0203) |
 
 ## Where the rules live
 

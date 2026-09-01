@@ -232,7 +232,15 @@ room, and both drafts are legal. Whichever publishes first takes it; the second 
 naming the event in the way. That is a real refusal an organizer can act on, at the moment
 it means something, rather than a warning weeks earlier about a plan that may not happen.
 
-Cancelling gives the room back, which is the other half of the same decision.
+Cancelling gives the room back, which is the other half of the same decision. Completing
+does not: a completed event still occupies the hours it occupied, so `HoldsTheVenue` accepts
+it. "The event has happened" is not "the room is free that evening", and nothing later
+should read it that way.
+
+One consequence is stricter than "a draft is just a sketch", and it is deliberate: creating
+a draft into a slot that is already taken is refused too, not only publishing it. Letting an
+organizer fill in a whole draft that can never leave Draft is not kindness. The rule the
+refusal enforces is still the publish-time one; this only moves the telling earlier.
 
 ## ADR-0202 - Venue occupancy treats an event as a half-open range
 
@@ -249,6 +257,36 @@ query in `VenueAvailability` has to be an expression PostgreSQL can run. Two han
 pin them together - `Back_to_back_bookings_are_allowed` and `A_draft_does_not_reserve_the_room`
 both fail if the query drifts from the rule. That pairing is the point; without it the
 duplication is a bug waiting to happen.
+
+## ADR-0203 - The venue claim is serialized on the venue row, not only checked
+
+**Status:** accepted
+
+`IVenueScheduleLock` takes `SELECT ... FOR UPDATE` on the **venue** row inside a
+transaction that covers the conflict query and the status write. Publishing always takes
+it; an update takes it when the event already holds the room.
+
+Without it the claim is check-then-act. Two organizers publishing overlapping drafts into
+one room at the same instant both read "no conflict" and both write `Published`, and the
+409 the handler is so careful about never fires. The sequential test does not catch it and
+the in-memory provider never would.
+
+**Why the venue row and not the events.** Two publishes into one room are two different
+event rows; there is no row they both touch except the venue. Locking the events would
+serialize nothing.
+
+**Why not an exclusion constraint.** `EXCLUDE USING gist (venue_id WITH =, tstzrange(start_date, end_date) WITH &&)`
+filtered to the occupying statuses is stronger - it would hold against a hand-written
+`INSERT` as well. It also needs a migration and `btree_gist`, and migrations are the one
+thing that genuinely breaks when two people add one at once. The row lock closes the race
+the application can actually lose today. The constraint is the better answer when somebody
+is adding a migration anyway; this ADR is where to start that conversation.
+
+**Why a second interface.** `IEventCapacityLock` (ADR-0300) is the same mechanism pointed at
+a different row, and the two are worth folding into one abstraction. Not from here: that one
+is Intern 3's, it landed first, and rebuilding another intern's module to save a file is
+exactly what `docs/TEAM_SYNC.md` asks us not to do. The fold is mine to open once this has
+landed too, and it is a small branch - one interface, two implementations, two fakes.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 

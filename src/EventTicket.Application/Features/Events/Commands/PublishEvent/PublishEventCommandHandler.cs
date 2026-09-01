@@ -12,16 +12,40 @@ namespace EventTicket.Application.Features.Events.Commands.PublishEvent;
 
 public sealed class PublishEventCommandHandler(
     IApplicationDbContext context,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IVenueScheduleLock venueLock)
     : IRequestHandler<PublishEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(PublishEventCommand request, CancellationToken cancellationToken)
     {
         var userId = currentUser.RequireUserId();
 
+        // Which room to lock has to be known before the lock can be taken, so this read is
+        // outside it. Everything the decision rests on is read again inside.
+        var venueId = await context.Events
+            .AsNoTracking()
+            .Where(e => e.Id == request.Id)
+            .Select(e => (Guid?)e.VenueId)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException(nameof(Event), request.Id);
+
+        // Publishing is the moment the room is claimed, so the check and the claim have to be
+        // one atomic act. Without this, two organizers publishing overlapping drafts into the
+        // same room at the same instant both read "no conflict" and both write Published.
+        // See ADR-0203.
+        await using var claim = await venueLock.AcquireAsync(venueId, cancellationToken);
+
         var @event = await context.Events
             .SingleOrDefaultAsync(e => e.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.Id);
+
+        if (@event.VenueId != venueId)
+        {
+            // The event was moved to another room between the two reads, so the lock is on
+            // the wrong one. Refusing is safe and retrying immediately succeeds.
+            throw new ConflictException(
+                "This event was moved to another venue while it was being published. Try again.");
+        }
 
         // Rule 11.
         if (currentUser.Role is not { } role || !EventRules.CanBeManagedBy(@event, userId, role))
@@ -55,7 +79,8 @@ public sealed class PublishEventCommandHandler(
         }
 
         // A draft does not reserve the room, so two drafts for the same evening are allowed
-        // to exist. Whoever publishes first takes it, and the second one is refused here.
+        // to exist. Whoever publishes first takes it, and the second one is refused here -
+        // even if the two arrive at the same instant, because of the lock above.
         var conflict = await VenueAvailability.FindConflictAsync(
             context, @event.VenueId, @event.StartDate, @event.EndDate,
             excludingEventId: @event.Id, cancellationToken);
@@ -70,6 +95,7 @@ public sealed class PublishEventCommandHandler(
         @event.Status = EventStatus.Published;
 
         await context.SaveChangesAsync(cancellationToken);
+        await claim.CommitAsync(cancellationToken);
 
         return await context.Events
             .AsNoTracking()
