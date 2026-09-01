@@ -47,14 +47,77 @@ Not implemented yet. Planned surface:
 
 ## Tickets - Intern 3
 
-Not implemented yet. Planned surface:
+### `POST /api/events/{eventId}/tickets`
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/events/{eventId}/tickets` | register and receive a ticket |
-| `GET` | `/api/tickets/mine` | the tickets of the current user |
-| `GET` | `/api/tickets/{id}` | one ticket with its QR image |
-| `POST` | `/api/tickets/{id}/cancel` | give a ticket back |
+Claims a seat and issues a ticket. **Participant only.** The event row is locked for the
+duration of the transaction, so the capacity count this reads cannot be invalidated by
+another registration racing it - see ADR-0300.
+
+`201 Created`:
+
+```json
+{
+  "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "ticketNumber": "EVT-2026-482913",
+  "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
+  "status": "Active",
+  "createdDate": "2026-09-01T07:30:01.52+00:00"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | no such event |
+| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, or this participant already holds a ticket for it |
+
+### `GET /api/tickets/mine`
+
+Every ticket the caller holds, newest first. No QR image - `GET /api/tickets/{id}` returns
+that for the one ticket the participant actually opens.
+
+`200 OK`:
+
+```json
+[
+  {
+    "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "ticketNumber": "EVT-2026-482913",
+    "status": "Active",
+    "createdDate": "2026-09-01T07:30:01.52+00:00"
+  }
+]
+```
+
+### `GET /api/tickets/{id}`
+
+One ticket with its QR image. **Only the participant who holds it.**
+
+Same shape as the registration response above.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not hold this ticket |
+| `404` | no such ticket |
+
+### `POST /api/tickets/{id}/cancel`
+
+Gives the ticket back. The seat is available again immediately.
+
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not hold this ticket |
+| `404` | no such ticket |
+| `409` | the ticket is already `Cancelled` or already `CheckedIn` |
 
 ---
 
