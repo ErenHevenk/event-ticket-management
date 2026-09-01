@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Domain is the innermost layer of the onion: entities, enums and domain rules.
+    It deliberately references nothing - no EF Core, no ASP.NET, no NuGet packages.
+    If a package ever becomes necessary here, that is a design smell worth discussing.
+  -->
+
+</Project>

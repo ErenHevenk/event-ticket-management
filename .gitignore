@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# Build output
+# ---------------------------------------------------------------------------
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.user
+*.suo
+
+# ---------------------------------------------------------------------------
+# Secrets and machine-local configuration
+#
+# .env holds the local database password. appsettings.*.local.json is the escape
+# hatch for anything else a single machine needs. Neither belongs in the repo.
+# ---------------------------------------------------------------------------
+.env
+appsettings.*.local.json
+
+# ---------------------------------------------------------------------------
+# Frontend
+# ---------------------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# Local working notes. Each developer keeps their own; they are not shared.
+# ---------------------------------------------------------------------------
+NOTES.md

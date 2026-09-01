@@ -1,0 +1,62 @@
+using EventTicket.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace EventTicket.Infrastructure.Persistence.Configurations;
+
+public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
+{
+    public void Configure(EntityTypeBuilder<Event> builder)
+    {
+        builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.Title)
+            .IsRequired()
+            .HasMaxLength(250);
+
+        builder.Property(e => e.Description)
+            .HasMaxLength(8000);
+
+        builder.Property(e => e.ImageUrl)
+            .HasMaxLength(1000);
+
+        builder.Property(e => e.Status)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.HasOne(e => e.Organizer)
+            .WithMany(user => user.OrganizedEvents)
+            .HasForeignKey(e => e.OrganizerId)
+            // An organizer with events behind them cannot simply vanish; deactivate instead.
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(e => e.Venue)
+            .WithMany(venue => venue.Events)
+            .HasForeignKey(e => e.VenueId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(e => e.Category)
+            .WithMany(category => category.Events)
+            .HasForeignKey(e => e.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // The participant-facing list filters on status and sorts by start date.
+        builder.HasIndex(e => new { e.Status, e.StartDate });
+
+        // The organizer's own-events screen.
+        builder.HasIndex(e => e.OrganizerId);
+
+        // Venue double-booking is checked by querying this range, so the lookup is indexed.
+        builder.HasIndex(e => new { e.VenueId, e.StartDate });
+
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("ck_events_capacity_positive", "capacity > 0");
+            table.HasCheckConstraint("ck_events_end_after_start", "end_date > start_date");
+            table.HasCheckConstraint(
+                "ck_events_registration_window",
+                "registration_end_date > registration_start_date");
+        });
+    }
+}

@@ -1,0 +1,160 @@
+# Data model
+
+PostgreSQL 18. One migration so far: `InitialSchema`.
+
+Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
+readable in `psql` without quoting every identifier. .NET keeps PascalCase.
+
+## Conventions
+
+| Decision | Why |
+| --- | --- |
+| `uuid` primary keys, generated with `Guid.CreateVersion7()` | time-ordered, so inserts stay at the right-hand edge of the index instead of scattering across it |
+| `timestamptz` for every instant, mapped from `DateTimeOffset` | one storage type, always UTC, and no way to write a local time by accident |
+| Enums stored as `varchar`, not `int` | `Completed` survives a reordering of the enum and is readable in `psql`; `4` is neither |
+| `Restrict` on deletes that would orphan history | an organizer with events, or a user with tickets, cannot silently disappear |
+
+## Tables
+
+### users
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `name` | varchar(150) | |
+| `email` | varchar(256) | **unique** |
+| `password_hash` | varchar(512) | PBKDF2, from ASP.NET Core Identity |
+| `role` | varchar(30) | `Admin` `Organizer` `Staff` `Participant` |
+| `created_date` | timestamptz | |
+
+Email is lower-cased with the **invariant** culture before it is stored. Under a Turkish
+locale `"I".ToLower()` is `"ı"`, not `"i"`, so folding with the current culture would let two
+accounts differ by a dotted capital I and both slip past the unique index.
+
+### venues
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `name` | varchar(200) | |
+| `address` | varchar(500) | |
+| `capacity` | int | `ck_venues_capacity_positive` |
+
+### categories
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `name` | varchar(100) | **unique** |
+
+### events
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `organizer_id` | uuid | FK users, `Restrict` |
+| `venue_id` | uuid | FK venues, `Restrict` |
+| `category_id` | uuid | FK categories, `Restrict` |
+| `title` | varchar(250) | |
+| `description` | varchar(8000) | nullable |
+| `image_url` | varchar(1000) | nullable |
+| `start_date` `end_date` | timestamptz | |
+| `registration_start_date` `registration_end_date` | timestamptz | |
+| `capacity` | int | |
+| `status` | varchar(30) | `Draft` `Published` `RegistrationClosed` `Completed` `Cancelled` |
+| `created_date` | timestamptz | |
+
+Check constraints: `ck_events_capacity_positive`, `ck_events_end_after_start`,
+`ck_events_registration_window`.
+
+Indexes: `(status, start_date)` for the participant list, `(organizer_id)` for the organizer
+screen, `(venue_id, start_date)` for the double-booking check.
+
+### tickets
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `event_id` | uuid | FK events, `Cascade` |
+| `user_id` | uuid | FK users, `Restrict` |
+| `ticket_number` | varchar(40) | **unique**, human-readable |
+| `qr_token` | varchar(128) | **unique**, the secret the door scans |
+| `status` | varchar(30) | `Active` `Cancelled` `CheckedIn` |
+| `created_date` | timestamptz | |
+| `xmin` | system column | concurrency token, mapped to `Version` |
+
+Two indexes carry rules rather than just speed:
+
+```sql
+CREATE UNIQUE INDEX ux_tickets_event_user_active
+  ON tickets (event_id, user_id)
+  WHERE status <> 'Cancelled';
+```
+
+A user may hold at most one ticket per event **that still occupies a seat**. Handing a
+ticket back frees both the seat and the right to register again. A partial index says
+exactly that; a plain unique index would also block re-registration after a cancellation.
+
+`xmin` as the concurrency token means an update carries the row version it read. Two doors
+updating the same ticket at the same moment: the second `UPDATE` matches zero rows and
+surfaces as `409`, instead of quietly overwriting the first.
+
+### check_ins
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `ticket_id` | uuid | FK tickets, `Cascade`, **unique** |
+| `checked_in_by` | uuid | FK users, `Restrict` |
+| `checked_in_date` | timestamptz | indexed, for the live feed |
+
+The unique index on `ticket_id` is the real guarantee that a ticket admits its holder once.
+If two scanners race, the loser hits it and gets a conflict rather than a second admission.
+
+### feedbacks
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `event_id` | uuid | FK events, `Cascade` |
+| `user_id` | uuid | FK users, `Restrict` |
+| `rating` | int | `ck_feedbacks_rating_range`: 1 to 5 |
+| `comment` | varchar(2000) | nullable |
+| `created_date` | timestamptz | |
+
+Unique index on `(event_id, user_id)`: one review per participant per event. The handler
+checks first so the caller gets a `409` rather than a `500`, but this index is what makes it
+true under a race.
+
+### refresh_tokens
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `user_id` | uuid | FK users, `Cascade` |
+| `token` | varchar(256) | **unique** |
+| `expires_at` | timestamptz | |
+| `revoked_at` | timestamptz | nullable; set on rotation or sign-out |
+| `created_date` | timestamptz | |
+
+### audit_logs
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `user_id` | uuid | FK users, `SetNull` - the trail outlives the account |
+| `action` | varchar(100) | |
+| `entity_name` | varchar(100) | |
+| `entity_id` | uuid | nullable |
+| `created_date` | timestamptz | indexed |
+
+## Seed data
+
+Applied on startup outside Production, and skipped entirely when the tables already have
+rows. Five users (one per role, plus a second participant), four categories, two venues.
+
+No events and no tickets: those are created through the API during a demo, so what gets
+shown is the real flow rather than rows somebody inserted.
+
+Seed state is therefore: `users=5 categories=4 venues=2 events=0 tickets=0 feedbacks=0`.
+Leave the database that way when you finish probing.

@@ -1,0 +1,58 @@
+# Business rules
+
+The twelve rules from the brief, where each one is decided, and where it is guaranteed.
+
+"Decided" is the code that answers the caller. "Guaranteed" is what stops a race from
+getting past it. A rule with only the first column is a bug waiting for two people to click
+at once - see ADR-0011.
+
+| # | Rule | Decided in | Guaranteed by | State |
+| --- | --- | --- | --- | --- |
+| 1 | A draft event is invisible to participants | `EventRules.IsVisibleToParticipants` | query filter in the event list | Intern 2 |
+| 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid` | `ck_events_capacity_positive` | Intern 2 |
+| 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue` | - | Intern 2 |
+| 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | capacity check inside a transaction | Intern 3 |
+| 5 | No second registration for the same event | `TicketRules` | `ux_tickets_event_user_active` | Intern 3 |
+| 6 | A cancelled ticket cannot check in | `TicketRules.CanBeCheckedIn` | ticket status read under `xmin` | Intern 4 |
+| 7 | A checked-in ticket cannot be used again | `TicketRules.CanBeCheckedIn` | unique index on `check_ins.ticket_id` | Intern 4 |
+| 8 | No registration once the window closes | `EventRules.IsRegistrationOpen` | - | Intern 3 |
+| 9 | No feedback before the event is completed | `FeedbackRules.IsEventReviewable` | - | **done** |
+| 10 | Only somebody who registered may leave feedback | `FeedbackRules.HasAttendingTicket` | - | **done** |
+| 11 | An organizer manages only their own events | `EventRules.CanBeManagedBy` | - | shared |
+| 12 | An assist failure blocks nothing | `AiResult`, `DisabledAiService` | - | **done** |
+
+Two more the data model adds:
+
+| Rule | Decided in | Guaranteed by |
+| --- | --- | --- |
+| One review per participant per event | `SubmitFeedbackCommandHandler` | unique index on `feedbacks (event_id, user_id)` |
+| A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
+
+## Where the rules live
+
+`Domain/Rules` holds them as pure functions taking everything they need as arguments. That
+is what lets the submit handler, the read model that decides whether to enable the form, and
+the tests all get the same answer, instead of three slightly different opinions written
+three weeks apart.
+
+```csharp
+public static bool CanSubmit(EventStatus eventStatus, TicketStatus? ticketStatus, bool alreadySubmitted) =>
+    IsEventReviewable(eventStatus)
+    && HasAttendingTicket(ticketStatus)
+    && !alreadySubmitted;
+```
+
+`EventRules` and `TicketRules` are starting points written with the schema; their owners
+should extend them rather than inventing a parallel set elsewhere.
+
+## Two details worth not rediscovering
+
+**A cancelled ticket does not earn a review.** Rule 10 says a registered participant may
+review. Somebody who handed their ticket back gave the seat to somebody else, so
+`HasAttendingTicket` accepts `Active` and `CheckedIn` and refuses `Cancelled` and "no ticket
+at all". An `Active` ticket is enough without a check-in: they held a seat, which is what
+the rule is about.
+
+**Capacity counts seats that are held, not rows that exist.** A cancelled ticket has
+returned its seat, so it must not be counted against capacity - that is exactly why
+`ux_tickets_event_user_active` is a partial index rather than a plain unique one.

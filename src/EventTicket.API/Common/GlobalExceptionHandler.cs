@@ -1,0 +1,140 @@
+using EventTicket.Application.Common.Exceptions;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using ValidationException = FluentValidation.ValidationException;
+
+namespace EventTicket.API.Common;
+
+/// <summary>
+/// Turns every exception that reaches the pipeline into a ProblemDetails response with a
+/// status code that means something. One place decides these mappings, so a handler can
+/// throw the exception that describes the situation and stay out of the HTTP business.
+///
+/// Nothing here leaks a stack trace or a database message to the caller: the detail comes
+/// from exceptions this application raises deliberately, and everything else becomes a
+/// plain 500 with the real error in the log.
+/// </summary>
+public sealed class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> logger,
+    IProblemDetailsService problemDetailsService) : IExceptionHandler
+{
+    /// <summary>The SQLSTATE PostgreSQL raises when a unique index rejects a row.</summary>
+    private const string UniqueViolation = "23505";
+
+    /// <summary>And the one it raises when a CHECK constraint rejects a row.</summary>
+    private const string CheckViolation = "23514";
+
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        var problemDetails = Map(exception);
+
+        if (problemDetails.Status >= StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(exception, "Unhandled exception on {Method} {Path}.",
+                httpContext.Request.Method, httpContext.Request.Path);
+        }
+        else
+        {
+            logger.LogInformation("{Status} on {Method} {Path}: {Title}",
+                problemDetails.Status, httpContext.Request.Method, httpContext.Request.Path,
+                problemDetails.Title);
+        }
+
+        httpContext.Response.StatusCode =
+            problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            Exception = exception,
+            ProblemDetails = problemDetails
+        });
+    }
+
+    private static ProblemDetails Map(Exception exception) => exception switch
+    {
+        ValidationException validation => ValidationProblem(validation),
+
+        NotFoundException notFound => new ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = "Not found",
+            Detail = notFound.Message
+        },
+
+        ForbiddenAccessException forbidden => new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Forbidden",
+            Detail = forbidden.Message
+        },
+
+        UnauthorizedAccessException => new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Unauthorized",
+            Detail = "This operation requires a signed-in user."
+        },
+
+        ConflictException conflict => new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflict",
+            Detail = conflict.Message
+        },
+
+        // Two writers raced and the database refused the loser. The handler that checked
+        // first would have returned 409 already; this catches the case where the check
+        // passed for both of them, so the answer stays 409 rather than becoming a 500.
+        DbUpdateException { InnerException: PostgresException { SqlState: UniqueViolation } }
+            => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflict",
+                Detail = "This record already exists."
+            },
+
+        DbUpdateException { InnerException: PostgresException { SqlState: CheckViolation } }
+            => new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid data",
+                Detail = "The value breaks a rule enforced by the database."
+            },
+
+        // Someone else changed the row between our read and our write.
+        DbUpdateConcurrencyException => new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflict",
+            Detail = "This record was changed by someone else. Reload and try again."
+        },
+
+        _ => new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "Unexpected error",
+            Detail = "Something went wrong. The details were written to the server log."
+        }
+    };
+
+    private static ValidationProblemDetails ValidationProblem(ValidationException exception)
+    {
+        var errors = exception.Errors
+            .GroupBy(failure => failure.PropertyName)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(failure => failure.ErrorMessage).ToArray());
+
+        return new ValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Validation failed"
+        };
+    }
+}

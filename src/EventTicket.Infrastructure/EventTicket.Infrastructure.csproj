@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Infrastructure implements the Application interfaces: EF Core persistence,
+    identity/token issuing, the SignalR notifier and the external LLM client.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\EventTicket.Application\EventTicket.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <!-- IHttpClientFactory arrives with the ASP.NET Core framework reference below; this
+         package adds the timeout / retry / circuit-breaker pipeline on top of it. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SignalR hub types live in the ASP.NET Core shared framework. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

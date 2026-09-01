@@ -1,0 +1,153 @@
+# Team process
+
+Five people, one repository, one product. This file is the agreement about how we avoid
+standing on each other.
+
+## Ownership
+
+Each person owns their feature from the Angular screen down to the PostgreSQL table.
+
+| # | Owner | Owns | Extra technical focus |
+| --- | --- | --- | --- |
+| 1 | Intern 1 | Authentication, users, authorization | JWT, refresh tokens, guards |
+| 2 | Intern 2 | Events, venues, categories | CQRS, validation, date conflicts |
+| 3 | Intern 3 | Tickets and capacity | QR generation, transactions, concurrency |
+| 4 | Intern 4 | Check-in and the live dashboard | SignalR, QR validation, live metrics |
+| 5 | Intern 5 | Feedback, rating and the assist integration | Provider client, HttpClient, timeouts and error handling |
+
+**Do not rebuild somebody else's module.** When your feature has to touch their code, make
+the smallest change that works and say so in the pull request.
+
+### What is shared, and already in place
+
+The founding commit sets up the ground everyone builds on. It is shared, not owned - the
+person who owns a feature is free to change the parts of it that belong to their feature:
+
+- The solution, the four projects and the dependency direction.
+- The domain entities and enums for every module, and the EF Core configuration, indexes and
+  constraints behind them. The data model is a joint responsibility.
+- `Domain/Rules` - `EventRules` and `TicketRules` are starting points for their owners.
+- The MediatR pipeline, the validation behavior, the global exception handler.
+- Token **validation** and `ICurrentUser`. Issuing tokens is Intern 1.
+- The SignalR hub and notifier plumbing. The dashboard feature on top is Intern 4.
+- Docker Compose, the setup scripts, the seeder, Swagger.
+
+## Branches
+
+Cut every branch from an up-to-date `develop`:
+
+```bash
+git switch develop
+git pull
+git switch -c feature/i5-feedback-form
+```
+
+| Prefix | For |
+| --- | --- |
+| `feature/i<n>-<slug>` | a feature |
+| `fix/i<n>-<slug>` | a bug fix |
+| `chore/i<n>-<slug>` | tooling, docs, dependencies |
+
+`<n>` is your intern number. It makes the branch list readable at a glance and it makes it
+obvious who to ask about a stale branch.
+
+Never commit to `main` or `develop` directly. One logical change per branch. No unrelated
+reformatting inside a feature branch - it turns a reviewable diff into a wall of noise.
+
+## Pull requests
+
+Every change reaches `develop` through a pull request with at least one review.
+
+### Who reviews whom
+
+| PR author | Reviewer |
+| --- | --- |
+| Intern 1 | Intern 2 |
+| Intern 2 | Intern 4 |
+| Intern 4 | Intern 1 |
+| Intern 3 | Intern 5 |
+| Intern 5 | Intern 3 |
+
+Interns 1, 2 and 4 form a ring; interns 3 and 5 review each other.
+
+If your reviewer is blocked or away, say so in the pull request and ask anyone else - a
+waiting branch goes stale and starts conflicting.
+
+### Merging
+
+**The reviewer merges, not the author.** Approving and merging are the same act: the person
+who checked the work is the person who lands it. Do not merge your own pull request unless
+you were explicitly asked to.
+
+### Before you open one
+
+- `dotnet build` is clean, warnings included.
+- `dotnet test` is green.
+- You ran the thing. Not "the code looks right" - the actual endpoint against the actual
+  database, or the actual screen in the browser.
+- The contract document that describes your change is updated **in the same commit** as the
+  change. `docs/API_CONTRACTS.md` for an endpoint, `docs/DATA_MODEL.md` for a table,
+  `docs/SIGNALR_CONTRACTS.md` for an event.
+- No secrets, no connection strings, no machine-specific paths.
+- The database is back at seed state: 5 users, 4 categories, 2 venues, 0 events, 0 tickets,
+  0 feedbacks. Clean up whatever you inserted while probing.
+
+## Avoiding conflicts
+
+Files everyone eventually edits are the ones that hurt. Keep your edits to them small and
+append at the end rather than reorganising:
+
+| File | How to touch it |
+| --- | --- |
+| `frontend/src/app/app.routes.ts` | add your route on its own line |
+| `docs/DECISIONS.md` | use your own ADR number block, see below |
+| `Directory.Packages.props` | add a package to the group it belongs to |
+| `docs/API_CONTRACTS.md` | your endpoints live under your own heading |
+
+### ADR numbers
+
+A shared counter guarantees two people pick the same number on the same afternoon. So each
+of us has a block:
+
+| Range | Whose |
+| --- | --- |
+| 0001-0099 | shared and founding decisions |
+| 0100-0199 | Intern 1 |
+| 0200-0299 | Intern 2 |
+| 0300-0399 | Intern 3 |
+| 0400-0499 | Intern 4 |
+| 0500-0599 | Intern 5 |
+
+Before claiming a number, check `docs/DECISIONS.md` **and every open branch** - a number
+taken on a branch that has not merged yet is still taken.
+
+## Migrations
+
+The one thing that genuinely breaks when two people do it at once.
+
+- Say in the team channel that you are adding a migration before you add it.
+- Cut from an up-to-date `develop`, add the migration, open the pull request, get it merged
+  reasonably quickly. A migration branch that sits for three days will conflict.
+- Never edit a migration that is already on `develop`. Add a new one.
+- If two migrations collide, the later one is deleted, `develop` is pulled, and it is
+  regenerated. Merging migration files by hand does not end well.
+
+## Language
+
+Everything inside the repository is English: code, identifiers, DTOs, routes, tables,
+columns, comments, tests, file names, branch names, commit messages, pull request titles and
+bodies, and these documents.
+
+## Commits
+
+Conventional Commits, in the imperative:
+
+```
+feat: add feedback submission endpoint
+fix: reject a review from a cancelled ticket
+chore: pin the EF Core tool version
+docs: describe the assist failure reasons
+test: cover the provider timeout path
+```
+
+Small and focused. A commit that needs the word "and" in its subject is probably two.

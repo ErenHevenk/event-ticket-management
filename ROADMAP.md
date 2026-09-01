@@ -1,0 +1,97 @@
+# Roadmap
+
+Four weeks, five people. `docs/TEAM_SYNC.md` has the process; this is the plan.
+
+## Week plan
+
+| Week | Goal |
+| --- | --- |
+| 1 | Analysis, user stories, data model, project skeleton, authentication, the Angular shell, shared standards |
+| 2 | Events, venues, categories, tickets, capacity rules, QR generation. The first end-to-end flow works |
+| 3 | Check-in, the SignalR dashboard, feedback and rating, the assist integration |
+| 4 | Tests, error scenarios, UI polish, bug fixing, documentation, the final demo |
+
+## Where we are
+
+The founding commit is in. It gives everyone something that builds, runs, migrates, seeds
+and answers on Swagger, so nobody starts from an empty folder.
+
+**Done**
+
+- Solution, four projects, dependency direction, central package management.
+- Domain entities and enums for every module; EF Core configuration, indexes and
+  constraints; the initial migration; the seeder.
+- MediatR pipeline, FluentValidation behavior, global exception handler.
+- JWT **validation**, `ICurrentUser`, role names, CORS, Swagger with a bearer button.
+- SignalR hub and notifier plumbing.
+- Docker Compose, `tools/setup.ps1` and `tools/setup.sh`, `tools/dev-token.ps1`.
+- Angular 22 application, auth service and interceptor, role guard, SignalR client.
+- Feedback and rating end to end on the API, and both assist endpoints.
+- 44 tests, two of them mutation-checked.
+
+## Task board
+
+Every item is one branch and one pull request. Tick them as they merge.
+
+### Intern 1 - Authentication, users, authorization
+
+- [ ] Register and login endpoints, password verification
+- [ ] Access token issuing with the claim names in `JwtClaimNames`
+- [ ] Refresh token rotation and revocation
+- [ ] Profile endpoint
+- [ ] Angular sign-in and sign-up screens, and the sign-out path
+- [ ] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
+
+### Intern 2 - Events, venues, categories
+
+- [ ] Event create, update, save as draft, publish
+- [ ] Event status transitions and the venue capacity rule
+- [ ] Venue management and the double-booking check
+- [ ] Category management
+- [ ] Event list with search, filter and pagination
+- [ ] Angular event form and event list screens
+- [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
+
+### Intern 3 - Tickets and capacity
+
+- [ ] Register for an event and issue a ticket
+- [ ] Ticket number and QR token generation
+- [ ] Capacity check inside a transaction
+- [ ] Cancel a ticket and return the seat
+- [ ] My tickets screen with the QR image
+
+### Intern 4 - Check-in and the live dashboard
+
+- [ ] Validate a QR token and admit the holder
+- [ ] Reject invalid, cancelled and already-used tickets
+- [ ] Block a double check-in at the transaction level
+- [ ] Dashboard counters endpoint
+- [ ] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
+- [ ] Angular check-in screen and the live organizer dashboard
+
+### Intern 5 - Feedback, rating and the assists
+
+- [x] `SubmitFeedbackCommand` with all four refusal paths
+- [x] `GetEventFeedbacksQuery` and `GetEventFeedbackSummaryStatsQuery`
+- [x] `IAiService`, the Gemini client, resilience, and the disabled implementation
+- [x] `GenerateAiDescriptionCommand` and `SummarizeAiFeedbacksCommand`
+- [ ] Star rating component
+- [ ] Participant feedback form
+- [ ] Organizer feedback screen with the average, the distribution and the comment list
+- [ ] Assist description assistant component for the event form
+- [ ] Assist summary card on the organizer feedback screen
+
+### Shared
+
+- [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
+- [ ] A demo rehearsal covering the failure scenarios, not only the happy path
+
+## The demo
+
+The brief is explicit that a happy path is not enough. Rehearse these:
+
+1. Capacity full, and the next registration refused.
+2. The same participant registering twice.
+3. The same QR scanned twice.
+4. A participant reaching an organizer-only screen.
+5. The assist provider not answering - and the form still working.

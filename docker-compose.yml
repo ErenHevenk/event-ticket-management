@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# Local PostgreSQL for the Event & Ticket Management project.
+#
+# Everyone on the team runs this identical container, so macOS and Windows share
+# the same PostgreSQL version and configuration.
+#
+#   1. copy .env.example to .env
+#   2. choose your own POSTGRES_PASSWORD in it
+#   3. docker compose up -d
+#
+# The .env file is git-ignored: passwords never reach the repository.
+#
+# The image tag is pinned so everyone runs byte-identical PostgreSQL. Bump it
+# deliberately in a chore commit, never as a side effect of feature work.
+# ---------------------------------------------------------------------------
+services:
+  postgres:
+    image: postgres:18.4
+    container_name: eventticket-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-eventticket}
+      POSTGRES_USER: ${POSTGRES_USER:-eventticket}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    ports:
+      # Bound to the loopback interface so the database is not reachable from the
+      # rest of the network. Port 5433 keeps it clear of a default local server.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18+ images keep their data in a major-version subdirectory, so the
+      # volume must be mounted at /var/lib/postgresql and NOT at /var/lib/postgresql/data,
+      # which the entrypoint rejects. See docker-library/postgres issue 1259.
+      - eventticket-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eventticket} -d ${POSTGRES_DB:-eventticket}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  eventticket-pgdata:

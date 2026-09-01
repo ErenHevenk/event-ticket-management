@@ -1,0 +1,35 @@
+using EventTicket.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace EventTicket.Infrastructure.Persistence.Configurations;
+
+public sealed class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> builder)
+    {
+        builder.HasKey(user => user.Id);
+
+        builder.Property(user => user.Name)
+            .IsRequired()
+            .HasMaxLength(150);
+
+        builder.Property(user => user.Email)
+            .IsRequired()
+            .HasMaxLength(256);
+
+        builder.Property(user => user.PasswordHash)
+            .IsRequired()
+            .HasMaxLength(512);
+
+        builder.Property(user => user.Role)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        // One account per address. Registration lower-cases with the invariant culture
+        // before it gets here, so this index is what actually enforces uniqueness.
+        builder.HasIndex(user => user.Email)
+            .IsUnique();
+    }
+}

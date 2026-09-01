@@ -1,0 +1,143 @@
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace EventTicket.Infrastructure.Persistence.Seed;
+
+/// <summary>
+/// Puts a freshly migrated database into the state the team develops against: the lookup
+/// rows every screen needs, and one account per role to sign in with.
+///
+/// It seeds no events and no tickets. Those are created through the API during a demo, so
+/// that what gets shown is the real flow rather than rows somebody inserted.
+///
+/// Every step is skipped when its table already has rows, so running it twice changes
+/// nothing. It is called only outside Production - see the guard at the call site.
+/// </summary>
+public static class DatabaseSeeder
+{
+    /// <summary>
+    /// The password every seeded account shares. It is a development convenience and is
+    /// documented in the README; nothing in this repository is meant to be deployed with
+    /// these accounts present.
+    /// </summary>
+    public const string DevelopmentPassword = "Passw0rd!";
+
+    private static readonly string[] CategoryNames =
+        ["Software", "Music", "Business", "Sports"];
+
+    public static async Task SeedAsync(
+        ApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        IDateTimeProvider clock,
+        ILogger logger,
+        CancellationToken cancellationToken = default)
+    {
+        var seededCategories = await SeedCategoriesAsync(context, cancellationToken);
+        var seededVenues = await SeedVenuesAsync(context, cancellationToken);
+        var seededUsers = await SeedUsersAsync(context, passwordHasher, clock, cancellationToken);
+
+        if (seededCategories + seededVenues + seededUsers == 0)
+        {
+            logger.LogInformation("Seed data is already present; nothing was inserted.");
+            return;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Seeded {Categories} categories, {Venues} venues and {Users} users.",
+            seededCategories,
+            seededVenues,
+            seededUsers);
+    }
+
+    private static async Task<int> SeedCategoriesAsync(
+        ApplicationDbContext context,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Categories.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var categories = CategoryNames.Select(name => new Category { Name = name }).ToArray();
+        context.Categories.AddRange(categories);
+
+        return categories.Length;
+    }
+
+    private static async Task<int> SeedVenuesAsync(
+        ApplicationDbContext context,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Venues.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        Venue[] venues =
+        [
+            new()
+            {
+                Name = "Main Auditorium",
+                Address = "Teknopark Istanbul, Pendik, Istanbul",
+                Capacity = 250
+            },
+            new()
+            {
+                Name = "Workshop Room B",
+                Address = "Teknopark Istanbul, Pendik, Istanbul",
+                Capacity = 40
+            }
+        ];
+
+        context.Venues.AddRange(venues);
+
+        return venues.Length;
+    }
+
+    private static async Task<int> SeedUsersAsync(
+        ApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        IDateTimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Users.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var hash = passwordHasher.Hash(DevelopmentPassword);
+        var now = clock.UtcNow;
+
+        (string Name, string Email, UserRole Role)[] people =
+        [
+            ("System Admin", "admin@eventticket.local", UserRole.Admin),
+            ("Olivia Organizer", "organizer@eventticket.local", UserRole.Organizer),
+            ("Sam Staff", "staff@eventticket.local", UserRole.Staff),
+            ("Pat Participant", "participant1@eventticket.local", UserRole.Participant),
+            ("Robin Participant", "participant2@eventticket.local", UserRole.Participant)
+        ];
+
+        var users = people
+            .Select(person => new User
+            {
+                Name = person.Name,
+                // Lower-cased with the invariant culture on purpose. Under a Turkish locale
+                // "I".ToLower() is not "i", which would let two accounts differ by a dotted
+                // capital I and both slip past the unique index.
+                Email = person.Email.ToLowerInvariant(),
+                PasswordHash = hash,
+                Role = person.Role,
+                CreatedDate = now
+            })
+            .ToArray();
+
+        context.Users.AddRange(users);
+
+        return users.Length;
+    }
+}

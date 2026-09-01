@@ -1,0 +1,17 @@
+<Project>
+
+  <!--
+    Shared MSBuild settings for every backend project.
+    Centralizing these keeps all five developers on identical compiler settings,
+    so a warning on one machine is a warning on every machine.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+</Project>
