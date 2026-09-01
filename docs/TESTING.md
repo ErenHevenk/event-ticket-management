@@ -64,7 +64,54 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- The Angular application. Worth adding when the screens exist.
 - An end-to-end run through a live provider. It needs a key, costs money, and answers
   differently every time. The stubbed client covers the shapes; the live path is checked by
   hand once per change to the client.
+
+## The Angular suite
+
+```bash
+cd frontend
+npm test
+```
+
+Vitest through `@angular/build:unit-test`, in jsdom. The runner and its dependencies were
+already in place at the founding commit; the specs arrived with the first screens. 23 tests.
+
+| What | Spec | Why it is tested there |
+| --- | --- | --- |
+| The routes | `app.routes.spec.ts` | mounting a lazy guarded route is the only way to find out what it actually renders |
+| A shared control | `shared/ui/star-rating/star-rating.spec.ts` | it is used by two screens and is the one control a keyboard user has to be able to operate |
+| A screen's behaviour | `features/feedback/participant-feedback-form/*.spec.ts` | what it posts, and what it says back for each status the API can answer with |
+
+Assert against the rendered DOM rather than against component internals. A signal holding
+the right value is not the same claim as a participant being able to see it, and the bug
+below sat entirely in the gap between those two.
+
+### Route tests are not ceremony
+
+`withComponentInputBinding()` sets **every** input the route has no matching param for to
+`undefined`. It does not leave the declared default in place. Point a route straight at a
+reusable component and its own defaults are wiped: `input(true, { transform: booleanAttribute })`
+arrives as `false`, and a defaulted string arrives empty.
+
+The route still compiles, still resolves, still mounts the component, and the build says
+nothing. `/events/:eventId/feedback` shipped like this and rendered an empty grey box where
+the form should have been.
+
+So a route needs a host component that declares only what the route really supplies and
+passes the rest explicitly, and every route gets a test that mounts it and looks for the
+content it is supposed to draw.
+
+### Mutations tried on this suite
+
+- The participant route pointed back at `ParticipantFeedbackForm` directly, the way it was
+  before the fix. Two tests went red, and the second named the defect exactly:
+  `expected <p class="note"></p> to be null`.
+- The `form.invalid` guard in `submit()` replaced with `if (false)`. `refuses to post
+  without a rating` went red.
+- `comment.trim().length > 0 ? comment.trim() : null` replaced with the raw value, so a
+  whitespace-only comment travels to the API. Two tests went red, including `sends no
+  comment at all when only whitespace was typed`.
+
+Each was reverted and the suite went green again.
