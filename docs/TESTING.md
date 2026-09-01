@@ -4,8 +4,7 @@
 dotnet test
 ```
 
-44 tests at the founding commit. xUnit, and NSubstitute available where a stub is easier
-than a hand-written fake.
+77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
@@ -38,17 +37,73 @@ The same was done for the unique index on `(event_id, user_id)` and the partial 
 `ux_tickets_event_user_active`. If you add a constraint, do this once and paste the error
 into your pull request. A constraint nobody has seen reject a row is a guess.
 
+## The in-memory provider will lie to you about LINQ
+
+It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
+including things Npgsql cannot translate, which throw at runtime against the real database.
+
+A green handler test therefore does not prove the query runs. When you change a `Where`,
+an `OrderBy` or a projection, exercise the endpoint once against the running container
+before opening the pull request.
+
+It is worse than a query that throws, because a query that throws at least tells you. The
+dangerous case is one that runs on both sides and quietly means something different.
+
+That happened here. `feedback.Comment.Trim() != ""` went into the summary handler to keep a
+blank comment from spending one of the fifty slots sent to the provider. It passed in memory
+at once, and a manual check with a comment of spaces came back `NothingToProcess`, so it
+looked settled.
+
+It was not. Npgsql renders `Trim()` as `btrim(comment, E' \t\n\r')` - four characters -
+while .NET's `Trim()` removes every Unicode space. A comment made of non-breaking spaces
+therefore survived the SQL guard and reached the provider, which is the exact outcome the
+line existed to prevent. Confirmed against the container: the endpoint answered `Disabled`,
+meaning it had a comment to send, where the same row in memory answered `NothingToProcess`.
+
+Two lessons worth more than the fix:
+
+- **Check the whole class, not the one case you thought of.** Spaces passed. Tabs and
+  newlines passed. Non-breaking spaces did not, and nothing about the code said which group
+  a character belonged to.
+- **The suite could not have caught this, and still cannot.** The in-memory provider runs
+  .NET `Trim()`, so the buggy version passes all 77 tests - verified by putting it back and
+  running them. A test that cannot fail for the right reason is not coverage.
+
+The fix stops asking SQL the question. The query now filters only `null` and `""`, which
+mean the same thing in every provider, and `string.IsNullOrWhiteSpace` decides whitespace in
+.NET after the rows are materialised. That is also what makes the automated test meaningful:
+it now exercises the filter that actually decides.
+
+If you find yourself relying on a translated string function to enforce a rule, move the rule
+to .NET or check every input class against the container. Do not assume the translation
+shares .NET's definition of anything.
+
 ## Break it before you trust it
 
 A test asserting that something does **not** happen proves nothing until it has failed.
 Green is the default state of a test that checks the wrong thing.
 
-Both negative suites here were mutation-checked at the founding commit:
+Every negative suite here has been mutation-checked:
 
-- `FeedbackRules.HasAttendingTicket` was widened to accept `Cancelled`. Three tests went
-  red, including the handler test. Reverted, green again.
-- The `HttpRequestException` catch in `GeminiAiService` was disabled. One test went red -
-  `Reports_a_dead_provider_instead_of_throwing`. Reverted, green again.
+- `FeedbackRules.HasAttendingTicket` widened to accept `Cancelled`. Three tests went red,
+  including the handler test.
+- The `HttpRequestException` catch in `GeminiAiService` disabled. One test went red,
+  `Reports_a_dead_provider_instead_of_throwing`.
+- `AiPromptFactory` stopped flattening line breaks. Two tests went red, the two that say a
+  caller-supplied field cannot fake the structure of the prompt.
+- The organizer check replaced with `if (false)` in all three handlers that make it -
+  `SummarizeAiFeedbacksCommandHandler`, `GetEventFeedbacksQueryHandler` and
+  `GetEventFeedbackSummaryStatsQueryHandler`. Each one's
+  `Refuses_an_organizer_who_does_not_run_this_event` went red, and only that one.
+- The `string.IsNullOrWhiteSpace` filter in `SummarizeAiFeedbacksCommandHandler` removed.
+  `Leaves_out_ratings_that_came_without_a_comment` went red.
+
+Each was reverted and the suite went green again.
+
+One mutation deliberately did **not** go red, and it is the useful one: restoring the
+original `Comment.Trim() != ""` query left all 77 tests green. The in-memory provider cannot
+tell the two versions apart. When a mutation you expect to fail does not, that is a finding
+about the suite, not a licence to skip the change - write down what the tests cannot see.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.

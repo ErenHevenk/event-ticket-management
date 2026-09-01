@@ -27,7 +27,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Docker Compose, `tools/setup.ps1` and `tools/setup.sh`, `tools/dev-token.ps1`.
 - Angular 22 application, auth service and interceptor, role guard, SignalR client.
 - Feedback and rating end to end on the API, and both assist endpoints.
-- 44 tests, two of them mutation-checked.
+- 77 tests, every negative suite mutation-checked.
 
 ## Task board
 
