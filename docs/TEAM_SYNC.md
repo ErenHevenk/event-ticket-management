@@ -83,8 +83,13 @@ you were explicitly asked to.
 
 - `dotnet build` is clean, warnings included.
 - `dotnet test` is green.
+- If your branch touches `frontend/`: `npm test` is green and `npm run build` is clean.
+  The two are separate questions - a production build fails on things the test run never
+  compiles, and the tests fail on things the build is perfectly happy with.
 - You ran the thing. Not "the code looks right" - the actual endpoint against the actual
-  database, or the actual screen in the browser.
+  database, or the actual screen in the browser. For a screen, that means opening it and
+  looking at it: a route can resolve, mount its component and draw nothing at all, and
+  neither the build nor the browser console will mention it.
 - The contract document that describes your change is updated **in the same commit** as the
   change. `docs/API_CONTRACTS.md` for an endpoint, `docs/DATA_MODEL.md` for a table,
   `docs/SIGNALR_CONTRACTS.md` for an event.
@@ -99,10 +104,40 @@ append at the end rather than reorganising:
 
 | File | How to touch it |
 | --- | --- |
-| `frontend/src/app/app.routes.ts` | add your route on its own line |
+| `frontend/src/app/app.routes.ts` | add your route on its own line, and point it at a component of your own - see below |
 | `docs/DECISIONS.md` | use your own ADR number block, see below |
 | `Directory.Packages.props` | add a package to the group it belongs to |
 | `docs/API_CONTRACTS.md` | your endpoints live under your own heading |
+
+### A route needs a component of its own
+
+`provideRouter` runs with `withComponentInputBinding()`, which sets **every** input the route
+has no matching parameter for to `undefined`. It does not leave the declared default in
+place. Point a route straight at a component that has defaulted inputs and those defaults are
+wiped: `input(true, { transform: booleanAttribute })` arrives as `false`, and a defaulted
+string arrives empty.
+
+Nothing reports this. The route resolves, the component mounts, the build is clean and the
+console is silent - the screen is just wrong.
+
+So give each route a component that declares only what the route actually supplies, and pass
+anything else to the reusable component explicitly:
+
+```ts
+@Component({
+  imports: [ParticipantFeedbackForm],
+  template: `<app-participant-feedback-form [eventId]="eventId()" [canSubmit]="true" />`,
+})
+export class ParticipantFeedbackPage {
+  readonly eventId = input.required<string>();   // the route really does supply this
+}
+```
+
+A component that is only ever used as a child is unaffected - a parent template passes its
+inputs, not the router. This bites the routed component only.
+
+Then write a spec that navigates to the route and asserts on what it actually drew. Checking
+that the component mounted is not the same claim and will not catch this.
 
 ### ADR numbers
 
