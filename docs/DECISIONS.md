@@ -191,6 +191,29 @@ It is deliberately outside the application: no endpoint, no service registration
 compiled into the API. It checks no password and it must never grow one. Delete it in the
 pull request that lands the real login endpoint.
 
+## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
+
+**Status:** accepted
+
+A search term is folded with `ToLowerInvariant()`; the column beside it stays `ToLower()`.
+The test assembly is pinned to the invariant culture in `TestSupport/InvariantCultureForTests`.
+
+The two sides look inconsistent and are not. The term is lowercased by .NET, on the culture
+of whatever machine the API runs on - and on a tr-TR machine `"ISTANBUL".ToLower()` is
+`"ıstanbul"` with a dotless i, which matches nothing in the database. The column is never
+touched by .NET at all: EF translates it to PostgreSQL's own `lower()`, which has no
+culture. `ToLowerInvariant()` has no SQL translation, so it cannot be used on that side.
+
+This was not theoretical. The first venue search test failed on exactly this, on a Turkish
+Windows machine, before the rule above was written down.
+
+The test pin is a separate problem with the same cause: the handler tests run on the EF
+in-memory provider, so the column side is executed by .NET after all. Without the pin, a
+suite that is green in Ankara can be red in Berlin, or the reverse. ADR-0012 pinned
+FluentValidation for the same reason.
+
+Applies to every list endpoint that grows a search box, not only venues.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

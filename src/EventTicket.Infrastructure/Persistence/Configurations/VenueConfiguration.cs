@@ -1,4 +1,5 @@
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,11 +13,11 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
 
         builder.Property(venue => venue.Name)
             .IsRequired()
-            .HasMaxLength(200);
+            .HasMaxLength(VenueRules.MaxNameLength);
 
         builder.Property(venue => venue.Address)
             .IsRequired()
-            .HasMaxLength(500);
+            .HasMaxLength(VenueRules.MaxAddressLength);
 
         builder.ToTable(table =>
             table.HasCheckConstraint("ck_venues_capacity_positive", "capacity > 0"));
