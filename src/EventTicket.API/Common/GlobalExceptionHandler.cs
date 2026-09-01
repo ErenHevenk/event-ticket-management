@@ -81,12 +81,7 @@ public sealed class GlobalExceptionHandler(
             Detail = "This operation requires a signed-in user."
         },
 
-        ConflictException conflict => new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = "Conflict",
-            Detail = conflict.Message
-        },
+        ConflictException conflict => ConflictProblem(conflict),
 
         // Two writers raced and the database refused the loser. The handler that checked
         // first would have returned 409 already; this catches the case where the check
@@ -122,6 +117,23 @@ public sealed class GlobalExceptionHandler(
             Detail = "Something went wrong. The details were written to the server log."
         }
     };
+
+    private static ProblemDetails ConflictProblem(ConflictException conflict)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflict",
+            Detail = conflict.Message
+        };
+
+        if (conflict.ErrorCode is { Length: > 0 } errorCode)
+        {
+            problem.Extensions["errorCode"] = errorCode;
+        }
+
+        return problem;
+    }
 
     private static ValidationProblemDetails ValidationProblem(ValidationException exception)
     {

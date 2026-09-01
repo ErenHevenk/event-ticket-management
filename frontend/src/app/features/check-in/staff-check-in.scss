@@ -1,0 +1,104 @@
+.door {
+  max-width: 32rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.door__head h1 {
+  margin: 0 0 0.35rem;
+}
+
+.door__lead {
+  margin: 0;
+  color: #4a5160;
+}
+
+.door__camera {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.door__reader {
+  min-height: 16rem;
+  border: 1px solid #d5dae3;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #111;
+}
+
+.door__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.door__row .field__control {
+  flex: 1;
+}
+
+.door__last {
+  margin: 0;
+  color: #4a5160;
+}
+
+.flash {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.5rem;
+}
+
+.flash--ok {
+  background: #d9f7e4;
+  color: #0b5c32;
+}
+
+.flash--bad {
+  background: #fde2e1;
+  color: #8a1f1b;
+}
+
+.field__label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.field__control {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #c5cad3;
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+.button {
+  padding: 0.65rem 1rem;
+  border: 1px solid #c5cad3;
+  border-radius: 0.4rem;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background: #2f6feb;
+  border-color: #2f6feb;
+  color: #fff;
+}
+
+.note {
+  margin: 0;
+}
+
+.note--warn {
+  color: #8a5a00;
+}

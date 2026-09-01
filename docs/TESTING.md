@@ -4,7 +4,7 @@
 dotnet test
 ```
 
-44 tests at the founding commit. xUnit, and NSubstitute available where a stub is easier
+74 tests after the check-in and dashboard handlers landed. xUnit, and NSubstitute available where a stub is easier
 than a hand-written fake.
 
 ## What is tested where
@@ -49,6 +49,15 @@ Both negative suites here were mutation-checked at the founding commit:
   red, including the handler test. Reverted, green again.
 - The `HttpRequestException` catch in `GeminiAiService` was disabled. One test went red -
   `Reports_a_dead_provider_instead_of_throwing`. Reverted, green again.
+
+Check-in (Intern 4), same ritual:
+
+- `TicketRules.CanBeCheckedIn` made to return `true` for every status. `Refuses_a_cancelled_ticket`
+  and `Refuses_a_ticket_that_has_already_been_used` went red.
+- `EventRules.AllowsCheckIn` made to return `true` for `Draft`. `Refuses_when_the_event_is_not_admitting`
+  went red.
+- `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
+  went red.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.

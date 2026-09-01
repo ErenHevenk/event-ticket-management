@@ -1,0 +1,57 @@
+<section class="dash">
+  @if (metrics(); as data) {
+    <header class="dash__head">
+      <div>
+        <h1>{{ data.eventTitle }}</h1>
+        <p class="dash__lead">Live door counts. They move when somebody is checked in.</p>
+      </div>
+      <span class="dash__link" [class.dash__link--on]="connected()">
+        {{ connected() ? 'Live' : 'Reconnecting…' }}
+      </span>
+    </header>
+
+    <ul class="dash__cards">
+      <li class="card">
+        <span class="card__label">Occupancy</span>
+        <strong class="card__value">{{ data.occupancyRatePercentage }}%</strong>
+      </li>
+      <li class="card">
+        <span class="card__label">Checked in</span>
+        <strong class="card__value">{{ data.checkedInCount }}</strong>
+        <span class="card__hint">of {{ data.totalTicketsIssued }} issued</span>
+      </li>
+      <li class="card">
+        <span class="card__label">Remaining</span>
+        <strong class="card__value">{{ data.remainingAttendees }}</strong>
+        <span class="card__hint">still to arrive</span>
+      </li>
+      <li class="card">
+        <span class="card__label">Capacity</span>
+        <strong class="card__value">{{ data.totalCapacity }}</strong>
+      </li>
+    </ul>
+
+    <section class="feed">
+      <h2>Recent check-ins</h2>
+      @if (data.recentCheckIns.length === 0) {
+        <p class="note">Nobody has come through the door yet.</p>
+      } @else {
+        <ol class="feed__list">
+          @for (row of data.recentCheckIns; track row.checkInId) {
+            <li>
+              <span class="feed__name">{{ row.participantName }}</span>
+              <span class="feed__meta">
+                {{ row.ticketNumber }} · {{ row.checkedInDate | date: 'HH:mm:ss' }}
+              </span>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  } @else if (loading()) {
+    <p class="note">Loading the dashboard…</p>
+  } @else if (failed(); as reason) {
+    <p class="note note--error">{{ reason }}</p>
+    <button class="button" type="button" (click)="retry()">Try again</button>
+  }
+</section>

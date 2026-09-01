@@ -34,4 +34,13 @@ public static class EventRules
         @event.EndDate > @event.StartDate
         && @event.RegistrationEndDate > @event.RegistrationStartDate
         && @event.RegistrationEndDate <= @event.StartDate;
+
+    /// <summary>
+    /// A door will only open for an event that is actually on. Drafts are not public yet;
+    /// a cancelled event has been called off. Completed still admits late arrivals.
+    /// </summary>
+    public static bool AllowsCheckIn(EventStatus status) =>
+        status is EventStatus.Published
+            or EventStatus.RegistrationClosed
+            or EventStatus.Completed;
 }

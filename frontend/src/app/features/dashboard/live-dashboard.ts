@@ -1,0 +1,111 @@
+import { DatePipe } from '@angular/common';
+import { Component, OnDestroy, effect, inject, input, signal } from '@angular/core';
+import { EventHubService, HUB_EVENTS } from '../../core/realtime/event-hub.service';
+import { CheckInRecorded, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
+import { DashboardApiService } from './dashboard-api.service';
+
+@Component({
+  selector: 'app-live-dashboard',
+  imports: [DatePipe],
+  styleUrl: './live-dashboard.scss',
+  templateUrl: './live-dashboard.html',
+})
+export class LiveDashboard implements OnDestroy {
+  readonly eventId = input.required<string>();
+
+  private readonly api = inject(DashboardApiService);
+  private readonly hub = inject(EventHubService);
+
+  readonly connected = this.hub.connected;
+  readonly loading = signal(true);
+  readonly failed = signal<string | null>(null);
+  readonly metrics = signal<EventDashboardMetrics | null>(null);
+
+  private unsubscribers: Array<() => void> = [];
+
+  constructor() {
+    effect((onCleanup) => {
+      const eventId = this.eventId();
+      this.attach(eventId);
+      onCleanup(() => this.detach(eventId));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.detach(this.eventId());
+  }
+
+  retry(): void {
+    this.loading.set(true);
+    this.failed.set(null);
+    this.api.load(this.eventId()).subscribe({
+      next: (metrics) => {
+        this.metrics.set(metrics);
+        this.loading.set(false);
+      },
+      error: (detail: string) => {
+        this.failed.set(detail);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private attach(eventId: string): void {
+    this.loading.set(true);
+    this.failed.set(null);
+
+    this.api.load(eventId).subscribe({
+      next: (metrics) => {
+        this.metrics.set(metrics);
+        this.loading.set(false);
+      },
+      error: (detail: string) => {
+        this.failed.set(detail);
+        this.loading.set(false);
+      },
+    });
+
+    void this.hub.joinEvent(eventId);
+
+    this.unsubscribers.push(
+      this.hub.on<EventDashboardMetrics>(HUB_EVENTS.dashboardUpdated, (payload) => {
+        if (payload.eventId === eventId) {
+          this.metrics.set(payload);
+        }
+      }),
+      this.hub.on<CheckInRecorded>(HUB_EVENTS.checkInRecorded, (payload) => {
+        if (payload.eventId !== eventId) {
+          return;
+        }
+
+        this.metrics.update((current) => {
+          if (!current) {
+            return current;
+          }
+
+          const row: RecentCheckIn = {
+            checkInId: payload.checkInId,
+            participantName: payload.participantName,
+            ticketNumber: payload.ticketNumber,
+            checkedInDate: payload.checkedInDate,
+          };
+
+          const recentCheckIns = [
+            row,
+            ...current.recentCheckIns.filter((item) => item.checkInId !== row.checkInId),
+          ].slice(0, 20);
+
+          return { ...current, recentCheckIns };
+        });
+      }),
+    );
+  }
+
+  private detach(eventId: string): void {
+    for (const unsubscribe of this.unsubscribers) {
+      unsubscribe();
+    }
+    this.unsubscribers = [];
+    void this.hub.leaveEvent(eventId);
+  }
+}

@@ -62,12 +62,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 4 - Check-in and the live dashboard
 
-- [ ] Validate a QR token and admit the holder
-- [ ] Reject invalid, cancelled and already-used tickets
-- [ ] Block a double check-in at the transaction level
-- [ ] Dashboard counters endpoint
-- [ ] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
-- [ ] Angular check-in screen and the live organizer dashboard
+- [x] Validate a QR token and admit the holder
+- [x] Reject invalid, cancelled and already-used tickets
+- [x] Block a double check-in at the transaction level
+- [x] Dashboard counters endpoint
+- [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
+- [x] Angular check-in screen and the live organizer dashboard
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -83,7 +83,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Shared
 
-- [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
+- [x] Shared dashboard event payload shapes (Intern 4)
 - [ ] A demo rehearsal covering the failure scenarios, not only the happy path
 
 ## The demo
