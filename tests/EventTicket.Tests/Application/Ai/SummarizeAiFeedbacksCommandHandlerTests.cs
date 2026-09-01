@@ -61,13 +61,23 @@ public class SummarizeAiFeedbacksCommandHandlerTests
         AddComment(fixture, 5, "Worth summarising.");
         AddComment(fixture, 4, null);
         AddComment(fixture, 3, "   ");
+        AddComment(fixture, 2, "\t\n\t");
+
+        // The three below are the ones that matter. Npgsql renders Trim() as
+        // btrim(comment, E' \t\n\r'), so a SQL-side guard removes the two above and leaves
+        // these: a non-breaking space, a form feed and a vertical tab are whitespace to
+        // .NET and ordinary characters to that btrim call. Deciding it in .NET is what makes
+        // the answer the same in memory and against PostgreSQL.
+        AddComment(fixture, 1, new string((char)0x00A0, 2));   // non-breaking spaces
+        AddComment(fixture, 1, ((char)0x000C).ToString());     // a form feed
+        AddComment(fixture, 1, ((char)0x000B).ToString());     // a vertical tab
 
         var sent = default(IReadOnlyCollection<string>);
         var aiService = ServiceReturning(AiResult.Success("summary"), captured => sent = captured);
 
         await Handle(fixture, fixture.AsOrganizer(), aiService);
 
-        // Neither a missing comment nor one that is only spaces is worth a slot in the
+        // Neither a missing comment nor one that is only whitespace is worth a slot in the
         // request. The submit handler will not create the second kind, but a row written by
         // a migration or by hand can be, and it still must not travel to the provider.
         Assert.NotNull(sent);

@@ -38,23 +38,34 @@ public sealed class SummarizeAiFeedbacksCommandHandler(
 
         var comments = await context.Feedbacks
             .AsNoTracking()
-            // Trimmed before the comparison: the submit handler already stores a blank
-            // comment as null, but a row written by a migration or by hand can still hold
-            // nothing but spaces, and there is no reason to spend a slot on it.
+            // Only null and exactly-empty are decided in SQL, because those two mean the
+            // same thing in every provider. Whitespace is not asked here on purpose: see
+            // below.
             .Where(feedback => feedback.EventId == request.EventId
                                && feedback.Comment != null
-                               && feedback.Comment.Trim() != "")
+                               && feedback.Comment != "")
             .OrderByDescending(feedback => feedback.CreatedDate)
             .Take(MaxCommentsSent)
             .Select(feedback => feedback.Comment!)
             .ToListAsync(cancellationToken);
 
-        if (comments.Count == 0)
+        // Whitespace is decided in .NET, where the answer does not depend on how a provider
+        // chose to translate Trim(). Npgsql renders it as btrim(comment, E' \t\n\r') - four
+        // characters - while .NET's Trim() removes every Unicode space, so a comment made of
+        // non-breaking spaces survived the SQL guard and reached the provider. The submit
+        // handler stores a blank comment as null, but a row written by a migration or by hand
+        // does not go through it.
+        //
+        // This runs after Take, so an event whose newest comments are all blank sends fewer
+        // than MaxCommentsSent. That is the right outcome: they are not comments.
+        var usable = comments.Where(comment => !string.IsNullOrWhiteSpace(comment)).ToList();
+
+        if (usable.Count == 0)
         {
             return AiAssistResponseDto.From(AiResult.Failure(AiFailureReason.NothingToProcess));
         }
 
-        var result = await aiService.SummarizeFeedbacksAsync(comments, cancellationToken);
+        var result = await aiService.SummarizeFeedbacksAsync(usable, cancellationToken);
 
         return AiAssistResponseDto.From(result);
     }

@@ -73,8 +73,6 @@ public sealed class EventFixture : IDisposable
 
     public static EventFixture Completed() => new(TestDatabase.Create(), EventStatus.Completed);
 
-    public static EventFixture With(EventStatus status) => new(TestDatabase.Create(), status);
-
     /// <summary>Adds a participant who held a seat, and returns their id.</summary>
     public Guid AddParticipant(string name, TicketStatus ticketStatus = TicketStatus.CheckedIn)
     {
