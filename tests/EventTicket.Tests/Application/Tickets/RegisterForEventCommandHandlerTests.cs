@@ -1,0 +1,249 @@
+using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
+using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
+using EventTicket.Infrastructure.Persistence;
+using EventTicket.Tests.TestSupport;
+using Xunit;
+
+namespace EventTicket.Tests.Application.Tickets;
+
+/// <summary>
+/// The row lock itself needs real PostgreSQL to prove - see docs/TESTING.md. What is provable
+/// here, against the in-memory provider, is that the handler counts correctly and refuses for
+/// the right reason once it has the lock.
+/// </summary>
+public class RegisterForEventCommandHandlerTests
+{
+    private static readonly Guid ParticipantId = Guid.CreateVersion7();
+    private static readonly Guid OrganizerId = Guid.CreateVersion7();
+    private static readonly Guid EventId = Guid.CreateVersion7();
+
+    [Fact]
+    public async Task Issues_a_ticket_when_the_event_is_open_and_a_seat_is_free()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(EventId, result.EventId);
+        Assert.Equal(TicketStatus.Active, result.Status);
+        Assert.StartsWith("EVT-", result.TicketNumber);
+        Assert.StartsWith("data:image/png;base64,", result.QrCodeImage);
+
+        var stored = Assert.Single(context.Tickets);
+        Assert.Equal(ParticipantId, stored.UserId);
+        Assert.False(string.IsNullOrWhiteSpace(stored.QrToken));
+    }
+
+    [Fact]
+    public async Task Refuses_registration_once_capacity_is_full()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Single(context.Tickets);
+    }
+
+    [Fact]
+    public async Task A_cancelled_ticket_does_not_count_against_capacity()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 0);
+        context.Tickets.Add(new Ticket
+        {
+            EventId = EventId,
+            UserId = Guid.CreateVersion7(),
+            TicketNumber = "EVT-2026-000001",
+            QrToken = "existing-cancelled-token",
+            Status = TicketStatus.Cancelled,
+            CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(TicketStatus.Active, result.Status);
+    }
+
+    [Fact]
+    public async Task Refuses_a_second_registration_for_the_same_event()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        context.Tickets.Add(new Ticket
+        {
+            EventId = EventId,
+            UserId = ParticipantId,
+            TicketNumber = "EVT-2026-000001",
+            QrToken = "already-registered-token",
+            Status = TicketStatus.Active,
+            CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Single(context.Tickets);
+    }
+
+    [Fact]
+    public async Task Registering_again_after_cancelling_is_allowed()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        context.Tickets.Add(new Ticket
+        {
+            EventId = EventId,
+            UserId = ParticipantId,
+            TicketNumber = "EVT-2026-000001",
+            QrToken = "handed-back-token",
+            Status = TicketStatus.Cancelled,
+            CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(TicketStatus.Active, result.Status);
+        Assert.Equal(2, context.Tickets.Count());
+    }
+
+    [Theory]
+    [InlineData(EventStatus.Draft)]
+    [InlineData(EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.Completed)]
+    [InlineData(EventStatus.Cancelled)]
+    public async Task Refuses_registration_when_the_event_is_not_published(EventStatus status)
+    {
+        await using var context = Arrange(status, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_once_the_window_has_closed()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Reports_an_unknown_event_as_not_found()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
+            new RegisterForEventCommand(Guid.CreateVersion7()), CancellationToken.None));
+    }
+
+    // -----------------------------------------------------------------------------------
+
+    private static RegisterForEventCommandHandler HandlerFor(ApplicationDbContext context) =>
+        new(context,
+            new FakeCurrentUser(ParticipantId, UserRole.Participant),
+            new FakeClock(),
+            new FakeEventCapacityLock(),
+            new FakeQrCodeGenerator());
+
+    private static ApplicationDbContext Arrange(
+        EventStatus eventStatus,
+        int capacity,
+        int existingActiveTickets,
+        DateTimeOffset? registrationEndDate = null)
+    {
+        var context = TestDatabase.Create();
+        var now = FakeClock.DefaultNow;
+
+        var venueId = Guid.CreateVersion7();
+        var categoryId = Guid.CreateVersion7();
+
+        context.Users.AddRange(
+            new User
+            {
+                Id = ParticipantId,
+                Name = "Pat Participant",
+                Email = "participant@eventticket.local",
+                PasswordHash = "hash",
+                Role = UserRole.Participant,
+                CreatedDate = now
+            },
+            new User
+            {
+                Id = OrganizerId,
+                Name = "Olivia Organizer",
+                Email = "organizer@eventticket.local",
+                PasswordHash = "hash",
+                Role = UserRole.Organizer,
+                CreatedDate = now
+            });
+
+        context.Venues.Add(new Venue
+        {
+            Id = venueId,
+            Name = "Main Auditorium",
+            Address = "Somewhere",
+            Capacity = 500
+        });
+
+        context.Categories.Add(new Category { Id = categoryId, Name = "Software" });
+
+        context.Events.Add(new Event
+        {
+            Id = EventId,
+            OrganizerId = OrganizerId,
+            VenueId = venueId,
+            CategoryId = categoryId,
+            Title = "Angular and .NET Meetup",
+            Capacity = capacity,
+            Status = eventStatus,
+            StartDate = now.AddDays(10),
+            EndDate = now.AddDays(10).AddHours(4),
+            RegistrationStartDate = now.AddDays(-10),
+            RegistrationEndDate = registrationEndDate ?? now.AddDays(5),
+            CreatedDate = now.AddDays(-20)
+        });
+
+        for (var i = 0; i < existingActiveTickets; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = Guid.CreateVersion7(),
+                TicketNumber = $"EVT-2026-{i:D6}",
+                QrToken = $"seed-token-{i}",
+                Status = TicketStatus.Active,
+                CreatedDate = now
+            });
+        }
+
+        context.SaveChanges();
+
+        // Nothing tracked from the arrange step, so the handler reads the way it would in a
+        // fresh request rather than from a warm change tracker.
+        context.ChangeTracker.Clear();
+
+        return context;
+    }
+}
