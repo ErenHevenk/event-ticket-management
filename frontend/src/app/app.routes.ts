@@ -18,8 +18,8 @@ export const routes: Routes = [
     title: 'Leave feedback',
     canActivate: [requireRole('Participant')],
     loadComponent: () =>
-      import('./features/feedback/participant-feedback-form/participant-feedback-form').then(
-        (m) => m.ParticipantFeedbackForm,
+      import('./features/feedback/participant-feedback-page').then(
+        (m) => m.ParticipantFeedbackPage,
       ),
   },
   {
