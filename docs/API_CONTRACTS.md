@@ -122,6 +122,55 @@ shrinking the venue, which would strand an event that was legal when it was publ
 `Cancelled` event is not standing there any more and does not pin the capacity; every other
 status does.
 
+### `GET /api/categories`
+
+The whole category vocabulary, alphabetical. **Any signed-in user.** Not paged - it fills a
+dropdown and a filter bar, and paging it would only make both harder to use.
+
+`200 OK`:
+
+```json
+[
+  { "id": "01a05bd7-0000-7000-8000-000000000020", "name": "Business" },
+  { "id": "01a05bd7-0000-7000-8000-000000000021", "name": "Music" }
+]
+```
+
+### `POST /api/categories`
+
+Adds a category. **Admin only.**
+
+```json
+{ "name": "Design" }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | empty name, or over 100 characters |
+| `403` | the caller is not an Admin |
+| `409` | a category with that name already exists |
+
+Names are compared ignoring case and surrounding space, so `software` collides with an
+existing `Software`. The stored name keeps the casing it was given, because that is how it
+reads on a badge.
+
+### `PUT /api/categories/{id}`
+
+Renames a category. **Admin only.** Events already filed under it keep pointing at it.
+
+```json
+{ "name": "Live Music" }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | empty name, or over 100 characters |
+| `403` | the caller is not an Admin |
+| `404` | no such category |
+| `409` | another category already holds that name |
+
+Correcting only the casing of a category's own name is not a collision with itself.
+
 ---
 
 ## Tickets - Intern 3

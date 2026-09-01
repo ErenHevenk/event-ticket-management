@@ -48,7 +48,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] Event status transitions and the venue capacity rule
 - [x] Venue management, and the guard against shrinking a venue below an event it holds
 - [ ] The venue double-booking check
-- [ ] Category management
+- [x] Category management
 - [ ] Event list with search, filter and pagination
 - [ ] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
