@@ -96,7 +96,19 @@ draft with that id exists.
 The full event from scenario 1, its holder cancels, and the seat is immediately available to
 somebody else. Capacity counts seats that are held, not rows that exist.
 
-### 7. The assist fails, and nothing else does
+### 7. The door admits once and refuses the rest
+
+Staff scans a ticket number and the holder is admitted with **201**. The same value a second
+time is **409** with `TICKET_ALREADY_CHECKED_IN` - the message the door screen uses to play
+the "already used" sound rather than a generic conflict.
+
+A cancelled ticket is refused with `TICKET_CANCELLED`. A participant who tries to scan gets
+**403** - the Angular guard is a convenience; the API decides again.
+
+The organizer dashboard endpoint counts the one admission. A true simultaneous double-scan
+was also raced against Postgres (`python3 tools/race-checkin.py`, eight trials clean).
+
+### 8. The assist fails, and nothing else does
 
 An event two participants reviewed, and the organizer asking for a summary of the comments.
 The assist answers **200 whether or not it worked**, and the comments, the average and the
@@ -123,18 +135,6 @@ Two more things go past on the same screen: an event **nobody** reviewed answers
 `NothingToProcess` without calling the provider at all - no key and no quota are spent on an
 empty event - and a participant asking for the summary gets **403**, because reading feedback
 in bulk is the organizer's.
-
-## Not yet rehearsable
-
-One of the five the roadmap names is still waiting on work that has not landed:
-
-| Scenario | Waiting on |
-| --- | --- |
-| The same QR scanned twice | Intern 4, extending this script with the door scenarios (#23) |
-
-Check-in itself landed with #10; what is missing is only its half of this script.
-
-When it lands, add it here and to `tools\rehearse.ps1` in the same pull request.
 
 ## One thing to decide together
 

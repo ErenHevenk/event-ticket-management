@@ -107,10 +107,10 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
+- [x] Extending `rehearse.ps1` with the check-in door scenarios (#23, Intern 4)
 - [ ] **The rehearsal itself** - the team walking the script together, which is the part the
-      brief actually asks for. The harness now covers six of the seven scenarios; the assist
-      one was added and run in all three provider states (answering, hanging, no key), and the
-      check-in half is Intern 4's #23
+      brief actually asks for. The harness now covers all seven scenarios; the assist half
+      landed in #28 and the check-in half in #23
 - [x] **Get a real provider key and configure it.** Done - both assists now answer from the
       real provider, which took a model change and a measured timeout envelope on top of the
       key (ADR-0502). **Everyone needs their own key** to run the assists locally: get one from
