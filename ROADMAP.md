@@ -113,8 +113,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       breaks - the assists report themselves unavailable, exactly as ADR-0010 intends
 - [ ] **A working-product demo at the end of each week**, not only in week four - the brief
       makes this a shared responsibility (§8)
-- [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
-      "we chose not to" is on the record rather than "we ran out of time"
+- [x] **Which bonus features are in scope.** Decided by the project lead: **all of them are**,
+      and none of them is anybody's assignment. They are the queue you take from when your own
+      module has nothing unblocked in it - not work to schedule, and never a reason to leave a
+      minimum delivery criterion open. See the list below
 
 ## User stories
 
@@ -184,8 +186,20 @@ The brief's checklist, and where we stand. This is what "finished" means.
 
 ### Bonus features
 
-**Dark mode is started** (Intern 3, see ADR-0301); the rest are not, and none are needed until
-the list above is complete. Recorded so the choice is visible: ticket email, event reminders, a
-waitlist, CSV/Excel export of attendees, simple organizer reports, dark mode, and Docker
-Compose running **the API as well as** PostgreSQL - today Compose brings up only the database
-and the API runs on the host, so that last one is half done already.
+**All of them are in scope, and none of them is assigned.** The lead's rule: when your own
+module has nothing unblocked in it, take one from here rather than inventing work or waiting.
+Nothing here comes before the minimum delivery criteria above, and nothing here comes before
+reviewing somebody's open pull request.
+
+| Bonus | State |
+| --- | --- |
+| Dark mode | **done** - Intern 3, ADR-0301 |
+| Docker Compose running **the API as well as** PostgreSQL | half done - Compose brings up the database, the API runs on the host |
+| Ticket email | open |
+| Event reminder notifications | open |
+| Waitlist | open |
+| CSV/Excel export of attendees | open |
+| Simple organizer reports | open |
+
+Take one the same way as anything else: a branch, a pull request, a reviewer. Say in the
+description that it is a bonus, so a reviewer knows it was not owed.
