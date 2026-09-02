@@ -1,0 +1,63 @@
+@if (loading()) {
+  <p>Loading your profile…</p>
+} @else {
+  <div class="profile-page">
+    <div class="profile-card">
+      <h1>My profile</h1>
+
+      @if (successMessage()) {
+        <p class="auth-form-error profile-success">{{ successMessage() }}</p>
+      }
+      @if (errorMessage()) {
+        <p class="auth-form-error">{{ errorMessage() }}</p>
+      }
+
+      @if (profile(); as profile) {
+        @if (!editing()) {
+          <dl class="profile-details">
+            <dt>Name</dt>
+            <dd>{{ profile.name }}</dd>
+
+            <dt>Email</dt>
+            <dd>{{ profile.email }}</dd>
+
+            <dt>Role</dt>
+            <dd>{{ profile.role }}</dd>
+
+            <dt>Member since</dt>
+            <dd>{{ profile.createdDate | date: 'longDate' }}</dd>
+          </dl>
+
+          <button type="button" (click)="startEditing()">Edit</button>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <label>
+              Name
+              <input type="text" formControlName="name" />
+              @if (form.controls.name.touched && form.controls.name.invalid) {
+                <span class="auth-field-error">Name is required.</span>
+              }
+            </label>
+
+            <label>
+              Email
+              <input type="email" formControlName="email" />
+              @if (form.controls.email.touched && form.controls.email.invalid) {
+                <span class="auth-field-error">Enter a valid email address.</span>
+              }
+            </label>
+
+            <div class="profile-actions">
+              <button type="submit" [disabled]="saving()">
+                {{ saving() ? 'Saving…' : 'Save' }}
+              </button>
+              <button type="button" class="profile-actions__secondary" (click)="cancelEditing()">
+                Cancel
+              </button>
+            </div>
+          </form>
+        }
+      }
+    </div>
+  </div>
+}

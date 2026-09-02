@@ -1,5 +1,17 @@
 <header class="app-header">
-  <span class="app-header__brand">Event &amp; Ticket Management</span>
+  <a class="app-header__brand" routerLink="/">Event &amp; Ticket Management</a>
+
+  <nav class="app-header__nav">
+    @if (auth.isSignedIn()) {
+      <a routerLink="/profile">Profile</a>
+      <span class="app-header__role">{{ auth.role() }}</span>
+      <span class="app-header__name">{{ auth.currentUser()?.name }}</span>
+      <button type="button" class="app-header__link-button" (click)="signOut()">Sign out</button>
+    } @else {
+      <a routerLink="/sign-in">Sign in</a>
+      <a routerLink="/sign-up">Sign up</a>
+    }
+  </nav>
 </header>
 
 <main class="app-main">

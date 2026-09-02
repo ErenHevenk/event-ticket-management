@@ -1,22 +1,31 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  AuthResult,
+  CurrentUserProfile,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+} from './auth.models';
 import { CurrentUser, UserRole } from './user-role';
 
-const TOKEN_STORAGE_KEY = 'eventticket.access-token';
+const ACCESS_TOKEN_KEY = 'eventticket.access-token';
+const REFRESH_TOKEN_KEY = 'eventticket.refresh-token';
 
 /**
- * Holds the access token and the identity it carries.
- *
- * Signing in is not implemented here on purpose: issuing tokens belongs to the
- * authentication feature. This service is the seam every other feature depends on - it
- * stores whatever token it is handed, exposes the claims as signals, and hands the token to
- * the interceptor and to the SignalR connection.
+ * Holds the tokens and the identity the access token carries.
  *
  * The claims are read only to decide what to show. Every real permission decision is made
  * again on the server, which is the only place a forged token would be caught.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly token = signal<string | null>(readStoredToken());
+  private readonly http = inject(HttpClient);
+
+  private readonly token = signal<string | null>(readStored(ACCESS_TOKEN_KEY));
+  private readonly refreshTokenValue = signal<string | null>(readStored(REFRESH_TOKEN_KEY));
 
   readonly accessToken = this.token.asReadonly();
 
@@ -29,29 +38,114 @@ export class AuthService {
 
   readonly role = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
 
-  setAccessToken(token: string): void {
-    const trimmed = token.trim();
-    localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
-    this.token.set(trimmed);
+  /** Shares one in-flight refresh call across every request that races into a 401 at once. */
+  private refreshInFlight$: Observable<boolean> | null = null;
+
+  register(request: RegisterRequest): Observable<void> {
+    return this.http
+      .post<AuthResult>(`${environment.apiBaseUrl}/api/auth/register`, request)
+      .pipe(tap((result) => this.applyAuthResult(result)), map(() => undefined));
   }
 
+  signIn(request: LoginRequest): Observable<void> {
+    return this.http
+      .post<AuthResult>(`${environment.apiBaseUrl}/api/auth/login`, request)
+      .pipe(tap((result) => this.applyAuthResult(result)), map(() => undefined));
+  }
+
+  /**
+   * Clears the local session immediately - sign-out must not wait on the network - and
+   * revokes the refresh token on the server on a best-effort basis. A failed revocation is
+   * not surfaced: the token is still gone from this browser, which is what signing out means
+   * from the user's side.
+   */
   signOut(): void {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    this.token.set(null);
+    const refreshToken = this.refreshTokenValue();
+    this.setAccessToken(null);
+    this.refreshTokenValue.set(null);
+    clearStored(REFRESH_TOKEN_KEY);
+
+    if (refreshToken) {
+      this.http
+        .post(`${environment.apiBaseUrl}/api/auth/logout`, { refreshToken })
+        .pipe(catchError(() => of(null)))
+        .subscribe();
+    }
+  }
+
+  getCurrentUser(): Observable<CurrentUserProfile> {
+    return this.http.get<CurrentUserProfile>(`${environment.apiBaseUrl}/api/auth/me`);
+  }
+
+  updateProfile(request: UpdateProfileRequest): Observable<CurrentUserProfile> {
+    return this.http.put<CurrentUserProfile>(`${environment.apiBaseUrl}/api/auth/me`, request);
+  }
+
+  /** Used by the interceptor on a 401. Deduplicated so concurrent 401s share one HTTP call. */
+  refreshAccessToken(): Observable<boolean> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
+
+    const refreshToken = this.refreshTokenValue();
+    if (!refreshToken) {
+      return of(false);
+    }
+
+    this.refreshInFlight$ = this.http
+      .post<AuthResult>(`${environment.apiBaseUrl}/api/auth/refresh`, { refreshToken })
+      .pipe(
+        tap((result) => this.applyAuthResult(result)),
+        map(() => true),
+        catchError(() => {
+          this.setAccessToken(null);
+          this.refreshTokenValue.set(null);
+          clearStored(REFRESH_TOKEN_KEY);
+          return of(false);
+        }),
+        // Once this settles, forget it - the *next* 401 starts a fresh refresh.
+        finalize(() => (this.refreshInFlight$ = null)),
+        shareReplay(1),
+      );
+
+    return this.refreshInFlight$;
   }
 
   hasAnyRole(...roles: readonly UserRole[]): boolean {
     const role = this.role();
     return role !== null && roles.includes(role);
   }
+
+  private setAccessToken(token: string | null): void {
+    if (token) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      clearStored(ACCESS_TOKEN_KEY);
+    }
+    this.token.set(token);
+  }
+
+  private applyAuthResult(result: AuthResult): void {
+    this.setAccessToken(result.accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
+    this.refreshTokenValue.set(result.refreshToken);
+  }
 }
 
-function readStoredToken(): string | null {
+function readStored(key: string): string | null {
   // Guards against a browser with storage blocked, where touching localStorage throws.
   try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function clearStored(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Same guard as readStored: nothing to clean up if storage was never reachable.
   }
 }
 

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -15,7 +17,12 @@ import { App } from './app';
 describe('App', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
   });
 
@@ -32,5 +39,15 @@ describe('App', () => {
     // Every screen in the application is rendered through this one outlet. If it stops
     // being here, no route can draw anything, and no route test would explain why.
     expect(element.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('shows sign-in and sign-up links when nobody is signed in', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('a[href="/sign-in"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/sign-up"]')).not.toBeNull();
   });
 });

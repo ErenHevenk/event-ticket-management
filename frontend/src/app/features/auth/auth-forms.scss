@@ -1,0 +1,82 @@
+// Shared by the auth pages (sign-in, sign-up, access-denied) so the same card layout is
+// not repeated in each component's own stylesheet.
+
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding-block: 3rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  border: 1px solid #e2e5ea;
+  border-radius: 0.75rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-card--centered {
+  text-align: center;
+  align-items: center;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.auth-card input {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cbd0d9;
+  border-radius: 0.4rem;
+}
+
+.auth-card button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 0.4rem;
+  border: none;
+  background: #3949ab;
+  color: #fff;
+  cursor: pointer;
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-field-error {
+  color: #c0392b;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.auth-form-error {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.4rem;
+  background: #fdecea;
+  color: #c0392b;
+  font-size: 0.85rem;
+}
+
+.auth-switch-link {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #5b6270;
+  text-align: center;
+}
