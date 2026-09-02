@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   selector: 'app-sign-in-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './sign-in-page.html',
-  styleUrl: '../auth-forms.scss',
+  styleUrl: './sign-in-page.scss',
 })
 export class SignInPage {
   private readonly fb = inject(FormBuilder);
@@ -23,6 +23,11 @@ export class SignInPage {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly passwordVisible = signal(false);
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -42,8 +47,8 @@ export class SignInPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 401
-            ? 'The email or password is incorrect.'
-            : 'Something went wrong. Try again in a moment.',
+            ? 'E-posta veya şifre hatalı.'
+            : 'Bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
         );
       },
     });
