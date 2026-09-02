@@ -1,5 +1,17 @@
 <header class="app-header">
   <span class="app-header__brand">Event &amp; Ticket Management</span>
+  <button
+    type="button"
+    class="button app-header__theme-toggle"
+    (click)="theme.toggle()"
+    [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+  >
+    @if (theme.isDark()) {
+      &#9728;
+    } @else {
+      &#9790;
+    }
+  </button>
 </header>
 
 <main class="app-main">

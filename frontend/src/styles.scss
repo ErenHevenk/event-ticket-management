@@ -11,6 +11,7 @@
   --colour-text: #1c2027;
   --colour-text-muted: #5d6675;
   --colour-border: #e2e5ea;
+  --colour-border-strong: #b7c0cc;
   --colour-surface: #ffffff;
   --colour-background: #f6f7f9;
   --colour-primary: #2f6feb;
@@ -19,8 +20,52 @@
   --colour-success-surface: #eaf6ef;
   --colour-danger: #c1362f;
   --colour-danger-surface: #fdeceb;
+  --colour-neutral: #6b6b6b;
+  --colour-neutral-surface: #f2f2f2;
+  --colour-info: #2255ab;
+  --colour-info-surface: #e6eefc;
 
   --radius: 8px;
+}
+
+/* --- dark theme ------------------------------------------------------------
+   :root stays the light palette. A media query applies dark tokens for a dark
+   OS, unless the visitor has explicitly chosen light; an explicit `data-theme`
+   attribute (written by ThemeService and mirrored by an inline script in
+   index.html, so a returning visitor never sees a flash of the wrong theme)
+   overrides the OS either way. Both blocks share one mixin so the dark values
+   are written once. --------------------------------------------------------- */
+
+@mixin dark-theme-tokens {
+  --colour-text: #e8eaed;
+  --colour-text-muted: #9aa3b2;
+  --colour-border: #33373f;
+  --colour-border-strong: #6b7280;
+  --colour-surface: #1c1f26;
+  --colour-background: #14161a;
+  --colour-primary: #3e72d9;
+  // Lighter than --colour-primary, not darker: on a dark ground, hover has to
+  // brighten toward the surface to stay visible, the opposite of the light
+  // theme's relationship between these two tokens.
+  --colour-primary-dark: #5588e6;
+  --colour-success: #3fb87f;
+  --colour-success-surface: #163826;
+  --colour-danger: #e56258;
+  --colour-danger-surface: #3a1a18;
+  --colour-neutral: #a7acb3;
+  --colour-neutral-surface: #2a2c30;
+  --colour-info: #7fa8f0;
+  --colour-info-surface: #16233d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark-theme-tokens;
+  }
+}
+
+:root[data-theme="dark"] {
+  @include dark-theme-tokens;
 }
 
 * {

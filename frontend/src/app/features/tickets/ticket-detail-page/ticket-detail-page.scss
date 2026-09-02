@@ -5,7 +5,7 @@
 .ticket-detail__back {
   display: inline-block;
   margin-bottom: 1rem;
-  color: #55606b;
+  color: var(--colour-text-muted);
   text-decoration: none;
 }
 
@@ -14,7 +14,7 @@
 }
 
 .ticket-detail__date {
-  color: #55606b;
+  color: var(--colour-text-muted);
   margin-top: -0.5rem;
 }
 
@@ -27,23 +27,23 @@
 }
 
 .ticket-detail__status--active {
-  background: #e3f5e9;
-  color: #1e7a42;
+  background: var(--colour-success-surface);
+  color: var(--colour-success);
 }
 
 .ticket-detail__status--cancelled {
-  background: #f2f2f2;
-  color: #6b6b6b;
+  background: var(--colour-neutral-surface);
+  color: var(--colour-neutral);
 }
 
 .ticket-detail__status--checkedin {
-  background: #e6eefc;
-  color: #2255ab;
+  background: var(--colour-info-surface);
+  color: var(--colour-info);
 }
 
 .ticket-detail__number,
 .ticket-detail__attendee {
-  color: #55606b;
+  color: var(--colour-text-muted);
 }
 
 .ticket-detail__qr {
@@ -51,17 +51,21 @@
   width: 12rem;
   height: 12rem;
   margin: 1.5rem 0;
-  border: 1px solid #e2e5ea;
+  border: 1px solid var(--colour-border);
   border-radius: 0.5rem;
   padding: 0.5rem;
+  // No background token here on purpose: the QR image itself carries a white ground,
+  // and a scanner needs that real contrast - inverting it for dark mode would just make
+  // it harder to scan for no benefit.
+  background: #ffffff;
 }
 
 .ticket-detail__note {
-  color: #55606b;
+  color: var(--colour-text-muted);
 }
 
 .ticket-detail__note--error {
-  color: #b3261e;
+  color: var(--colour-danger);
 }
 
 .ticket-detail__cancel {
@@ -71,7 +75,7 @@
 .ticket-detail__confirm {
   margin-top: 1rem;
   padding: 1rem;
-  border: 1px solid #e2e5ea;
+  border: 1px solid var(--colour-border);
   border-radius: 0.5rem;
 }
 

@@ -3,7 +3,7 @@
 }
 
 .my-tickets__note {
-  color: #55606b;
+  color: var(--colour-text-muted);
 }
 
 .my-tickets__list {
@@ -20,14 +20,14 @@
   grid-template-columns: 1fr auto;
   gap: 0.25rem 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #e2e5ea;
+  border: 1px solid var(--colour-border);
   border-radius: 0.5rem;
   text-decoration: none;
   color: inherit;
 }
 
 .ticket-row__link:hover {
-  border-color: #b7c0cc;
+  border-color: var(--colour-border-strong);
 }
 
 .ticket-row__title {
@@ -47,23 +47,23 @@
 }
 
 .ticket-row__status--active {
-  background: #e3f5e9;
-  color: #1e7a42;
+  background: var(--colour-success-surface);
+  color: var(--colour-success);
 }
 
 .ticket-row__status--cancelled {
-  background: #f2f2f2;
-  color: #6b6b6b;
+  background: var(--colour-neutral-surface);
+  color: var(--colour-neutral);
 }
 
 .ticket-row__status--checkedin {
-  background: #e6eefc;
-  color: #2255ab;
+  background: var(--colour-info-surface);
+  color: var(--colour-info);
 }
 
 .ticket-row__date,
 .ticket-row__number {
   grid-column: 1;
-  color: #55606b;
+  color: var(--colour-text-muted);
   font-size: 0.9rem;
 }
