@@ -35,13 +35,13 @@ function Token($email) {
         Select-Object -Last 1).Trim()
 }
 
-function Req($method, $path, $token, $body) {
+function Req($method, $path, $token, $body, $timeoutSec = 25) {
     $headers = @{}
     if ($token) { $headers["Authorization"] = "Bearer $token" }
 
     $parameters = @{
         Method = $method; Uri = "$BaseUrl$path"; Headers = $headers
-        UseBasicParsing = $true; TimeoutSec = 25
+        UseBasicParsing = $true; TimeoutSec = $timeoutSec
     }
     if ($null -ne $body) {
         $parameters["Body"] = ($body | ConvertTo-Json -Compress)
@@ -195,6 +195,55 @@ $soldOutTicket = ($held | Where-Object { $_.eventId -eq $soldOutId } | Select-Ob
 
 Check "the holder gives it back" 204 (Req POST "/api/tickets/$soldOutTicket/cancel" $participant1 $null).Status ""
 Check "and the seat is free again" 201 (Req POST "/api/events/$soldOutId/tickets" $participant2 @{}).Status "same event, previously full"
+
+# --- 7. the assist -------------------------------------------------------------
+
+Section "7. The assist fails, and nothing else does"
+
+# A day of its own. The venue holds one event per slot, so picking an hour means knowing
+# every hour the sections above already claimed - and section 3 already took AddDays(1).
+# Getting it wrong fails as a venue conflict three lines later, which reads like an assist
+# problem and is not one.
+$assistDay = $eventDay.AddDays(2)
+
+$reviewed = Req POST "/api/events" $organizer (EventBody $assistDay "Reviewed afterwards" 10 8 9)
+$reviewedId = ($reviewed.Body | ConvertFrom-Json).id
+Req POST "/api/events/$reviewedId/publish" $organizer $null | Out-Null
+Req POST "/api/events/$reviewedId/tickets" $participant1 @{} | Out-Null
+Req POST "/api/events/$reviewedId/tickets" $participant2 @{} | Out-Null
+Req POST "/api/events/$reviewedId/complete" $organizer $null | Out-Null
+
+Check "a participant reviews the event" 201 (Req POST "/api/events/$reviewedId/feedback" $participant1 @{ rating = 5; comment = "The hands-on session was the best part." }).Status ""
+Check "and so does the other one" 201 (Req POST "/api/events/$reviewedId/feedback" $participant2 @{ rating = 2; comment = "Started late and ran over." }).Status ""
+
+# Longer than the API will take. Ai:TotalTimeoutSeconds is 45, so at the default 25 the
+# script gives up first and reports -1 - hiding the honest answer this scenario exists to
+# show. Raise both together if that budget ever changes.
+$summary = Req POST "/api/ai/events/$reviewedId/feedback-summary" $organizer @{} 90
+$assist = $null
+try { $assist = $summary.Body | ConvertFrom-Json } catch { }
+if ($null -eq $assist) { $outcome = "unreadable body" }
+elseif ($assist.success) { $outcome = "answered" }
+else { $outcome = $assist.failureReason }
+
+# What the brief asks us to demonstrate is not that the assist works. It is that
+# whether it works is invisible to everything else on the screen - so this passes
+# on a machine with no key, with a dead provider, and with a working one, and
+# prints which of those it just saw.
+Check "the assist answers 200 either way" 200 $summary.Status $outcome
+Check "the comments are still readable" 200 (Req GET "/api/events/$reviewedId/feedback" $organizer $null).Status "the summary is an extra view, never a replacement"
+Check "so are the average and the spread" 200 (Req GET "/api/events/$reviewedId/feedback/summary" $organizer $null).Status ""
+
+$empty = Req POST "/api/events" $organizer (EventBody $assistDay "Nothing to summarise" 10 20 21)
+Check "an event nobody reviewed" 201 $empty.Status (Detail $empty)
+$emptyId = ($empty.Body | ConvertFrom-Json).id
+Req POST "/api/events/$emptyId/publish" $organizer $null | Out-Null
+Req POST "/api/events/$emptyId/complete" $organizer $null | Out-Null
+
+$nothing = (Req POST "/api/ai/events/$emptyId/feedback-summary" $organizer @{}).Body | ConvertFrom-Json
+Check "an event with no comments never calls out" "NothingToProcess" $nothing.failureReason "no quota spent on an empty event"
+
+Check "a participant asks for the summary" 403 (Req POST "/api/ai/events/$reviewedId/feedback-summary" $participant1 @{}).Status "reading feedback is the organizer's"
 
 # --- back to seed state ---------------------------------------------------------
 
