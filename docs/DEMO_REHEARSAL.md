@@ -1,0 +1,115 @@
+# Demo rehearsal
+
+The brief is explicit that a happy path is not enough:
+
+> Final sunumda yalnızca happy-path gösterilmesi yeterli değildir. Ekipten kapasite dolması,
+> duplicate kayıt, ikinci check-in, yetkisiz erişim ve LLM servisinin cevap vermemesi gibi
+> hata senaryolarını da açıklaması beklenmektedir.
+
+Rehearsing those is on the board as a shared item. This file is the half that can be
+written down: what to show, in what order, and the sentence worth saying while it is on
+screen. The rehearsal itself is still something we do together.
+
+## Running it
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1
+dotnet run --project src\EventTicket.API
+powershell -ExecutionPolicy Bypass -File tools\rehearse.ps1
+```
+
+`tools\rehearse.ps1` drives the API through every scenario below and prints what it actually
+answered, including the API's own refusal text. It deletes everything it created and asserts
+the database is back at seed state, so it is safe to run repeatedly and worth running once
+immediately before the demo.
+
+It exits non-zero if anything did not behave as documented. If a line is red, read it before
+the demo rather than after.
+
+**It mints tokens with `tools\dev-token.ps1`.** That script goes away with ADR-0014 when the
+login endpoint lands, at which point this should sign in properly instead - a small change,
+and whoever lands authentication is the natural person to make it.
+
+## What each scenario is for
+
+### 1. The event fills up
+
+A one-seat event, one participant takes it, the next is refused with **409 "This event is
+fully booked."**
+
+Worth saying: the count is not a column that could drift - it counts the tickets that are
+actually held, and it is read inside a transaction that holds a row lock on the event, so
+two people clicking at the same instant cannot both get the last seat. That was raced
+against the real database, not just unit tested (ADR-0300, `docs/TESTING.md`).
+
+### 2. The same participant twice
+
+**409 "You already have a ticket for this event."** Behind it is a partial unique index that
+only counts active tickets, which is what lets somebody cancel and register again later.
+
+### 3. Two events want the same room
+
+Two overlapping drafts are both allowed to exist - a draft is private to its organizer, and
+letting an invisible draft block a Saturday evening is worse than letting two organizers
+sketch the same evening. **Publishing is where the room is claimed.** The second publish is
+refused with the name of the event in the way:
+
+> Main Auditorium is already taken by 'Draft A' from ... to ...
+
+Then a *new* draft into that slot is refused too, at creation. That is deliberate: filling in
+a whole draft that could never be published is not kindness (ADR-0201).
+
+Same story as the capacity: the claim is serialized on the venue row, and it was raced both
+ways - eight trials clean with the lock, five of six double-booked without it (ADR-0203).
+
+### 4. The numbers cannot be edited out from under people
+
+Three refusals in a row, and they are different kinds:
+
+- capacity `0` is **400** - a validator, before any business rule is consulted;
+- capacity below the tickets already issued is **409**, naming how many are held;
+- shrinking the *venue* under an event standing in it is **409** as well.
+
+The last one is business rule 3 held from the other side. The rule stops an event exceeding
+its venue at publish time; nothing in it stops somebody shrinking the venue afterwards, which
+would strand an event that was legal when it was published.
+
+### 5. Somebody reaches for what is not theirs
+
+A participant asking for the organizer's list, a participant editing somebody else's event,
+an organizer creating a venue, and an anonymous request. **403, 403, 403, 401.**
+
+Worth saying: the Angular guards are a convenience, not the boundary. Every one of these is
+decided again on the server, which is the only place a hand-edited token gets caught. The
+demo shows the API refusing, not the screen hiding a button.
+
+And a draft belonging to somebody else answers **404**, not 403 - a 403 would confirm that a
+draft with that id exists.
+
+### 6. A cancelled ticket returns its seat
+
+The full event from scenario 1, its holder cancels, and the seat is immediately available to
+somebody else. Capacity counts seats that are held, not rows that exist.
+
+## Not yet rehearsable
+
+Two of the five the roadmap names are still waiting on work that has not landed:
+
+| Scenario | Waiting on |
+| --- | --- |
+| The same QR scanned twice | Intern 4, check-in (#10) |
+| The assist provider not answering, and the form still working | Intern 5, the assist component on the event form (#1) |
+
+The backend half of the assist failure path is already in and already tested - the provider
+client turns a timeout, a dead host and a malformed response into a value rather than an
+exception, and the endpoints answer `200` with `success: false` so a failure cannot block
+anything (ADR-0007, ADR-0008). What is missing is the screen that shows it.
+
+When those land, add them here and to `tools\rehearse.ps1` in the same pull request.
+
+## One thing to decide together
+
+Who drives. The script proves the system behaves; it does not explain it. Each scenario above
+has a sentence attached because the brief asks the team to *explain* the failure modes, not
+only trigger them - and the person explaining rule 3 from both sides should probably be the
+person who wrote it.
