@@ -1,0 +1,62 @@
+<section class="detail">
+  <p><a routerLink="/events">← All events</a></p>
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @if (notFound()) {
+    <p class="note note--error">
+      This event does not exist, or it is still a draft and not yours to see.
+    </p>
+  }
+
+  @if (failed()) {
+    <p class="note note--error">The event could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (event(); as item) {
+    <article class="card">
+      <header class="detail__head">
+        <h1 class="detail__title">{{ item.title }}</h1>
+        <app-event-status-badge [status]="item.status" />
+      </header>
+
+      <p class="detail__meta">{{ item.categoryName }} · organised by {{ item.organizerName }}</p>
+
+      @if (item.description) {
+        <p class="detail__description">{{ item.description }}</p>
+      }
+
+      <dl class="detail__facts">
+        <dt>Starts</dt>
+        <dd>{{ item.startDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
+
+        <dt>Ends</dt>
+        <dd>{{ item.endDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
+
+        <dt>Registration</dt>
+        <dd>
+          {{ item.registrationStartDate | date: 'd MMM y, HH:mm' }} –
+          {{ item.registrationEndDate | date: 'd MMM y, HH:mm' }}
+        </dd>
+
+        <dt>Venue</dt>
+        <dd>{{ item.venueName }} — {{ item.venueAddress }}</dd>
+
+        <dt>Capacity</dt>
+        <dd>{{ item.capacity }} of {{ item.venueCapacity }} seats in the room</dd>
+      </dl>
+
+      @if (canManage()) {
+        <p>
+          <a class="button" [routerLink]="['/organizer/events', item.id, 'edit']">Edit this event</a>
+        </p>
+      }
+
+      @if (canRegister()) {
+        <app-register-button [eventId]="item.id" />
+      }
+    </article>
+  }
+</section>

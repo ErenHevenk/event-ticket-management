@@ -1,0 +1,97 @@
+<section class="mine">
+  <header class="mine__head">
+    <h1>My events</h1>
+    <a class="button button--primary" routerLink="/organizer/events/new">New event</a>
+  </header>
+
+  <div class="mine__filters">
+    <div class="field">
+      <label class="field__label" for="mine-search">Search</label>
+      <input
+        id="mine-search"
+        class="field__control"
+        type="search"
+        placeholder="Search by title"
+        [formControl]="search" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="mine-status">Status</label>
+      <select
+        id="mine-status"
+        class="field__control"
+        [value]="status()"
+        (change)="onStatusChange($any($event.target).value)">
+        <option value="">Any status</option>
+        @for (option of statuses; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (actionError(); as message) {
+    <p class="note note--error">{{ message }}</p>
+  }
+
+  @if (failed()) {
+    <p class="note note--error">Your events could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @if (isEmpty()) {
+    <p class="note">
+      You have not created an event yet. <a routerLink="/organizer/events/new">Start one.</a>
+    </p>
+  }
+
+  @for (event of items(); track event.id) {
+    <article class="card mine__row">
+      <div class="mine__row-main">
+        <div class="mine__row-head">
+          <a class="card__title mine__title" [routerLink]="['/events', event.id]">
+            {{ event.title }}
+          </a>
+          <app-event-status-badge [status]="event.status" />
+        </div>
+
+        <p class="mine__meta">
+          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} · {{ event.venueName }} ·
+          {{ event.capacity }} seats
+        </p>
+      </div>
+
+      <div class="mine__actions">
+        @if (canEdit(event.status)) {
+          <a class="button" [routerLink]="['/organizer/events', event.id, 'edit']">Edit</a>
+        }
+
+        @for (target of actionsFor(event.status); track target) {
+          <button
+            class="button"
+            [class.button--primary]="target === 'Published'"
+            type="button"
+            [disabled]="busyId() === event.id"
+            (click)="run(event, target)">
+            {{ labelFor(target) }}
+          </button>
+        }
+      </div>
+    </article>
+  }
+
+  @if (totalCount() > 0) {
+    <nav class="mine__paging">
+      <button class="button" type="button" [disabled]="!hasPrevious()" (click)="goTo(page() - 1)">
+        Previous
+      </button>
+      <span class="mine__count">Page {{ page() }} of {{ totalCount() }} events</span>
+      <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
+        Next
+      </button>
+    </nav>
+  }
+</section>

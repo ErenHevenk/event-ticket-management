@@ -1,0 +1,83 @@
+.mine {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.mine__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.mine__head h1 {
+  margin: 0;
+}
+
+.mine__filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .mine__filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mine__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.mine__row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+}
+
+.mine__title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mine__title:hover,
+.mine__title:focus-visible {
+  text-decoration: underline;
+}
+
+.mine__meta {
+  margin: 0;
+  color: var(--colour-text-muted, #5d6675);
+  font-size: 0.9rem;
+}
+
+.mine__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.mine__actions .button {
+  text-decoration: none;
+}
+
+.mine__paging {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.mine__count {
+  color: var(--colour-text-muted, #5d6675);
+  font-size: 0.9rem;
+}

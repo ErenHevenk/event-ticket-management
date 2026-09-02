@@ -116,7 +116,12 @@ export class AuthService {
     return role !== null && roles.includes(role);
   }
 
-  private setAccessToken(token: string | null): void {
+  /**
+   * Public so a test can sign in as a given role without a real token: see
+   * app.routes.spec.ts. The claims are read without verifying the signature - that is the
+   * API's job - so this is only ever a rendering shortcut, never a security boundary.
+   */
+  setAccessToken(token: string | null): void {
     if (token) {
       localStorage.setItem(ACCESS_TOKEN_KEY, token);
     } else {

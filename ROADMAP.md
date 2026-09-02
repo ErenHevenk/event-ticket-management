@@ -27,10 +27,12 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Docker Compose, `tools/setup.ps1` and `tools/setup.sh`, `tools/dev-token.ps1`.
 - Angular 22 application, auth service and interceptor, role guard, SignalR client.
 - Feedback and rating end to end on the API, and both assist endpoints.
-- 77 tests, every negative suite mutation-checked.
 - Authentication end to end: register, login, refresh rotation, logout, profile
   read/update, the Angular screens, and `IJwtTokenService` issuing tokens with the claim
   names `ICurrentUser` was already reading. `tools/dev-token.ps1` is gone (ADR-0014).
+- Ticket registration, cancellation and the capacity lock end to end on the API.
+- Venue and category management end to end on the API.
+- 283 backend tests and 67 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -47,22 +49,22 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 2 - Events, venues, categories
 
-- [ ] Event create, update, save as draft, publish
-- [ ] Event status transitions and the venue capacity rule
+- [x] Event create, update, save as draft, publish
+- [x] Event status transitions and the venue capacity rule
 - [x] Venue management, and the guard against shrinking a venue below an event it holds
-- [ ] The venue double-booking check
+- [x] The venue double-booking check
 - [x] Category management
-- [ ] Event list with search, filter and pagination
-- [ ] Angular event form and event list screens
+- [x] Event list with search, filter and pagination
+- [x] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
 
 ### Intern 3 - Tickets and capacity
 
-- [ ] Register for an event and issue a ticket
-- [ ] Ticket number and QR token generation
-- [ ] Capacity check inside a transaction
-- [ ] Cancel a ticket and return the seat
-- [ ] My tickets screen with the QR image
+- [x] Register for an event and issue a ticket
+- [x] Ticket number and QR token generation
+- [x] Capacity check inside a transaction
+- [x] Cancel a ticket and return the seat
+- [x] My tickets screen with the QR image
 
 ### Intern 4 - Check-in and the live dashboard
 

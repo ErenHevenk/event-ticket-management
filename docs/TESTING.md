@@ -1,10 +1,12 @@
 # Testing
 
 ```bash
-dotnet test
+dotnet test          # the backend
+cd frontend && npm test   # the Angular screens
 ```
 
-77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+287 backend tests and 73 in the browser. xUnit and NSubstitute on one side where a stub is
+easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
 
@@ -14,6 +16,7 @@ dotnet test
 | Handlers | EF Core in-memory provider | the question is what the handler decides, not what SQL it writes |
 | The provider client | a stubbed `HttpMessageHandler` | the failure paths need a provider that misbehaves on demand, which a real one will not do politely |
 | Database constraints | real PostgreSQL, by hand | see below |
+| The Angular screens | vitest through `ng test`, with `HttpTestingController` | the questions are what a screen renders and what it puts on the wire, neither of which needs a browser |
 
 ## Constraints are checked against real PostgreSQL
 
@@ -36,6 +39,44 @@ ERROR:  new row for relation "feedbacks" violates check constraint "ck_feedbacks
 The same was done for the unique index on `(event_id, user_id)` and the partial index
 `ux_tickets_event_user_active`. If you add a constraint, do this once and paste the error
 into your pull request. A constraint nobody has seen reject a row is a guess.
+
+## Races are checked against real PostgreSQL too
+
+A concurrency guard has the same problem a constraint has: the in-memory provider has no
+transactions and no row locks, so a test against it passes whether or not the guard exists.
+A sequential test - publish one, then publish the other - passes with no lock at all.
+
+The venue claim (ADR-0203) was checked by firing two publishes for two overlapping drafts in
+the same room at the same instant, from one process, both requests started before either was
+awaited. Eight trials with the lock, and six with the `SELECT ... FOR UPDATE` removed:
+
+```
+with the row lock                without it
+  200/409 -> 1 Published           409/200 -> 1 Published
+  409/200 -> 1 Published           200/200 -> 2 Published  ** double-booked **
+  200/409 -> 1 Published           200/200 -> 2 Published  ** double-booked **
+  ... 8 of 8 clean                 ... 5 of 6 double-booked
+```
+
+That is what "guaranteed, not merely decided" has to mean before it is written in
+`docs/BUSINESS_RULES.md`. If you add a guard of this kind, race it both ways and paste the
+two columns into your pull request. A guard nobody has watched fail is a guess.
+
+**Re-race a guard when you touch the code that takes it.** Folding the two locks into
+`IRowLock` (ADR-0204) rewrote the code that opens the transaction, so both were run again
+afterwards - two publishes into one room, and two participants registering for a one-seat
+event:
+
+```
+venue claim, 8 trials             capacity, 6 trials
+  200/409 -> 1 Published            409/201 -> 1 ticket
+  409/200 -> 1 Published            201/409 -> 1 ticket
+  200/409 -> 1 Published            201/409 -> 1 ticket
+  ... 8 of 8 clean                  ... 6 of 6 clean, none oversold
+```
+
+A refactor that "changes no behaviour" is exactly the kind of change that quietly drops a
+transaction, and the suite stays green either way.
 
 ## The in-memory provider will lie to you about LINQ
 
@@ -97,6 +138,24 @@ Every negative suite here has been mutation-checked:
   `Refuses_an_organizer_who_does_not_run_this_event` went red, and only that one.
 - The `string.IsNullOrWhiteSpace` filter in `SummarizeAiFeedbacksCommandHandler` removed.
   `Leaves_out_ratings_that_came_without_a_comment` went red.
+- The capacity check in `RegisterForEventCommandHandler` replaced with `if (false)`.
+  `Refuses_registration_once_capacity_is_full` went red.
+- The ownership check in `GetTicketDetailsQueryHandler` replaced with `if (false)`.
+  `Refuses_to_return_somebody_elses_ticket` went red.
+- The ownership check in `CancelTicketCommandHandler` replaced with `if (false)`.
+  `Refuses_to_cancel_somebody_elses_ticket` went red.
+- The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
+  refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
+  happens to let the accepted case through by accident.
+- The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
+  regardless of which id it was requested for. `does not let a stale response overwrite the
+  ticket after the id changes` went red.
+- The uniqueness check in `GenerateUniqueTicketNumberAsync` replaced with a constant `false`,
+  so every draw is accepted without asking the database. Both tests that depend on a
+  collision actually happening went red: `Draws_again_when_the_ticket_number_is_already_taken`
+  (it kept the colliding number instead of retrying) and
+  `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
+  so it never gave up).
 
 Each was reverted and the suite went green again.
 
@@ -104,6 +163,16 @@ One mutation deliberately did **not** go red, and it is the useful one: restorin
 original `Comment.Trim() != ""` query left all 77 tests green. The in-memory provider cannot
 tell the two versions apart. When a mutation you expect to fail does not, that is a finding
 about the suite, not a licence to skip the change - write down what the tests cannot see.
+
+The screen suites were checked the same way:
+
+- `overlaps` was widened to closed ranges. `leaves back-to-back bookings alone` went red.
+- `Completed` was given a transition it does not have. Two tests went red, one in the model
+  and one in the grid that draws buttons from it.
+- The grid was made to print its own error text instead of the one the API sent.
+  `shows the message the API wrote rather than one of its own` went red.
+
+All reverted, green again.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
@@ -119,7 +188,14 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- The Angular application. Worth adding when the screens exist.
+- **The rendered pixels.** There is no browser on the machines this was written on. The screen
+  tests assert structure and requests; whether the result looks right is still a job for a
+  person with a browser open.
+- Screens that do not exist yet. Each owner covers their own as they land. The event screens
+  and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
+  `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
+  `HttpTestingController`, the same shape as the backend's fakes: real component and real
+  template, a stubbed network.
 - An end-to-end run through a live provider. It needs a key, costs money, and answers
   differently every time. The stubbed client covers the shapes; the live path is checked by
   hand once per change to the client.

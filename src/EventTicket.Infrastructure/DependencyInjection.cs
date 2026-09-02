@@ -40,7 +40,9 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
+        services.AddSingleton<ITicketNumberGenerator, TicketNumberGenerator>();
         services.AddScoped<IEventNotifier, SignalREventNotifier>();
+        services.AddScoped<IRowLock, PostgresRowLock>();
 
         // JwtSigningKey itself is registered in Program.cs, next to where the same bytes
         // are resolved for JwtBearer validation - see the comment on JwtSigningKey.

@@ -119,18 +119,185 @@ name and email is the obvious counterpart to reading them. `200 OK` with the sam
 
 ## Events, venues, categories - Intern 2
 
-### Events
+### `GET /api/events`
 
-Not implemented yet. Planned surface:
+The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
+the query itself, so rule 1 does not depend on the caller passing a filter.
 
-| Method | Path | Purpose |
+Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `status`,
+`startingFrom`, `startingBefore` (both compared against the event's start), `page`
+(default 1), `pageSize` (default 20, max 100).
+
+`200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "id": "01a05bd7-0000-7000-8000-000000000030",
+      "title": "Angular and .NET Meetup",
+      "categoryId": "01a05bd7-0000-7000-8000-000000000020",
+      "categoryName": "Software",
+      "venueId": "01a05bd7-0000-7000-8000-000000000010",
+      "venueName": "Main Auditorium",
+      "startDate": "2026-10-15T10:00:00+00:00",
+      "endDate": "2026-10-15T14:00:00+00:00",
+      "registrationStartDate": "2026-09-15T00:00:00+00:00",
+      "registrationEndDate": "2026-10-15T10:00:00+00:00",
+      "capacity": 100,
+      "status": "Published",
+      "imageUrl": null
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasPrevious": false,
+  "hasNext": false
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | `status=Draft`, an inverted date range, or a page size over 100 |
+
+A cancelled event stays in the list and carries `"status": "Cancelled"`. "Is it still on?"
+is a question a participant needs answered rather than hidden.
+
+### `GET /api/events/mine`
+
+The events the caller runs, **drafts included**, newest first - the organizer's grid.
+**Organizer or Admin.** An admin gets every event.
+
+The organizer is taken from the token, so there is no id to pass and none to tamper with.
+
+Query: `search`, `status`, `page`, `pageSize`. Same shape as the list above.
+
+### `GET /api/events/{id}`
+
+One event in full. **Any signed-in user**, with one exception.
+
+`200 OK`:
+
+```json
+{
+  "id": "01a05bd7-0000-7000-8000-000000000030",
+  "title": "Angular and .NET Meetup",
+  "description": "Hands-on sessions on Angular 22 and .NET 10.",
+  "imageUrl": null,
+  "organizerId": "01a05bd7-0000-7000-8000-000000000002",
+  "organizerName": "Olivia Organizer",
+  "categoryId": "01a05bd7-0000-7000-8000-000000000020",
+  "categoryName": "Software",
+  "venueId": "01a05bd7-0000-7000-8000-000000000010",
+  "venueName": "Main Auditorium",
+  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+  "venueCapacity": 250,
+  "startDate": "2026-10-15T10:00:00+00:00",
+  "endDate": "2026-10-15T14:00:00+00:00",
+  "registrationStartDate": "2026-09-15T00:00:00+00:00",
+  "registrationEndDate": "2026-10-15T10:00:00+00:00",
+  "capacity": 100,
+  "status": "Draft",
+  "createdDate": "2026-09-01T07:30:01.52+00:00"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `404` | no such event, **or it is a draft and the caller is not its organizer or an admin** |
+
+A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
+that id exists.
+
+### `POST /api/events`
+
+Creates an event as a **Draft**. **Organizer or Admin.** The organizer is taken from the
+token, so there is no organizer id in the body, and the status is not accepted either.
+
+```json
+{
+  "venueId": "01a05bd7-0000-7000-8000-000000000010",
+  "categoryId": "01a05bd7-0000-7000-8000-000000000020",
+  "title": "Angular and .NET Meetup",
+  "description": "Hands-on sessions.",
+  "imageUrl": null,
+  "startDate": "2026-10-15T10:00:00+00:00",
+  "endDate": "2026-10-15T14:00:00+00:00",
+  "registrationStartDate": "2026-09-15T00:00:00+00:00",
+  "registrationEndDate": "2026-10-15T10:00:00+00:00",
+  "capacity": 100
+}
+```
+
+`201 Created` with the event, and a `Location` header pointing at `GET /api/events/{id}`.
+
+| Status | When |
+| --- | --- |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, or registration still open after the start |
+| `403` | the caller is not an Organizer or an Admin |
+| `404` | no such venue, or no such category |
+| `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
+
+Rule 3 is written as a bar on publishing and is checked again there. It is checked here too,
+so an organizer is told now rather than after filling in a draft that can never leave Draft.
+
+### `PUT /api/events/{id}`
+
+Rewrites the details. **Its organizer, or an Admin.** The status is not changed here.
+
+Same body as the create, without the id.
+
+| Status | When |
+| --- | --- |
+| `400` | the same field rules as the create |
+| `403` | the caller does not run this event |
+| `404` | no such event, venue or category |
+| `409` | not editable, the capacity exceeds the venue, the capacity is below the tickets already held, or the venue is taken |
+
+A `Completed` or `Cancelled` event is not rewritten: one is a record of what happened and
+the other is closed.
+
+The capacity may not drop below the tickets already held. Held means `Active` or
+`CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
+
+### The four lifecycle actions
+
+All four answer `200 OK` with the event, and all four are **its organizer, or an Admin**.
+
+| Method | Path | Moves it to |
 | --- | --- | --- |
-| `GET` | `/api/events` | list, search, filter, paginate |
-| `GET` | `/api/events/{id}` | one event |
-| `POST` | `/api/events` | create as draft |
-| `PUT` | `/api/events/{id}` | update |
-| `POST` | `/api/events/{id}/publish` | publish |
-| `POST` | `/api/events/{id}/cancel` | cancel |
+| `POST` | `/api/events/{id}/publish` | `Published` |
+| `POST` | `/api/events/{id}/close-registration` | `RegistrationClosed` |
+| `POST` | `/api/events/{id}/complete` | `Completed` |
+| `POST` | `/api/events/{id}/cancel` | `Cancelled` |
+
+The transitions the lifecycle allows:
+
+```
+Draft               -> Published, Cancelled
+Published           -> RegistrationClosed, Completed, Cancelled
+RegistrationClosed  -> Completed, Cancelled
+Completed           -> nothing
+Cancelled           -> nothing
+```
+
+Anything else is `409`, including a transition to the status the event is already in. There
+is no way back to `Draft`: participants have already seen it.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not run this event |
+| `404` | no such event |
+| `409` | the transition is not allowed, or - for publish - the event exceeds its venue or the venue is taken |
+
+**Publishing is the moment an event claims its venue.** A draft holds nothing, so two
+organizers may both be sketching the same evening; whichever publishes first takes the room
+and the second is refused. A cancelled event gives the room back.
+
+Venue occupancy treats each event as `[start, end)`, so a workshop ending at 12:00 and a
+talk starting at 12:00 do not collide. That is how a room is actually used.
 
 ### `GET /api/venues`
 
@@ -263,14 +430,78 @@ Correcting only the casing of a category's own name is not a collision with itse
 
 ## Tickets - Intern 3
 
-Not implemented yet. Planned surface:
+### `POST /api/events/{eventId}/tickets`
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/events/{eventId}/tickets` | register and receive a ticket |
-| `GET` | `/api/tickets/mine` | the tickets of the current user |
-| `GET` | `/api/tickets/{id}` | one ticket with its QR image |
-| `POST` | `/api/tickets/{id}/cancel` | give a ticket back |
+Claims a seat and issues a ticket. **Participant only.** The event row is locked for the
+duration of the transaction, so the capacity count this reads cannot be invalidated by
+another registration racing it - see ADR-0300.
+
+`201 Created`:
+
+```json
+{
+  "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "ticketNumber": "EVT-2026-482913",
+  "attendeeName": "Pat Participant",
+  "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
+  "status": "Active",
+  "createdDate": "2026-09-01T07:30:01.52+00:00"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | no such event |
+| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, or this participant already holds a ticket for it |
+
+### `GET /api/tickets/mine`
+
+Every ticket the caller holds, newest first. No QR image - `GET /api/tickets/{id}` returns
+that for the one ticket the participant actually opens.
+
+`200 OK`:
+
+```json
+[
+  {
+    "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "ticketNumber": "EVT-2026-482913",
+    "status": "Active",
+    "createdDate": "2026-09-01T07:30:01.52+00:00"
+  }
+]
+```
+
+### `GET /api/tickets/{id}`
+
+One ticket with its QR image. **Only the participant who holds it.**
+
+Same shape as the registration response above.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not hold this ticket |
+| `404` | no such ticket |
+
+### `POST /api/tickets/{id}/cancel`
+
+Gives the ticket back. The seat is available again immediately.
+
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not hold this ticket |
+| `404` | no such ticket |
+| `409` | the ticket is already `Cancelled` or already `CheckedIn` |
 
 ---
 

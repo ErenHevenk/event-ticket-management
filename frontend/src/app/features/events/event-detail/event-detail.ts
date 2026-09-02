@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { EventsApiService } from '../events-api.service';
+import { EventDetail as EventDetailModel, isEditable } from '../events.models';
+import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { RegisterButton } from '../../tickets/register-button/register-button';
+
+/**
+ * One event in full.
+ *
+ * A draft answers 404 to anybody but its organizer and an admin, so "not found" here covers
+ * both an unknown id and a draft the viewer is not entitled to see. The screen says the same
+ * thing in either case, which is the whole point of the API answering the same way.
+ */
+@Component({
+  selector: 'app-event-detail',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton],
+  templateUrl: './event-detail.html',
+  styleUrl: './event-detail.scss',
+})
+export class EventDetail {
+  private readonly api = inject(EventsApiService);
+  private readonly auth = inject(AuthService);
+
+  /** Bound from the route: `events/:id`. */
+  readonly id = input.required<string>();
+
+  protected readonly event = signal<EventDetailModel | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly notFound = signal(false);
+  protected readonly failed = signal(false);
+
+  /**
+   * Whether to offer the edit link. The API decides for real; this only decides whether a
+   * button is worth drawing, so a viewer is not sent to a screen that will refuse them.
+   */
+  protected readonly canManage = computed(() => {
+    const current = this.event();
+    if (!current) {
+      return false;
+    }
+
+    const role = this.auth.role();
+    const isOwner = current.organizerId === this.auth.currentUser()?.id;
+
+    return (role === 'Admin' || isOwner) && isEditable(current.status);
+  });
+
+  /**
+   * Whether to offer registration. `RegisterButton` itself refuses cleanly - a closed window,
+   * a full event, an existing ticket - so this only needs to keep it off a screen where
+   * registering could never make sense: not signed in as a Participant, or not Published.
+   */
+  protected readonly canRegister = computed(() => {
+    const current = this.event();
+    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
+  });
+
+  constructor() {
+    toObservable(this.id)
+      .pipe(
+        tap(() => {
+          this.loading.set(true);
+          this.notFound.set(false);
+          this.failed.set(false);
+        }),
+        // The failure is caught inside the switchMap rather than in the subscriber: an
+        // error reaching the outer stream would end it, and navigating from a missing event
+        // to a real one would then load nothing at all.
+        switchMap((id) =>
+          this.api.byId(id).pipe(
+            map((event) => ({ event, status: 0 })),
+            catchError((error: { status?: number }) =>
+              of({ event: null, status: error?.status ?? 0 }),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ event, status }) => {
+        this.loading.set(false);
+
+        if (event) {
+          this.event.set(event);
+          return;
+        }
+
+        this.event.set(null);
+
+        if (status === 404) {
+          this.notFound.set(true);
+        } else {
+          this.failed.set(true);
+        }
+      });
+  }
+}
