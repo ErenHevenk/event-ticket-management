@@ -177,6 +177,71 @@ All reverted, green again.
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
 
+## The assist failure paths, rehearsed against a stand-in provider
+
+The assist endpoints promise something specific: a provider that is slow, angry or absent
+costs the organizer a note on the screen and nothing else. Both endpoints answer **200 either
+way**, with `success: false` and a reason, because nothing the organizer actually asked for
+has broken.
+
+That promise is only worth as much as the last time somebody watched it happen, and it cannot
+be watched against the real provider - a key costs money and Gemini will not return a 429 on
+request. So `tools/ai-stub.mjs` speaks the shape of the `generateContent` endpoint and answers
+however you tell it to:
+
+```powershell
+node tools/ai-stub.mjs                      # listens on 5099
+
+$env:Ai__ApiKey  = 'stub-key'               # only has to get past AiOptions.IsConfigured
+$env:Ai__BaseUrl = 'http://127.0.0.1:5099/'
+dotnet run --project src/EventTicket.API
+```
+
+Environment variables rather than user-secrets on purpose: they last exactly as long as the
+shell, so no stub key is left behind for the next person to be confused by.
+
+Switch behaviour without restarting anything:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:5099/__mode -Method Post -Body 'hang'
+```
+
+What each mode should produce, measured through `POST /api/ai/event-description`:
+
+| Mode | The stand-in does | The API answers | Took |
+| --- | --- | --- | --- |
+| `ok` | 200 with a candidate | `success: true` | 0.3s |
+| `empty` | 200 with no candidates | `EmptyResponse` | instant |
+| `blocked` | 200 with `promptFeedback.blockReason` | `ProviderError` | instant |
+| `rate429` | 429 | `RateLimited` | 1.9s (one retry) |
+| `error500` | 500 | `ProviderError` | 1.9s (one retry) |
+| `garbage` | 200, `content-type: application/json`, body is not | `ProviderError` | instant |
+| `hang` | never answers | `Timeout` | **11.7s** |
+| *stub not running* | connection refused | `ProviderError` | 5.8s |
+
+The `hang` row is the one worth re-running after any change to `AiOptions` or the resilience
+pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 12s) rather than
+at the `HttpClient.Timeout` backstop above it, and 11.7s is what that looks like. A number
+near 17s means the resilience handler is no longer the thing holding the deadline.
+
+`NothingToProcess` is not in the table because it never reaches the provider: an event with no
+comments is refused by `SummarizeFeedbacksAsync` before a request is made.
+
+### What the screens do while that happens
+
+Rehearsed in a real browser with the provider on `hang`, which is demo scenario 5.
+
+**The organizer feedback panel.** The button reads `Reading the comments...` and is disabled
+while the call is out; twelve seconds later it reads `Try again`, the note says *"The assistant
+took too long to answer. Try again, or write it yourself."* with `role="status"`, and the
+average, the distribution and all three comments are still on screen, unchanged. The summary is
+an extra view, and losing it costs nothing else on the page.
+
+**The description assistant.** Same shape: `Writing a draft...` while it waits, then the
+failure note with a `Try again` beside it. The form fields keep the values they had, no
+draft textarea appears, and the form still takes typing afterwards - which is the whole point,
+because the organizer has to be able to write the description themselves.
+
 ## Culture
 
 Never assert on a validation message string without pinning the culture in that test.

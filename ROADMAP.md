@@ -2,6 +2,10 @@
 
 Four weeks, five people. `docs/TEAM_SYNC.md` has the process; this is the plan.
 
+Every requirement in the brief is now represented here — the functional scope on the task
+board, the user stories in their own section, and the demo as a script rather than a hope.
+If something is in the brief and not on this page, that is a bug in this page.
+
 ## Week plan
 
 | Week | Goal |
@@ -32,7 +36,8 @@ and answers on Swagger, so nobody starts from an empty folder.
   names `ICurrentUser` was already reading. `tools/dev-token.ps1` is gone (ADR-0014).
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
-- 283 backend tests and 67 Angular tests, every negative suite mutation-checked.
+- Event screens, the ticket screens and the register button on the event detail page.
+- 285 backend tests and 67 Angular tests on `develop`, every negative suite mutation-checked.
 
 ## Task board
 
@@ -44,6 +49,14 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Access token issuing with the claim names in `JwtClaimNames`
 - [x] Refresh token rotation and revocation
 - [x] Profile endpoint (`GET`/`PUT /api/auth/me`)
+- [x] **Angular profile screen** - the brief asks for one (§3.1); only the endpoint was on this board
+- [ ] **Write `AuditLog` rows for the critical operations.** The entity, the table, the `DbSet`
+      and the migration all exist with **no writer anywhere in the solution**. The brief lists
+      it in the data model (§6) and asks for critical operations and external-service failures
+      to be logged (§12). A behaviour in the MediatR pipeline, beside the validation one, is
+      the obvious seam - `ICurrentUser` is already injected there - but the shape is yours to
+      choose. Decide and write down *which* operations count as critical; the point is a trail
+      somebody would actually read, not a row per request
 - [x] Angular sign-in and sign-up screens, and the sign-out path
 - [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
 
@@ -86,18 +99,92 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] Organizer feedback screen with the average, the distribution and the comment list
 - [ ] Assist description assistant component for the event form
 - [ ] Assist summary card on the organizer feedback screen
+- [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
 
 ### Shared
 
 - [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
-- [ ] A demo rehearsal covering the failure scenarios, not only the happy path
+- [ ] Rehearse the remaining four failure scenarios below. The assist one is done; the other
+      four need the check-in feature before they can be run end to end
+- [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
+      least one *working* assist feature, and both of ours answer `Disabled` with no key. The
+      code is finished; this is a procurement question, not a development one, and it is the
+      single item most likely to cost marks at the demo
+- [ ] **A working-product demo at the end of each week**, not only in week four - the brief
+      makes this a shared responsibility (§8)
+- [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
+      "we chose not to" is on the record rather than "we ran out of time"
+
+## User stories
+
+The eight from the brief, and what satisfies each. Acceptance criteria in full live in
+`docs/API_CONTRACTS.md` (status codes) and `docs/BUSINESS_RULES.md` (the rules behind them).
+
+| ID | Story | Satisfied by | State |
+| --- | --- | --- | --- |
+| US-01 | Organizer creates an event | `POST /api/events`, saved as `Draft`; required fields refused with `400` | **done** |
+| US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | endpoint done, component on Intern 5's branch |
+| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; capacity and duplicate registration both refuse with `409` | **done** |
+| US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
+| US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | Intern 4 |
+| US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | Intern 4 |
+| US-07 | Participant rates and comments | `POST /api/events/{id}/feedback`; only a completed event, only a ticket holder, only once | **done** |
+| US-08 | Organizer reads an assist summary of the comments | `POST /api/ai/events/{id}/feedback-summary`; a provider failure leaves the comments untouched | **done**, failure path rehearsed |
 
 ## The demo
 
-The brief is explicit that a happy path is not enough. Rehearse these:
+### The script
+
+Ten steps, from the brief. Rehearse it in this order, on a database at seed state.
+
+1. Organizer signs in and starts a new event.
+2. Fills in the fields, asks the assist for a description, edits the text.
+3. Publishes the event.
+4. Several participants register and receive QR tickets.
+5. The capacity limit and a duplicate registration are both shown being refused.
+6. Staff checks a participant in by QR.
+7. The organizer's dashboard count moves live over SignalR.
+8. The same QR is scanned again and the system refuses it.
+9. The event is completed and a participant leaves feedback.
+10. The organizer reads the comments and asks the assist to summarise them.
+
+### The failure scenarios
+
+The brief is explicit that a happy path is not enough. Rehearse these too:
 
 1. Capacity full, and the next registration refused.
 2. The same participant registering twice.
 3. The same QR scanned twice.
 4. A participant reaching an organizer-only screen.
 5. The assist provider not answering - and the form still working.
+   **Rehearsed.** `tools/ai-stub.mjs` stands in for the provider; every failure mode and what
+   each screen does is in `docs/TESTING.md`.
+
+## Minimum delivery criteria
+
+The brief's checklist, and where we stand. This is what "finished" means.
+
+| Criterion | State |
+| --- | --- |
+| Working Angular 22 application | **done** |
+| Working .NET 10 Web API | **done** |
+| Database creatable from scratch through migrations | **done** |
+| Login and role-based authorization | authorization done; login is Intern 1 |
+| Event create and publish flow | **done** |
+| Ticket and QR generation | **done** |
+| Capacity and duplicate ticket checks | **done** |
+| QR check-in and the duplicate check-in block | Intern 4 |
+| SignalR live dashboard | Intern 4 |
+| Feedback and rating | **done** |
+| At least one *working* assist feature, two preferred | both are built; **neither can run without a key** - see the shared board |
+| Swagger documentation | **done** |
+| Setup and run steps in the README | **done** |
+| Basic unit tests | **done** - 285 backend, 67 Angular |
+
+### Bonus features
+
+None are started, and none are needed until the list above is complete. Recorded so the
+choice is visible: ticket email, event reminders, a waitlist, CSV/Excel export of attendees,
+simple organizer reports, dark mode, and Docker Compose running **the API as well as**
+PostgreSQL - today Compose brings up only the database and the API runs on the host, so that
+last one is half done already.
