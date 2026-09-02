@@ -4,7 +4,7 @@
 dotnet test
 ```
 
-77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+151 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
@@ -106,6 +106,12 @@ Every negative suite here has been mutation-checked:
 - The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
   refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
   happens to let the accepted case through by accident.
+- The uniqueness check in `GenerateUniqueTicketNumberAsync` replaced with a constant `false`,
+  so every draw is accepted without asking the database. Both tests that depend on a
+  collision actually happening went red: `Draws_again_when_the_ticket_number_is_already_taken`
+  (it kept the colliding number instead of retrying) and
+  `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
+  so it never gave up).
 
 Each was reverted and the suite went green again.
 
