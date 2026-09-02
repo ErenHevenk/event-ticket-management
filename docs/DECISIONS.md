@@ -255,6 +255,61 @@ trusted, not inferred from a sibling. Left for whoever picks this up next to run
 - two refresh requests for one token, fired before either is awaited - and paste the two
 columns into the pull request.
 
+## ADR-0102 - AuditLog is written by a pipeline behavior a handler opts into, not by convention
+
+**Status:** accepted
+
+The entity, the table and the `DbSet` existed from the founding commit with nothing ever
+writing to it - easy to leave that way indefinitely, since nothing fails when a row that
+should exist does not. The brief asks for a trail of the critical operations and of
+external-service failures (§6, §12); this is that trail's writer.
+
+**The mechanism.** `IAuditTrail.Record(action, entityName, entityId, actorUserId?)` is where a
+handler says what happened, injected the same way `ICurrentUser` already is. Nothing is
+written when `Record` is called - it only appends to an in-memory list for the request.
+`AuditLoggingBehavior<TRequest,TResponse>`, registered in the MediatR pipeline the way
+`ValidationBehavior` already is, calls the handler, and only if it returns without throwing
+does it turn whatever was recorded into `AuditLog` rows and save them. A refused command -
+the wrong role, a conflict, a validation failure - throws before reaching this, so nothing is
+recorded for an operation that did not actually happen. The write is its own
+`SaveChangesAsync`, wrapped in a catch that logs and swallows: the operation the trail
+describes has already committed by the time this runs, so a trail that fails to write about
+it must not turn that success into a failure the caller sees.
+
+**Why opt-in, not automatic.** The alternative was a behavior that logged every command by
+itself, keyed off the request's type name. That answers a different question than the one
+asked - "which operations are critical" has to be a decision written down somewhere, and a
+blanket logger makes that decision by accident, one row per request, most of them nobody
+would ever read. `IAuditTrail` on its own makes no decision either; the decision is made once
+per handler, at the line that calls `Record`, next to the write it is describing.
+
+**Why not a marker interface on the command.** A first draft had commands implement
+`IAuditableRequest<TResponse>` and pull the entity id back out of the response. Register's
+response is a token pair, not the new user - the id the trail wants is not in it, and getting
+it there would mean widening a DTO that already ships to the browser for a concern the
+browser has no reason to know about. Recording from inside the handler, where the entity
+already exists as a variable, sidesteps the question entirely.
+
+**Why the actor can be overridden.** `ICurrentUser.UserId` is right for almost everything -
+the signed-in caller is the one who did it. Registration is the one operation in this module
+where that is wrong: it happens before there is a token to be signed in with, and the actor
+is the account being created, not nobody. `Record`'s optional `actorUserId` exists for exactly
+that one shape of exception, not as a general escape hatch.
+
+**Applied so far:** `RegisterCommand` (`UserRegistered`) and `UpdateCurrentUserCommand`
+(`UserProfileUpdated`) - the two operations in this module that change a `User` row outside
+of token housekeeping. `LoginCommand`, `RefreshCommand` and `LogoutCommand` were left out on
+purpose: routine, and a row every time somebody signs in is exactly the noise the brief's
+"not a row per request" reading warns against.
+
+**What this does not cover yet.** The behavior runs pipeline-wide the moment it is
+registered, the same as validation does - a handler in any module gets a trail the instant it
+calls `Record`, with no further wiring. Publishing an event, cancelling a ticket, admitting
+someone at the door and an assist call failing all read as critical by the same test this
+module's two operations were picked with, but marking another intern's handler is that
+intern's call to make, not this branch's to make for them. Left for whoever owns each of
+those to add one `Record` call where the brief already asks for one.
+
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 
 **Status:** accepted

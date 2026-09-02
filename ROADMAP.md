@@ -51,13 +51,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Refresh token rotation and revocation
 - [x] Profile endpoint (`GET`/`PUT /api/auth/me`)
 - [x] **Angular profile screen** - the brief asks for one (§3.1); only the endpoint was on this board
-- [ ] **Write `AuditLog` rows for the critical operations.** The entity, the table, the `DbSet`
-      and the migration all exist with **no writer anywhere in the solution**. The brief lists
-      it in the data model (§6) and asks for critical operations and external-service failures
-      to be logged (§12). A behaviour in the MediatR pipeline, beside the validation one, is
-      the obvious seam - `ICurrentUser` is already injected there - but the shape is yours to
-      choose. Decide and write down *which* operations count as critical; the point is a trail
-      somebody would actually read, not a row per request
+- [x] **`AuditLog` has a writer.** `IAuditTrail` + `AuditLoggingBehavior` - see ADR-0102 for the
+      shape and why it is opt-in rather than automatic. Wired up for this module's two
+      operations that change a `User` row: registration and a profile update. The mechanism is
+      pipeline-wide the moment it is registered - any handler gets a trail the instant it calls
+      `Record`, no further wiring - so extending it to another module's critical operations is
+      one line in that handler, not a rebuild of this one. See the shared board below
 - [x] Angular sign-in and sign-up screens, and the sign-out path
 - [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
 
@@ -117,6 +116,11 @@ Every item is one branch and one pull request. Tick them as they merge.
       makes this a shared responsibility (§8)
 - [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
       "we chose not to" is on the record rather than "we ran out of time"
+- [ ] **Extend `AuditLog` coverage to each module's own critical operations** - event publish
+      and cancel, ticket registration and cancellation, check-in admission, an assist call
+      failing. The writer exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
+      `Record(action, entityName, entityId)` next to the write it describes. One line per
+      operation, in the handler that already owns it
 
 ## User stories
 

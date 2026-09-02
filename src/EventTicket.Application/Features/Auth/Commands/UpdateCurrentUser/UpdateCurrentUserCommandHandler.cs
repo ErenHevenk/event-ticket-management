@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Auth.Commands.UpdateCurrentUser;
 
-public sealed class UpdateCurrentUserCommandHandler(IApplicationDbContext context, ICurrentUser currentUser)
+public sealed class UpdateCurrentUserCommandHandler(
+    IApplicationDbContext context, ICurrentUser currentUser, IAuditTrail auditTrail)
     : IRequestHandler<UpdateCurrentUserCommand, CurrentUserDto>
 {
     public async Task<CurrentUserDto> Handle(UpdateCurrentUserCommand request, CancellationToken cancellationToken)
@@ -32,6 +33,8 @@ public sealed class UpdateCurrentUserCommandHandler(IApplicationDbContext contex
 
         user.Name = request.Name.Trim();
         user.Email = email;
+
+        auditTrail.Record("UserProfileUpdated", nameof(User), user.Id);
 
         await context.SaveChangesAsync(cancellationToken);
 

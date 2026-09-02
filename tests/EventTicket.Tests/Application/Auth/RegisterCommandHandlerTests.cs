@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Common.Models;
@@ -24,7 +25,8 @@ public class RegisterCommandHandlerTests
         tokenService.CreateRefreshTokenValue()
             .Returns(new IssuedToken("refresh-token", clock.UtcNow.AddDays(7)));
 
-        var handler = new RegisterCommandHandler(context, new PasswordHasher(), tokenService, clock);
+        var auditTrail = new AuditTrail();
+        var handler = new RegisterCommandHandler(context, new PasswordHasher(), tokenService, clock, auditTrail);
 
         var result = await handler.Handle(
             new RegisterCommand("Nazli Katilimci", "Nazli@Example.com", "Passw0rd1"),
@@ -40,6 +42,14 @@ public class RegisterCommandHandlerTests
         Assert.NotEqual("Passw0rd1", stored.PasswordHash);
 
         Assert.Single(context.RefreshTokens);
+
+        // The new account is its own actor - there is no signed-in caller to attribute this
+        // to, since registering is what gets a caller a token in the first place.
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("UserRegistered", recorded.Action);
+        Assert.Equal(nameof(User), recorded.EntityName);
+        Assert.Equal(stored.Id, recorded.EntityId);
+        Assert.Equal(stored.Id, recorded.ActorUserId);
     }
 
     [Fact]
@@ -56,8 +66,9 @@ public class RegisterCommandHandlerTests
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
+        var auditTrail = new AuditTrail();
         var handler = new RegisterCommandHandler(
-            context, new PasswordHasher(), Substitute.For<IJwtTokenService>(), new FakeClock());
+            context, new PasswordHasher(), Substitute.For<IJwtTokenService>(), new FakeClock(), auditTrail);
 
         // Different capitalisation, same account under the invariant-culture comparison.
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
@@ -65,5 +76,6 @@ public class RegisterCommandHandlerTests
             CancellationToken.None));
 
         Assert.Single(context.Users);
+        Assert.Empty(auditTrail.Entries);
     }
 }

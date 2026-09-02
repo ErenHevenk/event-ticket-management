@@ -17,7 +17,8 @@ public sealed class RegisterCommandHandler(
     IApplicationDbContext context,
     IPasswordHasher passwordHasher,
     IJwtTokenService tokenService,
-    IDateTimeProvider clock) : IRequestHandler<RegisterCommand, AuthResultDto>
+    IDateTimeProvider clock,
+    IAuditTrail auditTrail) : IRequestHandler<RegisterCommand, AuthResultDto>
 {
     public async Task<AuthResultDto> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
@@ -43,6 +44,10 @@ public sealed class RegisterCommandHandler(
         };
 
         context.Users.Add(user);
+
+        // The actor is the account itself: registration happens before there is a token to
+        // be signed in with, so there is no caller for AuditLoggingBehavior to fall back to.
+        auditTrail.Record("UserRegistered", nameof(User), user.Id, actorUserId: user.Id);
 
         var accessToken = tokenService.CreateAccessToken(user);
         var refreshToken = tokenService.CreateRefreshTokenValue();
