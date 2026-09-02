@@ -94,8 +94,11 @@ you were explicitly asked to.
   change. `docs/API_CONTRACTS.md` for an endpoint, `docs/DATA_MODEL.md` for a table,
   `docs/SIGNALR_CONTRACTS.md` for an event.
 - No secrets, no connection strings, no machine-specific paths.
-- The database is back at seed state: 5 users, 4 categories, 2 venues, 0 events, 0 tickets,
-  0 feedbacks. Clean up whatever you inserted while probing.
+- The database is back where you found it: 4 categories, 2 venues, and 0 events, tickets and
+  feedbacks. Clean up whatever you inserted while probing.
+  This used to say "5 users" as well. It cannot any more - now that `/sign-up` works, a
+  colleague trying the app leaves an account behind, and that is not something to clean up.
+  What the check is for is what *you* left behind.
 
 ## Avoiding conflicts
 

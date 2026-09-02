@@ -120,11 +120,15 @@ Every item is one branch and one pull request. Tick them as they merge.
       makes this a shared responsibility (§8)
 - [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
       "we chose not to" is on the record rather than "we ran out of time"
-- [ ] **Extend `AuditLog` coverage to each module's own critical operations** - event publish
-      and cancel, ticket registration and cancellation, check-in admission, an assist call
-      failing. The writer exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
+- [ ] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
+      exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
       `Record(action, entityName, entityId)` next to the write it describes. One line per
-      operation, in the handler that already owns it
+      operation, in the handler that already owns it. Still open:
+  - [x] Event publish and cancel — also complete and close-registration, since one line in
+        `ChangeEventStatusCommandHandler` covers all three (Intern 2)
+  - [ ] Ticket registration and cancellation (Intern 3)
+  - [ ] Check-in admission (Intern 4)
+  - [ ] An assist call failing (Intern 5)
 
 ## User stories
 
