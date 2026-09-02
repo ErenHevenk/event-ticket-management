@@ -23,6 +23,11 @@ public sealed class RegisterForEventCommandHandler(
     {
         var userId = currentUser.RequireUserId();
 
+        // Drawn before the lock below: a ticket number depends on nothing the lock protects,
+        // so checking it here keeps that round trip out of the one critical section every
+        // registration for this event has to wait its turn through.
+        var ticketNumber = await GenerateUniqueTicketNumberAsync(clock.UtcNow, cancellationToken);
+
         // Rule 4: the event row stays locked from here until the commit below, so no other
         // registration for it can slip a ticket in between the count and the insert.
         await using var @lock = await capacityLock.AcquireAsync(request.EventId, cancellationToken);
@@ -68,7 +73,7 @@ public sealed class RegisterForEventCommandHandler(
         {
             EventId = request.EventId,
             UserId = userId,
-            TicketNumber = await GenerateUniqueTicketNumberAsync(clock.UtcNow, cancellationToken),
+            TicketNumber = ticketNumber,
             QrToken = GenerateQrToken(),
             CreatedDate = clock.UtcNow
         };
@@ -101,9 +106,13 @@ public sealed class RegisterForEventCommandHandler(
     /// The generator draws from a 1,000,000-number space per year, which collides often enough
     /// over a real year of traffic to be worth checking rather than trusting: at 1,000 tickets
     /// issued in one year, birthday-paradox odds put a collision at roughly 39%. Checked here
-    /// so a collision costs a retry instead of surfacing as a 409 that blames the participant
-    /// for someone else's number. The unique index is still the actual guarantee - see
-    /// ADR-0011 - this only keeps that guarantee from ever being the caller's problem.
+    /// so a collision against an already-committed ticket costs a retry instead of surfacing
+    /// as a 409 that blames the participant for someone else's number - which is the case that
+    /// actually happens. The unique index is still the actual guarantee - see ADR-0011 - and
+    /// it is not only a backstop: check-then-insert leaves a window between two concurrent
+    /// registrations for two different events (the capacity lock only serialises one event at
+    /// a time), so this reduces that 409 to a one-in-a-million-scale accident almost never
+    /// observed in practice, rather than removing it outright.
     /// </summary>
     private async Task<string> GenerateUniqueTicketNumberAsync(
         DateTimeOffset issuedAt, CancellationToken cancellationToken)
