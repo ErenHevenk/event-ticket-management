@@ -1,0 +1,175 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { environment } from '../../../../environments/environment';
+import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
+import { EventForm } from './event-form';
+
+/**
+ * What the form hands the description assistant, and what it does with a draft that comes
+ * back.
+ *
+ * The assistant sends the named fields it is given and builds no prompt of its own
+ * (ADR-0009), so what the form passes is the whole of the input. A category id where a
+ * category name belongs would mean nothing to a model, and nothing would report it.
+ *
+ * Everything here is driven through the DOM rather than through the form object, for the
+ * reason `docs/TEAM_SYNC.md` gives: the question is what the screen actually does.
+ */
+describe('EventForm and the description assistant', () => {
+  const api = environment.apiBaseUrl;
+
+  let fixture: ComponentFixture<EventForm>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EventForm],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // A saved event navigates to its detail page. Without somewhere for that to land,
+        // the navigation rejects and vitest reports an unhandled error beside a green suite.
+        provideRouter([{ path: 'events/:id', children: [] }]),
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(EventForm);
+    http = TestBed.inject(HttpTestingController);
+
+    fixture.detectChanges();
+
+    http.expectOne((r) => r.url === `${api}/api/venues`).flush({
+      items: [{ id: 'venue-1', name: 'Main Auditorium', address: 'Teknopark', capacity: 250 }],
+      page: 1,
+      pageSize: 100,
+      totalCount: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    });
+
+    http.expectOne((r) => r.url === `${api}/api/categories`).flush([
+      { id: 'category-1', name: 'Software' },
+      { id: 'category-2', name: 'Music' },
+    ]);
+
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  /** The assistant instance the form is hosting. */
+  function assistant(): AiDescriptionAssistant {
+    return fixture.debugElement.query(By.directive(AiDescriptionAssistant))
+      .componentInstance as AiDescriptionAssistant;
+  }
+
+  function element<T extends HTMLElement>(selector: string): T {
+    return (fixture.nativeElement as HTMLElement).querySelector<T>(selector)!;
+  }
+
+  function type(selector: string, value: string): void {
+    const field = element<HTMLInputElement | HTMLTextAreaElement>(selector);
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function choose(selector: string, value: string): void {
+    const field = element<HTMLSelectElement>(selector);
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('is on the form at all', () => {
+    expect(element('app-ai-description-assistant')).not.toBeNull();
+    expect(element('input#targetAudience')).not.toBeNull();
+    expect(element('input#notes')).not.toBeNull();
+  });
+
+  it('passes the category name, not the id', () => {
+    choose('select#categoryId', 'category-2');
+
+    expect(assistant().category()).toBe('Music');
+  });
+
+  it('passes nothing for a category that has not been chosen', () => {
+    expect(assistant().category()).toBe('');
+  });
+
+  it('works out the duration from the two dates', () => {
+    type('input#startDate', '2026-10-15T10:00');
+    type('input#endDate', '2026-10-15T14:00');
+
+    expect(assistant().durationHours()).toBe(4);
+  });
+
+  it('passes no duration while a date is missing', () => {
+    type('input#startDate', '2026-10-15T10:00');
+
+    expect(assistant().durationHours()).toBeNull();
+  });
+
+  it('passes no duration for a range that ends before it starts', () => {
+    type('input#startDate', '2026-10-15T14:00');
+    type('input#endDate', '2026-10-15T10:00');
+
+    expect(assistant().durationHours()).toBeNull();
+  });
+
+  it('passes the title, the audience and the notes as typed', () => {
+    type('input#title', 'Istanbul Angular Summit');
+    type('input#targetAudience', 'Junior developers');
+    type('input#notes', 'Hands-on, bring a laptop');
+
+    expect(assistant().title()).toBe('Istanbul Angular Summit');
+    expect(assistant().targetAudience()).toBe('Junior developers');
+    expect(assistant().notes()).toBe('Hands-on, bring a laptop');
+  });
+
+  it('puts an accepted draft into the description and saves nothing on its own', () => {
+    // Nothing generated is published by itself. Accepting fills the control the organizer
+    // can then edit; saving stays a separate, deliberate action. That no request went out
+    // is enforced by http.verify() in afterEach.
+    assistant().descriptionAccepted.emit('A day of talks about signals.');
+    fixture.detectChanges();
+
+    expect(element<HTMLTextAreaElement>('textarea#description').value).toBe(
+      'A day of talks about signals.',
+    );
+  });
+
+  it('does not send the audience or the notes to the API', () => {
+    // They exist to ask for a description; they are not event fields. If they ever reached
+    // the request, the API would reject the body, which is a confusing way to find out.
+    type('input#title', 'Istanbul Angular Summit');
+    choose('select#categoryId', 'category-1');
+    choose('select#venueId', 'venue-1');
+    type('input#startDate', '2026-10-15T10:00');
+    type('input#endDate', '2026-10-15T14:00');
+    type('input#registrationStartDate', '2026-09-15T00:00');
+    type('input#registrationEndDate', '2026-10-15T10:00');
+    type('input#capacity', '100');
+    type('input#targetAudience', 'Junior developers');
+    type('input#notes', 'Hands-on, bring a laptop');
+
+    element<HTMLButtonElement>('button[type="submit"]').click();
+
+    const request = http.expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+    const body = request.request.body as Record<string, unknown>;
+
+    expect(Object.keys(body)).not.toContain('targetAudience');
+    expect(Object.keys(body)).not.toContain('notes');
+    expect(body['title']).toBe('Istanbul Angular Summit');
+
+    request.flush({ id: 'event-1' });
+  });
+});

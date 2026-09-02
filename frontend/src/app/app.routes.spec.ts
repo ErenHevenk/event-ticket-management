@@ -83,8 +83,11 @@ describe('the feedback and assist routes', () => {
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl(`/events/${EVENT_ID}/feedback`);
 
+      // The sign-in screen has its own <form> now that #12 has landed, so a bare form check
+      // would pass whether the redirect happened or not - it is the feedback form
+      // specifically that must be gone.
       expect(TestBed.inject(AuthService).isSignedIn()).toBe(false);
-      expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+      expect(harness.routeNativeElement!.querySelector('textarea#feedback-comment')).toBeNull();
     });
   });
 
@@ -162,14 +165,23 @@ describe('the feedback and assist routes', () => {
     });
   });
 
-  describe('the description assistant route', () => {
-    it('renders the form the assistant sits in', async () => {
-      const harness = await navigateAs('Organizer', '/organizer/description-assistant');
+  describe('the description assistant', () => {
+    it('sits in the real event form now, not on a stand-in page', async () => {
+      // It used to have a page of its own at /organizer/description-assistant, which existed
+      // only because the event form did not. That page is gone; this is what replaced it.
+      const harness = await navigateAs('Organizer', '/organizer/events/new');
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('app-ai-description-assistant')).not.toBeNull();
-      expect(element.querySelector('input#draft-title')).not.toBeNull();
-      expect(element.querySelector('textarea#draft-description')).not.toBeNull();
+      expect(element.querySelector('input#targetAudience')).not.toBeNull();
+      expect(element.querySelector('input#notes')).not.toBeNull();
+      expect(element.querySelector('textarea#description')).not.toBeNull();
+    });
+
+    it('has no route of its own any more', async () => {
+      const harness = await navigateAs('Organizer', '/organizer/description-assistant');
+
+      expect(harness.routeNativeElement!.textContent).toContain('Page not found');
     });
   });
 });
@@ -200,6 +212,12 @@ describe('the event routes', () => {
 
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    // signInAs() writes a token straight to localStorage; without clearing it, whichever
+    // spec file runs next inherits a signed-in session regardless of what it sets up itself.
+    localStorage.clear();
   });
 
   afterEach(() => http.verify());
@@ -290,15 +308,12 @@ describe('the event routes', () => {
     signInAs('Participant');
     await harness.navigateByUrl('/organizer/events');
 
-    // role.guard denies a Participant here and sends them to '/', which - now that a
-    // signed-in visitor landing there goes to /events rather than bouncing to sign-in -
-    // resolves into the public events list, firing that screen's own requests. Once #12
-    // lands a dedicated refusal page this redirect target changes and this flush goes with
-    // it; until then this is genuinely where a denied participant ends up.
-    http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-    flushList(`${api}/api/events`, emptyPage());
-
+    // role.guard denies a Participant here and sends them to /access-denied, which #12
+    // landed - no HTTP calls happen on the way there, unlike the events list this used to
+    // fall back to before that route existed.
     expect(text()).not.toContain('My events');
+    expect(text()).toContain('Erişim engellendi');
+    http.expectNone((r) => r.url === `${api}/api/categories`);
   });
 });
 

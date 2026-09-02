@@ -19,6 +19,6 @@ export function requireRole(...roles: readonly UserRole[]): CanActivateFn {
       return router.createUrlTree(['/sign-in']);
     }
 
-    return auth.hasAnyRole(...roles) ? true : router.createUrlTree(['/']);
+    return auth.hasAnyRole(...roles) ? true : router.createUrlTree(['/access-denied']);
   };
 }

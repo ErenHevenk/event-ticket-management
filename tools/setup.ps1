@@ -99,8 +99,9 @@ $connectionString = "Host=localhost;Port=$dbPort;Database=$dbName;Username=$dbUs
 
 dotnet user-secrets --project $apiProject set "ConnectionStrings:Default" $connectionString | Out-Null
 
-# A stable signing key, so tokens survive a restart of the API and so tools/dev-token.ps1
-# can mint one that the API will accept. Generated once per machine and never committed.
+# A stable signing key, so tokens survive a restart of the API instead of every access
+# token becoming invalid the moment the process restarts. Generated once per machine and
+# never committed.
 $existingSecrets = dotnet user-secrets --project $apiProject list
 if (-not ($existingSecrets -match "^Jwt:Key =")) {
     $keyBytes = New-Object byte[] 48

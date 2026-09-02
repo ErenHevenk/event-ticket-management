@@ -81,6 +81,15 @@ public sealed class GlobalExceptionHandler(
             Detail = "This operation requires a signed-in user."
         },
 
+        // A failed sign-in or refresh attempt, not a missing token - see the type's own
+        // comment. Its message is specific to what was wrong, so it is kept as-is.
+        InvalidCredentialsException invalidCredentials => new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Unauthorized",
+            Detail = invalidCredentials.Message
+        },
+
         ConflictException conflict => ConflictProblem(conflict),
 
         // Two writers raced and the database refused the loser. The handler that checked
