@@ -11,7 +11,8 @@ namespace EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 
 public sealed class ChangeEventStatusCommandHandler(
     IApplicationDbContext context,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuditTrail auditTrail)
     : IRequestHandler<ChangeEventStatusCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(
@@ -37,6 +38,11 @@ public sealed class ChangeEventStatusCommandHandler(
         }
 
         @event.Status = request.TargetStatus;
+
+        // Past tense, and the status is already in that tense: EventCancelled, EventCompleted,
+        // EventRegistrationClosed. Cancelling in particular is worth being able to explain
+        // later - it frees the room, so somebody else's event may have taken the slot since.
+        auditTrail.Record($"Event{request.TargetStatus}", nameof(Event), @event.Id);
 
         await context.SaveChangesAsync(cancellationToken);
 
