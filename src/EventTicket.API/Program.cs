@@ -6,6 +6,7 @@ using EventTicket.Application;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Common.Security;
 using EventTicket.Infrastructure;
+using EventTicket.Infrastructure.Auth;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.Persistence.Seed;
 using EventTicket.Infrastructure.RealTime;
@@ -47,6 +48,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // ---------------------------------------------------------------------------------------
 var jwtSection = builder.Configuration.GetSection("Jwt");
 var signingKey = ResolveSigningKey(jwtSection["Key"], builder.Environment.IsDevelopment());
+
+// The authentication feature issues tokens with this exact key - see JwtSigningKey.
+builder.Services.AddSingleton(new JwtSigningKey(signingKey));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

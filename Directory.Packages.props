@@ -28,6 +28,9 @@
     <!-- Timeout, retry and circuit breaker for the outbound LLM call. -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.9.0" />
     <PackageVersion Include="QRCoder" Version="1.8.0" />
+    <!-- Same major/minor as the IdentityModel assemblies JwtBearer resolves for validation,
+         so the issuing side and the validating side agree on the token format. -->
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
   </ItemGroup>
 
   <ItemGroup Label="API layer">
