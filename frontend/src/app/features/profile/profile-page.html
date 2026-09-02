@@ -6,10 +6,10 @@
       <h1>My profile</h1>
 
       @if (successMessage()) {
-        <p class="auth-form-error profile-success">{{ successMessage() }}</p>
+        <p class="form-error profile-success">{{ successMessage() }}</p>
       }
       @if (errorMessage()) {
-        <p class="auth-form-error">{{ errorMessage() }}</p>
+        <p class="form-error">{{ errorMessage() }}</p>
       }
 
       @if (profile(); as profile) {
@@ -35,7 +35,7 @@
               Name
               <input type="text" formControlName="name" />
               @if (form.controls.name.touched && form.controls.name.invalid) {
-                <span class="auth-field-error">Name is required.</span>
+                <span class="field-error">Name is required.</span>
               }
             </label>
 
@@ -43,7 +43,7 @@
               Email
               <input type="email" formControlName="email" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
-                <span class="auth-field-error">Enter a valid email address.</span>
+                <span class="field-error">Enter a valid email address.</span>
               }
             </label>
 
