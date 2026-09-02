@@ -19,9 +19,17 @@ public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
     {
         var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM events WHERE id = {eventId} FOR UPDATE",
-            cancellationToken);
+        try
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM events WHERE id = {eventId} FOR UPDATE",
+                cancellationToken);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
 
         return new Scope(transaction);
     }
@@ -30,9 +38,17 @@ public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
     {
         var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM venues WHERE id = {venueId} FOR UPDATE",
-            cancellationToken);
+        try
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM venues WHERE id = {venueId} FOR UPDATE",
+                cancellationToken);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
 
         return new Scope(transaction);
     }
@@ -41,9 +57,17 @@ public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
     {
         var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM refresh_tokens WHERE id = {refreshTokenId} FOR UPDATE",
-            cancellationToken);
+        try
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM refresh_tokens WHERE id = {refreshTokenId} FOR UPDATE",
+                cancellationToken);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
 
         return new Scope(transaction);
     }
