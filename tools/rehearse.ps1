@@ -12,12 +12,19 @@
 # Everything it creates, it deletes. It ends by asserting the database is back at
 # seed state, so it can be run repeatedly and before a rehearsal.
 #
-# DEVELOPMENT ONLY. It mints tokens with tools\dev-token.ps1, which goes away with
-# ADR-0014 when the login endpoint lands - at which point this should sign in
-# properly instead. See docs/DEMO_REHEARSAL.md.
+# It signs in as the seeded accounts through POST /api/auth/login, so it exercises
+# the same path a person does. It used to mint tokens with tools\dev-token.ps1;
+# that script went away with the login endpoint, as ADR-0014 said it would.
+#
+# DEVELOPMENT ONLY: the seeded password is a default in the parameters below.
 # ---------------------------------------------------------------------------
 [CmdletBinding()]
-param([string] $BaseUrl = "http://localhost:5080")
+param(
+    [string] $BaseUrl = "http://localhost:5080",
+
+    # The seeded development accounts all share this. See the README.
+    [string] $SeedPassword = "Passw0rd!"
+)
 
 $ErrorActionPreference = "Continue"
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -31,8 +38,13 @@ function Sql($query) {
 }
 
 function Token($email) {
-    (powershell -ExecutionPolicy Bypass -File tools\dev-token.ps1 -Email $email 2>$null |
-        Select-Object -Last 1).Trim()
+    $response = Req POST "/api/auth/login" $null @{ email = $email; password = $SeedPassword }
+
+    if ($response.Status -ne 200) {
+        throw "Could not sign in as $email ($($response.Status)). Is the database seeded?"
+    }
+
+    ($response.Body | ConvertFrom-Json).accessToken
 }
 
 function Req($method, $path, $token, $body) {
@@ -248,13 +260,22 @@ Check "a participant cannot scan" 403 (Req POST "/api/check-ins" $participant1 @
 
 Section "Cleaning up"
 
-Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events;" | Out-Null
+# Signing in leaves refresh tokens behind, so they go too - this script claims to delete
+# everything it creates and that now includes its own sessions.
+Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
 Req PUT "/api/venues/$venueId" $admin @{
     name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
 } | Out-Null
 
-$counts = (Sql "SELECT (SELECT count(*) FROM users)||'/'||(SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues)||'/'||(SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
-Check "users/categories/venues/events/tickets/feedbacks" "5/4/2/0/0/0" $counts ""
+# What this asserts is that the script left nothing behind, not that the database is
+# pristine. Pinning the user count was wrong: anybody who has signed up through the real
+# registration screen would fail it, and a colleague trying the app is not contamination.
+$leftBehind = (Sql "SELECT (SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
+Check "events/tickets/feedbacks this script created" "0/0/0" $leftBehind ""
+
+# The fixtures it depends on, on the other hand, must still be there.
+$fixtures = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
+Check "the seeded categories and venues are intact" "4/2" $fixtures ""
 
 Write-Host ""
 if ($script:fail -eq 0) {
