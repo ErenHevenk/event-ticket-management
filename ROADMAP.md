@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 354 backend tests and 158 Angular tests, every negative suite mutation-checked.
+- 375 backend tests and 182 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -203,7 +203,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 354 backend, 158 Angular |
+| Basic unit tests | **done** - 375 backend, 182 Angular |
 
 ### Bonus features
 
@@ -219,7 +219,7 @@ reviewing somebody's open pull request.
 | Ticket email | open |
 | Event reminder notifications | open |
 | Waitlist | **done** - Intern 3, ADR-0302 |
-| CSV/Excel export of attendees | open |
+| CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |
 | Simple organizer reports | open |
 
 Take one the same way as anything else: a branch, a pull request, a reviewer. Say in the

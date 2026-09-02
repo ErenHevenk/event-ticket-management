@@ -503,6 +503,25 @@ Gives the ticket back. The seat is available again immediately.
 | `404` | no such ticket |
 | `409` | the ticket is already `Cancelled` or already `CheckedIn` |
 
+### `GET /api/events/{eventId}/attendees/export`
+
+Every ticket for the event as a CSV file - **the organizer who runs it, or an Admin.** Cancelled
+tickets are included, told apart by their `Status` column, not filtered out. See ADR-0303.
+
+`200 OK`, `Content-Type: text/csv`, `Content-Disposition: attachment; filename="attendees-<event-title-slug>.csv"`.
+Not JSON - the first endpoint in this API to answer with a file:
+
+```
+Ticket number,Name,Email,Status,Registered,Checked in
+EVT-2026-482913,Pat Participant,participant1@eventticket.local,Active,2026-09-01 07:30:01 UTC,
+EVT-2026-482914,Robin Participant,participant2@eventticket.local,CheckedIn,2026-09-01 07:31:04 UTC,2026-10-01 09:05:12 UTC
+```
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not organize this event and is not an Admin |
+| `404` | no such event |
+
 ---
 
 ## Check-in and dashboard - Intern 4

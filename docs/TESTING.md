@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-368 backend tests and 172 in the browser. xUnit and NSubstitute on one side where a stub is
+375 backend tests and 182 in the browser. xUnit and NSubstitute on one side where a stub is
 easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -147,6 +147,8 @@ Every negative suite here has been mutation-checked:
 - The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
   refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
   happens to let the accepted case through by accident.
+- The ownership check in `GetEventAttendeesExportQueryHandler` replaced with `if (false)`.
+  `Refuses_an_organizer_who_does_not_run_this_event` went red, and only that one.
 - The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
   regardless of which id it was requested for. `does not let a stale response overwrite the
   ticket after the id changes` went red.
