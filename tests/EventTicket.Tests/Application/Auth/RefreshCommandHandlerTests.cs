@@ -126,9 +126,25 @@ public class RefreshCommandHandlerTests
         FakeClock? clock = null,
         FakeRowLock? rowLock = null) =>
         new(context,
-            tokenService ?? Substitute.For<IJwtTokenService>(),
+            tokenService ?? DefaultTokenService(),
             clock ?? new FakeClock(),
             rowLock ?? new FakeRowLock());
+
+    /// <summary>
+    /// An unconfigured Substitute answers a reference-typed call with null, and IssuedToken
+    /// is a record - a class. A test that only cares whether rotation happened, not what the
+    /// new tokens are, still runs the handler all the way through to building AuthResultDto
+    /// from them, so it needs this rather than a bare Substitute.For.
+    /// </summary>
+    private static IJwtTokenService DefaultTokenService()
+    {
+        var tokenService = Substitute.For<IJwtTokenService>();
+        tokenService.CreateAccessToken(Arg.Any<User>())
+            .Returns(new IssuedToken("access-token", FakeClock.DefaultNow.AddMinutes(15)));
+        tokenService.CreateRefreshTokenValue()
+            .Returns(new IssuedToken("refresh-token", FakeClock.DefaultNow.AddDays(7)));
+        return tokenService;
+    }
 
     private static ApplicationDbContext Arrange(string token, DateTimeOffset expiresAt, DateTimeOffset? revokedAt)
     {
