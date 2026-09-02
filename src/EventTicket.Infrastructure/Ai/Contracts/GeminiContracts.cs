@@ -15,7 +15,16 @@ internal sealed record GeminiContent(IReadOnlyList<GeminiPart> Parts, string? Ro
 
 internal sealed record GeminiPart(string Text);
 
-internal sealed record GeminiGenerationConfig(double Temperature, int MaxOutputTokens);
+internal sealed record GeminiGenerationConfig(
+    double Temperature,
+    int MaxOutputTokens,
+    GeminiThinkingConfig? ThinkingConfig = null);
+
+/// <summary>
+/// Caps what the model may spend thinking. Omitted from the request when null - the
+/// serializer drops nulls - so a provider that does not understand the field never sees it.
+/// </summary>
+internal sealed record GeminiThinkingConfig(int ThinkingBudget);
 
 internal sealed record GeminiResponse(
     IReadOnlyList<GeminiCandidate>? Candidates,

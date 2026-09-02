@@ -2,6 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Mirrors ThemeService's storage key and valid-value check (frontend/src/app/core/theme/
+    // theme.service.ts) - runs before Angular boots, and before the CLI's own injected
+    // stylesheet link below, so a returning visitor with an explicit choice never sees a
+    // flash of the wrong theme while the app loads.
+    (function () {
+      try {
+        var stored = localStorage.getItem('eventticket.theme');
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.setAttribute('data-theme', stored);
+        }
+      } catch (e) {
+        // Storage blocked; the prefers-color-scheme media query still applies.
+      }
+    })();
+  </script>
   <title>Frontend</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">

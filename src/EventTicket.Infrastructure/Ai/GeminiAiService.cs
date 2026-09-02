@@ -73,7 +73,10 @@ public sealed class GeminiAiService(
         var request = new GeminiRequest(
             SystemInstruction: new GeminiContent([new GeminiPart(systemInstruction)]),
             Contents: [new GeminiContent([new GeminiPart(userPrompt)], Role: "user")],
-            GenerationConfig: new GeminiGenerationConfig(_options.Temperature, _options.MaxOutputTokens));
+            GenerationConfig: new GeminiGenerationConfig(
+                _options.Temperature,
+                _options.MaxOutputTokens,
+                _options.ThinkingBudget is { } budget ? new GeminiThinkingConfig(budget) : null));
 
         // The key travels in a header rather than the query string so it stays out of
         // request logs and proxy access logs.

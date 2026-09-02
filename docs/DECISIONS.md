@@ -361,6 +361,67 @@ showed exactly one row. Also exercised in the same session and all correct: dupl
 registration, registration outside the window, viewing or cancelling somebody else's ticket,
 double-cancel, and re-registering after a cancellation frees the seat.
 
+## ADR-0301 - Dark mode is three CSS selectors and one attribute, not a second stylesheet
+
+**Status:** accepted
+
+`styles.scss`'s `--colour-*` tokens (landed with #1) stay the light palette on bare `:root`. A
+`prefers-color-scheme: dark` media query, guarded by `:not([data-theme="light"])`, redefines
+them for a dark OS; an explicit `data-theme="dark"` attribute on `<html>` redefines them again,
+so a visitor's own choice beats the OS in either direction. Both blocks `@include` one Sass
+mixin holding the dark values, so they are written once.
+
+`ThemeService` (`frontend/src/app/core/theme/theme.service.ts`) is the one thing that writes
+the attribute, and mirrors two existing patterns rather than inventing a third: `AuthService`'s
+signal-plus-`localStorage` shape (a try/catch-guarded module-level read function seeds the
+signal, writes happen synchronously inside the mutator, no `effect()`), and
+`EventHubService`'s `DestroyRef` cleanup for a `providedIn: 'root'` service that registers a
+listener (`matchMedia`'s `change` event here) - without it, `TestBed` recreating the root
+injector per test would pile up listeners on the same shared `MediaQueryList` across the suite.
+
+**Why an inline script in `index.html` too.** `ThemeService` cannot run before Angular
+bootstraps, so a returning visitor with an explicit choice would see the light theme flash for
+a moment before the app loads and corrects it. A tiny inline script, first in `<head>` before
+the CLI's own stylesheet link, reads the same `localStorage` key and sets the same attribute
+immediately. It necessarily duplicates the key and the valid-value check - `index.html` cannot
+import a TypeScript module before bootstrap - the two are cross-referenced by comment so they
+do not drift silently. This repo has no CSP today, so an un-nonced inline script is
+unconstrained; if one is ever added, this is the line that breaks first.
+
+**Three new token pairs** (`--colour-border-strong`, `--colour-neutral`/`-surface`,
+`--colour-info`/`-surface`) were added to the light palette too, for three semantic roles that
+existed only as hardcoded hex in my own ticket screens with no token to reuse - a hover border,
+a neutral/cancelled status pill, and an info/checked-in status pill.
+
+**Scope is deliberately bounded to Intern 3's own files, plus the shared shell.** Every
+hardcoded hex in `my-tickets-page.scss`, `register-button.scss` and `ticket-detail-page.scss`
+now reads from a token (this also de-duplicated three copy-pasted color pairs between the
+first and third file). `app.scss`'s header border was switched to `var(--colour-border)` too,
+since the toggle button lives in that exact rule. Nothing outside Intern 3's module was
+touched.
+
+Most of the rest of the app re-themes for free, and is worth stating precisely rather than
+assumed: `event-status-badge.scss`, `event-detail.scss`, `event-list.scss` and
+`organizer-events.scss` (Intern 2) all already write every color as `var(--colour-*,
+#literal)` - the literal is a CSS fallback for a custom property that is never actually
+undefined, not a live value, so all four adapt correctly without any change here. Grepped for
+standalone hex (a literal color *not* wrapped in that fallback pattern) across every `.scss`
+file in the app to be sure, rather than trust a first read: exactly two files have any -
+`star-rating.scss` (Intern 5, the star colors) and `organizer-feedback-panel.scss` (Intern 5,
+one `#f5a623` rating-bar fill, the same gold as the star). Both stay light-colored on a dark
+page; nothing else in the app does. Rebuilding another intern's module to close this is exactly
+what `docs/TEAM_SYNC.md` asks this team not to do (see ADR-0203's same reasoning about
+`IVenueScheduleLock`) - whoever owns each file is free to swap the two remaining literals for
+tokens whenever they next touch it.
+
+**Dark values, hand-checked against WCAG contrast thresholds**: body text on background ~15:1
+(4.5:1 required), muted text on surface ~6.5:1 (4.5:1), primary-button text on
+`--colour-primary` ~4.55:1 (4.5:1), `--colour-border-strong` hover border on surface ~3.4:1
+(3:1, non-text UI), every `*-surface`/text pair 5-6.5:1 (4.5:1). `--colour-primary-dark` is
+deliberately *lighter* than `--colour-primary` in the dark palette, the opposite of the light
+one - on a dark ground a hover state has to brighten toward the surface to stay visible, not
+darken toward it.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
@@ -434,3 +495,61 @@ first.
 
 Whether a failing check should block merging is a repository setting, not a file, and is left
 to the repository owner.
+
+## ADR-0502 - The assist runs on a thinking model, and its budgets are measured rather than guessed
+
+**Status:** accepted
+
+The assist endpoints were written against `gemini-2.5-flash` with a five second attempt
+deadline and a 600 token output cap. Those numbers were reasonable when they were written and
+every one of them was wrong by the time a real key arrived.
+
+**The model was gone.** The provider answered `404`: *"This model models/gemini-2.5-flash is
+no longer available to new users."* Our own logging is what surfaced it - the service reports
+a bad model name as `ProviderError`, which is indistinguishable from a bad key from the
+outside, and the provider's message is only in the log. That is the intended behaviour and it
+is worth knowing about: **a `ProviderError` on a fresh key is a model name before it is a
+credentials problem.**
+
+**The replacement thinks before it answers.** Left to its own default, `gemini-3.6-flash`
+spent **thirty-four seconds** producing two sentences. Every call died on the attempt
+deadline, which reported a perfectly accurate `Timeout` that told nobody anything useful.
+
+Three settings come out of measuring it rather than reasoning about it:
+
+| Setting | Was | Is | Why |
+| --- | --- | --- | --- |
+| `Model` | `gemini-2.5-flash` | `gemini-3.6-flash` | the old one is refused for new keys |
+| `ThinkingBudget` | - | 256 | 34s to 13-14s |
+| `MaxOutputTokens` | 600 | 1500 | 600 was consumed by thinking |
+| `AttemptTimeoutSeconds` | 5 | 30 | a real draft takes 13-14s |
+| `TotalTimeoutSeconds` | 12 | 45 | one retry, but not two full attempts |
+
+Two of those need the reasoning kept, because both look like waste to anybody tidying up
+later.
+
+**`MaxOutputTokens` covers the thinking as well as the answer.** At 600 the model reported 575
+thinking tokens and 21 tokens of prose, and returned a sentence chopped off mid-word with
+`finishReason: MAX_TOKENS`. Nothing failed. `success` was `true`, no warning was logged, and
+the organizer simply got a broken draft. This is the most dangerous failure in the whole
+integration precisely because it does not look like one, and lowering this number back to
+something that "looks like enough for a paragraph" reintroduces it.
+
+**`ThinkingBudget` is a hint, not a ceiling.** Asked for 256, the model still reported 448 to
+575 thinking tokens. It is worth setting anyway - the latency difference is the whole
+difference between a usable assist and one nobody waits for - but it cannot be relied on as a
+cap, which is exactly why `MaxOutputTokens` has to have room above it. Zero is a legal value
+on some models and this one rejects it with a `400`, so it is not a way to switch thinking
+off. `null` omits the field, which is the right setting for a provider that does not
+understand it.
+
+The total deadline is deliberately less than two full attempts. A connection that drops fast
+still gets a genuine second try, but an attempt that burns its whole thirty seconds does not
+get to double the wait - the organizer is told it failed, and both screens offer a **Try
+again** they control themselves. A retry the user can see beats one that silently doubles a
+long wait.
+
+None of this changes the shape of the integration. `IAiService` is unchanged, the failure
+reasons are unchanged, and ADR-0009 and ADR-0010 still hold: the prompt is built in the
+backend, and no key still means a registered "off" implementation. What changed is that the
+numbers now come from the provider we actually call.
