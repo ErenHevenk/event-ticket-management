@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Domain.Entities;
@@ -241,18 +242,50 @@ public class RegisterForEventCommandHandlerTests
         Assert.Equal(0, rowLock.Commits);
     }
 
+    // --- the audit trail -------------------------------------------------------------------
+
+    [Fact]
+    public async Task Records_the_registration_in_the_audit_trail()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var auditTrail = new AuditTrail();
+
+        var result = await HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("TicketRegistered", recorded.Action);
+        Assert.Equal("Ticket", recorded.EntityName);
+        Assert.Equal(result.Id, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_registration_is_refused()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, auditTrail: auditTrail)
+                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static RegisterForEventCommandHandler HandlerFor(
         ApplicationDbContext context,
         FakeTicketNumberGenerator? ticketNumberGenerator = null,
-        FakeRowLock? rowLock = null) =>
+        FakeRowLock? rowLock = null,
+        AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
-            ticketNumberGenerator ?? new FakeTicketNumberGenerator());
+            ticketNumberGenerator ?? new FakeTicketNumberGenerator(),
+            auditTrail ?? new AuditTrail());
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,

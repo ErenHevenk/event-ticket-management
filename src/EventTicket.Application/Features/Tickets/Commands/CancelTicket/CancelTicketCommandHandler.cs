@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Tickets.Commands.CancelTicket;
 
-public sealed class CancelTicketCommandHandler(IApplicationDbContext context, ICurrentUser currentUser)
+public sealed class CancelTicketCommandHandler(
+    IApplicationDbContext context, ICurrentUser currentUser, IAuditTrail auditTrail)
     : IRequestHandler<CancelTicketCommand>
 {
     public async Task Handle(CancelTicketCommand request, CancellationToken cancellationToken)
@@ -33,7 +34,12 @@ public sealed class CancelTicketCommandHandler(IApplicationDbContext context, IC
 
         // ticket.Version carries the row the caller read. If a check-in landed on this same
         // ticket in between, the UPDATE matches zero rows and this throws
-        // DbUpdateConcurrencyException, which the global handler already maps to 409.
+        // DbUpdateConcurrencyException, which the global handler already maps to 409 - and
+        // AuditLoggingBehavior never persists an entry recorded before a request that threw.
         await context.SaveChangesAsync(cancellationToken);
+
+        // The row still exists as a Cancelled ticket rather than being deleted, but "when was
+        // it given back" is exactly what an organizer disputing a no-show needs on record.
+        auditTrail.Record("TicketCancelled", nameof(Ticket), ticket.Id);
     }
 }

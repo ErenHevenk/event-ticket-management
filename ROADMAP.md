@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 354 backend tests and 158 Angular tests, every negative suite mutation-checked.
+- 372 backend tests and 158 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -135,7 +135,7 @@ Every item is one branch and one pull request. Tick them as they merge.
       operation, in the handler that already owns it. Still open:
   - [x] Event publish and cancel — also complete and close-registration, since one line in
         `ChangeEventStatusCommandHandler` covers all three (Intern 2)
-  - [ ] Ticket registration and cancellation (Intern 3)
+  - [x] Ticket registration and cancellation (Intern 3)
   - [ ] Check-in admission (Intern 4)
   - [ ] An assist call failing (Intern 5)
 
@@ -203,7 +203,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 354 backend, 158 Angular |
+| Basic unit tests | **done** - 372 backend, 158 Angular |
 
 ### Bonus features
 
