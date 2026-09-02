@@ -19,6 +19,18 @@
       <a routerLink="/sign-in">Sign in</a>
       <a routerLink="/sign-up">Sign up</a>
     }
+    <button
+      type="button"
+      class="button app-header__theme-toggle"
+      (click)="theme.toggle()"
+      [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+    >
+      @if (theme.isDark()) {
+        &#9728;
+      } @else {
+        &#9790;
+      }
+    </button>
   </nav>
 </header>
 

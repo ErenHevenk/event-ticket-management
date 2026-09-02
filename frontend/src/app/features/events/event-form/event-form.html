@@ -64,6 +64,37 @@
       </div>
     </div>
 
+    <div class="form__row">
+      <div class="field">
+        <label class="field__label" for="targetAudience">Target audience</label>
+        <input
+          id="targetAudience"
+          class="field__control"
+          type="text"
+          placeholder="Junior developers"
+          formControlName="targetAudience" />
+        <p class="field__hint">Only used to ask for a description. Not saved with the event.</p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="notes">Notes for the description</label>
+        <input
+          id="notes"
+          class="field__control"
+          type="text"
+          placeholder="Hands-on sessions, bring a laptop"
+          formControlName="notes" />
+      </div>
+    </div>
+
+    <app-ai-description-assistant
+      [title]="form.controls.title.value"
+      [category]="assistCategory()"
+      [targetAudience]="form.controls.targetAudience.value"
+      [durationHours]="assistDuration()"
+      [notes]="form.controls.notes.value"
+      (descriptionAccepted)="acceptDescription($event)" />
+
     <div class="field">
       <label class="field__label" for="description">Description</label>
       <textarea

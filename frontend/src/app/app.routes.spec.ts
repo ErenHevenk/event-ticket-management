@@ -165,14 +165,23 @@ describe('the feedback and assist routes', () => {
     });
   });
 
-  describe('the description assistant route', () => {
-    it('renders the form the assistant sits in', async () => {
-      const harness = await navigateAs('Organizer', '/organizer/description-assistant');
+  describe('the description assistant', () => {
+    it('sits in the real event form now, not on a stand-in page', async () => {
+      // It used to have a page of its own at /organizer/description-assistant, which existed
+      // only because the event form did not. That page is gone; this is what replaced it.
+      const harness = await navigateAs('Organizer', '/organizer/events/new');
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('app-ai-description-assistant')).not.toBeNull();
-      expect(element.querySelector('input#draft-title')).not.toBeNull();
-      expect(element.querySelector('textarea#draft-description')).not.toBeNull();
+      expect(element.querySelector('input#targetAudience')).not.toBeNull();
+      expect(element.querySelector('input#notes')).not.toBeNull();
+      expect(element.querySelector('textarea#description')).not.toBeNull();
+    });
+
+    it('has no route of its own any more', async () => {
+      const harness = await navigateAs('Organizer', '/organizer/description-assistant');
+
+      expect(harness.routeNativeElement!.textContent).toContain('Page not found');
     });
   });
 });

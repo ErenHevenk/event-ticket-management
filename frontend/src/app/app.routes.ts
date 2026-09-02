@@ -121,15 +121,6 @@ export const routes: Routes = [
         (m) => m.OrganizerFeedbackPanel,
       ),
   },
-  {
-    path: 'organizer/description-assistant',
-    title: 'Description assistant',
-    canActivate: [requireRole('Organizer', 'Admin')],
-    loadComponent: () =>
-      import('./features/ai/event-description-draft-page').then(
-        (m) => m.EventDescriptionDraftPage,
-      ),
-  },
 
   // --- Shared ------------------------------------------------------------------------
   {

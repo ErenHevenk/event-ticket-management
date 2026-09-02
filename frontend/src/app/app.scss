@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #e2e5ea;
+  border-bottom: 1px solid var(--colour-border);
   flex-wrap: wrap;
   gap: 0.5rem;
 }
@@ -58,6 +58,11 @@
   font: inherit;
   padding: 0;
   text-decoration: underline;
+}
+
+.app-header__theme-toggle {
+  padding: 0.35rem 0.6rem;
+  line-height: 1;
 }
 
 .app-main {
