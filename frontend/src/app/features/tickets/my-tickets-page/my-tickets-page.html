@@ -27,4 +27,36 @@
   } @else {
     <p class="my-tickets__note">Loading…</p>
   }
+
+  <h2>My waitlist</h2>
+
+  @if (waitlistLoadError()) {
+    <p class="my-tickets__note">Your waitlist could not be loaded. Try reloading the page.</p>
+  } @else if (waitlistEntries(); as entries) {
+    @if (entries.length === 0) {
+      <p class="my-tickets__note">You are not waiting for any events.</p>
+    } @else {
+      <ul class="my-tickets__list">
+        @for (entry of entries; track entry.eventId) {
+          <li class="ticket-row">
+            <span class="ticket-row__link">
+              <span class="ticket-row__title">{{ entry.eventTitle }}</span>
+              <span class="ticket-row__date">{{ entry.eventStartDate | date: 'medium' }}</span>
+              <span class="ticket-row__number">Position {{ entry.position }}</span>
+              <button
+                type="button"
+                class="button ticket-row__leave"
+                (click)="leaveWaitlist(entry.eventId)"
+                [disabled]="leavingEventId() === entry.eventId"
+              >
+                {{ leavingEventId() === entry.eventId ? 'Leaving…' : 'Leave' }}
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="my-tickets__note">Loading…</p>
+  }
 </section>

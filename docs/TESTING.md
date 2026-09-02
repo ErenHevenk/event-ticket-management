@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-317 backend tests and 109 in the browser. xUnit and NSubstitute on one side where a stub is
+341 backend tests and 127 in the browser. xUnit and NSubstitute on one side where a stub is
 easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -77,6 +77,27 @@ venue claim, 8 trials             capacity, 6 trials
 
 A refactor that "changes no behaviour" is exactly the kind of change that quietly drops a
 transaction, and the suite stays green either way.
+
+**The waitlist promotion (ADR-0302) reuses the capacity lock rather than adding a new one.**
+Checked the same way: a one-seat-short event, two participants waitlisted, two of its tickets
+cancelled at the same instant.
+
+```
+with the lock                              without it
+  204/204 -> both waiters promoted           204/409 -> ** one waiter promoted, the other
+  (one cancel visibly waited ~2s behind         still waiting forever; the 409'd request's
+  the other's transaction rather than           own cancel rolled back entirely - its ticket
+  running concurrently)                         stayed Active, uncancelled **
+```
+
+Only one trial each, not the six-to-eight of the checks above - this is a bonus feature and
+the shape of the race is identical to capacity's, already proven repeatable there. Worth
+recording plainly: the first attempt at the "without it" column came back clean by accident -
+both requests happened to run far enough apart in wall-clock time that neither read the
+waitlist before the other had already committed and removed the entry it promoted. Widening
+an artificial delay between the read and the write (temporary, for this measurement only) is
+what made the window reliably overlap. A race that doesn't reproduce on the first try is not
+evidence it isn't there.
 
 ## The in-memory provider will lie to you about LINQ
 
@@ -156,6 +177,12 @@ Every negative suite here has been mutation-checked:
   (it kept the colliding number instead of retrying) and
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
+- `WaitlistRules.IsFull` loosened from `>=` to `>`. Three tests went red: the boundary case
+  in `WaitlistRulesTests`, and the two `JoinWaitlistCommandHandlerTests` that depend on a
+  seat-for-seat-full event actually counting as full.
+- The FIFO ordering in `CancelTicketCommandHandler`'s promotion query flipped from
+  `OrderBy(CreatedDate)` to `OrderByDescending`. `Cancelling_promotes_the_oldest_waiting_participant`
+  went red - it promoted the newest waiter instead of the oldest.
 
 - The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
   response applies whichever load it belongs to. `ignores a response for the event it has

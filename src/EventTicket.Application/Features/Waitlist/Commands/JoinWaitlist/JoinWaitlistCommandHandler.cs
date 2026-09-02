@@ -1,0 +1,84 @@
+using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Waitlist.Dtos;
+using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace EventTicket.Application.Features.Waitlist.Commands.JoinWaitlist;
+
+public sealed class JoinWaitlistCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUser currentUser,
+    IDateTimeProvider clock)
+    : IRequestHandler<JoinWaitlistCommand, WaitlistEntryDto>
+{
+    public async Task<WaitlistEntryDto> Handle(JoinWaitlistCommand request, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.RequireUserId();
+
+        var @event = await context.Events
+            .AsNoTracking()
+            .SingleOrDefaultAsync(e => e.Id == request.EventId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Event), request.EventId);
+
+        if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
+        {
+            throw new ConflictException("Registration is not open for this event.");
+        }
+
+        // The specific reasons first, same ordering discipline as RegisterForEventCommandHandler
+        // - a participant who already holds a ticket, or is already waiting, hears the precise
+        // reason rather than a generic one.
+        var alreadyHasTicket = await context.Tickets
+            .AnyAsync(
+                ticket => ticket.EventId == request.EventId
+                    && ticket.UserId == userId
+                    && ticket.Status != TicketStatus.Cancelled,
+                cancellationToken);
+
+        if (alreadyHasTicket)
+        {
+            throw new ConflictException("You already have a ticket for this event.");
+        }
+
+        var alreadyWaiting = await context.WaitlistEntries
+            .AnyAsync(entry => entry.EventId == request.EventId && entry.UserId == userId, cancellationToken);
+
+        if (alreadyWaiting)
+        {
+            throw new ConflictException("You are already on the waitlist for this event.");
+        }
+
+        var occupiedSeats = await context.Tickets
+            .Where(ticket => ticket.EventId == request.EventId && ticket.Status != TicketStatus.Cancelled)
+            .CountAsync(cancellationToken);
+
+        if (!WaitlistRules.IsFull(@event.Capacity, occupiedSeats))
+        {
+            throw new ConflictException("This event is not full. Register instead of joining the waitlist.");
+        }
+
+        var aheadCount = await context.WaitlistEntries
+            .CountAsync(entry => entry.EventId == request.EventId, cancellationToken);
+
+        var entry = new WaitlistEntry
+        {
+            EventId = request.EventId,
+            UserId = userId,
+            CreatedDate = clock.UtcNow
+        };
+
+        context.WaitlistEntries.Add(entry);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return new WaitlistEntryDto(
+            @event.Id,
+            @event.Title,
+            @event.StartDate,
+            aheadCount + 1,
+            entry.CreatedDate);
+    }
+}

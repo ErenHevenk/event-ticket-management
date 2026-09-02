@@ -1,9 +1,31 @@
 <div class="register-button">
-  @if (errorMessage()) {
-    <p class="register-button__error">{{ errorMessage() }}</p>
-  }
+  @if (waitlistEntry(); as entry) {
+    <p class="register-button__note">You're on the waitlist (position {{ entry.position }}).</p>
 
-  <button type="button" (click)="register()" [disabled]="registering()">
-    {{ registering() ? 'Registering…' : 'Register' }}
-  </button>
+    @if (waitlistError()) {
+      <p class="register-button__error">{{ waitlistError() }}</p>
+    }
+
+    <button type="button" (click)="leaveWaitlist()" [disabled]="leavingWaitlist()">
+      {{ leavingWaitlist() ? 'Leaving…' : 'Leave waitlist' }}
+    </button>
+  } @else {
+    @if (errorMessage()) {
+      <p class="register-button__error">{{ errorMessage() }}</p>
+    }
+
+    @if (waitlistError()) {
+      <p class="register-button__error">{{ waitlistError() }}</p>
+    }
+
+    <button type="button" (click)="register()" [disabled]="registering()">
+      {{ registering() ? 'Registering…' : 'Register' }}
+    </button>
+
+    @if (canOfferWaitlist()) {
+      <button type="button" (click)="joinWaitlist()" [disabled]="joiningWaitlist()">
+        {{ joiningWaitlist() ? 'Joining…' : 'Join waitlist instead' }}
+      </button>
+    }
+  }
 </div>

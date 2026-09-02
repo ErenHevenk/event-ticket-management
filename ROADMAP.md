@@ -35,7 +35,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 321 backend tests and 117 Angular tests, every negative suite mutation-checked.
+- 341 backend tests and 127 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -180,12 +180,13 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 321 backend, 117 Angular |
+| Basic unit tests | **done** - 341 backend, 127 Angular |
 
 ### Bonus features
 
-**Dark mode is started** (Intern 3, see ADR-0301); the rest are not, and none are needed until
-the list above is complete. Recorded so the choice is visible: ticket email, event reminders, a
-waitlist, CSV/Excel export of attendees, simple organizer reports, dark mode, and Docker
-Compose running **the API as well as** PostgreSQL - today Compose brings up only the database
-and the API runs on the host, so that last one is half done already.
+**Dark mode and the waitlist are started** (both Intern 3, see ADR-0301 and ADR-0302); the rest
+are not, and none are needed until the list above is complete. Recorded so the choice is
+visible: ticket email, event reminders, a waitlist, CSV/Excel export of attendees, simple
+organizer reports, dark mode, and Docker Compose running **the API as well as** PostgreSQL -
+today Compose brings up only the database and the API runs on the host, so that last one is
+half done already.
