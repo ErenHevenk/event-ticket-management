@@ -41,6 +41,12 @@ describe('the event routes', () => {
     harness = await RouterTestingHarness.create();
   });
 
+  afterEach(() => {
+    // signInAs() writes a token straight to localStorage; without clearing it, whichever
+    // spec file runs next inherits a signed-in session regardless of what it sets up itself.
+    localStorage.clear();
+  });
+
   afterEach(() => http.verify());
 
   function signInAs(role: UserRole): void {

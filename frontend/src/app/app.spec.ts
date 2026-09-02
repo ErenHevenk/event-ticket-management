@@ -16,6 +16,12 @@ import { App } from './app';
  */
 describe('App', () => {
   beforeEach(() => {
+    // Other spec files (app.routes.spec.ts) sign in as a role by writing a token straight
+    // to localStorage and never clean up after themselves. Without this, whichever test
+    // happens to run after one of theirs inherits a signed-in session and this suite's
+    // outcome depends on file execution order instead of on what App actually renders.
+    localStorage.clear();
+
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
