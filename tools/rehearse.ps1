@@ -78,6 +78,10 @@ function Detail($response) {
     try { ($response.Body | ConvertFrom-Json).detail } catch { "" }
 }
 
+function ErrorCode($response) {
+    try { ($response.Body | ConvertFrom-Json).errorCode } catch { "" }
+}
+
 function Check($label, $expected, $actual, $note) {
     if ($expected -eq $actual) {
         $script:pass++
@@ -97,8 +101,14 @@ function Section($title) {
 
 # --- identities and fixtures ----------------------------------------------------
 
+# Read before anything signs in, because signing in is itself audited. The database's clock
+# rather than this machine's: the rows are stamped by PostgreSQL, and a second of skew here
+# would either leave rows behind or delete somebody else's.
+$startedAt = (Sql "SELECT now();").Trim()
+
 $organizer = Token "organizer@eventticket.local"
 $admin = Token "admin@eventticket.local"
+$staff = Token "staff@eventticket.local"
 $participant1 = Token "participant1@eventticket.local"
 $participant2 = Token "participant2@eventticket.local"
 
@@ -208,15 +218,58 @@ $soldOutTicket = ($held | Where-Object { $_.eventId -eq $soldOutId } | Select-Ob
 Check "the holder gives it back" 204 (Req POST "/api/tickets/$soldOutTicket/cancel" $participant1 $null).Status ""
 Check "and the seat is free again" 201 (Req POST "/api/events/$soldOutId/tickets" $participant2 @{}).Status "same event, previously full"
 
-# --- 7. the assist -------------------------------------------------------------
+# --- 7. the door admits once and refuses the rest --------------------------------
 
-Section "7. The assist fails, and nothing else does"
+Section "7. The door admits once and refuses the rest"
+
+$door = Req POST "/api/events" $organizer (EventBody $eventDay "Check-in rehearsal" 10 23 24)
+$doorId = ($door.Body | ConvertFrom-Json).id
+Req POST "/api/events/$doorId/publish" $organizer $null | Out-Null
+
+$doorTicket = Req POST "/api/events/$doorId/tickets" $participant1 @{}
+$doorTicketNumber = ($doorTicket.Body | ConvertFrom-Json).ticketNumber
+
+Check "staff admits the holder" 201 (Req POST "/api/check-ins" $staff @{ qrToken = $doorTicketNumber }).Status ""
+
+$again = Req POST "/api/check-ins" $staff @{ qrToken = $doorTicketNumber }
+Check "the same ticket a second time" 409 $again.Status (Detail $again)
+Check "  ...with the already-checked-in code" "TICKET_ALREADY_CHECKED_IN" (ErrorCode $again) ""
+
+$metrics = Req GET "/api/events/$doorId/dashboard" $organizer $null
+Check "the organizer dashboard loads" 200 $metrics.Status ""
+Check "  ...and counts one check-in" 1 (($metrics.Body | ConvertFrom-Json).checkedInCount) ""
+
+$cancelDay = $eventDay.AddDays(2)
+$cancelled = Req POST "/api/events" $organizer (EventBody $cancelDay "Cancelled at door" 10 10 14)
+$cancelledId = ($cancelled.Body | ConvertFrom-Json).id
+Req POST "/api/events/$cancelledId/publish" $organizer $null | Out-Null
+
+$cancelTicket = Req POST "/api/events/$cancelledId/tickets" $participant1 @{}
+$cancelTicketId = ($cancelTicket.Body | ConvertFrom-Json).id
+$cancelTicketNumber = ($cancelTicket.Body | ConvertFrom-Json).ticketNumber
+Req POST "/api/tickets/$cancelTicketId/cancel" $participant1 $null | Out-Null
+
+$cancelScan = Req POST "/api/check-ins" $staff @{ qrToken = $cancelTicketNumber }
+Check "a cancelled ticket is refused" 409 $cancelScan.Status (Detail $cancelScan)
+Check "  ...with the cancelled code" "TICKET_CANCELLED" (ErrorCode $cancelScan) ""
+
+$staffOnly = Req POST "/api/events" $organizer (EventBody $cancelDay "Staff only" 10 16 18)
+$staffOnlyId = ($staffOnly.Body | ConvertFrom-Json).id
+Req POST "/api/events/$staffOnlyId/publish" $organizer $null | Out-Null
+$staffOnlyTicket = Req POST "/api/events/$staffOnlyId/tickets" $participant2 @{}
+$staffOnlyNumber = ($staffOnlyTicket.Body | ConvertFrom-Json).ticketNumber
+
+Check "a participant cannot scan" 403 (Req POST "/api/check-ins" $participant1 @{ qrToken = $staffOnlyNumber }).Status ""
+
+# --- 8. the assist -------------------------------------------------------------
+
+Section "8. The assist fails, and nothing else does"
 
 # A day of its own. The venue holds one event per slot, so picking an hour means knowing
 # every hour the sections above already claimed - and section 3 already took AddDays(1).
 # Getting it wrong fails as a venue conflict three lines later, which reads like an assist
 # problem and is not one.
-$assistDay = $eventDay.AddDays(2)
+$assistDay = $eventDay.AddDays(3)
 
 $reviewed = Req POST "/api/events" $organizer (EventBody $assistDay "Reviewed afterwards" 10 8 9)
 $reviewedId = ($reviewed.Body | ConvertFrom-Json).id
@@ -263,7 +316,14 @@ Section "Cleaning up"
 
 # Signing in four times leaves four refresh tokens behind, so they go too - this script
 # claims to delete everything it creates and that now includes its own sessions.
-Sql "DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
+Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
+
+# The audit trail is the third thing this script now writes without meaning to: publishing,
+# completing, reviewing and a failing assist are all recorded (ADR-0102), and audit_logs has
+# no foreign key to events or tickets, so deleting those leaves eleven rows behind. Only the
+# ones from this run go - deleting the table would take a colleague's real usage with it,
+# which is the same reasoning that stopped this script pinning the user count.
+Sql "DELETE FROM audit_logs WHERE created_date >= '$startedAt';" | Out-Null
 Req PUT "/api/venues/$venueId" $admin @{
     name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
 } | Out-Null
@@ -273,6 +333,11 @@ Req PUT "/api/venues/$venueId" $admin @{
 # registration screen would fail it, and a colleague trying the app is not contamination.
 $leftBehind = (Sql "SELECT (SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
 Check "events/tickets/feedbacks this script created" "0/0/0" $leftBehind ""
+
+# Counted the same way it was deleted, so this catches a row written by an action nobody
+# thought to clean up rather than only the ones already known about.
+$auditLeft = (Sql "SELECT count(*) FROM audit_logs WHERE created_date >= '$startedAt';").Trim()
+Check "audit rows this run wrote" "0" $auditLeft ""
 
 # The fixtures it depends on, on the other hand, must still be there.
 $fixtures = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
