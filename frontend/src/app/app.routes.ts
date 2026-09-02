@@ -41,7 +41,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/events/event-form/event-form').then((m) => m.EventForm),
   },
 
-  // Tickets and QR (Intern 3).
+  // --- Tickets and QR (Intern 3) ------------------------------------------------------
+  {
+    path: 'tickets/mine',
+    title: 'My tickets',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () =>
+      import('./features/tickets/my-tickets-page/my-tickets-page').then((m) => m.MyTicketsPage),
+  },
+  {
+    path: 'tickets/:id',
+    title: 'Ticket',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () =>
+      import('./features/tickets/ticket-detail-page/ticket-detail-page').then(
+        (m) => m.TicketDetailPage,
+      ),
+  },
+
   // Check-in and the live dashboard (Intern 4).
   // Feedback and the assists (Intern 5).
 ];

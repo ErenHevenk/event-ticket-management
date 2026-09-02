@@ -29,7 +29,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Feedback and rating end to end on the API, and both assist endpoints.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
-- 151 tests, every negative suite mutation-checked.
+- 283 backend tests and 67 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -61,7 +61,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Ticket number and QR token generation
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
-- [ ] My tickets screen with the QR image
+- [x] My tickets screen with the QR image
 
 ### Intern 4 - Check-in and the live dashboard
 
