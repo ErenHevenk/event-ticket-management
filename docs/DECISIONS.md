@@ -188,8 +188,12 @@ Until the authentication feature can issue tokens, `tools/dev-token.ps1` mints o
 seeded account using the same signing key the API reads from user-secrets.
 
 It is deliberately outside the application: no endpoint, no service registration, nothing
-compiled into the API. It checks no password and it must never grow one. Delete it in the
-pull request that lands the real login endpoint.
+compiled into the API. It checks no password and it must never grow one.
+
+The browser half is the `/sign-in` route in `frontend/src/app/features/dev/dev-sign-in`,
+which does nothing but accept a pasted token. Same reasoning, same lifetime.
+
+Delete both in the pull request that lands the real login endpoint.
 
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 

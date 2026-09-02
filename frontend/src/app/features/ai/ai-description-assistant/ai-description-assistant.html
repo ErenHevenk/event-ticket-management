@@ -1,0 +1,50 @@
+<div class="assistant">
+  <div class="assistant__bar">
+    <button
+      type="button"
+      class="button"
+      [disabled]="!canGenerate() || isGenerating()"
+      (click)="generate()"
+    >
+      {{ isGenerating() ? 'Writing a draft...' : 'Generate description' }}
+    </button>
+
+    @if (!canGenerate()) {
+      <span class="assistant__hint">Fill in the title and category first.</span>
+    }
+  </div>
+
+  @if (state() === 'failed') {
+    <p class="note note--error" role="status">
+      {{ failureMessage() }}
+      <button type="button" class="assistant__link" (click)="generate()">Try again</button>
+    </p>
+  }
+
+  @if (state() === 'ready') {
+    <div class="assistant__draft">
+      <label class="field__label" for="assistant-draft">
+        Suggested description &mdash; edit it freely before using it
+      </label>
+
+      <textarea
+        id="assistant-draft"
+        class="field__control"
+        rows="8"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+      ></textarea>
+
+      <div class="assistant__actions">
+        <button type="button" class="button button--primary" (click)="accept()">
+          Use this text
+        </button>
+        <button type="button" class="button" (click)="reset()">Discard</button>
+      </div>
+
+      <p class="field__hint assistant__disclaimer">
+        Nothing is saved until you use the text and save the event yourself.
+      </p>
+    </div>
+  }
+</div>
