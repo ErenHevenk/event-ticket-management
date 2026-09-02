@@ -24,6 +24,7 @@ public class GetTicketDetailsQueryHandlerTests
 
         Assert.Equal(TicketId, result.Id);
         Assert.Equal("EVT-2026-000001", result.TicketNumber);
+        Assert.Equal("Pat Participant", result.AttendeeName);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.StartsWith("data:image/png;base64,", result.QrCodeImage);
     }

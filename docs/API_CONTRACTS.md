@@ -190,6 +190,7 @@ another registration racing it - see ADR-0300.
   "eventTitle": "Angular and .NET Meetup",
   "eventStartDate": "2026-10-01T09:00:00+00:00",
   "ticketNumber": "EVT-2026-482913",
+  "attendeeName": "Pat Participant",
   "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
   "status": "Active",
   "createdDate": "2026-09-01T07:30:01.52+00:00"

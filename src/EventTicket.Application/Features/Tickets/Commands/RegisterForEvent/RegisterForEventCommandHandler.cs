@@ -76,12 +76,19 @@ public sealed class RegisterForEventCommandHandler(
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
 
+        var attendeeName = await context.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => user.Name)
+            .SingleAsync(cancellationToken);
+
         return new TicketDetailsDto(
             ticket.Id,
             ticket.EventId,
             @event.Title,
             @event.StartDate,
             ticket.TicketNumber,
+            attendeeName,
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
             ticket.CreatedDate);

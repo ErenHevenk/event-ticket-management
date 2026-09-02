@@ -27,6 +27,7 @@ public sealed class GetTicketDetailsQueryHandler(
                 EventTitle = ticket.Event!.Title,
                 EventStartDate = ticket.Event!.StartDate,
                 ticket.UserId,
+                AttendeeName = ticket.User!.Name,
                 ticket.TicketNumber,
                 ticket.QrToken,
                 ticket.Status,
@@ -46,6 +47,7 @@ public sealed class GetTicketDetailsQueryHandler(
             ticket.EventTitle,
             ticket.EventStartDate,
             ticket.TicketNumber,
+            ticket.AttendeeName,
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
             ticket.CreatedDate);

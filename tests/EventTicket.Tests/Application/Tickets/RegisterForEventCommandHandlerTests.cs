@@ -30,6 +30,7 @@ public class RegisterForEventCommandHandlerTests
         Assert.Equal(EventId, result.EventId);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.StartsWith("EVT-", result.TicketNumber);
+        Assert.Equal("Pat Participant", result.AttendeeName);
         Assert.StartsWith("data:image/png;base64,", result.QrCodeImage);
 
         var stored = Assert.Single(context.Tickets);
