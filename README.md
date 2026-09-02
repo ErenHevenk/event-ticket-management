@@ -79,11 +79,9 @@ npm start
 
 ### 4. Signing in
 
-Open <http://localhost:4200/sign-in> and use one of the seeded accounts below. They all
-share the password `Passw0rd!`.
-
-`tools/dev-token.ps1`, the scaffolding that minted tokens before this existed, is gone -
-ADR-0014 said it would go with the login endpoint, and it did.
+Open `/sign-in` and use a seeded account with the development password below, or create your
+own on `/sign-up`. The temporary token-pasting screen and `tools/dev-token.ps1` are both gone
+now that the real login exists (ADR-0014, superseded by ADR-0100).
 
 Screens that exist today:
 

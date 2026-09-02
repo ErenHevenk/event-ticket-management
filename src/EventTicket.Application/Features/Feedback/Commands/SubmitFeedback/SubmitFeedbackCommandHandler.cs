@@ -11,7 +11,8 @@ namespace EventTicket.Application.Features.Feedback.Commands.SubmitFeedback;
 public sealed class SubmitFeedbackCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    IAuditTrail auditTrail)
     : IRequestHandler<SubmitFeedbackCommand, FeedbackDto>
 {
     public async Task<FeedbackDto> Handle(SubmitFeedbackCommand request, CancellationToken cancellationToken)
@@ -66,6 +67,11 @@ public sealed class SubmitFeedbackCommandHandler(
 
         context.Feedbacks.Add(feedback);
         await context.SaveChangesAsync(cancellationToken);
+
+        // The one row this module writes, and it cannot be taken back through the API: there
+        // is no endpoint to edit or delete a review, so when an organizer disputes one this
+        // is the only record of who left it and when.
+        auditTrail.Record("FeedbackSubmitted", nameof(Domain.Entities.Feedback), feedback.Id);
 
         var userName = await context.Users
             .AsNoTracking()

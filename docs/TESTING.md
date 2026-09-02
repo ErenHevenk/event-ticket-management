@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-319 backend tests and 119 in the browser. xUnit and NSubstitute on one side where a stub is
+354 backend tests and 119 in the browser. xUnit and NSubstitute on one side where a stub is
 easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -156,6 +156,13 @@ Every negative suite here has been mutation-checked:
   (it kept the colliding number instead of retrying) and
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
+- `AiAuditActions.ForOutcome` made to return an action for every outcome, so a successful
+  assist and an unconfigured one both reach the trail. All three "records nothing" tests went
+  red, and only those.
+- The `IAuditTrail.Record` call in `SubmitFeedbackCommandHandler` moved above the three guards,
+  so a refused review is recorded as if it happened. `Records_nothing_when_the_review_is_refused`
+  went red, and so did `Records_the_review_in_the_audit_trail` - it recorded the event id
+  rather than the review's, which is the second thing that goes wrong when a `Record` moves.
 
 - The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
   response applies whichever load it belongs to. `ignores a response for the event it has
