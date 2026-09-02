@@ -82,19 +82,19 @@ export class OrganizerFeedbackPanel {
     });
   }
 
-  /** How wide to draw the bar for one star, as a share of the largest bucket. */
+  /** How wide to draw the bar for one star, as a share of all responses. */
   protected barWidth(star: number): number {
-    const distribution = this.summary()?.ratingDistribution;
-    if (!distribution) {
+    const stats = this.summary();
+    if (!stats || stats.totalCount === 0) {
       return 0;
     }
 
-    const counts = Object.values(distribution);
-    const largest = Math.max(...counts, 0);
-
-    // Scaling to the largest bucket rather than to the total keeps the shape readable when
-    // one rating dominates, which is the usual case.
-    return largest === 0 ? 0 : Math.round(((distribution[String(star)] ?? 0) / largest) * 100);
+    // Scaled to the total, not to the largest bucket. The two only part company when the
+    // ratings are spread evenly - once one of them dominates, that bucket is most of the
+    // total anyway - and an even spread is exactly what the old scaling drew wrong: counts
+    // of 1/1/0/1/0 came out as three full-width bars, so an average of 3.67 read as
+    // unanimous. The exact count is printed beside every bar either way.
+    return Math.round(((stats.ratingDistribution[String(star)] ?? 0) / stats.totalCount) * 100);
   }
 
   protected countFor(star: number): number {

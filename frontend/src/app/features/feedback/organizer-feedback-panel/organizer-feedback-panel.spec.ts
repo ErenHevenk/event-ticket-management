@@ -45,6 +45,11 @@ describe('OrganizerFeedbackPanel', () => {
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const summaryUrl = (id: string) => `${environment.apiBaseUrl}/api/events/${id}/feedback/summary`;
 
+  /** The rendered bar widths, top row (5 stars) first, straight off the elements. */
+  const barWidths = (): string[] =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.distribution__bar')]
+      .map((bar) => bar.style.width);
+
   /** The list request in flight, newest first when several are open at once. */
   const listRequests = (id: string): TestRequest[] =>
     http.match((request) => request.url === `${environment.apiBaseUrl}/api/events/${id}/feedback`);
@@ -82,6 +87,40 @@ describe('OrganizerFeedbackPanel', () => {
 
     expect(text()).toContain('4.5');
     expect(text()).toContain('Worth the afternoon.');
+  });
+
+  it('scales every bar to the total, so an even spread does not read as unanimous', async () => {
+    await mount(EVENT_A);
+
+    // Three responses, one each at 5, 4 and 2. Scaled to the largest bucket these drew at
+    // 100% apiece, so an average of 3.67 looked like three ratings everybody agreed on.
+    http.expectOne(summaryUrl(EVENT_A)).flush({
+      eventId: EVENT_A,
+      totalCount: 3,
+      averageRating: 3.67,
+      ratingDistribution: { '1': 0, '2': 1, '3': 0, '4': 1, '5': 1 },
+    });
+    listRequests(EVENT_A)[0].flush(pageOf(EVENT_A, 1, ['One of three.']));
+    await settle();
+
+    expect(barWidths()).toEqual(['33%', '33%', '0%', '33%', '0%']);
+  });
+
+  it('still gives the dominant rating a full-looking bar', async () => {
+    await mount(EVENT_A);
+
+    http.expectOne(summaryUrl(EVENT_A)).flush({
+      eventId: EVENT_A,
+      totalCount: 10,
+      averageRating: 4.9,
+      ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 1, '5': 9 },
+    });
+    listRequests(EVENT_A)[0].flush(pageOf(EVENT_A, 1, ['Nine of ten.']));
+    await settle();
+
+    // What scaling to the total costs the top bar: 90% instead of 100%. What it buys is the
+    // row below reading as a tenth of the responses rather than a ninth of the top bar.
+    expect(barWidths()).toEqual(['90%', '10%', '0%', '0%', '0%']);
   });
 
   describe('when one of the two requests fails', () => {
