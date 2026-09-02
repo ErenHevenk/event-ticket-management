@@ -1,14 +1,14 @@
-<div class="sign-in-page">
-  <div class="sign-in-card">
-    <div class="sign-in-card__brand">
-      <span class="sign-in-card__logo">🎟️</span>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-card__brand">
+      <span class="auth-card__logo">🎟️</span>
     </div>
 
     <h1>Tekrar hoş geldin</h1>
-    <p class="sign-in-card__subtitle">Hesabına giriş yap ve devam et</p>
+    <p class="auth-card__subtitle">Hesabına giriş yap ve devam et</p>
 
     @if (errorMessage()) {
-      <div class="sign-in-alert" role="alert">{{ errorMessage() }}</div>
+      <div class="auth-alert" role="alert">{{ errorMessage() }}</div>
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -77,6 +77,6 @@
       </button>
     </form>
 
-    <p class="sign-in-card__switch">Hesabın yok mu? <a routerLink="/sign-up">Hemen kayıt ol</a></p>
+    <p class="auth-card__switch">Hesabın yok mu? <a routerLink="/sign-up">Hemen kayıt ol</a></p>
   </div>
 </div>

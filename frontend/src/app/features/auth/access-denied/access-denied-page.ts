@@ -5,6 +5,6 @@ import { RouterLink } from '@angular/router';
   selector: 'app-access-denied-page',
   imports: [RouterLink],
   templateUrl: './access-denied-page.html',
-  styleUrl: '../auth-forms.scss',
+  styleUrl: './access-denied-page.scss',
 })
 export class AccessDeniedPage {}

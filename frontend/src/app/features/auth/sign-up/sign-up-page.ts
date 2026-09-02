@@ -18,7 +18,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   selector: 'app-sign-up-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './sign-up-page.html',
-  styleUrl: '../auth-forms.scss',
+  styleUrl: './sign-up-page.scss',
 })
 export class SignUpPage {
   private readonly fb = inject(FormBuilder);
@@ -37,6 +37,16 @@ export class SignUpPage {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly passwordVisible = signal(false);
+  protected readonly confirmPasswordVisible = signal(false);
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
+  }
+
+  protected toggleConfirmPasswordVisibility(): void {
+    this.confirmPasswordVisible.update((visible) => !visible);
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -55,8 +65,8 @@ export class SignUpPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 409
-            ? 'An account with this email already exists.'
-            : 'Something went wrong. Try again in a moment.',
+            ? 'Bu e-posta adresiyle zaten bir hesap var.'
+            : 'Bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
         );
       },
     });
