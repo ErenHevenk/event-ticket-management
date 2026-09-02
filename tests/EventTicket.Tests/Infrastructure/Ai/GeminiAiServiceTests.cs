@@ -203,18 +203,45 @@ public class GeminiAiServiceTests
             () => service.GenerateEventDescriptionAsync(SamplePrompt, cancelled.Token));
     }
 
+    [Fact]
+    public async Task Caps_what_the_model_may_spend_thinking()
+    {
+        // Left to the provider's default, gemini-3.6-flash took thirty-four seconds to write
+        // two sentences and every call died on the attempt deadline. The cap is what makes
+        // the feature usable, so it has to actually reach the wire.
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, SuccessBody);
+
+        await ServiceOver(handler, thinkingBudget: 256).GenerateEventDescriptionAsync(SamplePrompt);
+
+        Assert.Contains("\"thinkingConfig\":{\"thinkingBudget\":256}", handler.LastRequestBody);
+    }
+
+    [Fact]
+    public async Task Leaves_the_thinking_budget_out_when_it_is_not_configured()
+    {
+        // A model that does not understand the field must never see it: zero is a legal value
+        // for some models and this provider answers 400 to it, so "unset" cannot mean "zero".
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK, SuccessBody);
+
+        await ServiceOver(handler, thinkingBudget: null).GenerateEventDescriptionAsync(SamplePrompt);
+
+        Assert.DoesNotContain("thinkingConfig", handler.LastRequestBody);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static GeminiAiService ServiceOver(
         StubHttpMessageHandler handler,
-        string apiKey = "test-key")
+        string apiKey = "test-key",
+        int? thinkingBudget = 256)
     {
         var options = new AiOptions
         {
             Enabled = true,
             ApiKey = apiKey,
             BaseUrl = "https://generativelanguage.googleapis.test/",
-            Model = "gemini-2.5-flash"
+            Model = "gemini-3.6-flash",
+            ThinkingBudget = thinkingBudget
         };
 
         var httpClient = new HttpClient(handler)

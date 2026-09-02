@@ -255,16 +255,20 @@ What each mode should produce, measured through `POST /api/ai/event-description`
 | `ok` | 200 with a candidate | `success: true` | 0.3s |
 | `empty` | 200 with no candidates | `EmptyResponse` | instant |
 | `blocked` | 200 with `promptFeedback.blockReason` | `ProviderError` | instant |
-| `rate429` | 429 | `RateLimited` | 1.9s (one retry) |
-| `error500` | 500 | `ProviderError` | 1.9s (one retry) |
+| `rate429` | 429 | `RateLimited` | 2.3s (one retry) |
+| `error500` | 500 | `ProviderError` | 1.3s (one retry) |
 | `garbage` | 200, `content-type: application/json`, body is not | `ProviderError` | instant |
-| `hang` | never answers | `Timeout` | **11.7s** |
-| *stub not running* | connection refused | `ProviderError` | 5.8s |
+| `hang` | never answers | `Timeout` | **45.0s** |
+| *stub not running* | connection refused | `ProviderError` | 6.4s |
 
 The `hang` row is the one worth re-running after any change to `AiOptions` or the resilience
-pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 12s) rather than
-at the `HttpClient.Timeout` backstop above it, and 11.7s is what that looks like. A number
-near 17s means the resilience handler is no longer the thing holding the deadline.
+pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 45s) rather than
+at the `HttpClient.Timeout` backstop above it, and 45.0s is what that looks like. A number
+near 50s means the resilience handler is no longer the thing holding the deadline.
+
+The numbers above were re-measured when the assist moved to `gemini-3.6-flash` and the
+deadlines grew to fit it - see ADR-0502. They are the shape of the envelope, not constants:
+re-run the table rather than trusting it after any change to `AiOptions`.
 
 `NothingToProcess` is not in the table because it never reaches the provider: an event with no
 comments is refused by `SummarizeFeedbacksAsync` before a request is made.
