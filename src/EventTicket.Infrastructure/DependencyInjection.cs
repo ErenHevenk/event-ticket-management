@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
+        services.AddSingleton<ITicketNumberGenerator, TicketNumberGenerator>();
         services.AddScoped<IEventNotifier, SignalREventNotifier>();
         services.AddScoped<IEventCapacityLock, PostgresEventCapacityLock>();
         services.AddScoped<IVenueScheduleLock, PostgresVenueScheduleLock>();

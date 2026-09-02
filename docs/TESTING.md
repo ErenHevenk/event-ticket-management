@@ -131,6 +131,12 @@ Every negative suite here has been mutation-checked:
 - The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
   regardless of which id it was requested for. `does not let a stale response overwrite the
   ticket after the id changes` went red.
+- The uniqueness check in `GenerateUniqueTicketNumberAsync` replaced with a constant `false`,
+  so every draw is accepted without asking the database. Both tests that depend on a
+  collision actually happening went red: `Draws_again_when_the_ticket_number_is_already_taken`
+  (it kept the colliding number instead of retrying) and
+  `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
+  so it never gave up).
 
 Each was reverted and the suite went green again.
 
