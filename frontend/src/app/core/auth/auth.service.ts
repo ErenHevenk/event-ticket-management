@@ -155,6 +155,18 @@ function clearStored(key: string): void {
 }
 
 /**
+ * `atob` decodes base64 into a byte string one code unit per byte, so a name like "Özlem"
+ * comes back mangled the moment `JSON.parse` reads those bytes as UTF-16 instead of UTF-8.
+ * Decoding through a byte array and `TextDecoder` reads the same bytes as UTF-8, which is
+ * what the API actually encoded the claim as. See PR #12 review; tracked as issue #16.
+ */
+function decodeBase64Url(segment: string): string {
+  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
  * Reads the payload of a JWT without verifying it. Verification is the job of the API; all
  * this decides is which menu items to draw.
  */
@@ -165,7 +177,7 @@ function readClaims(token: string): CurrentUser | null {
   }
 
   try {
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const json = decodeBase64Url(payload);
     const claims = JSON.parse(json) as Record<string, string | number>;
 
     const expiresAt = Number(claims['exp']);
