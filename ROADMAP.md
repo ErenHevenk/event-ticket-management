@@ -35,7 +35,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 317 backend tests and 109 Angular tests, every negative suite mutation-checked.
+- 321 backend tests and 109 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -106,10 +106,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
 - [ ] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
-- [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
-      least one *working* assist feature, and both of ours answer `Disabled` with no key. The
-      code is finished; this is a procurement question, not a development one, and it is the
-      single item most likely to cost marks at the demo
+- [x] **Get a real provider key and configure it.** Done - both assists now answer from the
+      real provider, which took a model change and a measured timeout envelope on top of the
+      key (ADR-0502). **Everyone needs their own key** to run the assists locally: get one from
+      Google AI Studio and put it in *your* user-secrets as `Ai:ApiKey`. Without one, nothing
+      breaks - the assists report themselves unavailable, exactly as ADR-0010 intends
 - [ ] **A working-product demo at the end of each week**, not only in week four - the brief
       makes this a shared responsibility (§8)
 - [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
@@ -123,7 +124,7 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 | ID | Story | Satisfied by | State |
 | --- | --- | --- | --- |
 | US-01 | Organizer creates an event | `POST /api/events`, saved as `Draft`; required fields refused with `400` | **done** |
-| US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | endpoint done, component on Intern 5's branch |
+| US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | **done**, answering from the real provider |
 | US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; capacity and duplicate registration both refuse with `409` | **done** |
 | US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
 | US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | **done** |
@@ -176,10 +177,10 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | QR check-in and the duplicate check-in block | **done** |
 | SignalR live dashboard | **done** |
 | Feedback and rating | **done** |
-| At least one *working* assist feature, two preferred | both are built; **neither can run without a key** - see the shared board |
+| At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 317 backend, 109 Angular |
+| Basic unit tests | **done** - 321 backend, 109 Angular |
 
 ### Bonus features
 
