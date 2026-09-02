@@ -1,0 +1,36 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { App } from './app';
+
+/**
+ * The shell, and the suite's floor.
+ *
+ * `@angular/build:unit-test` fails outright when no spec matches, so a repository with a
+ * configured runner and no specs cannot have a green frontend job at all. This keeps one
+ * honest assertion in place so the CI workflow stands on its own rather than waiting for
+ * somebody else's branch to bring the first test with it.
+ */
+describe('App', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
+  });
+
+  it('renders the shell around a router outlet', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('.app-header__brand')?.textContent).toContain(
+      'Event & Ticket Management',
+    );
+
+    // Every screen in the application is rendered through this one outlet. If it stops
+    // being here, no route can draw anything, and no route test would explain why.
+    expect(element.querySelector('router-outlet')).not.toBeNull();
+  });
+});

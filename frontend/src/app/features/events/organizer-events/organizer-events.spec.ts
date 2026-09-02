@@ -1,0 +1,166 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { environment } from '../../../../environments/environment';
+import { EventListItem, EventStatus } from '../events.models';
+import { OrganizerEvents } from './organizer-events';
+
+/**
+ * The grid draws a button for every move the lifecycle allows and none for the moves it
+ * does not. That table is enforced by the API; drawing a button it would refuse is a 409
+ * the organizer did nothing to deserve, so this is what keeps the two in step.
+ */
+describe('OrganizerEvents', () => {
+  const base = `${environment.apiBaseUrl}/api/events`;
+
+  let fixture: ComponentFixture<OrganizerEvents>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [OrganizerEvents],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(OrganizerEvents);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  /** Answers the load the component fires on creation, then renders. */
+  function load(...statuses: EventStatus[]): void {
+    fixture.detectChanges();
+
+    http.expectOne((r) => r.url === `${base}/mine`).flush({
+      items: statuses.map((status, index) => row(status, index)),
+      page: 1,
+      pageSize: 12,
+      totalCount: statuses.length,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    });
+
+    fixture.detectChanges();
+  }
+
+  function buttonLabels(): string[] {
+    return Array.from(
+      fixture.nativeElement.querySelectorAll('.mine__actions button') as NodeListOf<HTMLElement>,
+    ).map((button) => button.textContent?.trim() ?? '');
+  }
+
+  it('offers a draft the two moves it has', () => {
+    load('Draft');
+
+    expect(buttonLabels()).toEqual(['Publish', 'Cancel']);
+  });
+
+  it('offers a published event its three', () => {
+    load('Published');
+
+    expect(buttonLabels()).toEqual(['Close registration', 'Mark completed', 'Cancel']);
+  });
+
+  it.each(['Completed', 'Cancelled'] as EventStatus[])(
+    'offers %s nothing at all',
+    (status) => {
+      // Terminal. Any button here would earn a 409 and nothing else.
+      load(status);
+
+      expect(buttonLabels()).toEqual([]);
+    },
+  );
+
+  it.each(['Completed', 'Cancelled'] as EventStatus[])('does not offer to edit %s', (status) => {
+    load(status);
+
+    const links = fixture.nativeElement.querySelectorAll('.mine__actions a');
+    expect(links.length).toBe(0);
+  });
+
+  it('offers to edit an event that is still open to it', () => {
+    load('Published');
+
+    const link = fixture.nativeElement.querySelector('.mine__actions a') as HTMLElement;
+    expect(link.textContent?.trim()).toBe('Edit');
+  });
+
+  it('publishes through the publish route and reloads afterwards', () => {
+    load('Draft');
+
+    const publish = fixture.nativeElement.querySelector(
+      '.mine__actions button',
+    ) as HTMLButtonElement;
+    publish.click();
+
+    const request = http.expectOne(`${base}/event-0/publish`);
+    expect(request.request.method).toBe('POST');
+    request.flush({});
+
+    // The row has changed status, so the grid asks for the list again rather than guessing.
+    http.expectOne((r) => r.url === `${base}/mine`).flush(emptyPage());
+    fixture.detectChanges();
+  });
+
+  it('shows the message the API wrote rather than one of its own', () => {
+    // "Main Auditorium is already taken by 'Jazz Night'" is worth more to an organizer than
+    // any wording this screen could invent.
+    load('Draft');
+
+    (fixture.nativeElement.querySelector('.mine__actions button') as HTMLButtonElement).click();
+
+    http.expectOne(`${base}/event-0/publish`).flush(
+      { detail: "Main Auditorium is already taken by 'Jazz Night' from A to B." },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    fixture.detectChanges();
+
+    const note = fixture.nativeElement.querySelector('.note--error') as HTMLElement;
+    expect(note.textContent).toContain('Jazz Night');
+  });
+
+  it('says so when there is nothing to show yet', () => {
+    load();
+
+    const note = fixture.nativeElement.querySelector('.note') as HTMLElement;
+    expect(note.textContent).toContain('not created an event yet');
+  });
+
+  function row(status: EventStatus, index: number): EventListItem {
+    return {
+      id: `event-${index}`,
+      title: `Event ${index}`,
+      categoryId: 'category-1',
+      categoryName: 'Software',
+      venueId: 'venue-1',
+      venueName: 'Main Auditorium',
+      startDate: '2026-10-15T10:00:00Z',
+      endDate: '2026-10-15T14:00:00Z',
+      registrationStartDate: '2026-09-15T00:00:00Z',
+      registrationEndDate: '2026-10-15T10:00:00Z',
+      capacity: 100,
+      status,
+      imageUrl: null,
+    };
+  }
+
+  function emptyPage() {
+    return {
+      items: [],
+      page: 1,
+      pageSize: 12,
+      totalCount: 0,
+      totalPages: 0,
+      hasPrevious: false,
+      hasNext: false,
+    };
+  }
+});
