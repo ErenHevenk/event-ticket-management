@@ -15,4 +15,7 @@ public static class Roles
 
     /// <summary>Whoever may run an event and read what people said about it.</summary>
     public const string OrganizerOrAdmin = $"{Organizer},{Admin}";
+
+    /// <summary>Whoever may scan a ticket at the door.</summary>
+    public const string StaffOrAdmin = $"{Staff},{Admin}";
 }

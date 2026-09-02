@@ -422,6 +422,19 @@ deliberately *lighter* than `--colour-primary` in the dark palette, the opposite
 one - on a dark ground a hover state has to brighten toward the surface to stay visible, not
 darken toward it.
 
+## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
+
+**Status:** accepted
+
+`ValidateAndCheckInCommand` writes the `CheckIn` row and sets `Ticket.Status` to `CheckedIn`
+in a single `SaveChanges`. The door is told 409 by the handler when the ticket is already
+`Cancelled` or `CheckedIn`; two scanners hitting the same Active ticket at the same instant
+are stopped by the unique index on `check_ins.ticket_id` and by `xmin` on `tickets`.
+
+A SignalR push that fails after that commit is logged and swallowed. The person is already
+in the room; a dropped dashboard socket must not turn the admission into an error at the
+gate. The organizer screen reloads the counters on its next `GET` or on reconnect.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted
