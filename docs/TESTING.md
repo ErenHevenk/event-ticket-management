@@ -1,10 +1,12 @@
 # Testing
 
 ```bash
-dotnet test
+dotnet test          # the backend
+cd frontend && npm test   # the Angular screens
 ```
 
-151 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+283 backend tests and 67 in the browser. xUnit and NSubstitute on one side where a stub is
+easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
 
@@ -14,6 +16,7 @@ dotnet test
 | Handlers | EF Core in-memory provider | the question is what the handler decides, not what SQL it writes |
 | The provider client | a stubbed `HttpMessageHandler` | the failure paths need a provider that misbehaves on demand, which a real one will not do politely |
 | Database constraints | real PostgreSQL, by hand | see below |
+| The Angular screens | vitest through `ng test`, with `HttpTestingController` | the questions are what a screen renders and what it puts on the wire, neither of which needs a browser |
 
 ## Constraints are checked against real PostgreSQL
 
@@ -145,6 +148,16 @@ original `Comment.Trim() != ""` query left all 77 tests green. The in-memory pro
 tell the two versions apart. When a mutation you expect to fail does not, that is a finding
 about the suite, not a licence to skip the change - write down what the tests cannot see.
 
+The screen suites were checked the same way:
+
+- `overlaps` was widened to closed ranges. `leaves back-to-back bookings alone` went red.
+- `Completed` was given a transition it does not have. Two tests went red, one in the model
+  and one in the grid that draws buttons from it.
+- The grid was made to print its own error text instead of the one the API sent.
+  `shows the message the API wrote rather than one of its own` went red.
+
+All reverted, green again.
+
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
 
@@ -159,9 +172,12 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- Most of the Angular application still - worth adding as each set of screens lands. The
-  ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`, `RegisterButton`)
-  are the first, using `TestBed` with `provideZonelessChangeDetection` and
+- **The rendered pixels.** There is no browser on the machines this was written on. The screen
+  tests assert structure and requests; whether the result looks right is still a job for a
+  person with a browser open.
+- Screens that do not exist yet. Each owner covers their own as they land. The event screens
+  and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
+  `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
   `HttpTestingController`, the same shape as the backend's fakes: real component and real
   template, a stubbed network.
 - An end-to-end run through a live provider. It needs a key, costs money, and answers

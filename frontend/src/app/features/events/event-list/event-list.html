@@ -1,0 +1,79 @@
+<section class="events">
+  <h1>Events</h1>
+
+  <div class="events__filters">
+    <div class="field">
+      <label class="field__label" for="event-search">Search</label>
+      <input
+        id="event-search"
+        class="field__control"
+        type="search"
+        placeholder="Search by title"
+        [formControl]="search" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="event-category">Category</label>
+      <select
+        id="event-category"
+        class="field__control"
+        [value]="categoryId()"
+        (change)="onCategoryChange($any($event.target).value)">
+        <option value="">All categories</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (failed()) {
+    <p class="note note--error">The event list could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading events…</p>
+  }
+
+  @if (isEmpty()) {
+    <p class="note">No events match what you are looking for.</p>
+  }
+
+  <ul class="events__grid">
+    @for (event of items(); track event.id) {
+      <li class="card events__card">
+        <div class="events__card-head">
+          <a class="card__title events__title" [routerLink]="['/events', event.id]">
+            {{ event.title }}
+          </a>
+          <app-event-status-badge [status]="event.status" />
+        </div>
+
+        <p class="events__meta">
+          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} –
+          {{ event.endDate | date: 'HH:mm' }}
+        </p>
+        <p class="events__meta">{{ event.venueName }} · {{ event.categoryName }}</p>
+        <p class="events__meta">{{ event.capacity }} seats</p>
+      </li>
+    }
+  </ul>
+
+  @if (totalCount() > 0) {
+    <nav class="events__paging">
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasPrevious()"
+        (click)="goTo(page() - 1)">
+        Previous
+      </button>
+
+      <span class="events__count">Page {{ page() }} of {{ totalCount() }} events</span>
+
+      <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
+        Next
+      </button>
+    </nav>
+  }
+</section>
