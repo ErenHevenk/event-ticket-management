@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 367 backend tests and 168 Angular tests, every negative suite mutation-checked.
+- 388 backend tests and 168 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -107,21 +107,37 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
-- [ ] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
+- [ ] **The rehearsal itself** - the team walking the script together, which is the part the
+      brief actually asks for. The harness now covers six of the seven scenarios; the assist
+      one was added and run in all three provider states (answering, hanging, no key), and the
+      check-in half is Intern 4's #23
 - [x] **Get a real provider key and configure it.** Done - both assists now answer from the
       real provider, which took a model change and a measured timeout envelope on top of the
       key (ADR-0502). **Everyone needs their own key** to run the assists locally: get one from
       Google AI Studio and put it in *your* user-secrets as `Ai:ApiKey`. Without one, nothing
       breaks - the assists report themselves unavailable, exactly as ADR-0010 intends
 - [ ] **A working-product demo at the end of each week**, not only in week four - the brief
-      makes this a shared responsibility (§8)
-- [ ] **Decide which bonus features are in scope**, and write down the ones that are not, so
-      "we chose not to" is on the record rather than "we ran out of time"
-- [ ] **Extend `AuditLog` coverage to each module's own critical operations** - event publish
-      and cancel, ticket registration and cancellation, check-in admission, an assist call
-      failing. The writer exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
+      makes this a shared responsibility (§8). Defined by the project lead as roughly twenty
+      minutes on the current `develop`, not a presentation: `tools/rehearse.ps1` walks the
+      failure half by itself, and the team walks the ten-step script below for the happy path.
+      The point is that it is **run**, not described - three things that broke this week would
+      each have surfaced in one: `develop` gained a dependency that a stale `node_modules`
+      could not build, the assist's model name had died at the provider months before anyone
+      called it with a real key, and `tools/rehearse.ps1` spent a merge calling a script that
+      had been deleted. None of them showed up in a green suite
+- [x] **Which bonus features are in scope.** Decided by the project lead: **all of them are**,
+      and none of them is anybody's assignment. They are the queue you take from when your own
+      module has nothing unblocked in it - not work to schedule, and never a reason to leave a
+      minimum delivery criterion open. See the list below
+- [ ] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
+      exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
       `Record(action, entityName, entityId)` next to the write it describes. One line per
-      operation, in the handler that already owns it
+      operation, in the handler that already owns it. Still open:
+  - [x] Event publish and cancel — also complete and close-registration, since one line in
+        `ChangeEventStatusCommandHandler` covers all three (Intern 2)
+  - [ ] Ticket registration and cancellation (Intern 3)
+  - [ ] Check-in admission (Intern 4)
+  - [ ] An assist call failing (Intern 5)
 
 ## User stories
 
@@ -187,13 +203,24 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 367 backend, 168 Angular |
+| Basic unit tests | **done** - 388 backend, 168 Angular |
 
 ### Bonus features
 
-**Dark mode and the waitlist are started** (both Intern 3, see ADR-0301 and ADR-0302); the rest
-are not, and none are needed until the list above is complete. Recorded so the choice is
-visible: ticket email, event reminders, a waitlist, CSV/Excel export of attendees, simple
-organizer reports, dark mode, and Docker Compose running **the API as well as** PostgreSQL -
-today Compose brings up only the database and the API runs on the host, so that last one is
-half done already.
+**All of them are in scope, and none of them is assigned.** The lead's rule: when your own
+module has nothing unblocked in it, take one from here rather than inventing work or waiting.
+Nothing here comes before the minimum delivery criteria above, and nothing here comes before
+reviewing somebody's open pull request.
+
+| Bonus | State |
+| --- | --- |
+| Dark mode | **done** - Intern 3, ADR-0301 |
+| Docker Compose running **the API as well as** PostgreSQL | half done - Compose brings up the database, the API runs on the host |
+| Ticket email | open |
+| Event reminder notifications | open |
+| Waitlist | **done** - Intern 3, ADR-0302 |
+| CSV/Excel export of attendees | open |
+| Simple organizer reports | open |
+
+Take one the same way as anything else: a branch, a pull request, a reviewer. Say in the
+description that it is a bonus, so a reviewer knows it was not owed.

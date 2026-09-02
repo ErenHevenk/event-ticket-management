@@ -64,7 +64,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #f5a623;
+  background: var(--colour-rating, #f5a623);
 
   /* A zero-count row still needs to read as a row, not as a missing one. */
   min-width: 2px;

@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Feedback.Commands.SubmitFeedback;
 using EventTicket.Domain.Entities;
@@ -152,12 +153,47 @@ public class SubmitFeedbackCommandHandlerTests
         Assert.NotEqual(OrganizerId, result.UserId);
     }
 
+    [Fact]
+    public async Task Records_the_review_in_the_audit_trail()
+    {
+        await using var context = Arrange(EventStatus.Completed, TicketStatus.CheckedIn);
+        var auditTrail = new AuditTrail();
+
+        var result = await HandlerFor(context, auditTrail).Handle(
+            new SubmitFeedbackCommand(EventId, 4, "Worth the afternoon."), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("FeedbackSubmitted", recorded.Action);
+        // "Feedback", not "FeedbackEntity" - nameof on the using alias at the top of the
+        // handler would have written the alias into the trail.
+        Assert.Equal("Feedback", recorded.EntityName);
+        Assert.Equal(result.Id, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_the_review_is_refused()
+    {
+        // The guards throw before the row is written, so there is nothing to describe. The
+        // behavior would discard it anyway, but a trail that names reviews which do not exist
+        // is worse than no trail.
+        await using var context = Arrange(EventStatus.Published, TicketStatus.Active);
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context, auditTrail).Handle(
+            new SubmitFeedbackCommand(EventId, 5, null), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
     // -----------------------------------------------------------------------------------
 
-    private static SubmitFeedbackCommandHandler HandlerFor(ApplicationDbContext context) =>
+    private static SubmitFeedbackCommandHandler HandlerFor(
+        ApplicationDbContext context,
+        AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
-            new FakeClock());
+            new FakeClock(),
+            auditTrail ?? new AuditTrail());
 
     /// <summary>
     /// One organizer, one participant, one event and - unless the ticket status is null -
