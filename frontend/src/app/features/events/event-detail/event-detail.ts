@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { EventsApiService } from '../events-api.service';
 import { EventDetail as EventDetailModel, isEditable } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { RegisterButton } from '../../tickets/register-button/register-button';
 
 /**
  * One event in full.
@@ -18,7 +19,7 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EventStatusBadge],
+  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -48,6 +49,16 @@ export class EventDetail {
     const isOwner = current.organizerId === this.auth.currentUser()?.id;
 
     return (role === 'Admin' || isOwner) && isEditable(current.status);
+  });
+
+  /**
+   * Whether to offer registration. `RegisterButton` itself refuses cleanly - a closed window,
+   * a full event, an existing ticket - so this only needs to keep it off a screen where
+   * registering could never make sense: not signed in as a Participant, or not Published.
+   */
+  protected readonly canRegister = computed(() => {
+    const current = this.event();
+    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
   });
 
   constructor() {
