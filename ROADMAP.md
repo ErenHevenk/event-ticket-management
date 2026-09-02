@@ -114,7 +114,14 @@ Every item is one branch and one pull request. Tick them as they merge.
       Google AI Studio and put it in *your* user-secrets as `Ai:ApiKey`. Without one, nothing
       breaks - the assists report themselves unavailable, exactly as ADR-0010 intends
 - [ ] **A working-product demo at the end of each week**, not only in week four - the brief
-      makes this a shared responsibility (§8)
+      makes this a shared responsibility (§8). Defined by the project lead as roughly twenty
+      minutes on the current `develop`, not a presentation: `tools/rehearse.ps1` walks the
+      failure half by itself, and the team walks the ten-step script below for the happy path.
+      The point is that it is **run**, not described - three things that broke this week would
+      each have surfaced in one: `develop` gained a dependency that a stale `node_modules`
+      could not build, the assist's model name had died at the provider months before anyone
+      called it with a real key, and `tools/rehearse.ps1` spent a merge calling a script that
+      had been deleted. None of them showed up in a green suite
 - [x] **Which bonus features are in scope.** Decided by the project lead: **all of them are**,
       and none of them is anybody's assignment. They are the queue you take from when your own
       module has nothing unblocked in it - not work to schedule, and never a reason to leave a
