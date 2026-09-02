@@ -16,6 +16,7 @@ import { KeyValuePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
+import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
@@ -41,7 +42,7 @@ import {
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [KeyValuePipe, ReactiveFormsModule, RouterLink],
+  imports: [AiDescriptionAssistant, KeyValuePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './event-form.html',
   styleUrl: './event-form.scss',
 })
@@ -89,21 +90,51 @@ export class EventForm {
     registrationStartDate: ['', [Validators.required]],
     registrationEndDate: ['', [Validators.required]],
     capacity: [50, [Validators.required, Validators.min(1)]],
+
+    // The last two are not event fields and are never sent to the API. The brief asks the
+    // organizer for a target audience and a few notes when generating a description, so they
+    // live on the form as inputs to that and nowhere else.
+    targetAudience: [''],
+    notes: [''],
   });
 
   protected readonly isEditing = computed(() => this.eventId() !== null);
 
   protected readonly selectedVenue = computed(() => {
-    const id = this.venueIdValue();
+    const id = this.formValue().venueId;
     return this.venues().find((venue) => venue.id === id) ?? null;
   });
 
   /** Mirrors EventRules.FitsInVenue. */
   protected readonly exceedsVenue = computed(() => {
     const venue = this.selectedVenue();
-    const capacity = this.capacityValue();
+    const capacity = Number(this.formValue().capacity) || 0;
 
     return venue !== null && capacity > venue.capacity;
+  });
+
+  // --- what the description assistant is given ----------------------------------------
+  //
+  // It takes named fields and builds no prompt of its own; the backend decides what is
+  // actually asked (ADR-0009). Category goes as the name rather than the id, because the id
+  // means nothing to a language model.
+
+  protected readonly assistCategory = computed(() => {
+    const id = this.formValue().categoryId;
+    return this.categories().find((category) => category.id === id)?.name ?? '';
+  });
+
+  /** Whole hours between start and end, or null while either is missing or unparseable. */
+  protected readonly assistDuration = computed(() => {
+    const { startDate, endDate } = this.formValue();
+    const start = new Date(startDate).getTime();
+    const end = new Date(endDate).getTime();
+
+    if (!startDate || !endDate || Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+      return null;
+    }
+
+    return Math.round((end - start) / 3_600_000);
   });
 
   protected readonly canSubmit = computed(
@@ -116,8 +147,11 @@ export class EventForm {
     return current === null || current.status === 'Draft';
   });
 
-  private readonly venueIdValue = signal('');
-  private readonly capacityValue = signal(50);
+  /**
+   * The form's value, mirrored into a signal so the venue hint, the capacity warning and the
+   * assistant's inputs are all computed from one place rather than recalculated by hand.
+   */
+  private readonly formValue = signal(this.form.getRawValue());
 
   constructor() {
     this.venuesApi
@@ -136,15 +170,9 @@ export class EventForm {
         error: () => this.categories.set([]),
       });
 
-    // Two values are mirrored into signals so the venue hint and the capacity warning are
-    // computed rather than recalculated by hand in three places.
-    this.form.controls.venueId.valueChanges
+    this.form.valueChanges
       .pipe(takeUntilDestroyed())
-      .subscribe((value) => this.venueIdValue.set(value));
-
-    this.form.controls.capacity.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value) => this.capacityValue.set(Number(value) || 0));
+      .subscribe(() => this.formValue.set(this.form.getRawValue()));
 
     // The clash lookup is debounced: it fires while dates are being typed.
     this.form.valueChanges
@@ -161,6 +189,16 @@ export class EventForm {
         takeUntilDestroyed(),
       )
       .subscribe((id) => this.load(id));
+  }
+
+  /**
+   * A draft the organizer accepted from the assistant. It lands in the description control
+   * like anything they typed, and saving stays a separate, deliberate action - nothing
+   * generated is published on its own.
+   */
+  protected acceptDescription(text: string): void {
+    this.form.controls.description.setValue(text);
+    this.form.controls.description.markAsDirty();
   }
 
   protected saveDraft(): void {
