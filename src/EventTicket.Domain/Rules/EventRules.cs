@@ -117,4 +117,13 @@ public static class EventRules
     /// </summary>
     public static bool CanResizeTo(int newCapacity, int seatsAlreadyHeld) =>
         IsCapacityValid(newCapacity) && newCapacity >= seatsAlreadyHeld;
+
+    /// <summary>
+    /// A door will only open for an event that is actually on. Drafts are not public yet;
+    /// a cancelled event has been called off. Completed still admits late arrivals.
+    /// </summary>
+    public static bool AllowsCheckIn(EventStatus status) =>
+        status is EventStatus.Published
+            or EventStatus.RegistrationClosed
+            or EventStatus.Completed;
 }

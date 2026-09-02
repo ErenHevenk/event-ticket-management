@@ -27,6 +27,7 @@ export class EventHubService {
 
   private connection: HubConnection | null = null;
   private starting: Promise<void> | null = null;
+  private readonly joinedEvents = new Set<string>();
 
   /** Whether the live feed is currently attached, for showing a connection indicator. */
   readonly connected = signal(false);
@@ -36,11 +37,13 @@ export class EventHubService {
   }
 
   async joinEvent(eventId: string): Promise<void> {
+    this.joinedEvents.add(eventId);
     const connection = await this.ensureStarted();
     await connection.invoke('JoinEventGroup', eventId);
   }
 
   async leaveEvent(eventId: string): Promise<void> {
+    this.joinedEvents.delete(eventId);
     if (this.connection?.state === HubConnectionState.Connected) {
       await this.connection.invoke('LeaveEventGroup', eventId);
     }
@@ -82,7 +85,18 @@ export class EventHubService {
       .configureLogging(environment.production ? LogLevel.Warning : LogLevel.Information)
       .build();
 
-    connection.onreconnected(() => this.connected.set(true));
+    connection.onreconnected(async () => {
+      this.connected.set(true);
+      // Automatic reconnect does not restore groups. Re-join whatever the dashboard
+      // was watching, otherwise the live cards freeze until a full page reload.
+      for (const eventId of this.joinedEvents) {
+        try {
+          await connection.invoke('JoinEventGroup', eventId);
+        } catch {
+          // The next reconnect, or the next GET, will catch up.
+        }
+      }
+    });
     connection.onreconnecting(() => this.connected.set(false));
     connection.onclose(() => this.connected.set(false));
 

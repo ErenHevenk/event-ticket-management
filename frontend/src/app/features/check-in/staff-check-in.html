@@ -1,0 +1,51 @@
+<section class="door">
+  <header class="door__head">
+    <h1>Check-in</h1>
+    <p class="door__lead">Scan a ticket QR, or type the code if the camera is not available.</p>
+  </header>
+
+  @if (flash(); as note) {
+    <div class="flash" [class.flash--ok]="note.kind === 'success'" [class.flash--bad]="note.kind === 'error'">
+      <strong>{{ note.title }}</strong>
+      <span>{{ note.detail }}</span>
+    </div>
+  }
+
+  <div class="door__camera">
+    <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
+    @if (!scanning() && !cameraBlocked()) {
+      <p class="note">Starting camera…</p>
+    }
+    @if (cameraBlocked()) {
+      <p class="note note--warn">{{ cameraMessage() }}</p>
+      <button class="button" type="button" (click)="retryCamera()">Try the camera again</button>
+    }
+  </div>
+
+  <form class="door__manual" (ngSubmit)="submitManual()">
+    <label class="field__label" for="ticket-code">Ticket code</label>
+    <div class="door__row">
+      <input
+        id="ticket-code"
+        class="field__control"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="QR token or ticket number"
+        [ngModel]="manualCode()"
+        (ngModelChange)="manualCode.set($event)"
+        name="ticketCode"
+        [disabled]="submitting()" />
+      <button class="button button--primary" type="submit" [disabled]="submitting() || !manualCode().trim()">
+        Admit
+      </button>
+    </div>
+  </form>
+
+  @if (lastAdmission(); as admission) {
+    <p class="door__last">
+      Last in: {{ admission.participantName }} at {{ admission.checkedInDate | date: 'HH:mm:ss' }}
+    </p>
+  }
+</section>
