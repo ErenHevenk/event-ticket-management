@@ -47,8 +47,8 @@ export class SignInPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 401
-            ? 'E-posta veya şifre hatalı.'
-            : 'Bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
+            ? 'Incorrect email or password.'
+            : 'Something went wrong. Please try again shortly.',
         );
       },
     });

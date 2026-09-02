@@ -1,29 +1,29 @@
 <div class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h1>Kayıt Ol</h1>
+    <h1>Sign up</h1>
 
     @if (errorMessage()) {
       <p class="form-error">{{ errorMessage() }}</p>
     }
 
     <label>
-      Ad Soyad
+      Full name
       <input type="text" formControlName="name" autocomplete="name" />
       @if (form.controls.name.touched && form.controls.name.invalid) {
-        <span class="field-error">Ad soyad zorunlu.</span>
+        <span class="field-error">Full name is required.</span>
       }
     </label>
 
     <label>
-      E-posta
+      Email
       <input type="email" formControlName="email" autocomplete="email" />
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="field-error">Geçerli bir e-posta adresi gir.</span>
+        <span class="field-error">Enter a valid email address.</span>
       }
     </label>
 
     <label>
-      Şifre
+      Password
       <div class="password-field">
         <input
           [type]="passwordVisible() ? 'text' : 'password'"
@@ -33,7 +33,7 @@
           type="button"
           class="password-toggle"
           (click)="togglePasswordVisibility()"
-          [attr.aria-label]="passwordVisible() ? 'Şifreyi gizle' : 'Şifreyi göster'">
+          [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'">
           @if (passwordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -51,12 +51,12 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field-error">En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.</span>
+        <span class="field-error">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</span>
       }
     </label>
 
     <label>
-      Şifre (Tekrar)
+      Confirm password
       <div class="password-field">
         <input
           [type]="confirmPasswordVisible() ? 'text' : 'password'"
@@ -66,7 +66,7 @@
           type="button"
           class="password-toggle"
           (click)="toggleConfirmPasswordVisibility()"
-          [attr.aria-label]="confirmPasswordVisible() ? 'Şifreyi gizle' : 'Şifreyi göster'">
+          [attr.aria-label]="confirmPasswordVisible() ? 'Hide password' : 'Show password'">
           @if (confirmPasswordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -84,14 +84,14 @@
         </button>
       </div>
       @if (form.controls.confirmPassword.touched && form.errors?.['passwordsMismatch']) {
-        <span class="field-error">Şifreler eşleşmiyor.</span>
+        <span class="field-error">Passwords do not match.</span>
       }
     </label>
 
     <button type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Kayıt oluşturuluyor…' : 'Kayıt Ol' }}
+      {{ submitting() ? 'Creating account…' : 'Sign up' }}
     </button>
 
-    <p class="switch-link">Zaten hesabın var mı? <a routerLink="/sign-in">Giriş yap</a></p>
+    <p class="switch-link">Already have an account? <a routerLink="/sign-in">Sign in</a></p>
   </form>
 </div>

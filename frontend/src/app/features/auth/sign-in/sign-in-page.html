@@ -1,21 +1,21 @@
 <div class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h1>Giriş Yap</h1>
+    <h1>Sign in</h1>
 
     @if (errorMessage()) {
       <p class="form-error">{{ errorMessage() }}</p>
     }
 
     <label>
-      E-posta
+      Email
       <input type="email" formControlName="email" autocomplete="email" />
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="field-error">Geçerli bir e-posta adresi gir.</span>
+        <span class="field-error">Enter a valid email address.</span>
       }
     </label>
 
     <label>
-      Şifre
+      Password
       <div class="password-field">
         <input
           [type]="passwordVisible() ? 'text' : 'password'"
@@ -25,7 +25,7 @@
           type="button"
           class="password-toggle"
           (click)="togglePasswordVisibility()"
-          [attr.aria-label]="passwordVisible() ? 'Şifreyi gizle' : 'Şifreyi göster'">
+          [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'">
           @if (passwordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -43,14 +43,14 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field-error">Şifre zorunlu.</span>
+        <span class="field-error">Password is required.</span>
       }
     </label>
 
     <button type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Giriş yapılıyor…' : 'Giriş Yap' }}
+      {{ submitting() ? 'Signing in…' : 'Sign in' }}
     </button>
 
-    <p class="switch-link">Hesabın yok mu? <a routerLink="/sign-up">Kayıt ol</a></p>
+    <p class="switch-link">Don't have an account? <a routerLink="/sign-up">Sign up</a></p>
   </form>
 </div>

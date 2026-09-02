@@ -60,7 +60,7 @@ describe('SignUpPage', () => {
     submitButton().click();
     fixture.detectChanges();
 
-    expect(fieldErrors()).toContain('büyük harf');
+    expect(fieldErrors()).toContain('uppercase letter');
     http.expectNone(REGISTER_URL);
   });
 
@@ -70,7 +70,7 @@ describe('SignUpPage', () => {
     submitButton().click();
     fixture.detectChanges();
 
-    expect(fieldErrors()).toContain('Şifreler eşleşmiyor.');
+    expect(fieldErrors()).toContain('Passwords do not match.');
     http.expectNone(REGISTER_URL);
   });
 
@@ -116,7 +116,7 @@ describe('SignUpPage', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/profile');
   });
 
-  it('shows a Turkish duplicate-account error on a 409', async () => {
+  it('shows a duplicate-account error on a 409', async () => {
     fixture.detectChanges();
     fill('Pat Participant', 'pat@eventticket.local', 'Str0ngPass!', 'Str0ngPass!');
     submitButton().click();
@@ -125,6 +125,6 @@ describe('SignUpPage', () => {
     http.expectOne(REGISTER_URL).flush(null, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
 
-    expect(errorText()).toContain('Bu e-posta adresiyle zaten bir hesap var.');
+    expect(errorText()).toContain('An account with this email already exists.');
   });
 });

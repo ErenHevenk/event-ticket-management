@@ -65,8 +65,8 @@ export class SignUpPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 409
-            ? 'Bu e-posta adresiyle zaten bir hesap var.'
-            : 'Bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
+            ? 'An account with this email already exists.'
+            : 'Something went wrong. Please try again shortly.',
         );
       },
     });

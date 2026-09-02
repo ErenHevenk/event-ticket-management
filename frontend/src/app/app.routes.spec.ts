@@ -312,7 +312,7 @@ describe('the event routes', () => {
     // landed - no HTTP calls happen on the way there, unlike the events list this used to
     // fall back to before that route existed.
     expect(text()).not.toContain('My events');
-    expect(text()).toContain('Erişim engellendi');
+    expect(text()).toContain('Access denied');
     http.expectNone((r) => r.url === `${api}/api/categories`);
   });
 });
