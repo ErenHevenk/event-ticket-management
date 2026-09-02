@@ -34,13 +34,15 @@ export const routes: Routes = [
     path: 'organizer/events/new',
     title: 'New event',
     canActivate: [requireRole('Organizer', 'Admin')],
-    loadComponent: () => import('./features/events/event-form/event-form').then((m) => m.EventForm),
+    loadComponent: () =>
+      import('./features/events/event-form/new-event-page').then((m) => m.NewEventPage),
   },
   {
     path: 'organizer/events/:id/edit',
     title: 'Edit event',
     canActivate: [requireRole('Organizer', 'Admin')],
-    loadComponent: () => import('./features/events/event-form/event-form').then((m) => m.EventForm),
+    loadComponent: () =>
+      import('./features/events/event-form/edit-event-page').then((m) => m.EditEventPage),
   },
 
   // --- Tickets and QR (Intern 3) ------------------------------------------------------

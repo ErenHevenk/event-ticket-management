@@ -14,8 +14,8 @@ import {
 } from '@angular/forms';
 import { KeyValuePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
@@ -53,8 +53,13 @@ export class EventForm {
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
 
-  /** Bound from the route on the edit path; absent when creating. */
-  readonly id = input<string | undefined>(undefined);
+  /**
+   * Passed by the page component that hosts this form; null means "creating".
+   *
+   * The router never sets this. A route pointing straight at this component would assign
+   * `undefined` to every input it has no parameter for, wiping the default - see ADR-0500.
+   */
+  readonly eventId = input<string | null>(null);
 
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
@@ -86,7 +91,7 @@ export class EventForm {
     capacity: [50, [Validators.required, Validators.min(1)]],
   });
 
-  protected readonly isEditing = computed(() => this.id() !== undefined);
+  protected readonly isEditing = computed(() => this.eventId() !== null);
 
   protected readonly selectedVenue = computed(() => {
     const id = this.venueIdValue();
@@ -146,10 +151,16 @@ export class EventForm {
       .pipe(debounceTime(400), takeUntilDestroyed())
       .subscribe(() => this.checkForClash());
 
-    const id = this.id();
-    if (id) {
-      this.load(id);
-    }
+    // Reacting to the input rather than reading it here. An input arrives after the
+    // constructor has run, so reading it at this point would always see the default and the
+    // edit screen would silently open empty - which is exactly what the route spec caught.
+    toObservable(this.eventId)
+      .pipe(
+        filter((id): id is string => id !== null),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((id) => this.load(id));
   }
 
   protected saveDraft(): void {
@@ -172,7 +183,7 @@ export class EventForm {
     this.saving.set(true);
 
     const body = this.toRequest();
-    const id = this.id();
+    const id = this.eventId();
     const save = id ? this.api.update(id, body) : this.api.create(body);
 
     save.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -294,7 +305,7 @@ export class EventForm {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
-          const editingId = this.id();
+          const editingId = this.eventId();
 
           const conflict = page.items.find(
             (item) =>

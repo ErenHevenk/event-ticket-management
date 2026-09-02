@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-283 backend tests and 67 in the browser. xUnit and NSubstitute on one side where a stub is
+287 backend tests and 73 in the browser. xUnit and NSubstitute on one side where a stub is
 easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -61,6 +61,22 @@ with the row lock                without it
 That is what "guaranteed, not merely decided" has to mean before it is written in
 `docs/BUSINESS_RULES.md`. If you add a guard of this kind, race it both ways and paste the
 two columns into your pull request. A guard nobody has watched fail is a guess.
+
+**Re-race a guard when you touch the code that takes it.** Folding the two locks into
+`IRowLock` (ADR-0204) rewrote the code that opens the transaction, so both were run again
+afterwards - two publishes into one room, and two participants registering for a one-seat
+event:
+
+```
+venue claim, 8 trials             capacity, 6 trials
+  200/409 -> 1 Published            409/201 -> 1 ticket
+  409/200 -> 1 Published            201/409 -> 1 ticket
+  200/409 -> 1 Published            201/409 -> 1 ticket
+  ... 8 of 8 clean                  ... 6 of 6 clean, none oversold
+```
+
+A refactor that "changes no behaviour" is exactly the kind of change that quietly drops a
+transaction, and the suite stays green either way.
 
 ## The in-memory provider will lie to you about LINQ
 
@@ -193,6 +209,71 @@ All reverted, green again.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
+
+## The assist failure paths, rehearsed against a stand-in provider
+
+The assist endpoints promise something specific: a provider that is slow, angry or absent
+costs the organizer a note on the screen and nothing else. Both endpoints answer **200 either
+way**, with `success: false` and a reason, because nothing the organizer actually asked for
+has broken.
+
+That promise is only worth as much as the last time somebody watched it happen, and it cannot
+be watched against the real provider - a key costs money and Gemini will not return a 429 on
+request. So `tools/ai-stub.mjs` speaks the shape of the `generateContent` endpoint and answers
+however you tell it to:
+
+```powershell
+node tools/ai-stub.mjs                      # listens on 5099
+
+$env:Ai__ApiKey  = 'stub-key'               # only has to get past AiOptions.IsConfigured
+$env:Ai__BaseUrl = 'http://127.0.0.1:5099/'
+dotnet run --project src/EventTicket.API
+```
+
+Environment variables rather than user-secrets on purpose: they last exactly as long as the
+shell, so no stub key is left behind for the next person to be confused by.
+
+Switch behaviour without restarting anything:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:5099/__mode -Method Post -Body 'hang'
+```
+
+What each mode should produce, measured through `POST /api/ai/event-description`:
+
+| Mode | The stand-in does | The API answers | Took |
+| --- | --- | --- | --- |
+| `ok` | 200 with a candidate | `success: true` | 0.3s |
+| `empty` | 200 with no candidates | `EmptyResponse` | instant |
+| `blocked` | 200 with `promptFeedback.blockReason` | `ProviderError` | instant |
+| `rate429` | 429 | `RateLimited` | 1.9s (one retry) |
+| `error500` | 500 | `ProviderError` | 1.9s (one retry) |
+| `garbage` | 200, `content-type: application/json`, body is not | `ProviderError` | instant |
+| `hang` | never answers | `Timeout` | **11.7s** |
+| *stub not running* | connection refused | `ProviderError` | 5.8s |
+
+The `hang` row is the one worth re-running after any change to `AiOptions` or the resilience
+pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 12s) rather than
+at the `HttpClient.Timeout` backstop above it, and 11.7s is what that looks like. A number
+near 17s means the resilience handler is no longer the thing holding the deadline.
+
+`NothingToProcess` is not in the table because it never reaches the provider: an event with no
+comments is refused by `SummarizeFeedbacksAsync` before a request is made.
+
+### What the screens do while that happens
+
+Rehearsed in a real browser with the provider on `hang`, which is demo scenario 5.
+
+**The organizer feedback panel.** The button reads `Reading the comments...` and is disabled
+while the call is out; twelve seconds later it reads `Try again`, the note says *"The assistant
+took too long to answer. Try again, or write it yourself."* with `role="status"`, and the
+average, the distribution and all three comments are still on screen, unchanged. The summary is
+an extra view, and losing it costs nothing else on the page.
+
+**The description assistant.** Same shape: `Writing a draft...` while it waits, then the
+failure note with a `Try again` beside it. The form fields keep the values they had, no
+draft textarea appears, and the form still takes typing afterwards - which is the whole point,
+because the organizer has to be able to write the description themselves.
 
 ## Culture
 

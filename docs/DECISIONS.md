@@ -194,3 +194,230 @@ The browser half is the `/sign-in` route in `frontend/src/app/features/dev/dev-s
 which does nothing but accept a pasted token. Same reasoning, same lifetime.
 
 Delete both in the pull request that lands the real login endpoint.
+
+## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
+
+**Status:** accepted
+
+A search term is folded with `ToLowerInvariant()`; the column beside it stays `ToLower()`.
+The test assembly is pinned to the invariant culture in `TestSupport/InvariantCultureForTests`.
+
+The two sides look inconsistent and are not. The term is lowercased by .NET, on the culture
+of whatever machine the API runs on - and on a tr-TR machine `"ISTANBUL".ToLower()` is
+`"ıstanbul"` with a dotless i, which matches nothing in the database. The column is never
+touched by .NET at all: EF translates it to PostgreSQL's own `lower()`, which has no
+culture. `ToLowerInvariant()` has no SQL translation, so it cannot be used on that side.
+
+This was not theoretical. The first venue search test failed on exactly this, on a Turkish
+Windows machine, before the rule above was written down.
+
+The test pin is a separate problem with the same cause: the handler tests run on the EF
+in-memory provider, so the column side is executed by .NET after all. Without the pin, a
+suite that is green in Ankara can be red in Berlin, or the reverse. ADR-0012 pinned
+FluentValidation for the same reason.
+
+Applies to every list endpoint that grows a search box, not only venues.
+
+## ADR-0201 - A draft does not reserve its venue; publishing does
+
+**Status:** accepted
+
+`EventRules.HoldsTheVenue` counts an event as occupying its room in every status except
+`Draft` and `Cancelled`. The double-booking check therefore ignores drafts, and publishing
+is where the room is actually claimed.
+
+The alternative was to let a draft hold the room from the moment it is created. It reads
+as the safer option and it is worse: a draft is private to its organizer, so a room would
+be blocked by something nobody else can see, and an abandoned draft would hold a Saturday
+evening until somebody went looking for why.
+
+The consequence is deliberate. Two organizers may both draft the same evening in the same
+room, and both drafts are legal. Whichever publishes first takes it; the second gets a 409
+naming the event in the way. That is a real refusal an organizer can act on, at the moment
+it means something, rather than a warning weeks earlier about a plan that may not happen.
+
+Cancelling gives the room back, which is the other half of the same decision. Completing
+does not: a completed event still occupies the hours it occupied, so `HoldsTheVenue` accepts
+it. "The event has happened" is not "the room is free that evening", and nothing later
+should read it that way.
+
+One consequence is stricter than "a draft is just a sketch", and it is deliberate: creating
+a draft into a slot that is already taken is refused too, not only publishing it. Letting an
+organizer fill in a whole draft that can never leave Draft is not kindness. The rule the
+refusal enforces is still the publish-time one; this only moves the telling earlier.
+
+## ADR-0202 - Venue occupancy treats an event as a half-open range
+
+**Status:** accepted
+
+`EventRules.Overlaps` uses `startA < endB && startB < endA`, so `[start, end)`.
+
+A workshop that ends at 12:00 and a talk that starts at 12:00 do not collide. Closed ranges
+would refuse the second booking, and a room used back to back all day is the normal case,
+not the exception.
+
+The check exists twice and cannot be written once: the rule is a pure function, and the
+query in `VenueAvailability` has to be an expression PostgreSQL can run. Two handler tests
+pin them together - `Back_to_back_bookings_are_allowed` and `A_draft_does_not_reserve_the_room`
+both fail if the query drifts from the rule. That pairing is the point; without it the
+duplication is a bug waiting to happen.
+
+## ADR-0203 - The venue claim is serialized on the venue row, not only checked
+
+**Status:** accepted
+
+> Superseded in part by **ADR-0204**: the interface described below is now `IRowLock.OnVenueAsync`.
+> The decision - a row lock on the venue - is unchanged.
+
+`IVenueScheduleLock` takes `SELECT ... FOR UPDATE` on the **venue** row inside a
+transaction that covers the conflict query and the status write. Publishing always takes
+it; an update takes it when the event already holds the room.
+
+Without it the claim is check-then-act. Two organizers publishing overlapping drafts into
+one room at the same instant both read "no conflict" and both write `Published`, and the
+409 the handler is so careful about never fires. The sequential test does not catch it and
+the in-memory provider never would.
+
+**Why the venue row and not the events.** Two publishes into one room are two different
+event rows; there is no row they both touch except the venue. Locking the events would
+serialize nothing.
+
+**Why not an exclusion constraint.** `EXCLUDE USING gist (venue_id WITH =, tstzrange(start_date, end_date) WITH &&)`
+filtered to the occupying statuses is stronger - it would hold against a hand-written
+`INSERT` as well. It also needs a migration and `btree_gist`, and migrations are the one
+thing that genuinely breaks when two people add one at once. The row lock closes the race
+the application can actually lose today. The constraint is the better answer when somebody
+is adding a migration anyway; this ADR is where to start that conversation.
+
+**Why a second interface.** `IEventCapacityLock` (ADR-0300) is the same mechanism pointed at
+a different row, and the two are worth folding into one abstraction. Not from here: that one
+is Intern 3's, it landed first, and rebuilding another intern's module to save a file is
+exactly what `docs/TEAM_SYNC.md` asks us not to do. The fold is mine to open once this has
+landed too, and it is a small branch - one interface, two implementations, two fakes.
+
+## ADR-0204 - The two row locks are one interface
+
+**Status:** accepted
+
+`IEventCapacityLock` (ADR-0300) and `IVenueScheduleLock` (ADR-0203) were the same mechanism
+written twice: open a transaction, take `SELECT ... FOR UPDATE` on one row, commit or roll
+back. Two interfaces, two scope interfaces, two Postgres implementations, two fakes, and two
+service registrations - differing only in a table name.
+
+They are now `IRowLock`, with a method per lockable row:
+
+```csharp
+Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken);
+Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken);
+```
+
+**A method per row rather than a table name and an id.** `AcquireAsync("venues", id)` would
+be shorter and worse: which rows this application serializes on is worth being able to read
+off the interface, each one has a different reason that belongs next to it, and a table name
+assembled from a string is how an injection gets in. Only the id is a parameter.
+
+**Why this was not done when the second lock was written.** ADR-0203 said it: rebuilding
+another intern's module while both changes sit in open pull requests is what
+`docs/TEAM_SYNC.md` asks us not to do. Both have landed, so this is the moment, and it is
+the branch that ADR promised.
+
+**What it bought beyond one less file.** The two fakes were not equivalent - one counted what
+it was asked to do and one was a no-op - so the capacity path had no test saying the handler
+took the lock at all. One shared fake made that assertion cheap, and it is now made on both
+paths, including that a *refused* handler holds the lock and never commits.
+
+No behaviour changed. Both races were re-run against the real container after the fold; the
+numbers are in `docs/TESTING.md`.
+
+## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
+
+**Status:** accepted
+
+> Superseded in part by **ADR-0204**: the interface described below is now `IRowLock.OnEventAsync`.
+> The decision - a row lock on the event - is unchanged.
+
+`IEventCapacityLock` opens a transaction and runs `SELECT id FROM events WHERE id = @id FOR
+UPDATE` before `RegisterForEventCommandHandler` counts the tickets already issued. A second
+registration for the same event blocks on that statement until the first commits or rolls
+back, so the count it reads afterward can never be invalidated by a request it never saw.
+
+The alternative was an optimistic counter: a `SeatsTaken` column on `Event`, incremented
+under its own concurrency token, retried on conflict. It would have been fully exercisable
+against the in-memory provider, unlike a row lock. It was rejected because it duplicates
+state that `COUNT(tickets)` already answers correctly, adds a migration to a table three
+other people read and write, and turns an ordinary sold-out event into a retry loop instead
+of a single answer.
+
+The cost is real: the lock and the transaction it lives in are relational-specific, so
+`IEventCapacityLock` exists as a seam - `PostgresEventCapacityLock` in Infrastructure takes
+the real lock, and handler tests inject a no-op fake. What the lock actually does can only be
+proven against a running PostgreSQL, the same way the partial index and the check constraints
+are - see docs/TESTING.md.
+
+**Verified by hand** against the Docker Compose PostgreSQL, two curl requests fired in
+parallel with `&`/`wait` at a one-seat event: one came back `201` with a ticket, the other
+`409` with "This event is fully booked." A `SELECT` on `tickets` for that event afterward
+showed exactly one row. Also exercised in the same session and all correct: duplicate
+registration, registration outside the window, viewing or cancelling somebody else's ticket,
+double-cancel, and re-registering after a cancellation frees the seat.
+
+## ADR-0500 - A route points at a page component, never at a shared one
+
+**Status:** accepted
+
+`provideRouter` runs with `withComponentInputBinding()`. For any input the route has no
+matching parameter, query value or data entry, Angular assigns `undefined`. It does not skip
+the input and it does not leave the declared default in place.
+
+So a route aimed straight at a reusable component silently erases that component's defaults.
+`input(true, { transform: booleanAttribute })` arrives as `booleanAttribute(undefined)`,
+which is `false`. A defaulted string arrives empty. TypeScript does not object, because the
+input is typed correctly and the router injects `undefined` at runtime.
+
+Nothing reports it. The route resolves, the guard passes, the component mounts, the build is
+clean and the console is silent. Only the pixels are wrong. This shipped once already:
+`/events/:eventId/feedback` drew an empty grey box instead of the feedback form, and it took
+opening the page in a browser to notice.
+
+Each route therefore gets a small page component that declares only the inputs the route
+genuinely supplies, and passes everything else on explicitly. `ParticipantFeedbackPage` and
+`EventDescriptionDraftPage` are the examples. The cost is about ten lines per route.
+
+Only the component the router instantiates is affected. A component used as a child is fine:
+its parent template passes its inputs, and the router never touches it.
+
+Two alternatives were rejected. Dropping `withComponentInputBinding()` and injecting
+`ActivatedRoute` everywhere puts boilerplate in every screen to solve a problem that appears
+in a few. Making every shared component tolerate `undefined` in its transforms spreads
+router-specific defensiveness into components that should not know the router exists, and it
+has to be remembered for every input anyone ever adds.
+
+`docs/TEAM_SYNC.md` carries the rule; this records why it is not worth simplifying away.
+
+## ADR-0501 - CI runs both suites on every pull request
+
+**Status:** accepted
+
+`docs/TEAM_SYNC.md` asks for a green suite before a pull request is opened, but nothing
+checked it. "The tests pass" reached the reviewer as a claim, and the reviewer's only way to
+verify it was to check the branch out and run it themselves, which nobody does every time.
+
+A GitHub Actions workflow now runs `dotnet build` and `dotnet test`, and `npm test` and
+`npm run build`, on every pull request to `develop`.
+
+Both jobs run on every pull request, with no path filters. A filtered job that does not run
+reports no status, and a reviewer cannot tell that apart from a job still in progress; the
+few wasted minutes are worth more than that ambiguity.
+
+The build does not run with `-warnaserror`. `Directory.Build.props` does not set
+`TreatWarningsAsErrors`, and TEAM_SYNC keeps "clean, warnings included" as something a human
+reads. Making it a hard gate here would be a stricter policy than the team agreed to, decided
+by whoever happened to write the workflow.
+
+`@angular/build:unit-test` fails outright when no spec matches its patterns, so a repository
+with a configured runner and no specs cannot have a green frontend job. `frontend/src/app/app.spec.ts`
+exists to keep that floor in place, so the workflow does not depend on another branch merging
+first.
+
+Whether a failing check should block merging is a repository setting, not a file, and is left
+to the repository owner.
