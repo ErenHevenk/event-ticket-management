@@ -4,7 +4,7 @@
 dotnet test
 ```
 
-77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+151 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
