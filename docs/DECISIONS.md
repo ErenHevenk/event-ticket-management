@@ -361,6 +361,67 @@ showed exactly one row. Also exercised in the same session and all correct: dupl
 registration, registration outside the window, viewing or cancelling somebody else's ticket,
 double-cancel, and re-registering after a cancellation frees the seat.
 
+## ADR-0301 - Dark mode is three CSS selectors and one attribute, not a second stylesheet
+
+**Status:** accepted
+
+`styles.scss`'s `--colour-*` tokens (landed with #1) stay the light palette on bare `:root`. A
+`prefers-color-scheme: dark` media query, guarded by `:not([data-theme="light"])`, redefines
+them for a dark OS; an explicit `data-theme="dark"` attribute on `<html>` redefines them again,
+so a visitor's own choice beats the OS in either direction. Both blocks `@include` one Sass
+mixin holding the dark values, so they are written once.
+
+`ThemeService` (`frontend/src/app/core/theme/theme.service.ts`) is the one thing that writes
+the attribute, and mirrors two existing patterns rather than inventing a third: `AuthService`'s
+signal-plus-`localStorage` shape (a try/catch-guarded module-level read function seeds the
+signal, writes happen synchronously inside the mutator, no `effect()`), and
+`EventHubService`'s `DestroyRef` cleanup for a `providedIn: 'root'` service that registers a
+listener (`matchMedia`'s `change` event here) - without it, `TestBed` recreating the root
+injector per test would pile up listeners on the same shared `MediaQueryList` across the suite.
+
+**Why an inline script in `index.html` too.** `ThemeService` cannot run before Angular
+bootstraps, so a returning visitor with an explicit choice would see the light theme flash for
+a moment before the app loads and corrects it. A tiny inline script, first in `<head>` before
+the CLI's own stylesheet link, reads the same `localStorage` key and sets the same attribute
+immediately. It necessarily duplicates the key and the valid-value check - `index.html` cannot
+import a TypeScript module before bootstrap - the two are cross-referenced by comment so they
+do not drift silently. This repo has no CSP today, so an un-nonced inline script is
+unconstrained; if one is ever added, this is the line that breaks first.
+
+**Three new token pairs** (`--colour-border-strong`, `--colour-neutral`/`-surface`,
+`--colour-info`/`-surface`) were added to the light palette too, for three semantic roles that
+existed only as hardcoded hex in my own ticket screens with no token to reuse - a hover border,
+a neutral/cancelled status pill, and an info/checked-in status pill.
+
+**Scope is deliberately bounded to Intern 3's own files, plus the shared shell.** Every
+hardcoded hex in `my-tickets-page.scss`, `register-button.scss` and `ticket-detail-page.scss`
+now reads from a token (this also de-duplicated three copy-pasted color pairs between the
+first and third file). `app.scss`'s header border was switched to `var(--colour-border)` too,
+since the toggle button lives in that exact rule. Nothing outside Intern 3's module was
+touched.
+
+Most of the rest of the app re-themes for free, and is worth stating precisely rather than
+assumed: `event-status-badge.scss`, `event-detail.scss`, `event-list.scss` and
+`organizer-events.scss` (Intern 2) all already write every color as `var(--colour-*,
+#literal)` - the literal is a CSS fallback for a custom property that is never actually
+undefined, not a live value, so all four adapt correctly without any change here. Grepped for
+standalone hex (a literal color *not* wrapped in that fallback pattern) across every `.scss`
+file in the app to be sure, rather than trust a first read: exactly two files have any -
+`star-rating.scss` (Intern 5, the star colors) and `organizer-feedback-panel.scss` (Intern 5,
+one `#f5a623` rating-bar fill, the same gold as the star). Both stay light-colored on a dark
+page; nothing else in the app does. Rebuilding another intern's module to close this is exactly
+what `docs/TEAM_SYNC.md` asks this team not to do (see ADR-0203's same reasoning about
+`IVenueScheduleLock`) - whoever owns each file is free to swap the two remaining literals for
+tokens whenever they next touch it.
+
+**Dark values, hand-checked against WCAG contrast thresholds**: body text on background ~15:1
+(4.5:1 required), muted text on surface ~6.5:1 (4.5:1), primary-button text on
+`--colour-primary` ~4.55:1 (4.5:1), `--colour-border-strong` hover border on surface ~3.4:1
+(3:1, non-text UI), every `*-surface`/text pair 5-6.5:1 (4.5:1). `--colour-primary-dark` is
+deliberately *lighter* than `--colour-primary` in the dark palette, the opposite of the light
+one - on a dark ground a hover state has to brighten toward the surface to stay visible, not
+darken toward it.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted

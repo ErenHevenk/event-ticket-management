@@ -184,8 +184,8 @@ The brief's checklist, and where we stand. This is what "finished" means.
 
 ### Bonus features
 
-None are started, and none are needed until the list above is complete. Recorded so the
-choice is visible: ticket email, event reminders, a waitlist, CSV/Excel export of attendees,
-simple organizer reports, dark mode, and Docker Compose running **the API as well as**
-PostgreSQL - today Compose brings up only the database and the API runs on the host, so that
-last one is half done already.
+**Dark mode is started** (Intern 3, see ADR-0301); the rest are not, and none are needed until
+the list above is complete. Recorded so the choice is visible: ticket email, event reminders, a
+waitlist, CSV/Excel export of attendees, simple organizer reports, dark mode, and Docker
+Compose running **the API as well as** PostgreSQL - today Compose brings up only the database
+and the API runs on the host, so that last one is half done already.
