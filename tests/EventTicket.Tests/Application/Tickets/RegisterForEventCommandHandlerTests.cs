@@ -159,14 +159,64 @@ public class RegisterForEventCommandHandlerTests
             new RegisterForEventCommand(Guid.CreateVersion7()), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Draws_again_when_the_ticket_number_is_already_taken()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        context.Tickets.Add(new Ticket
+        {
+            EventId = EventId,
+            UserId = Guid.CreateVersion7(),
+            TicketNumber = "EVT-2026-000001",
+            QrToken = "someone-elses-token",
+            Status = TicketStatus.Active,
+            CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        // The generator draws the number already in use first, then a fresh one.
+        var handler = HandlerFor(
+            context, new FakeTicketNumberGenerator("EVT-2026-000001", "EVT-2026-000002"));
+
+        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal("EVT-2026-000002", result.TicketNumber);
+    }
+
+    [Fact]
+    public async Task Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        context.Tickets.Add(new Ticket
+        {
+            EventId = EventId,
+            UserId = Guid.CreateVersion7(),
+            TicketNumber = "EVT-2026-000001",
+            QrToken = "someone-elses-token",
+            Status = TicketStatus.Active,
+            CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        // A single value repeats forever, so every draw collides with the seeded ticket.
+        var handler = HandlerFor(context, new FakeTicketNumberGenerator("EVT-2026-000001"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId), CancellationToken.None));
+    }
+
     // -----------------------------------------------------------------------------------
 
-    private static RegisterForEventCommandHandler HandlerFor(ApplicationDbContext context) =>
+    private static RegisterForEventCommandHandler HandlerFor(
+        ApplicationDbContext context, FakeTicketNumberGenerator? ticketNumberGenerator = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             new FakeEventCapacityLock(),
-            new FakeQrCodeGenerator());
+            new FakeQrCodeGenerator(),
+            ticketNumberGenerator ?? new FakeTicketNumberGenerator());
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,
