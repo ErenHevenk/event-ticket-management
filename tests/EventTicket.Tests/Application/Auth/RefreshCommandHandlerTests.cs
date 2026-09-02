@@ -27,9 +27,8 @@ public class RefreshCommandHandlerTests
         tokenService.CreateRefreshTokenValue()
             .Returns(new IssuedToken("new-refresh-token", clock.UtcNow.AddDays(7)));
 
-        var handler = new RefreshCommandHandler(context, tokenService, clock);
-
-        var result = await handler.Handle(new RefreshCommand("old-token"), CancellationToken.None);
+        var result = await HandlerFor(context, tokenService: tokenService, clock: clock)
+            .Handle(new RefreshCommand("old-token"), CancellationToken.None);
 
         Assert.Equal("new-access-token", result.AccessToken);
         Assert.Equal("new-refresh-token", result.RefreshToken);
@@ -47,10 +46,8 @@ public class RefreshCommandHandlerTests
             expiresAt: FakeClock.DefaultNow.AddDays(1),
             revokedAt: FakeClock.DefaultNow.AddMinutes(-1));
 
-        var handler = new RefreshCommandHandler(context, Substitute.For<IJwtTokenService>(), new FakeClock());
-
-        await Assert.ThrowsAsync<InvalidCredentialsException>(() => handler.Handle(
-            new RefreshCommand("used-token"), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => HandlerFor(context)
+            .Handle(new RefreshCommand("used-token"), CancellationToken.None));
     }
 
     [Fact]
@@ -59,10 +56,8 @@ public class RefreshCommandHandlerTests
         await using var context = Arrange(
             token: "old-token", expiresAt: FakeClock.DefaultNow.AddDays(-1), revokedAt: null);
 
-        var handler = new RefreshCommandHandler(context, Substitute.For<IJwtTokenService>(), new FakeClock());
-
-        await Assert.ThrowsAsync<InvalidCredentialsException>(() => handler.Handle(
-            new RefreshCommand("old-token"), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => HandlerFor(context)
+            .Handle(new RefreshCommand("old-token"), CancellationToken.None));
     }
 
     [Fact]
@@ -70,11 +65,70 @@ public class RefreshCommandHandlerTests
     {
         await using var context = TestDatabase.Create();
 
-        var handler = new RefreshCommandHandler(context, Substitute.For<IJwtTokenService>(), new FakeClock());
-
-        await Assert.ThrowsAsync<InvalidCredentialsException>(() => handler.Handle(
-            new RefreshCommand("never-issued"), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => HandlerFor(context)
+            .Handle(new RefreshCommand("never-issued"), CancellationToken.None));
     }
+
+    // --- rotation is serialized, not only made -------------------------------------------
+
+    [Fact]
+    public async Task Rotating_takes_the_lock_on_the_refresh_token_and_commits_it()
+    {
+        // ADR-0100's guarantee, asserted rather than assumed - see PR #12 review.
+        await using var context = Arrange(token: "old-token", expiresAt: FakeClock.DefaultNow.AddDays(1), revokedAt: null);
+        var rowLock = new FakeRowLock();
+
+        await HandlerFor(context, rowLock: rowLock)
+            .Handle(new RefreshCommand("old-token"), CancellationToken.None);
+
+        var lockedId = Assert.Single(rowLock.LockedRefreshTokens);
+        var stored = await context.RefreshTokens.FirstAsync(token => token.Token == "old-token");
+        Assert.Equal(stored.Id, lockedId);
+        Assert.Equal(1, rowLock.Commits);
+    }
+
+    [Fact]
+    public async Task A_refused_refresh_holds_the_lock_but_never_commits_it()
+    {
+        // Not committing is what rolls the transaction back, so a refusal must not commit.
+        await using var context = Arrange(
+            token: "used-token",
+            expiresAt: FakeClock.DefaultNow.AddDays(1),
+            revokedAt: FakeClock.DefaultNow.AddMinutes(-1));
+        var rowLock = new FakeRowLock();
+
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => HandlerFor(context, rowLock: rowLock)
+            .Handle(new RefreshCommand("used-token"), CancellationToken.None));
+
+        Assert.Single(rowLock.LockedRefreshTokens);
+        Assert.Equal(0, rowLock.Commits);
+    }
+
+    [Fact]
+    public async Task A_token_that_was_never_issued_never_reaches_the_lock()
+    {
+        // Nothing to lock for a row that does not exist - the lookup that finds the id to
+        // lock on is what refuses it first.
+        await using var context = TestDatabase.Create();
+        var rowLock = new FakeRowLock();
+
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => HandlerFor(context, rowLock: rowLock)
+            .Handle(new RefreshCommand("never-issued"), CancellationToken.None));
+
+        Assert.Empty(rowLock.LockedRefreshTokens);
+    }
+
+    // ---------------------------------------------------------------------------------------
+
+    private static RefreshCommandHandler HandlerFor(
+        ApplicationDbContext context,
+        IJwtTokenService? tokenService = null,
+        FakeClock? clock = null,
+        FakeRowLock? rowLock = null) =>
+        new(context,
+            tokenService ?? Substitute.For<IJwtTokenService>(),
+            clock ?? new FakeClock(),
+            rowLock ?? new FakeRowLock());
 
     private static ApplicationDbContext Arrange(string token, DateTimeOffset expiresAt, DateTimeOffset? revokedAt)
     {

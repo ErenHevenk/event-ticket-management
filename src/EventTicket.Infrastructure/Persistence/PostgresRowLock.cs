@@ -37,6 +37,17 @@ public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
         return new Scope(transaction);
     }
 
+    public async Task<IRowLockScope> OnRefreshTokenAsync(Guid refreshTokenId, CancellationToken cancellationToken)
+    {
+        var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM refresh_tokens WHERE id = {refreshTokenId} FOR UPDATE",
+            cancellationToken);
+
+        return new Scope(transaction);
+    }
+
     private sealed class Scope(IDbContextTransaction transaction) : IRowLockScope
     {
         public Task CommitAsync(CancellationToken cancellationToken) =>

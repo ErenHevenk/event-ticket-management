@@ -219,6 +219,39 @@ password was incorrect" or "the refresh token was already used". `InvalidCredent
 carries its own message instead of a fixed one, because the two situations are different
 facts and a caller debugging a failed sign-in should see the fact that applies.
 
+## ADR-0101 - Refresh rotation is serialized with `IRowLock`, not a plain read-check-write
+
+**Status:** accepted
+
+Rotation used to read the token, check `IsActive`, and save `RevokedAt = now` on the same
+tracked entity - check-then-act with nothing atomic about the write. Two requests presenting
+the same refresh token at the same instant both read it active and both rotate it, handing
+out two fresh pairs for one presented token. Caught in PR #12 review, the same way ADR-0203's
+and ADR-0300's races were caught: by reasoning about two callers landing between the read and
+the write, not by running the sequential tests.
+
+The fix reuses `IRowLock.OnRefreshTokenAsync`, the same mechanism ADR-0204 already gives the
+capacity and venue checks, rather than a database-level conditional update
+(`UPDATE ... WHERE revoked_at IS NULL`). That alternative was tried first and reverted: it is
+real and it is atomic on PostgreSQL, but EF Core's in-memory provider does not implement
+`ExecuteUpdate`/`ExecuteDelete` at all - confirmed against the exact package version this
+solution pins, not assumed - so it would fail every existing handler test on the statement
+the fix depends on rather than on anything the test is actually about. `IRowLock` is designed
+around that exact limitation - see its own remarks - and `FakeRowLock` gives the handler test
+a way to assert the lock was taken and committed, which the reverted version had no
+equivalent for.
+
+The lock is acquired on the token's id, found by a lookup on its value first; the row is
+re-read and re-checked only after the lock is held, so a token that changed between the
+lookup and the lock is re-read rather than trusted.
+
+**Not yet re-raced.** `PostgresRowLock.OnRefreshTokenAsync` is the same `SELECT ... FOR
+UPDATE` shape ADR-0203 and ADR-0300 already proved against a running container, but this is
+a new lockable row and `docs/TESTING.md` asks for every guard to be watched fail before it is
+trusted, not inferred from a sibling. Left for whoever picks this up next to run the same way
+- two refresh requests for one token, fired before either is awaited - and paste the two
+columns into the pull request.
+
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 
 **Status:** accepted
