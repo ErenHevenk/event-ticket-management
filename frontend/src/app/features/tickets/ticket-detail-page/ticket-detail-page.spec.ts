@@ -19,6 +19,7 @@ const ACTIVE_TICKET: TicketDetails = {
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
   ticketNumber: 'EVT-2026-482913',
+  attendeeName: 'Pat Participant',
   qrCodeImage: 'data:image/png;base64,fake-image-bytes',
   status: 'Active',
   createdDate: '2026-09-01T07:30:00+00:00',
@@ -65,6 +66,7 @@ describe('TicketDetailPage', () => {
 
     expect(text()).toContain('Angular and .NET Meetup');
     expect(text()).toContain('EVT-2026-482913');
+    expect(text()).toContain('Pat Participant');
     expect(qrImage()?.getAttribute('src')).toBe(ACTIVE_TICKET.qrCodeImage);
   });
 

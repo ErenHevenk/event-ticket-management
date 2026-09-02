@@ -12,6 +12,7 @@
     </p>
 
     <p class="ticket-detail__number">Ticket {{ ticket.ticketNumber }}</p>
+    <p class="ticket-detail__attendee">Issued to {{ ticket.attendeeName }}</p>
 
     @if (ticket.status === 'Active') {
       <img

@@ -19,6 +19,7 @@ export interface TicketDetails {
   eventTitle: string;
   eventStartDate: string;
   ticketNumber: string;
+  attendeeName: string;
   qrCodeImage: string;
   status: TicketStatus;
   createdDate: string;
