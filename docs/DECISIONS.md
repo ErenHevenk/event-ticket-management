@@ -182,7 +182,7 @@ Revisit when everyone has confirmed their tooling.
 
 ## ADR-0014 - tools/dev-token.ps1 is temporary scaffolding
 
-**Status:** accepted, to be removed
+**Status:** superseded by ADR-0100, removed
 
 Until the authentication feature can issue tokens, `tools/dev-token.ps1` mints one for a
 seeded account using the same signing key the API reads from user-secrets.
@@ -190,10 +190,125 @@ seeded account using the same signing key the API reads from user-secrets.
 It is deliberately outside the application: no endpoint, no service registration, nothing
 compiled into the API. It checks no password and it must never grow one.
 
-The browser half is the `/sign-in` route in `frontend/src/app/features/dev/dev-sign-in`,
-which does nothing but accept a pasted token. Same reasoning, same lifetime.
+The browser half was the `/sign-in` route in `frontend/src/app/features/dev/dev-sign-in`,
+which did nothing but accept a pasted token. Same reasoning, same lifetime.
 
-Delete both in the pull request that lands the real login endpoint.
+Both are removed in this pull request, which lands the real login endpoint and the real
+`/sign-in` screen the temporary route named as its replacement.
+
+## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
+
+**Status:** accepted
+
+`IJwtTokenService.CreateRefreshTokenValue()` returns 64 random bytes, base64url-encoded. Not
+a JWT: it carries no claims, and nothing about it can be verified offline. Its only job is
+to be looked up in `refresh_tokens`, which is also what makes it revocable - a signed JWT
+refresh token would stay valid until it expired even if the row backing it were deleted.
+
+`POST /api/auth/refresh` revokes the presented token and issues a new one in the same
+request, rather than letting the same refresh token be used repeatedly until it expires.
+A token that is replayed after its rightful owner has already used it once - the shape a
+stolen-and-later-used token takes - is then rejected instead of silently accepted, because
+the row it names is already revoked. The cost is that a client which loses the response to
+a successful refresh (a dropped connection, a crash between the response and writing the
+new token to storage) is signed out and has to sign in again; that is judged cheaper than
+a refresh token that keeps working indefinitely once it has leaked.
+
+Login failure and refresh failure both raise `InvalidCredentialsException` rather than
+`UnauthorizedAccessException`, and both are mapped to `401` in `GlobalExceptionHandler`. The
+existing `UnauthorizedAccessException` case answers with a fixed message, "This operation
+requires a signed-in user" - correct for `ICurrentUser.RequireUserId()`, wrong for "the
+password was incorrect" or "the refresh token was already used". `InvalidCredentialsException`
+carries its own message instead of a fixed one, because the two situations are different
+facts and a caller debugging a failed sign-in should see the fact that applies.
+
+## ADR-0101 - Refresh rotation is serialized with `IRowLock`, not a plain read-check-write
+
+**Status:** accepted
+
+Rotation used to read the token, check `IsActive`, and save `RevokedAt = now` on the same
+tracked entity - check-then-act with nothing atomic about the write. Two requests presenting
+the same refresh token at the same instant both read it active and both rotate it, handing
+out two fresh pairs for one presented token. Caught in PR #12 review, the same way ADR-0203's
+and ADR-0300's races were caught: by reasoning about two callers landing between the read and
+the write, not by running the sequential tests.
+
+The fix reuses `IRowLock.OnRefreshTokenAsync`, the same mechanism ADR-0204 already gives the
+capacity and venue checks, rather than a database-level conditional update
+(`UPDATE ... WHERE revoked_at IS NULL`). That alternative was tried first and reverted: it is
+real and it is atomic on PostgreSQL, but EF Core's in-memory provider does not implement
+`ExecuteUpdate`/`ExecuteDelete` at all - confirmed against the exact package version this
+solution pins, not assumed - so it would fail every existing handler test on the statement
+the fix depends on rather than on anything the test is actually about. `IRowLock` is designed
+around that exact limitation - see its own remarks - and `FakeRowLock` gives the handler test
+a way to assert the lock was taken and committed, which the reverted version had no
+equivalent for.
+
+The lock is acquired on the token's id, found by a lookup on its value first; the row is
+re-read and re-checked only after the lock is held, so a token that changed between the
+lookup and the lock is re-read rather than trusted.
+
+**Not yet re-raced.** `PostgresRowLock.OnRefreshTokenAsync` is the same `SELECT ... FOR
+UPDATE` shape ADR-0203 and ADR-0300 already proved against a running container, but this is
+a new lockable row and `docs/TESTING.md` asks for every guard to be watched fail before it is
+trusted, not inferred from a sibling. Left for whoever picks this up next to run the same way
+- two refresh requests for one token, fired before either is awaited - and paste the two
+columns into the pull request.
+
+## ADR-0102 - AuditLog is written by a pipeline behavior a handler opts into, not by convention
+
+**Status:** accepted
+
+The entity, the table and the `DbSet` existed from the founding commit with nothing ever
+writing to it - easy to leave that way indefinitely, since nothing fails when a row that
+should exist does not. The brief asks for a trail of the critical operations and of
+external-service failures (§6, §12); this is that trail's writer.
+
+**The mechanism.** `IAuditTrail.Record(action, entityName, entityId, actorUserId?)` is where a
+handler says what happened, injected the same way `ICurrentUser` already is. Nothing is
+written when `Record` is called - it only appends to an in-memory list for the request.
+`AuditLoggingBehavior<TRequest,TResponse>`, registered in the MediatR pipeline the way
+`ValidationBehavior` already is, calls the handler, and only if it returns without throwing
+does it turn whatever was recorded into `AuditLog` rows and save them. A refused command -
+the wrong role, a conflict, a validation failure - throws before reaching this, so nothing is
+recorded for an operation that did not actually happen. The write is its own
+`SaveChangesAsync`, wrapped in a catch that logs and swallows: the operation the trail
+describes has already committed by the time this runs, so a trail that fails to write about
+it must not turn that success into a failure the caller sees.
+
+**Why opt-in, not automatic.** The alternative was a behavior that logged every command by
+itself, keyed off the request's type name. That answers a different question than the one
+asked - "which operations are critical" has to be a decision written down somewhere, and a
+blanket logger makes that decision by accident, one row per request, most of them nobody
+would ever read. `IAuditTrail` on its own makes no decision either; the decision is made once
+per handler, at the line that calls `Record`, next to the write it is describing.
+
+**Why not a marker interface on the command.** A first draft had commands implement
+`IAuditableRequest<TResponse>` and pull the entity id back out of the response. Register's
+response is a token pair, not the new user - the id the trail wants is not in it, and getting
+it there would mean widening a DTO that already ships to the browser for a concern the
+browser has no reason to know about. Recording from inside the handler, where the entity
+already exists as a variable, sidesteps the question entirely.
+
+**Why the actor can be overridden.** `ICurrentUser.UserId` is right for almost everything -
+the signed-in caller is the one who did it. Registration is the one operation in this module
+where that is wrong: it happens before there is a token to be signed in with, and the actor
+is the account being created, not nobody. `Record`'s optional `actorUserId` exists for exactly
+that one shape of exception, not as a general escape hatch.
+
+**Applied so far:** `RegisterCommand` (`UserRegistered`) and `UpdateCurrentUserCommand`
+(`UserProfileUpdated`) - the two operations in this module that change a `User` row outside
+of token housekeeping. `LoginCommand`, `RefreshCommand` and `LogoutCommand` were left out on
+purpose: routine, and a row every time somebody signs in is exactly the noise the brief's
+"not a row per request" reading warns against.
+
+**What this does not cover yet.** The behavior runs pipeline-wide the moment it is
+registered, the same as validation does - a handler in any module gets a trail the instant it
+calls `Record`, with no further wiring. Publishing an event, cancelling a ticket, admitting
+someone at the door and an assist call failing all read as critical by the same test this
+module's two operations were picked with, but marking another intern's handler is that
+intern's call to make, not this branch's to make for them. Left for whoever owns each of
+those to add one `Record` call where the brief already asks for one.
 
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 

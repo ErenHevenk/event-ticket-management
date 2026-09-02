@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Infrastructure.Ai;
+using EventTicket.Infrastructure.Auth;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.RealTime;
 using EventTicket.Infrastructure.Services;
@@ -42,6 +43,10 @@ public static class DependencyInjection
         services.AddSingleton<ITicketNumberGenerator, TicketNumberGenerator>();
         services.AddScoped<IEventNotifier, SignalREventNotifier>();
         services.AddScoped<IRowLock, PostgresRowLock>();
+
+        // JwtSigningKey itself is registered in Program.cs, next to where the same bytes
+        // are resolved for JwtBearer validation - see the comment on JwtSigningKey.
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         services.AddAiIntegration(configuration);
 

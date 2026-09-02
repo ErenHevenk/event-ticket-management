@@ -13,6 +13,9 @@ namespace EventTicket.Application.Common.Interfaces;
 ///   <item>ADR-0201, the venue claim: two publishes into one room both read "no conflict"
 ///   and both write Published. They are two different event rows, so the venue row is the
 ///   only thing they both touch. See ADR-0203.</item>
+///   <item>ADR-0100, refresh rotation: two requests presenting the same refresh token both
+///   see it active and both rotate it, handing out two fresh pairs for one presented token.
+///   The refresh token row is what they contend on. See PR #12 review.</item>
 /// </list>
 ///
 /// Nothing in this interface says how the lock is taken; that is what lets a handler test
@@ -31,6 +34,9 @@ public interface IRowLock
 
     /// <summary>Locks the venue, for anything that claims its schedule.</summary>
     Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken);
+
+    /// <summary>Locks the refresh token, for rotating it.</summary>
+    Task<IRowLockScope> OnRefreshTokenAsync(Guid refreshTokenId, CancellationToken cancellationToken);
 }
 
 /// <summary>

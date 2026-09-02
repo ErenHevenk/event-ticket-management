@@ -1,17 +1,37 @@
 <header class="app-header">
-  <span class="app-header__brand">Event &amp; Ticket Management</span>
-  <button
-    type="button"
-    class="button app-header__theme-toggle"
-    (click)="theme.toggle()"
-    [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
-  >
-    @if (theme.isDark()) {
-      &#9728;
+  <a class="app-header__brand" routerLink="/">
+    <svg class="app-header__logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2.5" y="6" width="19" height="12" rx="2" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="2.5" cy="12" r="1.6" fill="#fff" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="21.5" cy="12" r="1.6" fill="#fff" stroke="currentColor" stroke-width="1.5" />
+      <line x1="14.5" y1="7.2" x2="14.5" y2="16.8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2" />
+    </svg>
+    <span>Event &amp; Ticket Management</span>
+  </a>
+
+  <nav class="app-header__nav">
+    @if (auth.isSignedIn()) {
+      <a routerLink="/profile">Profile</a>
+      <span class="app-header__role">{{ auth.role() }}</span>
+      <span class="app-header__name">{{ auth.currentUser()?.name }}</span>
+      <button type="button" class="app-header__link-button" (click)="signOut()">Sign out</button>
     } @else {
-      &#9790;
+      <a routerLink="/sign-in">Sign in</a>
+      <a routerLink="/sign-up">Sign up</a>
     }
-  </button>
+    <button
+      type="button"
+      class="button app-header__theme-toggle"
+      (click)="theme.toggle()"
+      [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+    >
+      @if (theme.isDark()) {
+        &#9728;
+      } @else {
+        &#9790;
+      }
+    </button>
+  </nav>
 </header>
 
 <main class="app-main">

@@ -26,9 +26,10 @@ immediately before the demo.
 It exits non-zero if anything did not behave as documented. If a line is red, read it before
 the demo rather than after.
 
-**It mints tokens with `tools\dev-token.ps1`.** That script goes away with ADR-0014 when the
-login endpoint lands, at which point this should sign in properly instead - a small change,
-and whoever lands authentication is the natural person to make it.
+**It signs in through `POST /api/auth/login`** as the seeded accounts, so it goes through the
+same door a person does. It used to mint tokens with `tools/dev-token.ps1`; that script went
+away with the login endpoint in #12, exactly as ADR-0014 said it would, and this was updated
+in the same breath.
 
 ## What each scenario is for
 
