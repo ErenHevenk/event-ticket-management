@@ -23,11 +23,6 @@ export class SignInPage {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly passwordVisible = signal(false);
-
-  protected togglePasswordVisibility(): void {
-    this.passwordVisible.update((visible) => !visible);
-  }
 
   protected submit(): void {
     if (this.form.invalid) {
