@@ -434,3 +434,61 @@ first.
 
 Whether a failing check should block merging is a repository setting, not a file, and is left
 to the repository owner.
+
+## ADR-0502 - The assist runs on a thinking model, and its budgets are measured rather than guessed
+
+**Status:** accepted
+
+The assist endpoints were written against `gemini-2.5-flash` with a five second attempt
+deadline and a 600 token output cap. Those numbers were reasonable when they were written and
+every one of them was wrong by the time a real key arrived.
+
+**The model was gone.** The provider answered `404`: *"This model models/gemini-2.5-flash is
+no longer available to new users."* Our own logging is what surfaced it - the service reports
+a bad model name as `ProviderError`, which is indistinguishable from a bad key from the
+outside, and the provider's message is only in the log. That is the intended behaviour and it
+is worth knowing about: **a `ProviderError` on a fresh key is a model name before it is a
+credentials problem.**
+
+**The replacement thinks before it answers.** Left to its own default, `gemini-3.6-flash`
+spent **thirty-four seconds** producing two sentences. Every call died on the attempt
+deadline, which reported a perfectly accurate `Timeout` that told nobody anything useful.
+
+Three settings come out of measuring it rather than reasoning about it:
+
+| Setting | Was | Is | Why |
+| --- | --- | --- | --- |
+| `Model` | `gemini-2.5-flash` | `gemini-3.6-flash` | the old one is refused for new keys |
+| `ThinkingBudget` | - | 256 | 34s to 13-14s |
+| `MaxOutputTokens` | 600 | 1500 | 600 was consumed by thinking |
+| `AttemptTimeoutSeconds` | 5 | 30 | a real draft takes 13-14s |
+| `TotalTimeoutSeconds` | 12 | 45 | one retry, but not two full attempts |
+
+Two of those need the reasoning kept, because both look like waste to anybody tidying up
+later.
+
+**`MaxOutputTokens` covers the thinking as well as the answer.** At 600 the model reported 575
+thinking tokens and 21 tokens of prose, and returned a sentence chopped off mid-word with
+`finishReason: MAX_TOKENS`. Nothing failed. `success` was `true`, no warning was logged, and
+the organizer simply got a broken draft. This is the most dangerous failure in the whole
+integration precisely because it does not look like one, and lowering this number back to
+something that "looks like enough for a paragraph" reintroduces it.
+
+**`ThinkingBudget` is a hint, not a ceiling.** Asked for 256, the model still reported 448 to
+575 thinking tokens. It is worth setting anyway - the latency difference is the whole
+difference between a usable assist and one nobody waits for - but it cannot be relied on as a
+cap, which is exactly why `MaxOutputTokens` has to have room above it. Zero is a legal value
+on some models and this one rejects it with a `400`, so it is not a way to switch thinking
+off. `null` omits the field, which is the right setting for a provider that does not
+understand it.
+
+The total deadline is deliberately less than two full attempts. A connection that drops fast
+still gets a genuine second try, but an attempt that burns its whole thirty seconds does not
+get to double the wait - the organizer is told it failed, and both screens offer a **Try
+again** they control themselves. A retry the user can see beats one that silently doubles a
+long wait.
+
+None of this changes the shape of the integration. `IAiService` is unchanged, the failure
+reasons are unchanged, and ADR-0009 and ADR-0010 still hold: the prompt is built in the
+backend, and no key still means a registered "off" implementation. What changed is that the
+numbers now come from the provider we actually call.
