@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
 import { AuthService } from './core/auth/auth.service';
 import { requireRole } from './core/auth/role.guard';
 
@@ -9,7 +10,29 @@ import { requireRole } from './core/auth/role.guard';
  * single line rather than a whole file.
  */
 export const routes: Routes = [
-  // Authentication (Intern 1): sign-in, sign-up, profile.
+  // --- Authentication (Intern 1): sign-in, sign-up, profile. --------------------------
+  {
+    path: 'sign-in',
+    title: 'Sign in',
+    loadComponent: () => import('./features/auth/sign-in/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'sign-up',
+    title: 'Sign up',
+    loadComponent: () => import('./features/auth/sign-up/sign-up-page').then((m) => m.SignUpPage),
+  },
+  {
+    path: 'access-denied',
+    title: 'Access denied',
+    loadComponent: () =>
+      import('./features/auth/access-denied/access-denied-page').then((m) => m.AccessDeniedPage),
+  },
+  {
+    path: 'profile',
+    title: 'My profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+  },
 
   // --- Events, venues, categories (Intern 2) ------------------------------------------
   {
@@ -97,13 +120,6 @@ export const routes: Routes = [
       import('./features/feedback/organizer-feedback-panel/organizer-feedback-panel').then(
         (m) => m.OrganizerFeedbackPanel,
       ),
-  },
-
-  // --- Temporary, goes away with ADR-0014 --------------------------------------------
-  {
-    path: 'sign-in',
-    title: 'Sign in',
-    loadComponent: () => import('./features/dev/dev-sign-in/dev-sign-in').then((m) => m.DevSignIn),
   },
 
   // --- Shared ------------------------------------------------------------------------

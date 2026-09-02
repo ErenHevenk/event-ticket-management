@@ -11,21 +11,109 @@ Each owner keeps their own section current **in the same commit** as the code it
 
 ## Authentication - Intern 1
 
-Not implemented yet. Planned surface:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | create a participant account |
-| `POST` | `/api/auth/login` | exchange credentials for an access and refresh token |
-| `POST` | `/api/auth/refresh` | rotate a refresh token |
-| `POST` | `/api/auth/logout` | revoke a refresh token |
-| `GET` | `/api/auth/me` | the current profile |
+| Method | Path | Purpose | Needs a token |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | create a participant account | no |
+| `POST` | `/api/auth/login` | exchange credentials for an access and refresh token | no |
+| `POST` | `/api/auth/refresh` | rotate a refresh token | no |
+| `POST` | `/api/auth/logout` | revoke a refresh token | no |
+| `GET` | `/api/auth/me` | the caller's own profile | yes |
+| `PUT` | `/api/auth/me` | update the caller's own name and email | yes |
 
 The claim names the rest of the application reads are fixed in
 `Application/Common/Security/JwtClaimNames.cs`: `sub`, `name`, `email`, `role`. Inbound
 claim mapping is switched off in the API, so a token must use exactly those names.
 
-Until this exists, `tools/dev-token.ps1` mints a token for a seeded account.
+### `POST /api/auth/register`
+
+```json
+{ "name": "Pat Participant", "email": "pat@example.com", "password": "Passw0rd1" }
+```
+
+Always creates a `Participant` - there is no way to request another role through this
+endpoint. Password: at least 8 characters, one uppercase letter, one lowercase letter, one
+digit.
+
+`200 OK` with the body shown under `/login` below.
+
+| Status | When |
+| --- | --- |
+| `400` | a field fails validation |
+| `409` | the email is already registered |
+
+### `POST /api/auth/login`
+
+```json
+{ "email": "pat@example.com", "password": "Passw0rd1" }
+```
+
+`200 OK`:
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "accessTokenExpiresAt": "2026-01-01T12:15:00+00:00",
+  "refreshToken": "9c1f4b2a...",
+  "refreshTokenExpiresAt": "2026-01-08T12:00:00+00:00"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | a field fails validation |
+| `401` | the email or password is wrong - the same message either way, so a caller cannot use this endpoint to discover which emails are registered |
+
+### `POST /api/auth/refresh`
+
+```json
+{ "refreshToken": "9c1f4b2a..." }
+```
+
+The refresh token is single-use: the presented one is revoked and a fresh pair is issued in
+the same request (see ADR-0100), so the response shape is identical to `/login`.
+
+| Status | When |
+| --- | --- |
+| `400` | the field is missing |
+| `401` | the token is unknown, expired, or was already used |
+
+### `POST /api/auth/logout`
+
+```json
+{ "refreshToken": "9c1f4b2a..." }
+```
+
+`204 No Content`. Idempotent: an unknown or already-revoked token still answers `204`,
+because signing out twice is not an error.
+
+### `GET /api/auth/me`
+
+`200 OK`:
+
+```json
+{
+  "id": "01a05bd7-0000-7000-8000-000000000001",
+  "name": "Pat Participant",
+  "email": "pat@example.com",
+  "role": "Participant",
+  "createdDate": "2026-01-01T09:00:00+00:00"
+}
+```
+
+### `PUT /api/auth/me`
+
+```json
+{ "name": "Pat Participant", "email": "pat@example.com" }
+```
+
+Not in the original planned surface; added alongside the feature since editing your own
+name and email is the obvious counterpart to reading them. `200 OK` with the same body as
+`GET /api/auth/me`.
+
+| Status | When |
+| --- | --- |
+| `400` | a field fails validation |
+| `409` | the new email is already used by a different account |
 
 ---
 
