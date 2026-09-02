@@ -30,6 +30,7 @@ public sealed class EventsController : ApiControllerBase
     public async Task<ActionResult<PagedResult<EventListItemDto>>> GetAll(
         [FromQuery] string? search = null,
         [FromQuery] Guid? categoryId = null,
+        [FromQuery] Guid? venueId = null,
         [FromQuery] EventStatus? status = null,
         [FromQuery] DateTimeOffset? startingFrom = null,
         [FromQuery] DateTimeOffset? startingBefore = null,
@@ -39,7 +40,7 @@ public sealed class EventsController : ApiControllerBase
     {
         var result = await Sender.Send(
             new GetPublicEventsQuery(
-                search, categoryId, status, startingFrom, startingBefore, page, pageSize),
+                search, categoryId, venueId, status, startingFrom, startingBefore, page, pageSize),
             cancellationToken);
 
         return Ok(result);

@@ -52,7 +52,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] The venue double-booking check
 - [x] Category management
 - [x] Event list with search, filter and pagination
-- [ ] Angular event form and event list screens
+- [x] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
 
 ### Intern 3 - Tickets and capacity

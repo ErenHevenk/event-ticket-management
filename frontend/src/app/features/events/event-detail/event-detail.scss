@@ -1,0 +1,51 @@
+.detail {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.detail__head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.detail__title {
+  margin: 0;
+}
+
+.detail__meta {
+  margin: 0 0 1rem;
+  color: var(--colour-text-muted, #5d6675);
+}
+
+.detail__description {
+  white-space: pre-wrap;
+}
+
+.detail__facts {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1.25rem 0;
+}
+
+.detail__facts dt {
+  color: var(--colour-text-muted, #5d6675);
+  font-size: 0.9rem;
+}
+
+.detail__facts dd {
+  margin: 0;
+}
+
+@media (max-width: 32rem) {
+  .detail__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .detail__facts dd {
+    margin-bottom: 0.5rem;
+  }
+}
