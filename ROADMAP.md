@@ -46,12 +46,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 2 - Events, venues, categories
 
-- [ ] Event create, update, save as draft, publish
-- [ ] Event status transitions and the venue capacity rule
+- [x] Event create, update, save as draft, publish
+- [x] Event status transitions and the venue capacity rule
 - [x] Venue management, and the guard against shrinking a venue below an event it holds
-- [ ] The venue double-booking check
+- [x] The venue double-booking check
 - [x] Category management
-- [ ] Event list with search, filter and pagination
+- [x] Event list with search, filter and pagination
 - [ ] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
 
@@ -61,7 +61,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Ticket number and QR token generation
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
-- [ ] My tickets screen with the QR image
+- [x] My tickets screen with the QR image
 
 ### Intern 4 - Check-in and the live dashboard
 

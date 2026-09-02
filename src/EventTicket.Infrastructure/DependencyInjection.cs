@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<ITicketNumberGenerator, TicketNumberGenerator>();
         services.AddScoped<IEventNotifier, SignalREventNotifier>();
         services.AddScoped<IEventCapacityLock, PostgresEventCapacityLock>();
+        services.AddScoped<IVenueScheduleLock, PostgresVenueScheduleLock>();
 
         services.AddAiIntegration(configuration);
 

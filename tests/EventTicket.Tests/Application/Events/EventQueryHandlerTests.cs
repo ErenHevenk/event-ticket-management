@@ -1,0 +1,294 @@
+using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Features.Events.Queries.GetEventById;
+using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
+using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
+using EventTicket.Domain.Enums;
+using EventTicket.Infrastructure.Persistence;
+using EventTicket.Tests.TestSupport;
+using Xunit;
+
+namespace EventTicket.Tests.Application.Events;
+
+/// <summary>
+/// Reading events. The rule under most of this is rule 1: a draft belongs to its organizer,
+/// and to everybody else it does not exist.
+/// </summary>
+public class EventQueryHandlerTests
+{
+    private static readonly Guid DraftId = Guid.CreateVersion7();
+    private static readonly Guid PublishedId = Guid.CreateVersion7();
+    private static readonly Guid CancelledId = Guid.CreateVersion7();
+    private static readonly Guid OtherOrganizersId = Guid.CreateVersion7();
+
+    // --- one event ----------------------------------------------------------------------
+
+    [Fact]
+    public async Task Answers_a_published_event_to_a_participant()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.ParticipantId, UserRole.Participant)
+            .Handle(new GetEventByIdQuery(PublishedId), CancellationToken.None);
+
+        Assert.Equal("Istanbul Angular Summit", result.Title);
+        Assert.Equal("Main Auditorium", result.VenueName);
+        Assert.Equal(250, result.VenueCapacity);
+    }
+
+    [Fact]
+    public async Task A_draft_is_not_found_by_a_participant()
+    {
+        // 404 rather than 403: a 403 would confirm that a draft with this id exists.
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_draft_is_not_found_by_another_organizer()
+    {
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.OtherOrganizerId, UserRole.Organizer)
+                .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_draft_is_answered_to_its_own_organizer()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.OrganizerId, UserRole.Organizer)
+            .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Draft, result.Status);
+    }
+
+    [Fact]
+    public async Task A_draft_is_answered_to_an_admin()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.AdminId, UserRole.Admin)
+            .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Draft, result.Status);
+    }
+
+    [Fact]
+    public async Task An_unknown_id_is_not_found()
+    {
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.AdminId, UserRole.Admin)
+                .Handle(new GetEventByIdQuery(Guid.CreateVersion7()), CancellationToken.None));
+    }
+
+    // --- the public list ----------------------------------------------------------------
+
+    [Fact]
+    public async Task The_public_list_never_contains_a_draft()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(), CancellationToken.None);
+
+        Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Draft);
+        Assert.Equal(3, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_stays_listed_and_says_so()
+    {
+        // "Is it still on?" is a question a participant needs answered, not hidden.
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(), CancellationToken.None);
+
+        var cancelled = Assert.Single(result.Items, e => e.Id == CancelledId);
+        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+    }
+
+    [Fact]
+    public async Task The_public_list_is_soonest_first()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(), CancellationToken.None);
+
+        var starts = result.Items.Select(e => e.StartDate).ToList();
+        Assert.Equal(starts.OrderBy(d => d), starts);
+    }
+
+    [Theory]
+    [InlineData("istanbul")]
+    [InlineData("ISTANBUL")]
+    [InlineData("  Istanbul  ")]
+    public async Task Search_matches_the_title_whatever_the_case(string term)
+    {
+        // ADR-0200. An uppercase term is the case that breaks on a tr-TR machine when the
+        // term is folded with the ambient culture instead of the invariant one.
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(Search: term), CancellationToken.None);
+
+        Assert.Equal("Istanbul Angular Summit", Assert.Single(result.Items).Title);
+    }
+
+    [Fact]
+    public async Task Filters_by_category()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(CategoryId: EventWorld.MusicId), CancellationToken.None);
+
+        Assert.Equal("Jazz Night", Assert.Single(result.Items).Title);
+    }
+
+    [Fact]
+    public async Task Filters_by_status()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(Status: EventStatus.Published), CancellationToken.None);
+
+        Assert.All(result.Items, e => Assert.Equal(EventStatus.Published, e.Status));
+        Assert.Equal(2, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task Filters_by_the_start_date_range()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context).Handle(
+            new GetPublicEventsQuery(
+                StartingFrom: EventWorld.At(12),
+                StartingBefore: EventWorld.At(20)),
+            CancellationToken.None);
+
+        Assert.All(result.Items, e =>
+        {
+            Assert.True(e.StartDate >= EventWorld.At(12));
+            Assert.True(e.StartDate < EventWorld.At(20));
+        });
+        Assert.NotEmpty(result.Items);
+    }
+
+    [Fact]
+    public async Task The_total_count_describes_the_whole_match_not_the_page()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(Page: 1, PageSize: 2), CancellationToken.None);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(3, result.TotalCount);
+        Assert.True(result.HasNext);
+    }
+
+    // --- the organizer's own list -------------------------------------------------------
+
+    [Fact]
+    public async Task An_organizer_sees_their_own_events_drafts_included()
+    {
+        await using var context = Arrange();
+
+        var result = await Mine(context, EventWorld.OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
+
+        Assert.Contains(result.Items, e => e.Id == DraftId);
+        Assert.DoesNotContain(result.Items, e => e.Id == OtherOrganizersId);
+    }
+
+    [Fact]
+    public async Task An_organizer_never_sees_somebody_elses_event()
+    {
+        await using var context = Arrange();
+
+        var result = await Mine(context, EventWorld.OtherOrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
+
+        Assert.Equal(OtherOrganizersId, Assert.Single(result.Items).Id);
+    }
+
+    [Fact]
+    public async Task An_admin_sees_every_event()
+    {
+        await using var context = Arrange();
+
+        var result = await Mine(context, EventWorld.AdminId, UserRole.Admin)
+            .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
+
+        Assert.Equal(4, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task The_organizer_list_filters_by_status()
+    {
+        await using var context = Arrange();
+
+        var result = await Mine(context, EventWorld.OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerEventsQuery(Status: EventStatus.Draft), CancellationToken.None);
+
+        Assert.Equal(DraftId, Assert.Single(result.Items).Id);
+    }
+
+    // -----------------------------------------------------------------------------------
+
+    private static GetEventByIdQueryHandler ById(
+        ApplicationDbContext context, Guid userId, UserRole role) =>
+        new(context, new FakeCurrentUser(userId, role));
+
+    private static GetOrganizerEventsQueryHandler Mine(
+        ApplicationDbContext context, Guid userId, UserRole role) =>
+        new(context, new FakeCurrentUser(userId, role));
+
+    /// <summary>
+    /// Four events: a draft and two live ones from one organizer, and one from another.
+    /// Different venues and hours, so the double-booking check is not what is being tested.
+    /// </summary>
+    private static ApplicationDbContext Arrange()
+    {
+        var context = EventWorld.Create();
+
+        context.Seed(
+            EventWorld.NewEvent(
+                id: DraftId, title: "Unfinished Draft", startHour: 8, endHour: 9),
+            EventWorld.NewEvent(
+                id: PublishedId,
+                title: "Istanbul Angular Summit",
+                status: EventStatus.Published,
+                startHour: 10,
+                endHour: 12),
+            EventWorld.NewEvent(
+                id: CancelledId,
+                title: "Called Off",
+                status: EventStatus.Cancelled,
+                startHour: 13,
+                endHour: 15),
+            EventWorld.NewEvent(
+                id: OtherOrganizersId,
+                organizerId: EventWorld.OtherOrganizerId,
+                categoryId: EventWorld.MusicId,
+                venueId: EventWorld.SmallRoomId,
+                title: "Jazz Night",
+                capacity: 40,
+                status: EventStatus.Published,
+                startHour: 16,
+                endHour: 18));
+
+        return context;
+    }
+}

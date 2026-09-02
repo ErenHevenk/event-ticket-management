@@ -1,0 +1,28 @@
+using EventTicket.Domain.Enums;
+
+namespace EventTicket.Application.Features.Events.Dtos;
+
+/// <summary>
+/// One event in full: the detail page, and what a command answers with after writing.
+/// The venue capacity is on it because the event form checks a typed capacity against it.
+/// </summary>
+public sealed record EventDetailDto(
+    Guid Id,
+    string Title,
+    string? Description,
+    string? ImageUrl,
+    Guid OrganizerId,
+    string OrganizerName,
+    Guid CategoryId,
+    string CategoryName,
+    Guid VenueId,
+    string VenueName,
+    string VenueAddress,
+    int VenueCapacity,
+    DateTimeOffset StartDate,
+    DateTimeOffset EndDate,
+    DateTimeOffset RegistrationStartDate,
+    DateTimeOffset RegistrationEndDate,
+    int Capacity,
+    EventStatus Status,
+    DateTimeOffset CreatedDate);

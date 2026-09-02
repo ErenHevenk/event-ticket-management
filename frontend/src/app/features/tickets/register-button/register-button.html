@@ -1,0 +1,9 @@
+<div class="register-button">
+  @if (errorMessage()) {
+    <p class="register-button__error">{{ errorMessage() }}</p>
+  }
+
+  <button type="button" (click)="register()" [disabled]="registering()">
+    {{ registering() ? 'Registering…' : 'Register' }}
+  </button>
+</div>
