@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 388 backend tests and 168 Angular tests, every negative suite mutation-checked.
+- 392 backend tests and 182 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -203,7 +203,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 388 backend, 168 Angular |
+| Basic unit tests | **done** - 392 backend, 182 Angular |
 
 ### Bonus features
 
