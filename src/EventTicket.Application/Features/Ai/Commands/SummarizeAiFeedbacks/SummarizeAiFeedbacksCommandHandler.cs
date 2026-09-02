@@ -10,7 +10,8 @@ namespace EventTicket.Application.Features.Ai.Commands.SummarizeAiFeedbacks;
 public sealed class SummarizeAiFeedbacksCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IAiService aiService)
+    IAiService aiService,
+    IAuditTrail auditTrail)
     : IRequestHandler<SummarizeAiFeedbacksCommand, AiAssistResponseDto>
 {
     /// <summary>
@@ -66,6 +67,13 @@ public sealed class SummarizeAiFeedbacksCommandHandler(
         }
 
         var result = await aiService.SummarizeFeedbacksAsync(usable, cancellationToken);
+
+        // Only when the provider was reached and misbehaved - see AiAuditActions. The id is
+        // the event the summary was asked about, which is what makes the row worth reading.
+        if (AiAuditActions.ForOutcome(result.FailureReason) is { } action)
+        {
+            auditTrail.Record(action, AiAuditActions.EntityName, request.EventId);
+        }
 
         return AiAssistResponseDto.From(result);
     }

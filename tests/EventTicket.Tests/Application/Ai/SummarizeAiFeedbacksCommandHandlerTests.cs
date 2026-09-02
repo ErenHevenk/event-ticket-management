@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Ai.Commands.SummarizeAiFeedbacks;
@@ -160,10 +161,62 @@ public class SummarizeAiFeedbacksCommandHandlerTests
         using var fixture = EventFixture.Completed();
 
         var handler = new SummarizeAiFeedbacksCommandHandler(
-            fixture.Context, fixture.AsOrganizer(), ServiceReturning(AiResult.Success("x")));
+            fixture.Context, fixture.AsOrganizer(), ServiceReturning(AiResult.Success("x")), new AuditTrail());
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
             new SummarizeAiFeedbacksCommand(Guid.CreateVersion7()), CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(AiFailureReason.Timeout, "AssistTimedOut")]
+    [InlineData(AiFailureReason.ProviderError, "AssistProviderFailed")]
+    [InlineData(AiFailureReason.RateLimited, "AssistRateLimited")]
+    [InlineData(AiFailureReason.EmptyResponse, "AssistReturnedNothing")]
+    public async Task Records_a_provider_that_was_reached_and_misbehaved(
+        AiFailureReason reason, string expectedAction)
+    {
+        using var fixture = EventFixture.Completed();
+        AddComment(fixture, 5, "Something to summarise.");
+        var auditTrail = new AuditTrail();
+
+        await Handle(
+            fixture, fixture.AsOrganizer(), ServiceReturning(AiResult.Failure(reason)), auditTrail);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal(expectedAction, recorded.Action);
+        Assert.Equal("Assist", recorded.EntityName);
+        // The event the summary was asked about is what makes the row worth reading.
+        Assert.Equal(fixture.EventId, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_the_provider_answered()
+    {
+        // Nothing was written and nothing failed. A trail of successful assists is noise.
+        using var fixture = EventFixture.Completed();
+        AddComment(fixture, 5, "Something to summarise.");
+        var auditTrail = new AuditTrail();
+
+        await Handle(
+            fixture, fixture.AsOrganizer(), ServiceReturning(AiResult.Success("A summary.")), auditTrail);
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_the_provider_was_never_called()
+    {
+        // NothingToProcess is our own guard, not an external service failing. An unconfigured
+        // install answering Disabled is the same story, and would otherwise write a row on
+        // every button press.
+        using var fixture = EventFixture.Completed();
+        var auditTrail = new AuditTrail();
+
+        var response = await Handle(
+            fixture, fixture.AsOrganizer(), ServiceReturning(AiResult.Success("never used")), auditTrail);
+
+        Assert.Equal(nameof(AiFailureReason.NothingToProcess), response.FailureReason);
+        Assert.Empty(auditTrail.Entries);
     }
 
     // -----------------------------------------------------------------------------------
@@ -196,9 +249,11 @@ public class SummarizeAiFeedbacksCommandHandlerTests
     private static Task<AiAssistResponseDto> Handle(
         EventFixture fixture,
         FakeCurrentUser user,
-        IAiService aiService)
+        IAiService aiService,
+        AuditTrail? auditTrail = null)
     {
-        var handler = new SummarizeAiFeedbacksCommandHandler(fixture.Context, user, aiService);
+        var handler = new SummarizeAiFeedbacksCommandHandler(
+            fixture.Context, user, aiService, auditTrail ?? new AuditTrail());
 
         return handler.Handle(
             new SummarizeAiFeedbacksCommand(fixture.EventId), CancellationToken.None);
