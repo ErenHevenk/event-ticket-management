@@ -173,11 +173,11 @@ public class UpdateEventCommandHandlerTests
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Published));
 
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await HandlerFor(context, venueLock: venueLock).Handle(Command(), CancellationToken.None);
 
-        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.Acquired));
+        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.LockedVenues));
         Assert.Equal(1, venueLock.Commits);
     }
 
@@ -189,11 +189,11 @@ public class UpdateEventCommandHandlerTests
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Draft));
 
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await HandlerFor(context, venueLock: venueLock).Handle(Command(), CancellationToken.None);
 
-        Assert.Empty(venueLock.Acquired);
+        Assert.Empty(venueLock.LockedVenues);
         Assert.Equal(0, venueLock.Commits);
     }
 
@@ -205,13 +205,13 @@ public class UpdateEventCommandHandlerTests
             EventWorld.NewEvent(id: EventId, status: EventStatus.Published, startHour: 16, endHour: 18),
             EventWorld.NewEvent(title: "Jazz Night", status: EventStatus.Published, startHour: 10, endHour: 14));
 
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             HandlerFor(context, venueLock: venueLock)
                 .Handle(Command(startHour: 12, endHour: 15), CancellationToken.None));
 
-        Assert.Single(venueLock.Acquired);
+        Assert.Single(venueLock.LockedVenues);
         Assert.Equal(0, venueLock.Commits);
     }
 
@@ -230,10 +230,10 @@ public class UpdateEventCommandHandlerTests
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Organizer,
-        FakeVenueScheduleLock? venueLock = null) =>
+        FakeRowLock? venueLock = null) =>
         new(context,
             new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
-            venueLock ?? new FakeVenueScheduleLock());
+            venueLock ?? new FakeRowLock());
 
     private static UpdateEventCommand Command(int startHour = 10, int endHour = 14) =>
         new(

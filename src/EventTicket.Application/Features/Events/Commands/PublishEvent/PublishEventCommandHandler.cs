@@ -13,7 +13,7 @@ namespace EventTicket.Application.Features.Events.Commands.PublishEvent;
 public sealed class PublishEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IVenueScheduleLock venueLock)
+    IRowLock rowLock)
     : IRequestHandler<PublishEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(PublishEventCommand request, CancellationToken cancellationToken)
@@ -33,7 +33,7 @@ public sealed class PublishEventCommandHandler(
         // one atomic act. Without this, two organizers publishing overlapping drafts into the
         // same room at the same instant both read "no conflict" and both write Published.
         // See ADR-0203.
-        await using var claim = await venueLock.AcquireAsync(venueId, cancellationToken);
+        await using var claim = await rowLock.OnVenueAsync(venueId, cancellationToken);
 
         var @event = await context.Events
             .SingleOrDefaultAsync(e => e.Id == request.Id, cancellationToken)

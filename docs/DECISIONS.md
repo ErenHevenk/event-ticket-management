@@ -262,6 +262,9 @@ duplication is a bug waiting to happen.
 
 **Status:** accepted
 
+> Superseded in part by **ADR-0204**: the interface described below is now `IRowLock.OnVenueAsync`.
+> The decision - a row lock on the venue - is unchanged.
+
 `IVenueScheduleLock` takes `SELECT ... FOR UPDATE` on the **venue** row inside a
 transaction that covers the conflict query and the status write. Publishing always takes
 it; an update takes it when the event already holds the room.
@@ -288,9 +291,46 @@ is Intern 3's, it landed first, and rebuilding another intern's module to save a
 exactly what `docs/TEAM_SYNC.md` asks us not to do. The fold is mine to open once this has
 landed too, and it is a small branch - one interface, two implementations, two fakes.
 
+## ADR-0204 - The two row locks are one interface
+
+**Status:** accepted
+
+`IEventCapacityLock` (ADR-0300) and `IVenueScheduleLock` (ADR-0203) were the same mechanism
+written twice: open a transaction, take `SELECT ... FOR UPDATE` on one row, commit or roll
+back. Two interfaces, two scope interfaces, two Postgres implementations, two fakes, and two
+service registrations - differing only in a table name.
+
+They are now `IRowLock`, with a method per lockable row:
+
+```csharp
+Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken);
+Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken);
+```
+
+**A method per row rather than a table name and an id.** `AcquireAsync("venues", id)` would
+be shorter and worse: which rows this application serializes on is worth being able to read
+off the interface, each one has a different reason that belongs next to it, and a table name
+assembled from a string is how an injection gets in. Only the id is a parameter.
+
+**Why this was not done when the second lock was written.** ADR-0203 said it: rebuilding
+another intern's module while both changes sit in open pull requests is what
+`docs/TEAM_SYNC.md` asks us not to do. Both have landed, so this is the moment, and it is
+the branch that ADR promised.
+
+**What it bought beyond one less file.** The two fakes were not equivalent - one counted what
+it was asked to do and one was a no-op - so the capacity path had no test saying the handler
+took the lock at all. One shared fake made that assertion cheap, and it is now made on both
+paths, including that a *refused* handler holds the lock and never commits.
+
+No behaviour changed. Both races were re-run against the real container after the fold; the
+numbers are in `docs/TESTING.md`.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
+
+> Superseded in part by **ADR-0204**: the interface described below is now `IRowLock.OnEventAsync`.
+> The decision - a row lock on the event - is unchanged.
 
 `IEventCapacityLock` opens a transaction and runs `SELECT id FROM events WHERE id = @id FOR
 UPDATE` before `RegisterForEventCommandHandler` counts the tickets already issued. A second

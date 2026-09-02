@@ -14,7 +14,7 @@ public sealed class RegisterForEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
     IDateTimeProvider clock,
-    IEventCapacityLock capacityLock,
+    IRowLock rowLock,
     IQrCodeGenerator qrCodeGenerator,
     ITicketNumberGenerator ticketNumberGenerator)
     : IRequestHandler<RegisterForEventCommand, TicketDetailsDto>
@@ -25,7 +25,7 @@ public sealed class RegisterForEventCommandHandler(
 
         // Rule 4: the event row stays locked from here until the commit below, so no other
         // registration for it can slip a ticket in between the count and the insert.
-        await using var @lock = await capacityLock.AcquireAsync(request.EventId, cancellationToken);
+        await using var @lock = await rowLock.OnEventAsync(request.EventId, cancellationToken);
 
         var @event = await context.Events
             .AsNoTracking()
