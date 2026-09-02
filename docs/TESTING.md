@@ -157,9 +157,42 @@ Every negative suite here has been mutation-checked:
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
 
+- The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
+  response applies whichever load it belongs to. `ignores a response for the event it has
+  already navigated away from` went red.
+- The panel's summary error made to write the list error too, which is what a single shared
+  error signal amounted to. `still shows the comments that did load` went red.
+- The panel's page reset removed, so a new event keeps the page number of the old one.
+  `starts a different event at page one` went red - **after** the test was corrected; see
+  below.
+- The empty-page branch of the comments template made unreachable. `says so when a page comes
+  back with nothing on it` went red.
+- `EmptyResponse` no longer distinguished from a failure with no reason. `reports an empty
+  assist answer as empty rather than as a generic failure` went red.
+- The root redirect made unconditional again and the `**` route removed. Two route tests went
+  red, one for each.
+
 Each was reverted and the suite went green again.
 
-One mutation deliberately did **not** go red, and it is the useful one: restoring the
+## Two mutations that stayed green, which is why the step exists
+
+Both were tests of mine, and both looked fine until something was deliberately broken under
+them.
+
+**A test that asserted the wrong thing.** `starts a different event at page one` flushed a
+response *claiming* to be page 3 and then checked the next request asked for page 1. But
+`currentPage` is only written by the pager, so it had never left 1: removing the reset changed
+nothing and the test stayed green. It now pages forward through the UI first, and the same
+mutation turns it red.
+
+**A test that could not fail at all.** A spec asserted that a read-only star renders smaller
+than an interactive one, by reading `getComputedStyle`. jsdom does not apply component
+stylesheets, so it measured the default size and passed no matter what the stylesheet said -
+including against the broken selector it was written to catch. It was deleted rather than
+kept. What actually settled that question was measuring in a real browser: 25.6px with the old
+selector, 16.8px with `:host(...)`. Anything about rendered size belongs there, not here.
+
+One more deliberately did **not** go red, and it is the useful one: restoring the
 original `Comment.Trim() != ""` query left all 77 tests green. The in-memory provider cannot
 tell the two versions apart. When a mutation you expect to fail does not, that is a finding
 about the suite, not a licence to skip the change - write down what the tests cannot see.
@@ -264,3 +297,51 @@ assert on message text; they assert on the exception type and on which field fai
 - An end-to-end run through a live provider. It needs a key, costs money, and answers
   differently every time. The stubbed client covers the shapes; the live path is checked by
   hand once per change to the client.
+
+## The Angular suite
+
+```bash
+cd frontend
+npm test
+```
+
+Vitest through `@angular/build:unit-test`, in jsdom. The runner and its dependencies were
+already in place at the founding commit; the specs arrived with the first screens. 23 tests.
+
+| What | Spec | Why it is tested there |
+| --- | --- | --- |
+| The routes | `app.routes.spec.ts` | mounting a lazy guarded route is the only way to find out what it actually renders |
+| A shared control | `shared/ui/star-rating/star-rating.spec.ts` | it is used by two screens and is the one control a keyboard user has to be able to operate |
+| A screen's behaviour | `features/feedback/participant-feedback-form/*.spec.ts` | what it posts, and what it says back for each status the API can answer with |
+
+Assert against the rendered DOM rather than against component internals. A signal holding
+the right value is not the same claim as a participant being able to see it, and the bug
+below sat entirely in the gap between those two.
+
+### Route tests are not ceremony
+
+`withComponentInputBinding()` sets **every** input the route has no matching param for to
+`undefined`. It does not leave the declared default in place. Point a route straight at a
+reusable component and its own defaults are wiped: `input(true, { transform: booleanAttribute })`
+arrives as `false`, and a defaulted string arrives empty.
+
+The route still compiles, still resolves, still mounts the component, and the build says
+nothing. `/events/:eventId/feedback` shipped like this and rendered an empty grey box where
+the form should have been.
+
+So a route needs a host component that declares only what the route really supplies and
+passes the rest explicitly, and every route gets a test that mounts it and looks for the
+content it is supposed to draw.
+
+### Mutations tried on this suite
+
+- The participant route pointed back at `ParticipantFeedbackForm` directly, the way it was
+  before the fix. Two tests went red, and the second named the defect exactly:
+  `expected <p class="note"></p> to be null`.
+- The `form.invalid` guard in `submit()` replaced with `if (false)`. `refuses to post
+  without a rating` went red.
+- `comment.trim().length > 0 ? comment.trim() : null` replaced with the raw value, so a
+  whitespace-only comment travels to the API. Two tests went red, including `sends no
+  comment at all when only whitespace was typed`.
+
+Each was reverted and the suite went green again.
