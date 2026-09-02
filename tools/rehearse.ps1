@@ -12,9 +12,8 @@
 # Everything it creates, it deletes. It ends by asserting the database is back at
 # seed state, so it can be run repeatedly and before a rehearsal.
 #
-# DEVELOPMENT ONLY. It mints tokens with tools\dev-token.ps1, which goes away with
-# ADR-0014 when the login endpoint lands - at which point this should sign in
-# properly instead. See docs/DEMO_REHEARSAL.md.
+# DEVELOPMENT ONLY. It signs in as the seeded accounts with the development password
+# the README documents, so it only works against a development database.
 # ---------------------------------------------------------------------------
 [CmdletBinding()]
 param([string] $BaseUrl = "http://localhost:5080")
@@ -30,9 +29,19 @@ function Sql($query) {
     docker compose exec -T postgres psql -U eventticket -d eventticket -t -A -c $query
 }
 
+# Every seeded account shares this in development, and the README documents it.
+$DevelopmentPassword = "Passw0rd!"
+
 function Token($email) {
-    (powershell -ExecutionPolicy Bypass -File tools\dev-token.ps1 -Email $email 2>$null |
-        Select-Object -Last 1).Trim()
+    $signIn = Req POST "/api/auth/login" $null @{ email = $email; password = $DevelopmentPassword }
+
+    if ($signIn.Status -ne 200) {
+        Write-Host ("  could not sign in as {0}: {1}" -f $email, $signIn.Status) -ForegroundColor Red
+        Write-Host "  the API has to be running against a seeded development database." -ForegroundColor Red
+        exit 1
+    }
+
+    ($signIn.Body | ConvertFrom-Json).accessToken
 }
 
 function Req($method, $path, $token, $body, $timeoutSec = 25) {

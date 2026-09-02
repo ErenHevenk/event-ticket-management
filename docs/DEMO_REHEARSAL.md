@@ -30,9 +30,10 @@ the demo rather than after.
 that never answers, the assist call waits out `Ai:TotalTimeoutSeconds` before the API reports
 the timeout. That wait is the thing being demonstrated.
 
-**It mints tokens with `tools\dev-token.ps1`.** That script goes away with ADR-0014 when the
-login endpoint lands, at which point this should sign in properly instead - a small change,
-and whoever lands authentication is the natural person to make it.
+**It signs in through `POST /api/auth/login`** as the seeded accounts, using the development
+password the README documents. It used to mint tokens with `tools\dev-token.ps1`; that script
+was deleted with the real login (ADR-0014), which left this script calling a file that no
+longer exists, so it now does what this paragraph always said it should.
 
 ## What each scenario is for
 

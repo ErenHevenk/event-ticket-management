@@ -77,17 +77,11 @@ npm start
 
 <http://localhost:4200>.
 
-### 4. Signing in, until the login screen exists
+### 4. Signing in
 
-The authentication feature is not built yet, so there is a temporary way in. Mint a token
-for a seeded account and paste it into `/sign-in`:
-
-```powershell
-powershell -File tools\dev-token.ps1 -Email organizer@eventticket.local
-```
-
-Both of those - the script and the `/sign-in` screen - are scaffolding and are deleted in
-the pull request that lands the real login (ADR-0014).
+Open `/sign-in` and use a seeded account with the development password below, or create your
+own on `/sign-up`. The temporary token-pasting screen and `tools/dev-token.ps1` are both gone
+now that the real login exists (ADR-0014, superseded by ADR-0100).
 
 Screens that exist today:
 
