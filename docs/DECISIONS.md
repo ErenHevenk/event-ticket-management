@@ -188,10 +188,13 @@ Until the authentication feature can issue tokens, `tools/dev-token.ps1` mints o
 seeded account using the same signing key the API reads from user-secrets.
 
 It is deliberately outside the application: no endpoint, no service registration, nothing
-compiled into the API. It checks no password and it must never grow one. Delete it in the
-pull request that lands the real login endpoint.
+compiled into the API. It checks no password and it must never grow one.
 
-Removed in the pull request that landed register/login/refresh/logout/me.
+The browser half was the `/sign-in` route in `frontend/src/app/features/dev/dev-sign-in`,
+which did nothing but accept a pasted token. Same reasoning, same lifetime.
+
+Both are removed in this pull request, which lands the real login endpoint and the real
+`/sign-in` screen the temporary route named as its replacement.
 
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 

@@ -37,7 +37,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
-- 285 backend tests and 67 Angular tests on `develop`, every negative suite mutation-checked.
+- 287 backend tests and 109 Angular tests on `develop`, every negative suite mutation-checked.
 
 ## Task board
 
@@ -69,7 +69,8 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Category management
 - [x] Event list with search, filter and pagination
 - [x] Angular event form and event list screens
-- [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
+- [ ] Drop `<app-ai-description-assistant>` into the event form and delete
+      `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
 
 ### Intern 3 - Tickets and capacity
 
@@ -94,16 +95,19 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] `GetEventFeedbacksQuery` and `GetEventFeedbackSummaryStatsQuery`
 - [x] `IAiService`, the Gemini client, resilience, and the disabled implementation
 - [x] `GenerateAiDescriptionCommand` and `SummarizeAiFeedbacksCommand`
-- [ ] Star rating component
-- [ ] Participant feedback form
-- [ ] Organizer feedback screen with the average, the distribution and the comment list
-- [ ] Assist description assistant component for the event form
-- [ ] Assist summary card on the organizer feedback screen
+- [x] Star rating component, usable by keyboard
+- [x] Participant feedback form
+- [x] Organizer feedback screen with the average, the distribution and the comment list
+- [x] Assist description assistant component for the event form
+- [x] Assist summary card on the organizer feedback screen
+- [x] Component tests once the screens settle
 - [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
 
 ### Shared
 
 - [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
+- [x] A harness for those scenarios: `tools/rehearse.ps1` drives them and prints what the API
+      answered, and `docs/DEMO_REHEARSAL.md` carries what to say while each is on screen
 - [ ] Rehearse the remaining four failure scenarios below. The assist one is done; the other
       four need the check-in feature before they can be run end to end
 - [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
@@ -179,7 +183,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | both are built; **neither can run without a key** - see the shared board |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 285 backend, 67 Angular |
+| Basic unit tests | **done** - 287 backend, 109 Angular |
 
 ### Bonus features
 

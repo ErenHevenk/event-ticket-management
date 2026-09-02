@@ -1,0 +1,50 @@
+<section class="card">
+  <h2 class="card__title">Leave feedback</h2>
+
+  @if (!canSubmit()) {
+    <p class="note">{{ unavailableReason() }}</p>
+  } @else if (state() === 'submitted') {
+    <p class="note note--success">
+      Thank you. Your feedback has been recorded, and an event can only be reviewed once.
+    </p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <span class="field__label" id="rating-label">Your rating</span>
+
+        <app-star-rating
+          label="Your rating"
+          [value]="form.controls.rating.value"
+          (valueChange)="setRating($event)"
+        />
+
+        @if (form.controls.rating.touched && form.controls.rating.invalid) {
+          <p class="field__error">Choose between 1 and 5 stars.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="feedback-comment">Comment (optional)</label>
+
+        <textarea
+          id="feedback-comment"
+          class="field__control"
+          rows="4"
+          formControlName="comment"
+          [attr.maxlength]="maxCommentLength"
+          placeholder="What worked, and what would you change?"
+        ></textarea>
+
+        <p class="field__hint">{{ commentLength() }} / {{ maxCommentLength }}</p>
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="note note--error" role="alert">{{ message }}</p>
+      }
+
+      <button type="submit" class="button button--primary" [disabled]="isBusy()">
+        {{ isBusy() ? 'Saving...' : 'Submit feedback' }}
+      </button>
+    </form>
+  }
+</section>

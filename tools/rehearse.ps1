@@ -1,0 +1,220 @@
+# ---------------------------------------------------------------------------
+# Drives the API through the failure scenarios the brief says the final demo has
+# to cover, and prints what the API actually answered.
+#
+#   powershell -ExecutionPolicy Bypass -File tools\rehearse.ps1
+#
+# It needs the API running and the database at seed state:
+#
+#   powershell -ExecutionPolicy Bypass -File tools\setup.ps1
+#   dotnet run --project src\EventTicket.API
+#
+# Everything it creates, it deletes. It ends by asserting the database is back at
+# seed state, so it can be run repeatedly and before a rehearsal.
+#
+# DEVELOPMENT ONLY. It mints tokens with tools\dev-token.ps1, which goes away with
+# ADR-0014 when the login endpoint lands - at which point this should sign in
+# properly instead. See docs/DEMO_REHEARSAL.md.
+# ---------------------------------------------------------------------------
+[CmdletBinding()]
+param([string] $BaseUrl = "http://localhost:5080")
+
+$ErrorActionPreference = "Continue"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $repoRoot
+
+$script:pass = 0
+$script:fail = 0
+
+function Sql($query) {
+    docker compose exec -T postgres psql -U eventticket -d eventticket -t -A -c $query
+}
+
+function Token($email) {
+    (powershell -ExecutionPolicy Bypass -File tools\dev-token.ps1 -Email $email 2>$null |
+        Select-Object -Last 1).Trim()
+}
+
+function Req($method, $path, $token, $body) {
+    $headers = @{}
+    if ($token) { $headers["Authorization"] = "Bearer $token" }
+
+    $parameters = @{
+        Method = $method; Uri = "$BaseUrl$path"; Headers = $headers
+        UseBasicParsing = $true; TimeoutSec = 25
+    }
+    if ($null -ne $body) {
+        $parameters["Body"] = ($body | ConvertTo-Json -Compress)
+        $parameters["ContentType"] = "application/json"
+    }
+
+    try {
+        $response = Invoke-WebRequest @parameters
+        return @{ Status = [int]$response.StatusCode; Body = $response.Content }
+    }
+    catch {
+        $response = $_.Exception.Response
+        if ($response) {
+            $reader = New-Object System.IO.StreamReader($response.GetResponseStream())
+            return @{ Status = [int]$response.StatusCode; Body = $reader.ReadToEnd() }
+        }
+        return @{ Status = -1; Body = $_.Exception.Message }
+    }
+}
+
+function Detail($response) {
+    try { ($response.Body | ConvertFrom-Json).detail } catch { "" }
+}
+
+function Check($label, $expected, $actual, $note) {
+    if ($expected -eq $actual) {
+        $script:pass++
+        Write-Host ("  {0,-52} {1}  {2}" -f $label, $actual, $note) -ForegroundColor Green
+    }
+    else {
+        $script:fail++
+        Write-Host ("  {0,-52} expected {1}, got {2}  {3}" -f $label, $expected, $actual, $note) -ForegroundColor Red
+    }
+}
+
+function Section($title) {
+    Write-Host ""
+    Write-Host "  $title" -ForegroundColor Cyan
+    Write-Host ("  " + ("-" * $title.Length)) -ForegroundColor DarkGray
+}
+
+# --- identities and fixtures ----------------------------------------------------
+
+$organizer = Token "organizer@eventticket.local"
+$admin = Token "admin@eventticket.local"
+$participant1 = Token "participant1@eventticket.local"
+$participant2 = Token "participant2@eventticket.local"
+
+$venueId = (Sql "SELECT id::text FROM venues WHERE name='Main Auditorium';").Trim()
+$categoryId = (Sql "SELECT id::text FROM categories WHERE name='Software';").Trim()
+
+$eventDay = (Get-Date).ToUniversalTime().Date.AddDays(200)
+
+function EventBody($day, $title, $capacity, $startHour, $endHour) {
+    @{
+        venueId = $venueId; categoryId = $categoryId; title = $title
+        description = $null; imageUrl = $null
+        startDate = $day.AddHours($startHour).ToString("o")
+        endDate = $day.AddHours($endHour).ToString("o")
+        registrationStartDate = (Get-Date).ToUniversalTime().AddDays(-1).ToString("o")
+        registrationEndDate = $day.AddHours($startHour).ToString("o")
+        capacity = $capacity
+    }
+}
+
+Write-Host ""
+Write-Host "Event & Ticket Management - failure scenario rehearsal" -ForegroundColor White
+
+# --- 1. capacity, and the registration that is refused --------------------------
+
+Section "1. The event fills up, and the next registration is refused"
+
+$soldOut = Req POST "/api/events" $organizer (EventBody $eventDay "Sold out" 1 10 14)
+$soldOutId = ($soldOut.Body | ConvertFrom-Json).id
+Req POST "/api/events/$soldOutId/publish" $organizer $null | Out-Null
+
+Check "the one seat is taken" 201 (Req POST "/api/events/$soldOutId/tickets" $participant1 @{}).Status ""
+$full = Req POST "/api/events/$soldOutId/tickets" $participant2 @{}
+Check "the next participant is refused" 409 $full.Status (Detail $full)
+
+# --- 2. the same participant twice ----------------------------------------------
+
+Section "2. The same participant registers twice"
+
+$twice = Req POST "/api/events" $organizer (EventBody $eventDay "Register twice" 10 16 18)
+$twiceId = ($twice.Body | ConvertFrom-Json).id
+Req POST "/api/events/$twiceId/publish" $organizer $null | Out-Null
+
+Check "the first registration succeeds" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 @{}).Status ""
+$duplicate = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
+Check "the second is refused" 409 $duplicate.Status (Detail $duplicate)
+
+# --- 3. the room is taken -------------------------------------------------------
+
+Section "3. Two events want the same room at the same hours"
+
+$clashDay = $eventDay.AddDays(1)
+$draftA = Req POST "/api/events" $organizer (EventBody $clashDay "Draft A" 10 10 14)
+$draftB = Req POST "/api/events" $organizer (EventBody $clashDay "Draft B" 10 12 16)
+Check "two overlapping drafts both exist" 201 $draftB.Status "a draft does not hold the room"
+
+$draftAId = ($draftA.Body | ConvertFrom-Json).id
+$draftBId = ($draftB.Body | ConvertFrom-Json).id
+
+Check "the first to publish takes the room" 200 (Req POST "/api/events/$draftAId/publish" $organizer $null).Status ""
+$secondPublish = Req POST "/api/events/$draftBId/publish" $organizer $null
+Check "the second is refused, and named" 409 $secondPublish.Status (Detail $secondPublish)
+
+$intoTakenSlot = Req POST "/api/events" $organizer (EventBody $clashDay "Too late" 10 11 13)
+Check "and a new draft into that slot too" 409 $intoTakenSlot.Status "told early, not at publish time"
+
+# --- 4. the numbers cannot be edited out from under people ----------------------
+
+Section "4. Capacity cannot be cut below what is already held"
+
+# A room for five, with two seats already taken.
+$busy = Req POST "/api/events" $organizer (EventBody $eventDay "Two seats held" 5 20 22)
+$busyId = ($busy.Body | ConvertFrom-Json).id
+Req POST "/api/events/$busyId/publish" $organizer $null | Out-Null
+Req POST "/api/events/$busyId/tickets" $participant1 @{} | Out-Null
+Req POST "/api/events/$busyId/tickets" $participant2 @{} | Out-Null
+
+$zero = Req PUT "/api/events/$busyId" $organizer (EventBody $eventDay "Two seats held" 0 20 22)
+Check "capacity of zero is refused" 400 $zero.Status "validation, before any rule"
+
+$belowHeld = Req PUT "/api/events/$busyId" $organizer (EventBody $eventDay "Two seats held" 1 20 22)
+Check "capacity below the tickets held" 409 $belowHeld.Status (Detail $belowHeld)
+
+Check "exactly the tickets held is allowed" 200 (Req PUT "/api/events/$busyId" $organizer (EventBody $eventDay "Two seats held" 2 20 22)).Status "the boundary is inclusive"
+
+$venueShrink = Req PUT "/api/venues/$venueId" $admin @{
+    name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 5
+}
+Check "the venue cannot shrink under its events" 409 $venueShrink.Status (Detail $venueShrink)
+
+# --- 5. the wrong person -------------------------------------------------------
+
+Section "5. Somebody reaches for what is not theirs"
+
+Check "a participant asks for the organizer list" 403 (Req GET "/api/events/mine" $participant1 $null).Status ""
+Check "a participant edits somebody's event" 403 (Req PUT "/api/events/$twiceId" $participant1 (EventBody $eventDay "Hijacked" 10 16 18)).Status ""
+Check "an organizer creates a venue" 403 (Req POST "/api/venues" $organizer @{ name = "Mine now"; address = "Somewhere"; capacity = 10 }).Status "venues are admin only"
+Check "nobody at all" 401 (Req GET "/api/events" $null $null).Status ""
+
+# --- 6. giving a seat back ------------------------------------------------------
+
+Section "6. A cancelled ticket returns its seat"
+
+$held = (Req GET "/api/tickets/mine" $participant1 $null).Body | ConvertFrom-Json
+$soldOutTicket = ($held | Where-Object { $_.eventId -eq $soldOutId } | Select-Object -First 1).id
+
+Check "the holder gives it back" 204 (Req POST "/api/tickets/$soldOutTicket/cancel" $participant1 $null).Status ""
+Check "and the seat is free again" 201 (Req POST "/api/events/$soldOutId/tickets" $participant2 @{}).Status "same event, previously full"
+
+# --- back to seed state ---------------------------------------------------------
+
+Section "Cleaning up"
+
+Sql "DELETE FROM tickets; DELETE FROM events;" | Out-Null
+Req PUT "/api/venues/$venueId" $admin @{
+    name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
+} | Out-Null
+
+$counts = (Sql "SELECT (SELECT count(*) FROM users)||'/'||(SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues)||'/'||(SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
+Check "users/categories/venues/events/tickets/feedbacks" "5/4/2/0/0/0" $counts ""
+
+Write-Host ""
+if ($script:fail -eq 0) {
+    Write-Host "  $script:pass scenarios behaved as documented." -ForegroundColor Green
+}
+else {
+    Write-Host "  $script:pass passed, $script:fail did not. Read the lines above before the demo." -ForegroundColor Red
+}
+Write-Host ""
+
+exit $script:fail

@@ -1,1 +1,167 @@
-/* You can add global styles to this file, and also import other style files */
+/* ---------------------------------------------------------------------------
+   Shared styles.
+
+   Deliberately small: a handful of tokens and the four or five building blocks
+   every screen needs - a card, a form field, a button, a note. Everyone is free
+   to add to this file, and everyone is better off than inventing a fifth kind of
+   button inside their own feature folder.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --colour-text: #1c2027;
+  --colour-text-muted: #5d6675;
+  --colour-border: #e2e5ea;
+  --colour-surface: #ffffff;
+  --colour-background: #f6f7f9;
+  --colour-primary: #2f6feb;
+  --colour-primary-dark: #2557c0;
+  --colour-success: #1f8a4c;
+  --colour-success-surface: #eaf6ef;
+  --colour-danger: #c1362f;
+  --colour-danger-surface: #fdeceb;
+
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--colour-background);
+  color: var(--colour-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  line-height: 1.25;
+}
+
+/* --- card ---------------------------------------------------------------- */
+
+.card {
+  display: block;
+  padding: 1.25rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+.card + .card {
+  margin-top: 1rem;
+}
+
+.card__title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* --- form ---------------------------------------------------------------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.field__label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.field__control {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  background: var(--colour-surface);
+  resize: vertical;
+}
+
+.field__control:focus-visible {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 1px;
+  border-color: var(--colour-primary);
+}
+
+.field__control:disabled {
+  background: var(--colour-background);
+  color: var(--colour-text-muted);
+}
+
+.field__hint {
+  margin: 0;
+  color: var(--colour-text-muted);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.field__error {
+  margin: 0;
+  color: var(--colour-danger);
+  font-size: 0.85rem;
+}
+
+/* --- button -------------------------------------------------------------- */
+
+.button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  border-color: var(--colour-primary);
+  background: var(--colour-primary);
+  color: #fff;
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--colour-primary-dark);
+  border-color: var(--colour-primary-dark);
+}
+
+/* --- note ---------------------------------------------------------------- */
+
+.note {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--colour-background);
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+}
+
+.note--success {
+  background: var(--colour-success-surface);
+  color: var(--colour-success);
+}
+
+.note--error {
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
+}

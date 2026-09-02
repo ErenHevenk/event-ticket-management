@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
 import { requireRole } from './core/auth/role.guard';
 
 /**
@@ -85,12 +87,51 @@ export const routes: Routes = [
   },
 
   // Check-in and the live dashboard (Intern 4).
-  // Feedback and the assists (Intern 5).
 
-  // --- Catch-all: keep this entry last, every other route wins over it. ----------------
+  // --- Feedback and the assists (Intern 5) -------------------------------------------
   {
+    path: 'events/:eventId/feedback',
+    title: 'Leave feedback',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () =>
+      import('./features/feedback/participant-feedback-page').then(
+        (m) => m.ParticipantFeedbackPage,
+      ),
+  },
+  {
+    path: 'organizer/events/:eventId/feedback',
+    title: 'Event feedback',
+    canActivate: [requireRole('Organizer', 'Admin')],
+    loadComponent: () =>
+      import('./features/feedback/organizer-feedback-panel/organizer-feedback-panel').then(
+        (m) => m.OrganizerFeedbackPanel,
+      ),
+  },
+  {
+    path: 'organizer/description-assistant',
+    title: 'Description assistant',
+    canActivate: [requireRole('Organizer', 'Admin')],
+    loadComponent: () =>
+      import('./features/ai/event-description-draft-page').then(
+        (m) => m.EventDescriptionDraftPage,
+      ),
+  },
+
+  // --- Shared ------------------------------------------------------------------------
+  {
+    path: '',
+    pathMatch: 'full',
+    // Where the root goes depends on who is asking. An unconditional redirect to sign-in
+    // sent a user who had just signed in straight back to the screen they came from, because
+    // the sign-in screen navigates here when it succeeds and this sent them back again.
+    redirectTo: () => (inject(AuthService).isSignedIn() ? '/events' : '/sign-in'),
+  },
+  {
+    // Without this a mistyped URL, a stale link, or a route somebody has not built yet
+    // matches nothing at all and the outlet renders blank, with nothing on screen or in the
+    // console to say why.
     path: '**',
     title: 'Page not found',
-    loadComponent: () => import('./shared/not-found/not-found-page').then((m) => m.NotFoundPage),
+    loadComponent: () => import('./not-found-page').then((m) => m.NotFoundPage),
   },
 ];
