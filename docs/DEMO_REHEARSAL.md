@@ -26,9 +26,14 @@ immediately before the demo.
 It exits non-zero if anything did not behave as documented. If a line is red, read it before
 the demo rather than after.
 
-**It mints tokens with `tools\dev-token.ps1`.** That script goes away with ADR-0014 when the
-login endpoint lands, at which point this should sign in properly instead - a small change,
-and whoever lands authentication is the natural person to make it.
+**Scenario 7 can pause for the better part of a minute** and has not hung: with a provider
+that never answers, the assist call waits out `Ai:TotalTimeoutSeconds` before the API reports
+the timeout. That wait is the thing being demonstrated.
+
+**It signs in through `POST /api/auth/login`** as the seeded accounts, using the development
+password the README documents. It used to mint tokens with `tools\dev-token.ps1`; that script
+was deleted with the real login (ADR-0014), which left this script calling a file that no
+longer exists, so it now does what this paragraph always said it should.
 
 ## What each scenario is for
 
@@ -91,21 +96,45 @@ draft with that id exists.
 The full event from scenario 1, its holder cancels, and the seat is immediately available to
 somebody else. Capacity counts seats that are held, not rows that exist.
 
+### 7. The assist fails, and nothing else does
+
+An event two participants reviewed, and the organizer asking for a summary of the comments.
+The assist answers **200 whether or not it worked**, and the comments, the average and the
+spread are all still there underneath it.
+
+Worth saying: this is the one scenario where **the interesting outcome is not an error code**.
+A `5xx` here would be wrong - nothing the organizer asked for has broken. They asked for
+optional help, did not get it, and the page they were reading is untouched (ADR-0007,
+ADR-0008). The line the script prints says which of the two just happened, `answered` or the
+reason it did not.
+
+The script was run in all three provider states before this was written, and passes in each:
+
+| The provider is | The line reads | The rest of the screen |
+| --- | --- | --- |
+| answering | `answered` | fine |
+| hanging (`tools\ai-stub.mjs` on `hang`) | `Timeout`, after 45s | fine |
+| not configured at all | `Disabled` | fine |
+
+The third row is what every machine without a key does, so the script stays green on a
+teammate's laptop. To force the others, see the failure table in `docs/TESTING.md`.
+
+Two more things go past on the same screen: an event **nobody** reviewed answers
+`NothingToProcess` without calling the provider at all - no key and no quota are spent on an
+empty event - and a participant asking for the summary gets **403**, because reading feedback
+in bulk is the organizer's.
+
 ## Not yet rehearsable
 
-Two of the five the roadmap names are still waiting on work that has not landed:
+One of the five the roadmap names is still waiting on work that has not landed:
 
 | Scenario | Waiting on |
 | --- | --- |
-| The same QR scanned twice | Intern 4, check-in (#10) |
-| The assist provider not answering, and the form still working | Intern 5, the assist component on the event form (#1) |
+| The same QR scanned twice | Intern 4, extending this script with the door scenarios (#23) |
 
-The backend half of the assist failure path is already in and already tested - the provider
-client turns a timeout, a dead host and a malformed response into a value rather than an
-exception, and the endpoints answer `200` with `success: false` so a failure cannot block
-anything (ADR-0007, ADR-0008). What is missing is the screen that shows it.
+Check-in itself landed with #10; what is missing is only its half of this script.
 
-When those land, add them here and to `tools\rehearse.ps1` in the same pull request.
+When it lands, add it here and to `tools\rehearse.ps1` in the same pull request.
 
 ## One thing to decide together
 

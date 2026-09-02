@@ -12,12 +12,19 @@
 # Everything it creates, it deletes. It ends by asserting the database is back at
 # seed state, so it can be run repeatedly and before a rehearsal.
 #
-# DEVELOPMENT ONLY. It mints tokens with tools\dev-token.ps1, which goes away with
-# ADR-0014 when the login endpoint lands - at which point this should sign in
-# properly instead. See docs/DEMO_REHEARSAL.md.
+# It signs in as the seeded accounts through POST /api/auth/login, so it exercises
+# the same path a person does. It used to mint tokens with tools\dev-token.ps1;
+# that script went away with the login endpoint, as ADR-0014 said it would.
+#
+# DEVELOPMENT ONLY: the seeded password is a default in the parameters below.
 # ---------------------------------------------------------------------------
 [CmdletBinding()]
-param([string] $BaseUrl = "http://localhost:5080")
+param(
+    [string] $BaseUrl = "http://localhost:5080",
+
+    # The seeded development accounts all share this. See the README.
+    [string] $SeedPassword = "Passw0rd!"
+)
 
 $ErrorActionPreference = "Continue"
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -31,17 +38,22 @@ function Sql($query) {
 }
 
 function Token($email) {
-    (powershell -ExecutionPolicy Bypass -File tools\dev-token.ps1 -Email $email 2>$null |
-        Select-Object -Last 1).Trim()
+    $response = Req POST "/api/auth/login" $null @{ email = $email; password = $SeedPassword }
+
+    if ($response.Status -ne 200) {
+        throw "Could not sign in as $email ($($response.Status)). Is the database seeded?"
+    }
+
+    ($response.Body | ConvertFrom-Json).accessToken
 }
 
-function Req($method, $path, $token, $body) {
+function Req($method, $path, $token, $body, $timeoutSec = 25) {
     $headers = @{}
     if ($token) { $headers["Authorization"] = "Bearer $token" }
 
     $parameters = @{
         Method = $method; Uri = "$BaseUrl$path"; Headers = $headers
-        UseBasicParsing = $true; TimeoutSec = 25
+        UseBasicParsing = $true; TimeoutSec = $timeoutSec
     }
     if ($null -ne $body) {
         $parameters["Body"] = ($body | ConvertTo-Json -Compress)
@@ -196,17 +208,75 @@ $soldOutTicket = ($held | Where-Object { $_.eventId -eq $soldOutId } | Select-Ob
 Check "the holder gives it back" 204 (Req POST "/api/tickets/$soldOutTicket/cancel" $participant1 $null).Status ""
 Check "and the seat is free again" 201 (Req POST "/api/events/$soldOutId/tickets" $participant2 @{}).Status "same event, previously full"
 
+# --- 7. the assist -------------------------------------------------------------
+
+Section "7. The assist fails, and nothing else does"
+
+# A day of its own. The venue holds one event per slot, so picking an hour means knowing
+# every hour the sections above already claimed - and section 3 already took AddDays(1).
+# Getting it wrong fails as a venue conflict three lines later, which reads like an assist
+# problem and is not one.
+$assistDay = $eventDay.AddDays(2)
+
+$reviewed = Req POST "/api/events" $organizer (EventBody $assistDay "Reviewed afterwards" 10 8 9)
+$reviewedId = ($reviewed.Body | ConvertFrom-Json).id
+Req POST "/api/events/$reviewedId/publish" $organizer $null | Out-Null
+Req POST "/api/events/$reviewedId/tickets" $participant1 @{} | Out-Null
+Req POST "/api/events/$reviewedId/tickets" $participant2 @{} | Out-Null
+Req POST "/api/events/$reviewedId/complete" $organizer $null | Out-Null
+
+Check "a participant reviews the event" 201 (Req POST "/api/events/$reviewedId/feedback" $participant1 @{ rating = 5; comment = "The hands-on session was the best part." }).Status ""
+Check "and so does the other one" 201 (Req POST "/api/events/$reviewedId/feedback" $participant2 @{ rating = 2; comment = "Started late and ran over." }).Status ""
+
+# Longer than the API will take. Ai:TotalTimeoutSeconds is 45, so at the default 25 the
+# script gives up first and reports -1 - hiding the honest answer this scenario exists to
+# show. Raise both together if that budget ever changes.
+$summary = Req POST "/api/ai/events/$reviewedId/feedback-summary" $organizer @{} 90
+$assist = $null
+try { $assist = $summary.Body | ConvertFrom-Json } catch { }
+if ($null -eq $assist) { $outcome = "unreadable body" }
+elseif ($assist.success) { $outcome = "answered" }
+else { $outcome = $assist.failureReason }
+
+# What the brief asks us to demonstrate is not that the assist works. It is that
+# whether it works is invisible to everything else on the screen - so this passes
+# on a machine with no key, with a dead provider, and with a working one, and
+# prints which of those it just saw.
+Check "the assist answers 200 either way" 200 $summary.Status $outcome
+Check "the comments are still readable" 200 (Req GET "/api/events/$reviewedId/feedback" $organizer $null).Status "the summary is an extra view, never a replacement"
+Check "so are the average and the spread" 200 (Req GET "/api/events/$reviewedId/feedback/summary" $organizer $null).Status ""
+
+$empty = Req POST "/api/events" $organizer (EventBody $assistDay "Nothing to summarise" 10 20 21)
+Check "an event nobody reviewed" 201 $empty.Status (Detail $empty)
+$emptyId = ($empty.Body | ConvertFrom-Json).id
+Req POST "/api/events/$emptyId/publish" $organizer $null | Out-Null
+Req POST "/api/events/$emptyId/complete" $organizer $null | Out-Null
+
+$nothing = (Req POST "/api/ai/events/$emptyId/feedback-summary" $organizer @{}).Body | ConvertFrom-Json
+Check "an event with no comments never calls out" "NothingToProcess" $nothing.failureReason "no quota spent on an empty event"
+
+Check "a participant asks for the summary" 403 (Req POST "/api/ai/events/$reviewedId/feedback-summary" $participant1 @{}).Status "reading feedback is the organizer's"
+
 # --- back to seed state ---------------------------------------------------------
 
 Section "Cleaning up"
 
-Sql "DELETE FROM tickets; DELETE FROM events;" | Out-Null
+# Signing in four times leaves four refresh tokens behind, so they go too - this script
+# claims to delete everything it creates and that now includes its own sessions.
+Sql "DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
 Req PUT "/api/venues/$venueId" $admin @{
     name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
 } | Out-Null
 
-$counts = (Sql "SELECT (SELECT count(*) FROM users)||'/'||(SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues)||'/'||(SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
-Check "users/categories/venues/events/tickets/feedbacks" "5/4/2/0/0/0" $counts ""
+# What this asserts is that the script left nothing behind, not that the database is
+# pristine. Pinning the user count was wrong: anybody who has signed up through the real
+# registration screen would fail it, and a colleague trying the app is not contamination.
+$leftBehind = (Sql "SELECT (SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
+Check "events/tickets/feedbacks this script created" "0/0/0" $leftBehind ""
+
+# The fixtures it depends on, on the other hand, must still be there.
+$fixtures = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
+Check "the seeded categories and venues are intact" "4/2" $fixtures ""
 
 Write-Host ""
 if ($script:fail -eq 0) {

@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 321 backend tests and 117 Angular tests, every negative suite mutation-checked.
+- 354 backend tests and 158 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -107,7 +107,10 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
-- [ ] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
+- [ ] **The rehearsal itself** - the team walking the script together, which is the part the
+      brief actually asks for. The harness now covers six of the seven scenarios; the assist
+      one was added and run in all three provider states (answering, hanging, no key), and the
+      check-in half is Intern 4's #23
 - [x] **Get a real provider key and configure it.** Done - both assists now answer from the
       real provider, which took a model change and a measured timeout envelope on top of the
       key (ADR-0502). **Everyone needs their own key** to run the assists locally: get one from
@@ -126,11 +129,15 @@ Every item is one branch and one pull request. Tick them as they merge.
       and none of them is anybody's assignment. They are the queue you take from when your own
       module has nothing unblocked in it - not work to schedule, and never a reason to leave a
       minimum delivery criterion open. See the list below
-- [ ] **Extend `AuditLog` coverage to each module's own critical operations** - event publish
-      and cancel, ticket registration and cancellation, check-in admission, an assist call
-      failing. The writer exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
+- [ ] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
+      exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
       `Record(action, entityName, entityId)` next to the write it describes. One line per
-      operation, in the handler that already owns it
+      operation, in the handler that already owns it. Still open:
+  - [x] Event publish and cancel — also complete and close-registration, since one line in
+        `ChangeEventStatusCommandHandler` covers all three (Intern 2)
+  - [ ] Ticket registration and cancellation (Intern 3)
+  - [ ] Check-in admission (Intern 4)
+  - [ ] An assist call failing (Intern 5)
 
 ## User stories
 
@@ -196,7 +203,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 321 backend, 117 Angular |
+| Basic unit tests | **done** - 354 backend, 158 Angular |
 
 ### Bonus features
 
@@ -211,7 +218,7 @@ reviewing somebody's open pull request.
 | Docker Compose running **the API as well as** PostgreSQL | half done - Compose brings up the database, the API runs on the host |
 | Ticket email | open |
 | Event reminder notifications | open |
-| Waitlist | open |
+| Waitlist | **done** - Intern 3, ADR-0302 |
 | CSV/Excel export of attendees | open |
 | Simple organizer reports | open |
 
