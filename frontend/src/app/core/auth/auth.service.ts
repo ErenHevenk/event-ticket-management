@@ -4,6 +4,7 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxj
 import { environment } from '../../../environments/environment';
 import {
   AuthResult,
+  ChangePasswordRequest,
   CurrentUserProfile,
   LoginRequest,
   RegisterRequest,
@@ -79,6 +80,12 @@ export class AuthService {
 
   updateProfile(request: UpdateProfileRequest): Observable<CurrentUserProfile> {
     return this.http.put<CurrentUserProfile>(`${environment.apiBaseUrl}/api/auth/me`, request);
+  }
+
+  changePassword(request: ChangePasswordRequest): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiBaseUrl}/api/auth/me/password`, request)
+      .pipe(map(() => undefined));
   }
 
   /** Used by the interceptor on a 401. Deduplicated so concurrent 401s share one HTTP call. */

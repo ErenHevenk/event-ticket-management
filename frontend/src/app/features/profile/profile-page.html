@@ -59,5 +59,55 @@
         }
       }
     </div>
+
+    <div class="profile-card">
+      <h1>Password</h1>
+
+      @if (passwordSuccessMessage()) {
+        <p class="form-error profile-success">{{ passwordSuccessMessage() }}</p>
+      }
+      @if (passwordErrorMessage()) {
+        <p class="form-error">{{ passwordErrorMessage() }}</p>
+      }
+
+      @if (!changingPassword()) {
+        <button type="button" (click)="startChangingPassword()">Change password</button>
+      } @else {
+        <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" novalidate>
+          <label>
+            Current password
+            <input type="password" formControlName="currentPassword" autocomplete="current-password" />
+            @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid) {
+              <span class="field-error">Current password is required.</span>
+            }
+          </label>
+
+          <label>
+            New password
+            <input type="password" formControlName="newPassword" autocomplete="new-password" />
+            @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
+              <span class="field-error">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</span>
+            }
+          </label>
+
+          <label>
+            Confirm new password
+            <input type="password" formControlName="confirmNewPassword" autocomplete="new-password" />
+            @if (passwordForm.controls.confirmNewPassword.touched && passwordForm.errors?.['passwordsMismatch']) {
+              <span class="field-error">Passwords do not match.</span>
+            }
+          </label>
+
+          <div class="profile-actions">
+            <button type="submit" [disabled]="changingPasswordSaving()">
+              {{ changingPasswordSaving() ? 'Changing…' : 'Change password' }}
+            </button>
+            <button type="button" class="profile-actions__secondary" (click)="cancelChangingPassword()">
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+    </div>
   </div>
 }

@@ -1,3 +1,4 @@
+using EventTicket.Application.Features.Auth.Commands.ChangePassword;
 using EventTicket.Application.Features.Auth.Commands.Login;
 using EventTicket.Application.Features.Auth.Commands.Logout;
 using EventTicket.Application.Features.Auth.Commands.Refresh;
@@ -84,5 +85,18 @@ public sealed class AuthController : ApiControllerBase
     {
         var result = await Sender.Send(command, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>Changes the caller's own password. Requires the current one.</summary>
+    [HttpPost("me/password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordCommand command, CancellationToken cancellationToken)
+    {
+        await Sender.Send(command, cancellationToken);
+        return NoContent();
     }
 }

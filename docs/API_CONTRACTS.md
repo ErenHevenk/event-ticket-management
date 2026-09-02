@@ -115,6 +115,21 @@ name and email is the obvious counterpart to reading them. `200 OK` with the sam
 | `400` | a field fails validation |
 | `409` | the new email is already used by a different account |
 
+### `POST /api/auth/me/password`
+
+```json
+{ "currentPassword": "OldPassw0rd", "newPassword": "NewPassw0rd" }
+```
+
+Not in the original planned surface either, same reasoning as `PUT /api/auth/me`. Requires
+the current password - the access token proves who is asking, not that they still know it -
+so a stolen but still-valid token cannot silently lock the real owner out. `204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the current password is wrong |
+
 ---
 
 ## Events, venues, categories - Intern 2
