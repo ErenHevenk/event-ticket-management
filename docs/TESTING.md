@@ -4,7 +4,7 @@
 dotnet test
 ```
 
-77 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+151 tests. xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 
 ## What is tested where
 
@@ -106,6 +106,9 @@ Every negative suite here has been mutation-checked:
 - The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
   refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
   happens to let the accepted case through by accident.
+- The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
+  regardless of which id it was requested for. `does not let a stale response overwrite the
+  ticket after the id changes` went red.
 
 Each was reverted and the suite went green again.
 
@@ -128,7 +131,11 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- The Angular application. Worth adding when the screens exist.
+- Most of the Angular application still - worth adding as each set of screens lands. The
+  ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`, `RegisterButton`)
+  are the first, using `TestBed` with `provideZonelessChangeDetection` and
+  `HttpTestingController`, the same shape as the backend's fakes: real component and real
+  template, a stubbed network.
 - An end-to-end run through a live provider. It needs a key, costs money, and answers
   differently every time. The stubbed client covers the shapes; the live path is checked by
   hand once per change to the client.

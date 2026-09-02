@@ -1,0 +1,82 @@
+.ticket-detail {
+  max-width: 28rem;
+}
+
+.ticket-detail__back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: #55606b;
+  text-decoration: none;
+}
+
+.ticket-detail__back:hover {
+  text-decoration: underline;
+}
+
+.ticket-detail__date {
+  color: #55606b;
+  margin-top: -0.5rem;
+}
+
+.ticket-detail__status {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+}
+
+.ticket-detail__status--active {
+  background: #e3f5e9;
+  color: #1e7a42;
+}
+
+.ticket-detail__status--cancelled {
+  background: #f2f2f2;
+  color: #6b6b6b;
+}
+
+.ticket-detail__status--checkedin {
+  background: #e6eefc;
+  color: #2255ab;
+}
+
+.ticket-detail__number,
+.ticket-detail__attendee {
+  color: #55606b;
+}
+
+.ticket-detail__qr {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+  margin: 1.5rem 0;
+  border: 1px solid #e2e5ea;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+.ticket-detail__note {
+  color: #55606b;
+}
+
+.ticket-detail__note--error {
+  color: #b3261e;
+}
+
+.ticket-detail__cancel {
+  margin-top: 1rem;
+}
+
+.ticket-detail__confirm {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2e5ea;
+  border-radius: 0.5rem;
+}
+
+.ticket-detail__confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

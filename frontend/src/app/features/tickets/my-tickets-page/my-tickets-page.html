@@ -1,0 +1,30 @@
+<section class="my-tickets">
+  <h1>My tickets</h1>
+
+  @if (loadError()) {
+    <p class="my-tickets__note">Your tickets could not be loaded. Try reloading the page.</p>
+  } @else if (tickets(); as ticketList) {
+    @if (ticketList.length === 0) {
+      <p class="my-tickets__note">You have not registered for any events yet.</p>
+    } @else {
+      <ul class="my-tickets__list">
+        @for (ticket of ticketList; track ticket.id) {
+          <li class="ticket-row">
+            <a class="ticket-row__link" [routerLink]="['/tickets', ticket.id]">
+              <span class="ticket-row__title">{{ ticket.eventTitle }}</span>
+              <span class="ticket-row__date">{{ ticket.eventStartDate | date: 'medium' }}</span>
+              <span class="ticket-row__number">{{ ticket.ticketNumber }}</span>
+              <span
+                class="ticket-row__status ticket-row__status--{{ ticket.status.toLowerCase() }}"
+              >
+                {{ ticket.status }}
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="my-tickets__note">Loading…</p>
+  }
+</section>

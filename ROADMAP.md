@@ -61,7 +61,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Ticket number and QR token generation
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
-- [ ] My tickets screen with the QR image
+- [x] My tickets screen with the QR image
 
 ### Intern 4 - Check-in and the live dashboard
 
