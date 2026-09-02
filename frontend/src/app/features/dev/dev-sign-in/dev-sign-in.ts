@@ -70,6 +70,12 @@ export class DevSignIn {
     this.auth.setAccessToken(value);
 
     if (!this.auth.isSignedIn()) {
+      // The write above is how the token gets decoded at all, so a token that turns out to be
+      // unreadable or expired has already reached localStorage by the time we know. Take it
+      // back out: the interceptor attaches whatever token is stored without asking whether it
+      // is usable, so leaving it there means every later request carries a dead one while the
+      // screen says signing in failed.
+      this.auth.signOut();
       this.error.set('The token could not be read, or it has already expired.');
       return;
     }

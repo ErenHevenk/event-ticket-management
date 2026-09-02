@@ -1,122 +1,140 @@
-@if (loadError(); as message) {
-  <p class="note note--error" role="alert">{{ message }}</p>
-} @else {
-  <section class="card">
-    <h2 class="card__title">Feedback</h2>
+<section class="card">
+  <h2 class="card__title">Feedback</h2>
 
-    @if (summary(); as stats) {
-      @if (stats.totalCount === 0) {
-        <p class="note">No feedback yet. It can be left once the event is completed.</p>
-      } @else {
-        <div class="overview">
-          <div class="overview__average">
-            <span class="overview__number">{{ stats.averageRating | number: '1.1-2' }}</span>
-            <app-star-rating readonly [value]="stats.averageRating" label="Average rating" />
-            <span class="overview__count">
-              {{ stats.totalCount }} {{ stats.totalCount === 1 ? 'response' : 'responses' }}
-            </span>
-          </div>
-
-          <ul class="distribution">
-            @for (star of stars; track star) {
-              <li class="distribution__row">
-                <span class="distribution__label">{{ star }}&#9733;</span>
-                <span class="distribution__track">
-                  <span class="distribution__bar" [style.width.%]="barWidth(star)"></span>
-                </span>
-                <span class="distribution__count">{{ countFor(star) }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
+  @if (summaryError(); as message) {
+    <p class="note note--error" role="alert">{{ message }}</p>
+  } @else if (summary(); as stats) {
+    @if (stats.totalCount === 0) {
+      <p class="note">No feedback yet. It can be left once the event is completed.</p>
     } @else {
-      <p class="note">Loading...</p>
-    }
-  </section>
+      <div class="overview">
+        <div class="overview__average">
+          <span class="overview__number">{{ stats.averageRating | number: '1.1-2' }}</span>
+          <app-star-rating readonly [value]="stats.averageRating" label="Average rating" />
+          <span class="overview__count">
+            {{ stats.totalCount }} {{ stats.totalCount === 1 ? 'response' : 'responses' }}
+          </span>
+        </div>
 
-  @if (hasFeedback()) {
-    <section class="card">
-      <h2 class="card__title">Summary</h2>
-
-      @switch (assistState()) {
-        @case ('ready') {
-          <blockquote class="summary">{{ assistText() }}</blockquote>
-          <p class="field__hint summary__note">
-            A generated overview of the comments below, which are unchanged.
-          </p>
-          <button type="button" class="button" (click)="dismissSummary()">Hide summary</button>
-        }
-        @case ('failed') {
-          <p class="note note--error" role="status">{{ assistMessage() }}</p>
-          <button type="button" class="button" (click)="summarise()">Try again</button>
-        }
-        @default {
-          <p class="note">
-            Condense the comments into a short read. The originals stay exactly as written.
-          </p>
-          <button
-            type="button"
-            class="button button--primary"
-            [disabled]="assistState() === 'working'"
-            (click)="summarise()"
-          >
-            {{ assistState() === 'working' ? 'Reading the comments...' : 'Summarize reviews' }}
-          </button>
-        }
-      }
-    </section>
-  }
-
-  @if (page(); as result) {
-    @if (result.items.length > 0) {
-      <section class="card">
-        <h2 class="card__title">Comments</h2>
-
-        <ul class="comments">
-          @for (item of result.items; track item.id) {
-            <li class="comment">
-              <div class="comment__head">
-                <app-star-rating readonly [value]="item.rating" label="Rating" />
-                <span class="comment__author">{{ item.userName }}</span>
-                <time class="comment__date" [attr.datetime]="item.createdDate">
-                  {{ item.createdDate | date: 'd MMM y' }}
-                </time>
-              </div>
-
-              @if (item.comment) {
-                <p class="comment__body">{{ item.comment }}</p>
-              } @else {
-                <p class="comment__body comment__body--empty">Rating only, no comment.</p>
-              }
+        <ul class="distribution">
+          @for (star of stars; track star) {
+            <li class="distribution__row">
+              <span class="distribution__label">{{ star }}&#9733;</span>
+              <span class="distribution__track">
+                <span class="distribution__bar" [style.width.%]="barWidth(star)"></span>
+              </span>
+              <span class="distribution__count">{{ countFor(star) }}</span>
             </li>
           }
         </ul>
+      </div>
+    }
+  } @else {
+    <p class="note">Loading...</p>
+  }
+</section>
 
-        @if (result.totalPages > 1) {
-          <nav class="pager" aria-label="Comment pages">
-            <button
-              type="button"
-              class="button"
-              [disabled]="!result.hasPrevious"
-              (click)="goToPage(result.page - 1)"
-            >
-              Previous
-            </button>
+@if (hasFeedback()) {
+  <section class="card">
+    <h2 class="card__title">Summary</h2>
 
-            <span class="pager__status">Page {{ result.page }} of {{ result.totalPages }}</span>
+    @switch (assistState()) {
+      @case ('ready') {
+        <blockquote class="summary">{{ assistText() }}</blockquote>
+        <p class="field__hint summary__note">
+          A generated overview of the comments below, which are unchanged.
+        </p>
+        <button type="button" class="button" (click)="dismissSummary()">Hide summary</button>
+      }
+      @case ('failed') {
+        <p class="note note--error" role="status">{{ assistMessage() }}</p>
+        <button type="button" class="button" (click)="summarise()">Try again</button>
+      }
+      @default {
+        <p class="note">
+          Condense the comments into a short read. The originals stay exactly as written.
+        </p>
+        <button
+          type="button"
+          class="button button--primary"
+          [disabled]="assistState() === 'working'"
+          (click)="summarise()"
+        >
+          {{ assistState() === 'working' ? 'Reading the comments...' : 'Summarize reviews' }}
+        </button>
+      }
+    }
+  </section>
+}
 
-            <button
-              type="button"
-              class="button"
-              [disabled]="!result.hasNext"
-              (click)="goToPage(result.page + 1)"
-            >
-              Next
-            </button>
-          </nav>
+<section class="card">
+  <h2 class="card__title">Comments</h2>
+
+  @if (listError(); as message) {
+    <p class="note note--error" role="alert">{{ message }}</p>
+  } @else if (page(); as result) {
+    @if (loading()) {
+      <p class="note" role="status">Loading page {{ currentPage() }}...</p>
+    }
+
+    @if (result.items.length === 0) {
+      <!-- A resolved page with nothing on it still has to say so. Drawing nothing left an
+           organizer looking at an average with no comments and no explanation. -->
+      <p class="note">
+        @if (result.page > 1) {
+          There is nothing on page {{ result.page }}.
+        } @else {
+          No comments yet. A participant can leave one once the event is completed.
         }
-      </section>
+      </p>
+
+      @if (result.page > 1) {
+        <button type="button" class="button" (click)="goToPage(1)">Back to page 1</button>
+      }
+    } @else {
+      <ul class="comments">
+        @for (item of result.items; track item.id) {
+          <li class="comment">
+            <div class="comment__head">
+              <app-star-rating readonly [value]="item.rating" label="Rating" />
+              <span class="comment__author">{{ item.userName }}</span>
+              <time class="comment__date" [attr.datetime]="item.createdDate">
+                {{ item.createdDate | date: 'd MMM y' }}
+              </time>
+            </div>
+
+            @if (item.comment) {
+              <p class="comment__body">{{ item.comment }}</p>
+            } @else {
+              <p class="comment__body comment__body--empty">Rating only, no comment.</p>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (result.totalPages > 1) {
+        <nav class="pager" aria-label="Comment pages">
+          <button
+            type="button"
+            class="button"
+            [disabled]="!result.hasPrevious"
+            (click)="goToPage(result.page - 1)"
+          >
+            Previous
+          </button>
+
+          <span class="pager__status">Page {{ result.page }} of {{ result.totalPages }}</span>
+
+          <button
+            type="button"
+            class="button"
+            [disabled]="!result.hasNext"
+            (click)="goToPage(result.page + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
     }
   }
-}
+</section>

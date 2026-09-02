@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from './app.routes';
@@ -128,6 +128,32 @@ describe('the feedback and assist routes', () => {
       const harness = await navigateAs('Participant', `/organizer/events/${EVENT_ID}/feedback`);
 
       expect(harness.routeNativeElement!.querySelector('.overview')).toBeNull();
+    });
+  });
+
+  describe('the shared routes', () => {
+    it('sends a signed-out visitor at the root to sign-in', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/');
+
+      expect(TestBed.inject(Router).url).toBe('/sign-in');
+    });
+
+    it('sends a signed-in visitor at the root somewhere they can actually use', async () => {
+      // The root used to redirect to sign-in unconditionally, and the sign-in screen
+      // navigates here when it succeeds - so signing in put you straight back where you
+      // started, with no error and nothing to explain it.
+      const harness = await navigateAs('Participant', '/');
+
+      expect(TestBed.inject(Router).url).not.toBe('/sign-in');
+    });
+
+    it('says so for a URL that matches nothing', async () => {
+      const harness = await navigateAs('Participant', '/no-such-screen');
+
+      // Without a catch-all this rendered an empty outlet: nothing on screen, nothing in
+      // the console, indistinguishable from a screen that failed to load.
+      expect(harness.routeNativeElement!.textContent).toContain('Page not found');
     });
   });
 

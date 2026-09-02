@@ -36,8 +36,25 @@ export class OrganizerFeedbackPanel {
   protected readonly summary = signal<FeedbackSummaryStats | null>(null);
   protected readonly page = signal<PagedResult<Feedback> | null>(null);
   protected readonly currentPage = signal(1);
-  protected readonly loadError = signal<string | null>(null);
+
+  // Two calls, two errors. A single shared one meant a failed summary blanked the whole
+  // screen, comments included, even though the list request had already come back fine.
+  protected readonly summaryError = signal<string | null>(null);
+  protected readonly listError = signal<string | null>(null);
+
   protected readonly loading = signal(false);
+
+  /**
+   * Identifies the load a response belongs to, so a slower request cannot win by landing
+   * last. The reachable way to get two loads in flight is to open a different event before
+   * the first has answered; paging cannot, because the pager's buttons are drawn from the
+   * loaded result rather than from `currentPage`, so clicking Next twice quickly asks for the
+   * same page twice instead of skipping ahead.
+   */
+  private loadToken = 0;
+
+  /** So a change of event can be told apart from a change of page. */
+  private lastEventId: string | null = null;
 
   protected readonly assistState = signal<'idle' | 'working' | 'ready' | 'failed'>('idle');
   protected readonly assistText = signal('');
@@ -48,10 +65,20 @@ export class OrganizerFeedbackPanel {
 
   constructor() {
     effect(() => {
-      // Re-runs whenever the route points at a different event, or the page changes.
+      // Only the event is tracked here. Paging loads directly from goToPage, which keeps this
+      // effect from re-running on a page change and lets it do one thing: start the new event
+      // at page one. Without that reset, opening event B from page 3 of event A asks for a
+      // page B may not have, and an empty result took the pager away with it - leaving no way
+      // back to page one.
       const eventId = this.eventId();
-      const page = this.currentPage();
-      this.load(eventId, page);
+
+      if (eventId === this.lastEventId) {
+        return;
+      }
+
+      this.lastEventId = eventId;
+      this.currentPage.set(1);
+      this.load(eventId, 1);
     });
   }
 
@@ -76,6 +103,7 @@ export class OrganizerFeedbackPanel {
 
   protected goToPage(page: number): void {
     this.currentPage.set(page);
+    this.load(this.eventId(), page);
   }
 
   protected summarise(): void {
@@ -87,13 +115,16 @@ export class OrganizerFeedbackPanel {
     this.assistFailure.set(null);
 
     this.aiApi.summarizeFeedbacks(this.eventId()).subscribe((response) => {
-      if (response.success && response.text) {
+      if (response.success && response.text?.trim()) {
         this.assistText.set(response.text);
         this.assistState.set('ready');
         return;
       }
 
-      this.assistFailure.set(response.failureReason);
+      // A success carrying nothing is not the same as a failure with no reason given. An
+      // empty string is falsy, so this used to fall through with failureReason still null and
+      // show the catch-all wording, hiding the EmptyResponse message written for this case.
+      this.assistFailure.set(response.success ? 'EmptyResponse' : response.failureReason);
       this.assistState.set('failed');
     });
   }
@@ -105,21 +136,40 @@ export class OrganizerFeedbackPanel {
   }
 
   private load(eventId: string, page: number): void {
+    const token = ++this.loadToken;
+
     this.loading.set(true);
-    this.loadError.set(null);
+    this.summaryError.set(null);
+    this.listError.set(null);
 
     this.feedbackApi.summary(eventId).subscribe({
-      next: (summary) => this.summary.set(summary),
-      error: (error: HttpErrorResponse) => this.loadError.set(describeLoadError(error)),
+      next: (summary) => {
+        if (token === this.loadToken) {
+          this.summary.set(summary);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        if (token === this.loadToken) {
+          this.summaryError.set(describeLoadError(error));
+        }
+      },
     });
 
     this.feedbackApi.list(eventId, page, PAGE_SIZE).subscribe({
       next: (result) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+
         this.page.set(result);
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {
-        this.loadError.set(describeLoadError(error));
+        if (token !== this.loadToken) {
+          return;
+        }
+
+        this.listError.set(describeLoadError(error));
         this.loading.set(false);
       },
     });

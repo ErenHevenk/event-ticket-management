@@ -141,9 +141,42 @@ Every negative suite here has been mutation-checked:
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
 
+- The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
+  response applies whichever load it belongs to. `ignores a response for the event it has
+  already navigated away from` went red.
+- The panel's summary error made to write the list error too, which is what a single shared
+  error signal amounted to. `still shows the comments that did load` went red.
+- The panel's page reset removed, so a new event keeps the page number of the old one.
+  `starts a different event at page one` went red - **after** the test was corrected; see
+  below.
+- The empty-page branch of the comments template made unreachable. `says so when a page comes
+  back with nothing on it` went red.
+- `EmptyResponse` no longer distinguished from a failure with no reason. `reports an empty
+  assist answer as empty rather than as a generic failure` went red.
+- The root redirect made unconditional again and the `**` route removed. Two route tests went
+  red, one for each.
+
 Each was reverted and the suite went green again.
 
-One mutation deliberately did **not** go red, and it is the useful one: restoring the
+## Two mutations that stayed green, which is why the step exists
+
+Both were tests of mine, and both looked fine until something was deliberately broken under
+them.
+
+**A test that asserted the wrong thing.** `starts a different event at page one` flushed a
+response *claiming* to be page 3 and then checked the next request asked for page 1. But
+`currentPage` is only written by the pager, so it had never left 1: removing the reset changed
+nothing and the test stayed green. It now pages forward through the UI first, and the same
+mutation turns it red.
+
+**A test that could not fail at all.** A spec asserted that a read-only star renders smaller
+than an interactive one, by reading `getComputedStyle`. jsdom does not apply component
+stylesheets, so it measured the default size and passed no matter what the stylesheet said -
+including against the broken selector it was written to catch. It was deleted rather than
+kept. What actually settled that question was measuring in a real browser: 25.6px with the old
+selector, 16.8px with `:host(...)`. Anything about rendered size belongs there, not here.
+
+One more deliberately did **not** go red, and it is the useful one: restoring the
 original `Comment.Trim() != ""` query left all 77 tests green. The in-memory provider cannot
 tell the two versions apart. When a mutation you expect to fail does not, that is a finding
 about the suite, not a licence to skip the change - write down what the tests cannot see.

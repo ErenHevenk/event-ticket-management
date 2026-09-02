@@ -26,6 +26,13 @@ export class StarRating {
   /** Announced to screen readers in place of the bare numbers. */
   readonly label = input('Rating');
 
+  /**
+   * How many stars to fill. Rounded, because the value can be a fractional average: at 4.67,
+   * `star <= value()` fills four, which reads as "barely four" beside a label saying 4.67.
+   * The label keeps the exact number; only the drawing is rounded.
+   */
+  protected readonly filledCount = computed(() => Math.round(this.value()));
+
   protected readonly stars = computed(() =>
     Array.from(
       { length: RATING_RANGE.max - RATING_RANGE.min + 1 },

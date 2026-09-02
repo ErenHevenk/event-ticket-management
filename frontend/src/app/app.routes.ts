@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
 import { requireRole } from './core/auth/role.guard';
 
 /**
@@ -97,5 +99,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dev/dev-sign-in/dev-sign-in').then((m) => m.DevSignIn),
   },
 
-  { path: '', pathMatch: 'full', redirectTo: 'sign-in' },
+  // --- Shared ------------------------------------------------------------------------
+  {
+    path: '',
+    pathMatch: 'full',
+    // Where the root goes depends on who is asking. An unconditional redirect to sign-in
+    // sent a user who had just signed in straight back to the screen they came from, because
+    // the sign-in screen navigates here when it succeeds and this sent them back again.
+    redirectTo: () => (inject(AuthService).isSignedIn() ? '/events' : '/sign-in'),
+  },
+  {
+    // Without this a mistyped URL, a stale link, or a route somebody has not built yet
+    // matches nothing at all and the outlet renders blank, with nothing on screen or in the
+    // console to say why.
+    path: '**',
+    title: 'Page not found',
+    loadComponent: () => import('./not-found-page').then((m) => m.NotFoundPage),
+  },
 ];

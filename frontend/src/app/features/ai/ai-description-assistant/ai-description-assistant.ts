@@ -78,13 +78,17 @@ export class AiDescriptionAssistant {
         notes: emptyToNull(this.notes()),
       })
       .subscribe((response) => {
-        if (response.success && response.text) {
+        if (response.success && response.text?.trim()) {
           this.draft.set(response.text);
           this.state.set('ready');
           return;
         }
 
-        this.failureReason.set(response.failureReason);
+        // A success carrying nothing is not the same as a failure with no reason given. An
+        // empty string is falsy, so this used to fall through with failureReason still null
+        // and show the catch-all wording instead of the EmptyResponse message, which is the
+        // one that actually tells an organizer what to do about it.
+        this.failureReason.set(response.success ? 'EmptyResponse' : response.failureReason);
         this.state.set('failed');
       });
   }

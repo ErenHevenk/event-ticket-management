@@ -68,6 +68,15 @@ describe('StarRating', () => {
       expect(filled()).toBe(4);
     });
 
+    it('rounds a fractional average instead of flooring it', async () => {
+      fixture.componentRef.setInput('value', 3.67);
+      await fixture.whenStable();
+
+      // star <= value() filled three, which reads as "barely three" beside a label saying
+      // 3.67. The label keeps the exact number; only the drawing rounds.
+      expect(filled()).toBe(4);
+    });
+
     it('exposes no control a reader could try to operate', () => {
       expect(buttons()).toHaveLength(0);
       expect(fixture.nativeElement.querySelector('[role=radiogroup]')).toBeNull();

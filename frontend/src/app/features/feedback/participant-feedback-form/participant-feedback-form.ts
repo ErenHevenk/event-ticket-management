@@ -9,7 +9,14 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { FeedbackApiService } from '../feedback-api.service';
 import { Feedback, MAX_COMMENT_LENGTH, RATING_RANGE } from '../feedback.models';
@@ -56,22 +63,31 @@ export class ParticipantFeedbackForm {
   protected readonly form = this.formBuilder.nonNullable.group({
     rating: [
       0,
-      [Validators.required, Validators.min(RATING_RANGE.min), Validators.max(RATING_RANGE.max)],
+      // Not Validators.required: it treats 0 as a value and passes, and 0 is precisely what
+      // "no star chosen" means here. Rejecting an unrated submission used to rest entirely on
+      // the min validator doing it as a side effect, which would stop being true the moment
+      // anyone decided the two were redundant.
+      [ratingChosen, Validators.min(RATING_RANGE.min), Validators.max(RATING_RANGE.max)],
     ],
     comment: ['', [Validators.maxLength(MAX_COMMENT_LENGTH)]],
   });
 
-  protected readonly commentLength = signal(0);
+  /**
+   * Read from the control rather than kept alongside it. The counter used to be updated only
+   * from the native input event, so any later feature that set the value in code - clearing
+   * the form after a submit, restoring a draft - would have left the number stale.
+   */
+  protected readonly commentLength = computed(() => this.commentValue().length);
+
+  private readonly commentValue = toSignal(this.form.controls.comment.valueChanges, {
+    initialValue: '',
+  });
 
   protected readonly isBusy = computed(() => this.state() === 'submitting');
 
   protected setRating(rating: number): void {
     this.form.controls.rating.setValue(rating);
     this.form.controls.rating.markAsTouched();
-  }
-
-  protected onCommentInput(value: string): void {
-    this.commentLength.set(value.length);
   }
 
   protected submit(): void {
@@ -125,4 +141,12 @@ function describeSubmitError(error: HttpErrorResponse): string {
     default:
       return 'Something went wrong while saving your feedback. Please try again.';
   }
+}
+
+/**
+ * "A star has been chosen" as its own rule, so the sentinel is checked by name rather than
+ * by whichever range validator happens to reject it.
+ */
+function ratingChosen(control: AbstractControl): ValidationErrors | null {
+  return control.value === 0 ? { required: true } : null;
 }
