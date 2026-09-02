@@ -97,6 +97,15 @@ Every negative suite here has been mutation-checked:
   `Refuses_an_organizer_who_does_not_run_this_event` went red, and only that one.
 - The `string.IsNullOrWhiteSpace` filter in `SummarizeAiFeedbacksCommandHandler` removed.
   `Leaves_out_ratings_that_came_without_a_comment` went red.
+- The capacity check in `RegisterForEventCommandHandler` replaced with `if (false)`.
+  `Refuses_registration_once_capacity_is_full` went red.
+- The ownership check in `GetTicketDetailsQueryHandler` replaced with `if (false)`.
+  `Refuses_to_return_somebody_elses_ticket` went red.
+- The ownership check in `CancelTicketCommandHandler` replaced with `if (false)`.
+  `Refuses_to_cancel_somebody_elses_ticket` went red.
+- The status check in `CancelTicketCommandHandler` replaced with `if (true)`, so it always
+  refuses. `Cancels_an_active_ticket` went red, proving the guard is not a tautology that
+  happens to let the accepted case through by accident.
 - The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
   regardless of which id it was requested for. `does not let a stale response overwrite the
   ticket after the id changes` went red.

@@ -27,7 +27,9 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Docker Compose, `tools/setup.ps1` and `tools/setup.sh`, `tools/dev-token.ps1`.
 - Angular 22 application, auth service and interceptor, role guard, SignalR client.
 - Feedback and rating end to end on the API, and both assist endpoints.
-- 77 tests, every negative suite mutation-checked.
+- Ticket registration, cancellation and the capacity lock end to end on the API.
+- Venue and category management end to end on the API.
+- 151 tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -55,10 +57,10 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 3 - Tickets and capacity
 
-- [ ] Register for an event and issue a ticket
-- [ ] Ticket number and QR token generation
-- [ ] Capacity check inside a transaction
-- [ ] Cancel a ticket and return the seat
+- [x] Register for an event and issue a ticket
+- [x] Ticket number and QR token generation
+- [x] Capacity check inside a transaction
+- [x] Cancel a ticket and return the seat
 - [x] My tickets screen with the QR image
 
 ### Intern 4 - Check-in and the live dashboard

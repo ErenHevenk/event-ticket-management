@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
         services.AddScoped<IEventNotifier, SignalREventNotifier>();
+        services.AddScoped<IEventCapacityLock, PostgresEventCapacityLock>();
 
         services.AddAiIntegration(configuration);
 

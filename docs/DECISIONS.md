@@ -214,6 +214,35 @@ FluentValidation for the same reason.
 
 Applies to every list endpoint that grows a search box, not only venues.
 
+## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
+
+**Status:** accepted
+
+`IEventCapacityLock` opens a transaction and runs `SELECT id FROM events WHERE id = @id FOR
+UPDATE` before `RegisterForEventCommandHandler` counts the tickets already issued. A second
+registration for the same event blocks on that statement until the first commits or rolls
+back, so the count it reads afterward can never be invalidated by a request it never saw.
+
+The alternative was an optimistic counter: a `SeatsTaken` column on `Event`, incremented
+under its own concurrency token, retried on conflict. It would have been fully exercisable
+against the in-memory provider, unlike a row lock. It was rejected because it duplicates
+state that `COUNT(tickets)` already answers correctly, adds a migration to a table three
+other people read and write, and turns an ordinary sold-out event into a retry loop instead
+of a single answer.
+
+The cost is real: the lock and the transaction it lives in are relational-specific, so
+`IEventCapacityLock` exists as a seam - `PostgresEventCapacityLock` in Infrastructure takes
+the real lock, and handler tests inject a no-op fake. What the lock actually does can only be
+proven against a running PostgreSQL, the same way the partial index and the check constraints
+are - see docs/TESTING.md.
+
+**Verified by hand** against the Docker Compose PostgreSQL, two curl requests fired in
+parallel with `&`/`wait` at a one-seat event: one came back `201` with a ticket, the other
+`409` with "This event is fully booked." A `SELECT` on `tickets` for that event afterward
+showed exactly one row. Also exercised in the same session and all correct: duplicate
+registration, registration outside the window, viewing or cancelling somebody else's ticket,
+double-cancel, and re-registering after a cancellation frees the seat.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted
