@@ -11,6 +11,16 @@
 
   <nav class="app-header__nav">
     @if (auth.isSignedIn()) {
+      <a routerLink="/events">Events</a>
+      @if (auth.hasAnyRole('Participant')) {
+        <a routerLink="/tickets/mine">My tickets</a>
+      }
+      @if (auth.hasAnyRole('Organizer', 'Admin')) {
+        <a routerLink="/organizer/events">My events</a>
+      }
+      @if (auth.hasAnyRole('Staff', 'Admin')) {
+        <a routerLink="/check-in">Check in</a>
+      }
       <a routerLink="/profile">Profile</a>
       <span class="app-header__role">{{ auth.role() }}</span>
       <span class="app-header__name">{{ auth.currentUser()?.name }}</span>
