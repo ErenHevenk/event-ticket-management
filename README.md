@@ -172,4 +172,5 @@ never in a tracked file.
 | `docs/DECISIONS.md` | Architecture decision records |
 | `docs/TEAM_SYNC.md` | Branching, pull requests, ownership, conflict avoidance |
 | `docs/TESTING.md` | What is tested where, and what is deliberately not |
+| `docs/DEMO_REHEARSAL.md` | The failure scenarios the demo has to cover, and how to run them |
 | `ROADMAP.md` | The four-week plan and the task board |

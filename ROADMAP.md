@@ -103,6 +103,8 @@ Every item is one branch and one pull request. Tick them as they merge.
 ### Shared
 
 - [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
+- [x] A harness for those scenarios: `tools/rehearse.ps1` drives them and prints what the API
+      answered, and `docs/DEMO_REHEARSAL.md` carries what to say while each is on screen
 - [ ] Rehearse the remaining four failure scenarios below. The assist one is done; the other
       four need the check-in feature before they can be run end to end
 - [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
