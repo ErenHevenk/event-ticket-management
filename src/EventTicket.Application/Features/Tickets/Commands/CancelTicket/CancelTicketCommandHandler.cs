@@ -42,18 +42,31 @@ public sealed class CancelTicketCommandHandler(
 
         ticket.Status = TicketStatus.Cancelled;
 
-        var promoted = await context.WaitlistEntries
-            .Where(entry => entry.EventId == ticket.EventId)
-            .OrderBy(entry => entry.CreatedDate)
-            .ThenBy(entry => entry.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        // Rule 8, on the way out as well as the way in: JoinWaitlistCommandHandler already
+        // refuses a join once registration closes, but that alone doesn't stop a promotion -
+        // without this check, a cancellation on a Completed, Cancelled or RegistrationClosed
+        // event (or one simply past its registration window) hands out a fresh Active ticket
+        // for an event nobody can still register for, which then passes the feedback module's
+        // "did they hold a ticket" check for an event they were never actually registered to.
+        var @event = await context.Events
+            .AsNoTracking()
+            .SingleAsync(e => e.Id == ticket.EventId, cancellationToken);
 
-        if (promoted is not null)
+        if (EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            await TicketIssuer.IssueAsync(
-                context, ticketNumberGenerator, promoted.EventId, promoted.UserId,
-                clock.UtcNow, cancellationToken);
-            context.WaitlistEntries.Remove(promoted);
+            var promoted = await context.WaitlistEntries
+                .Where(entry => entry.EventId == ticket.EventId)
+                .OrderBy(entry => entry.CreatedDate)
+                .ThenBy(entry => entry.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (promoted is not null)
+            {
+                await TicketIssuer.IssueAsync(
+                    context, ticketNumberGenerator, promoted.EventId, promoted.UserId,
+                    clock.UtcNow, cancellationToken);
+                context.WaitlistEntries.Remove(promoted);
+            }
         }
 
         // ticket.Version still carries the row the caller read. If a check-in landed on this

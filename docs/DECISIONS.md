@@ -597,6 +597,26 @@ codebase registers a "shared logic" class that way). Both the registration path 
 promotion path call it, so a future change to how ticket numbers are drawn cannot update one
 and silently miss the other.
 
+**The promotion also checks `EventRules.IsRegistrationOpen`, caught in review before this
+merged.** The first version took the capacity lock and reused `TicketIssuer` correctly, but
+never loaded the event at all - it promoted the oldest waiter into whatever the event's current
+state was. `JoinWaitlistCommandHandler` refuses a join once registration closes, so the front
+door was guarded; the promotion, which hands out the same kind of `Active` ticket through a
+different door, was not. Reproduced against the running API: capacity-1 event, one participant
+registered and one waitlisted, the organizer completes the event, the ticket holder cancels -
+the waiter was promoted into a `Completed` event with an `Active` ticket for it, which then
+satisfied `FeedbackRules.HasAttendingTicket` and let them submit a review for an event they were
+never registered to attend. `Completed` is only the loudest failure; the same gap promotes into
+`Cancelled` and `RegistrationClosed` events too, and into a `Published` one whose
+`registrationEndDate` has simply passed.
+
+Fixed by loading the event inside the lock already held and gating the promotion on the same
+`IsRegistrationOpen` check registration itself makes - the seat still comes back either way;
+what changes is only whether anyone is handed it. Verified both directions against the running
+API: cancelling while the event is still open still promotes the oldest waiter (unchanged);
+cancelling after the organizer completes it now leaves the waitlist entry untouched and issues
+no ticket, and the same participant's feedback attempt on that event correctly comes back `403`.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

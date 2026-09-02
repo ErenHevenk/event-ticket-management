@@ -151,6 +151,62 @@ public class CancelTicketCommandHandlerTests
         Assert.Single(context.WaitlistEntries);
     }
 
+    [Theory]
+    [InlineData(EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.Completed)]
+    [InlineData(EventStatus.Cancelled)]
+    public async Task Cancelling_does_not_promote_into_an_event_no_longer_taking_registrations(
+        EventStatus eventStatus)
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId, eventStatus);
+        var waitingId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = waitingId, Name = "Wanda Waiting", Email = "wanda@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = waitingId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        Assert.Equal(TicketStatus.Cancelled, Assert.Single(context.Tickets).Status);
+        Assert.Single(context.WaitlistEntries);
+        Assert.DoesNotContain(context.Tickets, ticket => ticket.UserId == waitingId);
+    }
+
+    [Fact]
+    public async Task Cancelling_does_not_promote_once_the_registration_window_has_closed()
+    {
+        await using var context = Arrange(
+            TicketStatus.Active, ownerId: ParticipantId, EventStatus.Published,
+            registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
+        var waitingId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = waitingId, Name = "Wanda Waiting", Email = "wanda@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = waitingId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        Assert.Equal(TicketStatus.Cancelled, Assert.Single(context.Tickets).Status);
+        Assert.Single(context.WaitlistEntries);
+        Assert.DoesNotContain(context.Tickets, ticket => ticket.UserId == waitingId);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static CancelTicketCommandHandler HandlerFor(
@@ -161,7 +217,11 @@ public class CancelTicketCommandHandlerTests
             rowLock ?? new FakeRowLock(),
             new FakeTicketNumberGenerator());
 
-    private static ApplicationDbContext Arrange(TicketStatus status, Guid ownerId)
+    private static ApplicationDbContext Arrange(
+        TicketStatus status,
+        Guid ownerId,
+        EventStatus eventStatus = EventStatus.Published,
+        DateTimeOffset? registrationEndDate = null)
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -221,11 +281,11 @@ public class CancelTicketCommandHandlerTests
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
             Capacity = 100,
-            Status = EventStatus.Published,
+            Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),
             RegistrationStartDate = now.AddDays(-10),
-            RegistrationEndDate = now.AddDays(5),
+            RegistrationEndDate = registrationEndDate ?? now.AddDays(5),
             CreatedDate = now.AddDays(-20)
         });
 

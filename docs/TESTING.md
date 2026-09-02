@@ -183,6 +183,13 @@ Every negative suite here has been mutation-checked:
 - The FIFO ordering in `CancelTicketCommandHandler`'s promotion query flipped from
   `OrderBy(CreatedDate)` to `OrderByDescending`. `Cancelling_promotes_the_oldest_waiting_participant`
   went red - it promoted the newest waiter instead of the oldest.
+- The `EventRules.IsRegistrationOpen` guard added around the promotion in
+  `CancelTicketCommandHandler` (see ADR-0302's addendum - caught in review, before merge) replaced
+  with `if (true)`. All four new tests went red:
+  `Cancelling_does_not_promote_into_an_event_no_longer_taking_registrations` for
+  `RegistrationClosed`, `Completed` and `Cancelled`, and
+  `Cancelling_does_not_promote_once_the_registration_window_has_closed` - each showed a second,
+  stray `Active` ticket in the collection where only the cancelled one should be.
 - `AiAuditActions.ForOutcome` made to return an action for every outcome, so a successful
   assist and an unconfigured one both reach the trail. All three "records nothing" tests went
   red, and only those.
