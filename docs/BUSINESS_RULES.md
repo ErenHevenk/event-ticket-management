@@ -8,17 +8,17 @@ at once - see ADR-0011.
 
 | # | Rule | Decided in | Guaranteed by | State |
 | --- | --- | --- | --- | --- |
-| 1 | A draft event is invisible to participants | `EventRules.IsVisibleToParticipants` | query filter in the event list | Intern 2 |
-| 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid` | `ck_events_capacity_positive` | Intern 2 |
-| 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue` | - | Intern 2 |
-| 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | capacity check inside a transaction | Intern 3 |
-| 5 | No second registration for the same event | `TicketRules` | `ux_tickets_event_user_active` | Intern 3 |
+| 1 | A draft event is invisible to participants | `EventRules.IsVisibleToParticipants` | `Where(e => e.Status != Draft)` in `GetPublicEventsQueryHandler`; `GetEventByIdQueryHandler` answers 404 | **done** |
+| 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid`, the create and update validators | `ck_events_capacity_positive` | **done** |
+| 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue`, checked on create, update and publish | `VenueRules.CanResizeTo` stops the venue shrinking underneath it | **done** |
+| 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | `SELECT ... FOR UPDATE` on the event row, see ADR-0300 | **done** |
+| 5 | No second registration for the same event | `RegisterForEventCommandHandler` | `ux_tickets_event_user_active` | **done** |
 | 6 | A cancelled ticket cannot check in | `TicketRules.CanBeCheckedIn` | ticket status read under `xmin` | **done** |
 | 7 | A checked-in ticket cannot be used again | `TicketRules.CanBeCheckedIn` | unique index on `check_ins.ticket_id` | **done** |
-| 8 | No registration once the window closes | `EventRules.IsRegistrationOpen` | - | Intern 3 |
+| 8 | No registration once the window closes | `EventRules.IsRegistrationOpen` | - | **done** |
 | 9 | No feedback before the event is completed | `FeedbackRules.IsEventReviewable` | - | **done** |
 | 10 | Only somebody who registered may leave feedback | `FeedbackRules.HasAttendingTicket` | - | **done** |
-| 11 | An organizer manages only their own events | `EventRules.CanBeManagedBy` | - | shared |
+| 11 | An organizer manages only their own events | `EventRules.CanBeManagedBy` | every event command; the organizer list filters on the token | **done** for events |
 | 12 | An assist failure blocks nothing | `AiResult`, `DisabledAiService` | - | **done** |
 
 Two more the data model adds:
@@ -27,6 +27,8 @@ Two more the data model adds:
 | --- | --- | --- |
 | One review per participant per event | `SubmitFeedbackCommandHandler` | unique index on `feedbacks (event_id, user_id)` |
 | A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
+| Only an `Active` ticket can be cancelled | `TicketRules.CanBeCancelled` | ticket update carries `xmin`, so a ticket checked in a moment earlier loses the race with a `409` rather than being silently cancelled |
+| No two events hold the same venue at the same hours | `EventRules.Overlaps` and `VenueAvailability` | `PostgresVenueScheduleLock` - a row lock on the venue, so two publishes cannot both read "free" (ADR-0203) |
 
 ## Where the rules live
 
