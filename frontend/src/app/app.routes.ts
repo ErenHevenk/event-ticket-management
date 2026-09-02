@@ -1,7 +1,5 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { AuthService } from './core/auth/auth.service';
 import { requireRole } from './core/auth/role.guard';
 
 /**
@@ -126,10 +124,16 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    // Where the root goes depends on who is asking. An unconditional redirect to sign-in
-    // sent a user who had just signed in straight back to the screen they came from, because
-    // the sign-in screen navigates here when it succeeds and this sent them back again.
-    redirectTo: () => (inject(AuthService).isSignedIn() ? '/events' : '/sign-in'),
+    title: 'Home',
+    // The root used to redirect a signed-in visitor to the event list. That is the right
+    // screen for a participant browsing and the wrong one for staff at a door, who arrived
+    // at a list of events with no way to reach the scanner but to know its URL. It is a
+    // home page now, offering each role what that role actually does.
+    //
+    // authGuard keeps the other half of the old behaviour: a signed-out visitor still ends
+    // up at sign-in, which matters because the sign-in screen navigates here on success.
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
   },
   {
     // Without this a mistyped URL, a stale link, or a route somebody has not built yet
