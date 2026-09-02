@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using EventTicket.Application.Common.Behaviors;
+using EventTicket.Application.Common.Interfaces;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,14 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+        // One AuditTrail per request: a handler records onto it through IAuditTrail, and
+        // AuditLoggingBehavior - registered after validation, so nothing is recorded for a
+        // request that never reaches its handler - reads the same instance back out once
+        // the handler returns. See ADR-0102.
+        services.AddScoped<AuditTrail>();
+        services.AddScoped<IAuditTrail>(provider => provider.GetRequiredService<AuditTrail>());
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditLoggingBehavior<,>));
 
         // FluentValidation localises its built-in messages to the culture of the machine it
         // runs on. Left alone, an identical request answers in English from one developer and
