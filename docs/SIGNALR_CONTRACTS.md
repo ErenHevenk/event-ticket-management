@@ -35,16 +35,50 @@ Client-to-server:
 ## Server-to-client events
 
 The names are constants on `EventHub`, so the server cannot drift from the client silently.
+Payload types live in `Application/Features/CheckIn/Dtos`. JSON is camelCase.
 
 ### `DashboardUpdated`
 
-Sent after anything that changes an event's counters. Shape to be fixed by Intern 4;
-the indicators the brief asks for are total capacity, tickets issued, checked in, remaining,
-and occupancy rate.
+Sent after a successful check-in. Same shape as `GET /api/events/{eventId}/dashboard`, so
+the screen can replace its model with the payload instead of merging fields by hand.
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "totalCapacity": 250,
+  "totalTicketsIssued": 220,
+  "checkedInCount": 173,
+  "remainingAttendees": 47,
+  "occupancyRatePercentage": 69.2,
+  "recentCheckIns": [
+    {
+      "checkInId": "...",
+      "participantName": "Pat Participant",
+      "ticketNumber": "EVT-2026-000173",
+      "checkedInDate": "2026-09-01T18:30:01.52+00:00"
+    }
+  ]
+}
+```
+
+`remainingAttendees` = issued − checked-in. `occupancyRatePercentage` = checked-in /
+capacity, one decimal. `recentCheckIns` is the newest 20.
 
 ### `CheckInRecorded`
 
-Sent after one successful admission, for the live feed. Shape to be fixed by Intern 4.
+Sent after one successful admission, for the live feed. The dashboard can prepend this row
+without waiting for the next `DashboardUpdated`.
+
+```json
+{
+  "checkInId": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "participantName": "Pat Participant",
+  "ticketNumber": "EVT-2026-000173",
+  "checkedInDate": "2026-09-01T18:30:01.52+00:00"
+}
+```
 
 ## The rule that matters
 

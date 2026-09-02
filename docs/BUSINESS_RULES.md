@@ -13,8 +13,8 @@ at once - see ADR-0011.
 | 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue`, checked on create, update and publish | `VenueRules.CanResizeTo` stops the venue shrinking underneath it | **done** |
 | 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | `SELECT ... FOR UPDATE` on the event row, see ADR-0300 | **done** |
 | 5 | No second registration for the same event | `RegisterForEventCommandHandler` | `ux_tickets_event_user_active` | **done** |
-| 6 | A cancelled ticket cannot check in | `TicketRules.CanBeCheckedIn` | ticket status read under `xmin` | Intern 4 |
-| 7 | A checked-in ticket cannot be used again | `TicketRules.CanBeCheckedIn` | unique index on `check_ins.ticket_id` | Intern 4 |
+| 6 | A cancelled ticket cannot check in | `TicketRules.CanBeCheckedIn` | ticket status read under `xmin` | **done** |
+| 7 | A checked-in ticket cannot be used again | `TicketRules.CanBeCheckedIn` | unique index on `check_ins.ticket_id` | **done** |
 | 8 | No registration once the window closes | `EventRules.IsRegistrationOpen` | - | **done** |
 | 9 | No feedback before the event is completed | `FeedbackRules.IsEventReviewable` | - | **done** |
 | 10 | Only somebody who registered may leave feedback | `FeedbackRules.HasAttendingTicket` | - | **done** |

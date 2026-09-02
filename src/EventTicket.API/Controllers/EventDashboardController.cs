@@ -1,0 +1,35 @@
+using EventTicket.API.Common;
+using EventTicket.Application.Features.CheckIn.Dtos;
+using EventTicket.Application.Features.CheckIn.Queries.GetEventDashboardMetrics;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EventTicket.API.Controllers;
+
+/// <summary>
+/// The initial counters for the live dashboard. Pushes after that travel over SignalR.
+/// Kept off <c>EventsController</c> so Intern 2's event CRUD does not collide with this file.
+/// </summary>
+[Authorize]
+[Route("api/events/{eventId:guid}/dashboard")]
+public sealed class EventDashboardController : ApiControllerBase
+{
+    /// <summary>
+    /// Capacity, tickets issued, checked-in, remaining, occupancy, and the recent feed.
+    /// <b>The organizer of that event, or an Admin.</b>
+    /// </summary>
+    [HttpGet]
+    [Authorize(Roles = Roles.OrganizerOrAdmin)]
+    [ProducesResponseType(typeof(EventDashboardMetricsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EventDashboardMetricsDto>> Get(
+        Guid eventId,
+        CancellationToken cancellationToken)
+    {
+        var metrics = await Sender.Send(
+            new GetEventDashboardMetricsQuery(eventId), cancellationToken);
+
+        return Ok(metrics);
+    }
+}

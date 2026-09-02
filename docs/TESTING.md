@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-287 backend tests and 73 in the browser. xUnit and NSubstitute on one side where a stub is
+317 backend tests and 109 in the browser. xUnit and NSubstitute on one side where a stub is
 easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -206,6 +206,15 @@ The screen suites were checked the same way:
   `shows the message the API wrote rather than one of its own` went red.
 
 All reverted, green again.
+
+Check-in (Intern 4), same ritual:
+
+- `TicketRules.CanBeCheckedIn` made to return `true` for every status. `Refuses_a_cancelled_ticket`
+  and `Refuses_a_ticket_that_has_already_been_used` went red.
+- `EventRules.AllowsCheckIn` made to return `true` for `Draft`. `Refuses_when_the_event_is_not_admitting`
+  went red.
+- `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
+  went red.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.

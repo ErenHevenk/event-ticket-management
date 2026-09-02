@@ -37,7 +37,8 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
-- 287 backend tests and 109 Angular tests on `develop`, every negative suite mutation-checked.
+- Check-in, the live dashboard, and the feedback screens.
+- 317 backend tests and 109 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -82,12 +83,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 4 - Check-in and the live dashboard
 
-- [ ] Validate a QR token and admit the holder
-- [ ] Reject invalid, cancelled and already-used tickets
-- [ ] Block a double check-in at the transaction level
-- [ ] Dashboard counters endpoint
-- [ ] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
-- [ ] Angular check-in screen and the live organizer dashboard
+- [x] Validate a QR token and admit the holder
+- [x] Reject invalid, cancelled and already-used tickets
+- [x] Block a double check-in at the transaction level
+- [x] Dashboard counters endpoint
+- [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
+- [x] Angular check-in screen and the live organizer dashboard
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -105,11 +106,9 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Shared
 
-- [ ] Decide the payload shapes for the dashboard events (Intern 4 proposes)
-- [x] A harness for those scenarios: `tools/rehearse.ps1` drives them and prints what the API
-      answered, and `docs/DEMO_REHEARSAL.md` carries what to say while each is on screen
-- [ ] Rehearse the remaining four failure scenarios below. The assist one is done; the other
-      four need the check-in feature before they can be run end to end
+- [x] Shared dashboard event payload shapes (Intern 4)
+- [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
+- [ ] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
 - [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
       least one *working* assist feature, and both of ours answer `Disabled` with no key. The
       code is finished; this is a procurement question, not a development one, and it is the
@@ -130,8 +129,8 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 | US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | endpoint done, component on Intern 5's branch |
 | US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; capacity and duplicate registration both refuse with `409` | **done** |
 | US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
-| US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | Intern 4 |
-| US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | Intern 4 |
+| US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | **done** |
+| US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | **done** |
 | US-07 | Participant rates and comments | `POST /api/events/{id}/feedback`; only a completed event, only a ticket holder, only once | **done** |
 | US-08 | Organizer reads an assist summary of the comments | `POST /api/ai/events/{id}/feedback-summary`; a provider failure leaves the comments untouched | **done**, failure path rehearsed |
 
@@ -177,13 +176,13 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | Event create and publish flow | **done** |
 | Ticket and QR generation | **done** |
 | Capacity and duplicate ticket checks | **done** |
-| QR check-in and the duplicate check-in block | Intern 4 |
-| SignalR live dashboard | Intern 4 |
+| QR check-in and the duplicate check-in block | **done** |
+| SignalR live dashboard | **done** |
 | Feedback and rating | **done** |
 | At least one *working* assist feature, two preferred | both are built; **neither can run without a key** - see the shared board |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 287 backend, 109 Angular |
+| Basic unit tests | **done** - 317 backend, 109 Angular |
 
 ### Bonus features
 

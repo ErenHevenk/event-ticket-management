@@ -507,12 +507,92 @@ Gives the ticket back. The seat is available again immediately.
 
 ## Check-in and dashboard - Intern 4
 
-Not implemented yet. Planned surface:
+### `POST /api/check-ins`
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/check-ins` | validate a QR token and admit the holder |
-| `GET` | `/api/events/{eventId}/dashboard` | the current counters |
+Validates a QR token and admits the holder. **Staff or Admin.** The scanner is taken from
+the token; there is no staff id in the body.
+
+The same field also accepts the human-readable ticket number, so a door with a dead camera
+can still type what is printed on the ticket.
+
+```json
+{ "qrToken": "qr-token-000001" }
+```
+
+`201 Created`:
+
+```json
+{
+  "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+  "ticketId": "01a05bd7-0000-7000-8000-000000000011",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "ticketNumber": "EVT-2026-000001",
+  "participantName": "Pat Participant",
+  "checkedInDate": "2026-09-01T18:30:01.52+00:00"
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | empty or over-long code |
+| `401` | no token |
+| `403` | the caller is not Staff or Admin |
+| `404` | no ticket with that QR token or ticket number |
+| `409` | cancelled, already checked in, or the event is not admitting (`Draft` / `Cancelled`) |
+
+A `409` may carry `errorCode` on the ProblemDetails extensions:
+
+| `errorCode` | Meaning |
+| --- | --- |
+| `TICKET_CANCELLED` | the ticket was handed back |
+| `TICKET_ALREADY_CHECKED_IN` | this ticket already came through the door |
+| `EVENT_NOT_ADMITTING` | the event is `Draft` or `Cancelled` |
+
+Two scanners racing on the same ticket: the loser is also `409`. The unique index on
+`check_ins.ticket_id` and the `xmin` token on `tickets` are what make that true; the
+handler check is what makes an ordinary second scan a readable message rather than a 500.
+
+A successful admission also broadcasts `DashboardUpdated` and `CheckInRecorded` to the
+event's SignalR group. A dropped socket does not fail the HTTP call.
+
+### `GET /api/events/{eventId}/dashboard`
+
+The current counters, for the first paint of the live dashboard. **The organizer of that
+event, or an Admin.** Subsequent updates are the same shape over SignalR.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "totalCapacity": 250,
+  "totalTicketsIssued": 220,
+  "checkedInCount": 173,
+  "remainingAttendees": 47,
+  "occupancyRatePercentage": 69.2,
+  "recentCheckIns": [
+    {
+      "checkInId": "...",
+      "participantName": "Pat Participant",
+      "ticketNumber": "EVT-2026-000173",
+      "checkedInDate": "2026-09-01T18:30:01.52+00:00"
+    }
+  ]
+}
+```
+
+`totalTicketsIssued` counts seats that are still held (`Active` + `CheckedIn`). A cancelled
+ticket gave its seat back, so it is not issued. `remainingAttendees` is issued minus
+checked-in (people with a ticket who have not yet come through the door).
+`occupancyRatePercentage` is checked-in / capacity, rounded to one decimal: how full the
+room is, not how sold-out the event is. `recentCheckIns` is the newest 20, newest first.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
 
 The live half is in `docs/SIGNALR_CONTRACTS.md`.
 
