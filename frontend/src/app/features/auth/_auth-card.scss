@@ -60,6 +60,43 @@
   cursor: not-allowed;
 }
 
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 2.4rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #6b7280;
+  cursor: pointer;
+  border-radius: 0.35rem;
+}
+
+.password-toggle:hover {
+  color: #374151;
+  background: #f2f3f5 !important;
+}
+
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
 .field-error {
   color: #c0392b;
   font-size: 0.8rem;
