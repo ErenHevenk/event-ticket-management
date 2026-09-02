@@ -28,6 +28,9 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Angular 22 application, auth service and interceptor, role guard, SignalR client.
 - Feedback and rating end to end on the API, and both assist endpoints.
 - 77 tests, every negative suite mutation-checked.
+- Authentication end to end: register, login, refresh rotation, logout, profile
+  read/update, the Angular screens, and `IJwtTokenService` issuing tokens with the claim
+  names `ICurrentUser` was already reading. `tools/dev-token.ps1` is gone (ADR-0014).
 
 ## Task board
 
@@ -35,12 +38,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Intern 1 - Authentication, users, authorization
 
-- [ ] Register and login endpoints, password verification
-- [ ] Access token issuing with the claim names in `JwtClaimNames`
-- [ ] Refresh token rotation and revocation
-- [ ] Profile endpoint
-- [ ] Angular sign-in and sign-up screens, and the sign-out path
-- [ ] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
+- [x] Register and login endpoints, password verification
+- [x] Access token issuing with the claim names in `JwtClaimNames`
+- [x] Refresh token rotation and revocation
+- [x] Profile endpoint (`GET`/`PUT /api/auth/me`)
+- [x] Angular sign-in and sign-up screens, and the sign-out path
+- [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
 
 ### Intern 2 - Events, venues, categories
 

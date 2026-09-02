@@ -182,7 +182,7 @@ Revisit when everyone has confirmed their tooling.
 
 ## ADR-0014 - tools/dev-token.ps1 is temporary scaffolding
 
-**Status:** accepted, to be removed
+**Status:** superseded by ADR-0100, removed
 
 Until the authentication feature can issue tokens, `tools/dev-token.ps1` mints one for a
 seeded account using the same signing key the API reads from user-secrets.
@@ -190,6 +190,34 @@ seeded account using the same signing key the API reads from user-secrets.
 It is deliberately outside the application: no endpoint, no service registration, nothing
 compiled into the API. It checks no password and it must never grow one. Delete it in the
 pull request that lands the real login endpoint.
+
+Removed in the pull request that landed register/login/refresh/logout/me.
+
+## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
+
+**Status:** accepted
+
+`IJwtTokenService.CreateRefreshTokenValue()` returns 64 random bytes, base64url-encoded. Not
+a JWT: it carries no claims, and nothing about it can be verified offline. Its only job is
+to be looked up in `refresh_tokens`, which is also what makes it revocable - a signed JWT
+refresh token would stay valid until it expired even if the row backing it were deleted.
+
+`POST /api/auth/refresh` revokes the presented token and issues a new one in the same
+request, rather than letting the same refresh token be used repeatedly until it expires.
+A token that is replayed after its rightful owner has already used it once - the shape a
+stolen-and-later-used token takes - is then rejected instead of silently accepted, because
+the row it names is already revoked. The cost is that a client which loses the response to
+a successful refresh (a dropped connection, a crash between the response and writing the
+new token to storage) is signed out and has to sign in again; that is judged cheaper than
+a refresh token that keeps working indefinitely once it has leaked.
+
+Login failure and refresh failure both raise `InvalidCredentialsException` rather than
+`UnauthorizedAccessException`, and both are mapped to `401` in `GlobalExceptionHandler`. The
+existing `UnauthorizedAccessException` case answers with a fixed message, "This operation
+requires a signed-in user" - correct for `ICurrentUser.RequireUserId()`, wrong for "the
+password was incorrect" or "the refresh token was already used". `InvalidCredentialsException`
+carries its own message instead of a fixed one, because the two situations are different
+facts and a caller debugging a failed sign-in should see the fact that applies.
 
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 
