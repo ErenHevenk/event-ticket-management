@@ -97,6 +97,11 @@ function Section($title) {
 
 # --- identities and fixtures ----------------------------------------------------
 
+# Read before anything signs in, because signing in is itself audited. The database's clock
+# rather than this machine's: the rows are stamped by PostgreSQL, and a second of skew here
+# would either leave rows behind or delete somebody else's.
+$startedAt = (Sql "SELECT now();").Trim()
+
 $organizer = Token "organizer@eventticket.local"
 $admin = Token "admin@eventticket.local"
 $participant1 = Token "participant1@eventticket.local"
@@ -264,6 +269,13 @@ Section "Cleaning up"
 # Signing in four times leaves four refresh tokens behind, so they go too - this script
 # claims to delete everything it creates and that now includes its own sessions.
 Sql "DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
+
+# The audit trail is the third thing this script now writes without meaning to: publishing,
+# completing, reviewing and a failing assist are all recorded (ADR-0102), and audit_logs has
+# no foreign key to events or tickets, so deleting those leaves eleven rows behind. Only the
+# ones from this run go - deleting the table would take a colleague's real usage with it,
+# which is the same reasoning that stopped this script pinning the user count.
+Sql "DELETE FROM audit_logs WHERE created_date >= '$startedAt';" | Out-Null
 Req PUT "/api/venues/$venueId" $admin @{
     name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
 } | Out-Null
@@ -273,6 +285,11 @@ Req PUT "/api/venues/$venueId" $admin @{
 # registration screen would fail it, and a colleague trying the app is not contamination.
 $leftBehind = (Sql "SELECT (SELECT count(*) FROM events)||'/'||(SELECT count(*) FROM tickets)||'/'||(SELECT count(*) FROM feedbacks);").Trim()
 Check "events/tickets/feedbacks this script created" "0/0/0" $leftBehind ""
+
+# Counted the same way it was deleted, so this catches a row written by an action nobody
+# thought to clean up rather than only the ones already known about.
+$auditLeft = (Sql "SELECT count(*) FROM audit_logs WHERE created_date >= '$startedAt';").Trim()
+Check "audit rows this run wrote" "0" $auditLeft ""
 
 # The fixtures it depends on, on the other hand, must still be there.
 $fixtures = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
