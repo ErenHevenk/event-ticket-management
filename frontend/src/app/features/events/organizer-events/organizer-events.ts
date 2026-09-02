@@ -1,0 +1,163 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PagedResult } from '../../../core/api/paged-result';
+import { EventsApiService } from '../events-api.service';
+import {
+  EventListItem,
+  EventStatus,
+  allowedTransitions,
+  isEditable,
+} from '../events.models';
+import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+
+/**
+ * The statuses an event can be moved *to*. Draft is not among them: the lifecycle has no way
+ * back, because participants have already seen a published event.
+ */
+type ActionTarget = Exclude<EventStatus, 'Draft'>;
+
+/** The lifecycle moves offered as buttons, with the wording an organizer reads. */
+const ACTION_LABELS: Record<ActionTarget, string> = {
+  Published: 'Publish',
+  RegistrationClosed: 'Close registration',
+  Completed: 'Mark completed',
+  Cancelled: 'Cancel',
+};
+
+@Component({
+  selector: 'app-organizer-events',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  templateUrl: './organizer-events.html',
+  styleUrl: './organizer-events.scss',
+})
+export class OrganizerEvents {
+  private readonly api = inject(EventsApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly statuses: readonly EventStatus[] = [
+    'Draft',
+    'Published',
+    'RegistrationClosed',
+    'Completed',
+    'Cancelled',
+  ];
+
+  protected readonly search = new FormControl('', { nonNullable: true });
+  protected readonly status = signal<EventStatus | ''>('');
+  protected readonly page = signal(1);
+
+  protected readonly result = signal<PagedResult<EventListItem> | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+
+  /** The row an action is running on, so only its buttons go quiet. */
+  protected readonly busyId = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
+
+  protected readonly items = computed(() => this.result()?.items ?? []);
+  protected readonly totalCount = computed(() => this.result()?.totalCount ?? 0);
+  protected readonly hasPrevious = computed(() => this.result()?.hasPrevious ?? false);
+  protected readonly hasNext = computed(() => this.result()?.hasNext ?? false);
+
+  protected readonly isEmpty = computed(
+    () => !this.loading() && !this.failed() && this.items().length === 0,
+  );
+
+  constructor() {
+    this.search.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => {
+        this.page.set(1);
+        this.load();
+      });
+
+    this.load();
+  }
+
+  protected onStatusChange(value: string): void {
+    this.status.set(value as EventStatus | '');
+    this.page.set(1);
+    this.load();
+  }
+
+  protected goTo(page: number): void {
+    this.page.set(page);
+    this.load();
+  }
+
+  protected canEdit(status: EventStatus): boolean {
+    return isEditable(status);
+  }
+
+  /**
+   * The moves this event may make next. Taken from the same table the API enforces, so a
+   * button that would answer 409 is never drawn in the first place.
+   */
+  protected actionsFor(status: EventStatus): ActionTarget[] {
+    return allowedTransitions(status) as ActionTarget[];
+  }
+
+  protected labelFor(target: ActionTarget): string {
+    return ACTION_LABELS[target];
+  }
+
+  protected run(event: EventListItem, target: ActionTarget): void {
+    this.busyId.set(event.id);
+    this.actionError.set(null);
+
+    const call = {
+      Published: () => this.api.publish(event.id),
+      RegistrationClosed: () => this.api.closeRegistration(event.id),
+      Completed: () => this.api.complete(event.id),
+      Cancelled: () => this.api.cancel(event.id),
+    }[target];
+
+    call()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.load();
+        },
+        error: (error: { error?: { detail?: string } }) => {
+          this.busyId.set(null);
+          // The API's detail is written for a person - "Main Auditorium is already taken
+          // by 'Jazz Night'..." - so it is shown rather than replaced with a generic line.
+          this.actionError.set(
+            error?.error?.detail ?? 'That did not work. Reload the page and try again.',
+          );
+        },
+      });
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+
+    this.api
+      .mine(this.search.value.trim() || null, this.status() || null, this.page())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.result.set(result);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
+      });
+  }
+}

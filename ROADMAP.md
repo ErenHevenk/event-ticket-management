@@ -29,7 +29,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Feedback and rating end to end on the API, and both assist endpoints.
 - Ticket registration, cancellation and the capacity lock end to end on the API.
 - Venue and category management end to end on the API.
-- 151 tests, every negative suite mutation-checked.
+- 315 backend tests and 67 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -52,7 +52,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] The venue double-booking check
 - [x] Category management
 - [x] Event list with search, filter and pagination
-- [ ] Angular event form and event list screens
+- [x] Angular event form and event list screens
 - [ ] Drop the assist assistant component into the event form (Intern 5 provides it)
 
 ### Intern 3 - Tickets and capacity

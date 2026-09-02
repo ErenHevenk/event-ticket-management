@@ -14,11 +14,13 @@ namespace EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 /// </summary>
 /// <param name="Search">Matches the title, ignoring case.</param>
 /// <param name="Status">Narrows to one status. Draft is refused by the validator.</param>
+/// <param name="VenueId">One venue's schedule. The event form uses it to warn about a clash.</param>
 /// <param name="StartingFrom">Only events starting at or after this moment.</param>
 /// <param name="StartingBefore">Only events starting before this moment.</param>
 public sealed record GetPublicEventsQuery(
     string? Search = null,
     Guid? CategoryId = null,
+    Guid? VenueId = null,
     EventStatus? Status = null,
     DateTimeOffset? StartingFrom = null,
     DateTimeOffset? StartingBefore = null,

@@ -18,9 +18,19 @@ public sealed class PostgresEventCapacityLock(ApplicationDbContext context) : IE
     {
         var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM events WHERE id = {eventId} FOR UPDATE",
-            cancellationToken);
+        try
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM events WHERE id = {eventId} FOR UPDATE",
+                cancellationToken);
+        }
+        catch
+        {
+            // The FOR UPDATE statement itself can throw - a cancelled request, a dropped
+            // connection - and nothing else would ever dispose the transaction it opened.
+            await transaction.DisposeAsync();
+            throw;
+        }
 
         return new Scope(transaction);
     }

@@ -36,7 +36,7 @@ Until this exists, `tools/dev-token.ps1` mints a token for a seeded account.
 The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
 the query itself, so rule 1 does not depend on the caller passing a filter.
 
-Query: `search` (matches the title, ignoring case), `categoryId`, `status`,
+Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `status`,
 `startingFrom`, `startingBefore` (both compared against the event's start), `page`
 (default 1), `pageSize` (default 20, max 100).
 

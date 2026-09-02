@@ -1,11 +1,13 @@
 # Testing
 
 ```bash
-dotnet test
+dotnet test          # the backend
+cd frontend && npm test   # the Angular screens
 ```
 
-312 tests after merging `develop` (events, tickets, venue lock) with the check-in suite.
-xUnit, and NSubstitute where a stub is easier than a hand-written fake.
+315 backend tests and 67 in the browser after the check-in suite joined the event and
+ticket screens. xUnit and NSubstitute on one side where a stub is easier than a
+hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
 
@@ -15,6 +17,7 @@ xUnit, and NSubstitute where a stub is easier than a hand-written fake.
 | Handlers | EF Core in-memory provider | the question is what the handler decides, not what SQL it writes |
 | The provider client | a stubbed `HttpMessageHandler` | the failure paths need a provider that misbehaves on demand, which a real one will not do politely |
 | Database constraints | real PostgreSQL, by hand | see below |
+| The Angular screens | vitest through `ng test`, with `HttpTestingController` | the questions are what a screen renders and what it puts on the wire, neither of which needs a browser |
 
 ## Constraints are checked against real PostgreSQL
 
@@ -132,6 +135,12 @@ Every negative suite here has been mutation-checked:
 - The `id`-changed guard in `TicketDetailPage` removed, so a response always applies
   regardless of which id it was requested for. `does not let a stale response overwrite the
   ticket after the id changes` went red.
+- The uniqueness check in `GenerateUniqueTicketNumberAsync` replaced with a constant `false`,
+  so every draw is accepted without asking the database. Both tests that depend on a
+  collision actually happening went red: `Draws_again_when_the_ticket_number_is_already_taken`
+  (it kept the colliding number instead of retrying) and
+  `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
+  so it never gave up).
 
 Each was reverted and the suite went green again.
 
@@ -139,6 +148,16 @@ One mutation deliberately did **not** go red, and it is the useful one: restorin
 original `Comment.Trim() != ""` query left all 77 tests green. The in-memory provider cannot
 tell the two versions apart. When a mutation you expect to fail does not, that is a finding
 about the suite, not a licence to skip the change - write down what the tests cannot see.
+
+The screen suites were checked the same way:
+
+- `overlaps` was widened to closed ranges. `leaves back-to-back bookings alone` went red.
+- `Completed` was given a transition it does not have. Two tests went red, one in the model
+  and one in the grid that draws buttons from it.
+- The grid was made to print its own error text instead of the one the API sent.
+  `shows the message the API wrote rather than one of its own` went red.
+
+All reverted, green again.
 
 Check-in (Intern 4), same ritual:
 
@@ -163,9 +182,12 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- Most of the Angular application still - worth adding as each set of screens lands. The
-  ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`, `RegisterButton`)
-  are the first, using `TestBed` with `provideZonelessChangeDetection` and
+- **The rendered pixels.** There is no browser on the machines this was written on. The screen
+  tests assert structure and requests; whether the result looks right is still a job for a
+  person with a browser open.
+- Screens that do not exist yet. Each owner covers their own as they land. The event screens
+  and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
+  `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
   `HttpTestingController`, the same shape as the backend's fakes: real component and real
   template, a stubbed network.
 - An end-to-end run through a live provider. It needs a key, costs money, and answers

@@ -31,6 +31,13 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
             query = query.Where(e => e.CategoryId == categoryId);
         }
 
+        // One venue's schedule. The event form asks for it, together with a date range, to
+        // warn about a clash while the organizer is still typing rather than at save time.
+        if (request.VenueId is { } venueId)
+        {
+            query = query.Where(e => e.VenueId == venueId);
+        }
+
         if (request.StartingFrom is { } from)
         {
             query = query.Where(e => e.StartDate >= from);

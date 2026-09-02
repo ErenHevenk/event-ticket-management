@@ -155,6 +155,19 @@ public class EventQueryHandlerTests
     }
 
     [Fact]
+    public async Task Filters_by_venue()
+    {
+        // One venue's schedule, which is what the event form asks for to warn about a clash
+        // while the organizer is still typing.
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(VenueId: EventWorld.SmallRoomId), CancellationToken.None);
+
+        Assert.Equal("Jazz Night", Assert.Single(result.Items).Title);
+    }
+
+    [Fact]
     public async Task Filters_by_status()
     {
         await using var context = Arrange();
