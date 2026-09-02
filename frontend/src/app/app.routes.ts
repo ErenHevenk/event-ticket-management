@@ -11,19 +11,23 @@ export const routes: Routes = [
   // --- Authentication (Intern 1): sign-in, sign-up, profile. --------------------------
   {
     path: 'sign-in',
+    title: 'Sign in',
     loadComponent: () => import('./features/auth/sign-in/sign-in-page').then((m) => m.SignInPage),
   },
   {
     path: 'sign-up',
+    title: 'Sign up',
     loadComponent: () => import('./features/auth/sign-up/sign-up-page').then((m) => m.SignUpPage),
   },
   {
     path: 'access-denied',
+    title: 'Access denied',
     loadComponent: () =>
       import('./features/auth/access-denied/access-denied-page').then((m) => m.AccessDeniedPage),
   },
   {
     path: 'profile',
+    title: 'My profile',
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
   },
@@ -82,4 +86,11 @@ export const routes: Routes = [
 
   // Check-in and the live dashboard (Intern 4).
   // Feedback and the assists (Intern 5).
+
+  // --- Catch-all: keep this entry last, every other route wins over it. ----------------
+  {
+    path: '**',
+    title: 'Page not found',
+    loadComponent: () => import('./shared/not-found/not-found-page').then((m) => m.NotFoundPage),
+  },
 ];
