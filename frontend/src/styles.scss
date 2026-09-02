@@ -25,6 +25,12 @@
   --colour-info: #2255ab;
   --colour-info-surface: #e6eefc;
 
+  // A rating star and a rating bar are the same colour, and it is the one token that is
+  // deliberately absent from the dark block below: amber carries on both grounds, so giving
+  // it a second value would be change for its own sake. The star it sits against moves
+  // instead - an unfilled star is --colour-border-strong, which is recessive in both themes.
+  --colour-rating: #f5a623;
+
   --radius: 8px;
 }
 

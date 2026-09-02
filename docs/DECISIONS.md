@@ -414,6 +414,13 @@ what `docs/TEAM_SYNC.md` asks this team not to do (see ADR-0203's same reasoning
 `IVenueScheduleLock`) - whoever owns each file is free to swap the two remaining literals for
 tokens whenever they next touch it.
 
+> **Closed.** Both files moved onto the tokens in the review of this pull request. The star
+> colours now read `--colour-border-strong` and a new `--colour-rating`, and the rating bar
+> reads `--colour-rating` too. That token deliberately has no dark value: amber carries on
+> both grounds, and it was the unfilled star behind it that needed to move. The paragraph
+> above is kept as written because it was accurate, and because naming the exception is what
+> got it fixed.
+
 **Dark values, hand-checked against WCAG contrast thresholds**: body text on background ~15:1
 (4.5:1 required), muted text on surface ~6.5:1 (4.5:1), primary-button text on
 `--colour-primary` ~4.55:1 (4.5:1), `--colour-border-strong` hover border on surface ~3.4:1
