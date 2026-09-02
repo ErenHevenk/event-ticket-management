@@ -105,7 +105,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
-- [ ] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
+- [x] The rehearsal itself, and extending `rehearse.ps1` with the check-in scenarios when #10 lands
 - [ ] **Get a real provider key and configure it.** The brief's minimum criteria ask for at
       least one *working* assist feature, and both of ours answer `Disabled` with no key. The
       code is finished; this is a procurement question, not a development one, and it is the

@@ -66,6 +66,10 @@ function Detail($response) {
     try { ($response.Body | ConvertFrom-Json).detail } catch { "" }
 }
 
+function ErrorCode($response) {
+    try { ($response.Body | ConvertFrom-Json).errorCode } catch { "" }
+}
+
 function Check($label, $expected, $actual, $note) {
     if ($expected -eq $actual) {
         $script:pass++
@@ -87,6 +91,7 @@ function Section($title) {
 
 $organizer = Token "organizer@eventticket.local"
 $admin = Token "admin@eventticket.local"
+$staff = Token "staff@eventticket.local"
 $participant1 = Token "participant1@eventticket.local"
 $participant2 = Token "participant2@eventticket.local"
 
@@ -196,11 +201,54 @@ $soldOutTicket = ($held | Where-Object { $_.eventId -eq $soldOutId } | Select-Ob
 Check "the holder gives it back" 204 (Req POST "/api/tickets/$soldOutTicket/cancel" $participant1 $null).Status ""
 Check "and the seat is free again" 201 (Req POST "/api/events/$soldOutId/tickets" $participant2 @{}).Status "same event, previously full"
 
+# --- 7. the door admits once and refuses the rest --------------------------------
+
+Section "7. The door admits once and refuses the rest"
+
+$door = Req POST "/api/events" $organizer (EventBody $eventDay "Check-in rehearsal" 10 23 24)
+$doorId = ($door.Body | ConvertFrom-Json).id
+Req POST "/api/events/$doorId/publish" $organizer $null | Out-Null
+
+$doorTicket = Req POST "/api/events/$doorId/tickets" $participant1 @{}
+$doorTicketNumber = ($doorTicket.Body | ConvertFrom-Json).ticketNumber
+
+Check "staff admits the holder" 201 (Req POST "/api/check-ins" $staff @{ qrToken = $doorTicketNumber }).Status ""
+
+$again = Req POST "/api/check-ins" $staff @{ qrToken = $doorTicketNumber }
+Check "the same ticket a second time" 409 $again.Status (Detail $again)
+Check "  ...with the already-checked-in code" "TICKET_ALREADY_CHECKED_IN" (ErrorCode $again) ""
+
+$metrics = Req GET "/api/events/$doorId/dashboard" $organizer $null
+Check "the organizer dashboard loads" 200 $metrics.Status ""
+Check "  ...and counts one check-in" 1 (($metrics.Body | ConvertFrom-Json).checkedInCount) ""
+
+$cancelDay = $eventDay.AddDays(2)
+$cancelled = Req POST "/api/events" $organizer (EventBody $cancelDay "Cancelled at door" 10 10 14)
+$cancelledId = ($cancelled.Body | ConvertFrom-Json).id
+Req POST "/api/events/$cancelledId/publish" $organizer $null | Out-Null
+
+$cancelTicket = Req POST "/api/events/$cancelledId/tickets" $participant1 @{}
+$cancelTicketId = ($cancelTicket.Body | ConvertFrom-Json).id
+$cancelTicketNumber = ($cancelTicket.Body | ConvertFrom-Json).ticketNumber
+Req POST "/api/tickets/$cancelTicketId/cancel" $participant1 $null | Out-Null
+
+$cancelScan = Req POST "/api/check-ins" $staff @{ qrToken = $cancelTicketNumber }
+Check "a cancelled ticket is refused" 409 $cancelScan.Status (Detail $cancelScan)
+Check "  ...with the cancelled code" "TICKET_CANCELLED" (ErrorCode $cancelScan) ""
+
+$staffOnly = Req POST "/api/events" $organizer (EventBody $cancelDay "Staff only" 10 16 18)
+$staffOnlyId = ($staffOnly.Body | ConvertFrom-Json).id
+Req POST "/api/events/$staffOnlyId/publish" $organizer $null | Out-Null
+$staffOnlyTicket = Req POST "/api/events/$staffOnlyId/tickets" $participant2 @{}
+$staffOnlyNumber = ($staffOnlyTicket.Body | ConvertFrom-Json).ticketNumber
+
+Check "a participant cannot scan" 403 (Req POST "/api/check-ins" $participant1 @{ qrToken = $staffOnlyNumber }).Status ""
+
 # --- back to seed state ---------------------------------------------------------
 
 Section "Cleaning up"
 
-Sql "DELETE FROM tickets; DELETE FROM events;" | Out-Null
+Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events;" | Out-Null
 Req PUT "/api/venues/$venueId" $admin @{
     name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
 } | Out-Null

@@ -91,13 +91,24 @@ draft with that id exists.
 The full event from scenario 1, its holder cancels, and the seat is immediately available to
 somebody else. Capacity counts seats that are held, not rows that exist.
 
+### 7. The door admits once and refuses the rest
+
+Staff scans a ticket number and the holder is admitted with **201**. The same value a second
+time is **409** with `TICKET_ALREADY_CHECKED_IN` - the message the door screen uses to play
+the "already used" sound rather than a generic conflict.
+
+A cancelled ticket is refused with `TICKET_CANCELLED`. A participant who tries to scan gets
+**403** - the Angular guard is a convenience; the API decides again.
+
+The organizer dashboard endpoint counts the one admission. A true simultaneous double-scan
+was also raced against Postgres (`python3 tools/race-checkin.py`, eight trials clean).
+
 ## Not yet rehearsable
 
-Two of the five the roadmap names are still waiting on work that has not landed:
+One of the five the roadmap names is still waiting on work that has not landed:
 
 | Scenario | Waiting on |
 | --- | --- |
-| The same QR scanned twice | Intern 4, check-in (#10) |
 | The assist provider not answering, and the form still working | Intern 5, the assist component on the event form (#1) |
 
 The backend half of the assist failure path is already in and already tested - the provider
