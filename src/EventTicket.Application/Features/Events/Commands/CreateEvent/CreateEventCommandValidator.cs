@@ -1,0 +1,47 @@
+using EventTicket.Domain.Rules;
+using FluentValidation;
+
+namespace EventTicket.Application.Features.Events.Commands.CreateEvent;
+
+/// <summary>
+/// The request's own consistency. Anything that needs a row from the database - does the
+/// venue exist, does the event fit in it, is the room free - is the handler's job, because
+/// those are answers about state rather than about the request.
+///
+/// The date rules are written per field rather than through
+/// <see cref="EventRules.HasCoherentSchedule(DateTimeOffset, DateTimeOffset, DateTimeOffset, DateTimeOffset)"/>
+/// so that a 400 names the field that is wrong instead of failing the whole object.
+/// </summary>
+public sealed class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
+{
+    public CreateEventCommandValidator()
+    {
+        RuleFor(command => command.VenueId).NotEmpty();
+        RuleFor(command => command.CategoryId).NotEmpty();
+
+        RuleFor(command => command.Title)
+            .NotEmpty()
+            .MaximumLength(EventRules.MaxTitleLength);
+
+        RuleFor(command => command.Description)
+            .MaximumLength(EventRules.MaxDescriptionLength);
+
+        RuleFor(command => command.ImageUrl)
+            .MaximumLength(EventRules.MaxImageUrlLength);
+
+        RuleFor(command => command.Capacity)
+            .GreaterThan(0);
+
+        RuleFor(command => command.EndDate)
+            .GreaterThan(command => command.StartDate)
+            .WithMessage("An event must end after it starts.");
+
+        RuleFor(command => command.RegistrationEndDate)
+            .GreaterThan(command => command.RegistrationStartDate)
+            .WithMessage("Registration must close after it opens.");
+
+        RuleFor(command => command.RegistrationEndDate)
+            .LessThanOrEqualTo(command => command.StartDate)
+            .WithMessage("Registration cannot stay open after the event has started.");
+    }
+}

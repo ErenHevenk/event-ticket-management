@@ -1,0 +1,180 @@
+using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
+using Xunit;
+
+namespace EventTicket.Tests.Domain;
+
+public class EventRulesTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private static DateTimeOffset At(int hour) => Noon.AddHours(hour - 12);
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(250, true)]
+    [InlineData(0, false)]
+    [InlineData(-5, false)]
+    public void Capacity_is_a_positive_seat_count(int capacity, bool expected) =>
+        Assert.Equal(expected, EventRules.IsCapacityValid(capacity));
+
+    [Theory]
+    [InlineData(100, 250, true)]
+    [InlineData(250, 250, true)]
+    [InlineData(251, 250, false)]
+    public void An_event_never_exceeds_the_seats_the_venue_has(
+        int eventCapacity,
+        int venueCapacity,
+        bool expected) =>
+        Assert.Equal(expected, EventRules.FitsInVenue(eventCapacity, venueCapacity));
+
+    [Theory]
+    [InlineData(EventStatus.Draft, false)]
+    [InlineData(EventStatus.Published, true)]
+    [InlineData(EventStatus.RegistrationClosed, true)]
+    [InlineData(EventStatus.Completed, true)]
+    [InlineData(EventStatus.Cancelled, true)]
+    public void Only_a_draft_is_hidden_from_participants(EventStatus status, bool expected) =>
+        Assert.Equal(expected, EventRules.IsVisibleToParticipants(status));
+
+    // --- venue occupancy ----------------------------------------------------------------
+
+    [Theory]
+    [InlineData(EventStatus.Draft, false)]
+    [InlineData(EventStatus.Cancelled, false)]
+    [InlineData(EventStatus.Published, true)]
+    [InlineData(EventStatus.RegistrationClosed, true)]
+    [InlineData(EventStatus.Completed, true)]
+    public void A_draft_does_not_hold_the_room_and_neither_does_a_cancelled_event(
+        EventStatus status,
+        bool expected) =>
+        Assert.Equal(expected, EventRules.HoldsTheVenue(status));
+
+    // --- overlap ------------------------------------------------------------------------
+
+    [Fact]
+    public void Two_events_at_the_same_hours_overlap() =>
+        Assert.True(EventRules.Overlaps(At(10), At(14), At(10), At(14)));
+
+    [Fact]
+    public void An_event_wholly_inside_another_overlaps() =>
+        Assert.True(EventRules.Overlaps(At(9), At(18), At(12), At(13)));
+
+    [Fact]
+    public void A_partial_tail_overlaps() =>
+        Assert.True(EventRules.Overlaps(At(10), At(14), At(13), At(16)));
+
+    [Fact]
+    public void Back_to_back_bookings_do_not_overlap()
+    {
+        // One ends exactly when the next begins. That is how a room is actually used, and
+        // treating each range as half-open is what allows it.
+        Assert.False(EventRules.Overlaps(At(10), At(12), At(12), At(14)));
+        Assert.False(EventRules.Overlaps(At(12), At(14), At(10), At(12)));
+    }
+
+    [Fact]
+    public void Separate_hours_do_not_overlap() =>
+        Assert.False(EventRules.Overlaps(At(9), At(11), At(15), At(17)));
+
+    [Fact]
+    public void Overlap_does_not_care_which_range_is_given_first() =>
+        Assert.Equal(
+            EventRules.Overlaps(At(10), At(14), At(13), At(16)),
+            EventRules.Overlaps(At(13), At(16), At(10), At(14)));
+
+    // --- transitions --------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(EventStatus.Draft, EventStatus.Published)]
+    [InlineData(EventStatus.Draft, EventStatus.Cancelled)]
+    [InlineData(EventStatus.Published, EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.Published, EventStatus.Completed)]
+    [InlineData(EventStatus.Published, EventStatus.Cancelled)]
+    [InlineData(EventStatus.RegistrationClosed, EventStatus.Completed)]
+    [InlineData(EventStatus.RegistrationClosed, EventStatus.Cancelled)]
+    public void The_lifecycle_allows_these(EventStatus from, EventStatus to) =>
+        Assert.True(EventRules.CanTransitionTo(from, to));
+
+    [Theory]
+    [InlineData(EventStatus.Published, EventStatus.Draft)]
+    [InlineData(EventStatus.RegistrationClosed, EventStatus.Published)]
+    [InlineData(EventStatus.Completed, EventStatus.Published)]
+    [InlineData(EventStatus.Completed, EventStatus.Cancelled)]
+    [InlineData(EventStatus.Cancelled, EventStatus.Published)]
+    [InlineData(EventStatus.Cancelled, EventStatus.Draft)]
+    [InlineData(EventStatus.Draft, EventStatus.Completed)]
+    [InlineData(EventStatus.Draft, EventStatus.RegistrationClosed)]
+    public void The_lifecycle_refuses_these(EventStatus from, EventStatus to) =>
+        Assert.False(EventRules.CanTransitionTo(from, to));
+
+    [Theory]
+    [InlineData(EventStatus.Draft)]
+    [InlineData(EventStatus.Published)]
+    [InlineData(EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.Completed)]
+    [InlineData(EventStatus.Cancelled)]
+    public void A_status_never_transitions_to_itself(EventStatus status) =>
+        Assert.False(EventRules.CanTransitionTo(status, status));
+
+    // --- editability and resizing -------------------------------------------------------
+
+    [Theory]
+    [InlineData(EventStatus.Draft, true)]
+    [InlineData(EventStatus.Published, true)]
+    [InlineData(EventStatus.RegistrationClosed, true)]
+    [InlineData(EventStatus.Completed, false)]
+    [InlineData(EventStatus.Cancelled, false)]
+    public void A_finished_or_called_off_event_is_not_rewritten(EventStatus status, bool expected) =>
+        Assert.Equal(expected, EventRules.IsEditable(status));
+
+    [Theory]
+    [InlineData(100, 40, true)]
+    [InlineData(40, 40, true)]
+    [InlineData(39, 40, false)]
+    [InlineData(1, 0, true)]
+    [InlineData(0, 0, false)]
+    public void Capacity_never_drops_below_the_seats_already_held(
+        int newCapacity,
+        int seatsAlreadyHeld,
+        bool expected) =>
+        Assert.Equal(expected, EventRules.CanResizeTo(newCapacity, seatsAlreadyHeld));
+
+    // --- schedule -----------------------------------------------------------------------
+
+    [Fact]
+    public void A_coherent_schedule_ends_after_it_starts_and_closes_registration_by_then() =>
+        Assert.True(EventRules.HasCoherentSchedule(
+            startDate: At(10), endDate: At(14),
+            registrationStartDate: At(0), registrationEndDate: At(9)));
+
+    [Fact]
+    public void Registration_may_close_exactly_when_the_event_starts() =>
+        Assert.True(EventRules.HasCoherentSchedule(
+            startDate: At(10), endDate: At(14),
+            registrationStartDate: At(0), registrationEndDate: At(10)));
+
+    [Fact]
+    public void An_event_cannot_end_before_it_starts() =>
+        Assert.False(EventRules.HasCoherentSchedule(
+            startDate: At(14), endDate: At(10),
+            registrationStartDate: At(0), registrationEndDate: At(9)));
+
+    [Fact]
+    public void An_event_cannot_end_at_the_moment_it_starts() =>
+        Assert.False(EventRules.HasCoherentSchedule(
+            startDate: At(10), endDate: At(10),
+            registrationStartDate: At(0), registrationEndDate: At(9)));
+
+    [Fact]
+    public void Registration_cannot_stay_open_past_the_start() =>
+        Assert.False(EventRules.HasCoherentSchedule(
+            startDate: At(10), endDate: At(14),
+            registrationStartDate: At(0), registrationEndDate: At(11)));
+
+    [Fact]
+    public void The_registration_window_cannot_be_inverted() =>
+        Assert.False(EventRules.HasCoherentSchedule(
+            startDate: At(10), endDate: At(14),
+            registrationStartDate: At(9), registrationEndDate: At(8)));
+}

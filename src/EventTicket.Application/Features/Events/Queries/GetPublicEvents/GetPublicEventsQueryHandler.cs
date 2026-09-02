@@ -1,0 +1,64 @@
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
+using EventTicket.Application.Features.Events.Common;
+using EventTicket.Application.Features.Events.Dtos;
+using EventTicket.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace EventTicket.Application.Features.Events.Queries.GetPublicEvents;
+
+public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
+    : IRequestHandler<GetPublicEventsQuery, PagedResult<EventListItemDto>>
+{
+    public async Task<PagedResult<EventListItemDto>> Handle(
+        GetPublicEventsQuery request,
+        CancellationToken cancellationToken)
+    {
+        // Rule 1, guaranteed here rather than trusted to every caller. This line is the
+        // reason a draft cannot leak into a participant's list, so it is the first one.
+        var query = context.Events
+            .AsNoTracking()
+            .Where(e => e.Status != EventStatus.Draft);
+
+        if (request.Status is { } status)
+        {
+            query = query.Where(e => e.Status == status);
+        }
+
+        if (request.CategoryId is { } categoryId)
+        {
+            query = query.Where(e => e.CategoryId == categoryId);
+        }
+
+        if (request.StartingFrom is { } from)
+        {
+            query = query.Where(e => e.StartDate >= from);
+        }
+
+        if (request.StartingBefore is { } before)
+        {
+            query = query.Where(e => e.StartDate < before);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            // ADR-0200: the term is folded in .NET so it must be culture-free; the column is
+            // folded by PostgreSQL, which has no culture and no ToLowerInvariant.
+            var term = request.Search.Trim().ToLowerInvariant();
+            query = query.Where(e => e.Title.ToLower().Contains(term));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderBy(e => e.StartDate)
+            .ThenBy(e => e.Id)
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .Select(EventProjections.ToListItem)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<EventListItemDto>(items, request.Page, request.PageSize, totalCount);
+    }
+}

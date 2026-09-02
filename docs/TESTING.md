@@ -37,6 +37,28 @@ The same was done for the unique index on `(event_id, user_id)` and the partial 
 `ux_tickets_event_user_active`. If you add a constraint, do this once and paste the error
 into your pull request. A constraint nobody has seen reject a row is a guess.
 
+## Races are checked against real PostgreSQL too
+
+A concurrency guard has the same problem a constraint has: the in-memory provider has no
+transactions and no row locks, so a test against it passes whether or not the guard exists.
+A sequential test - publish one, then publish the other - passes with no lock at all.
+
+The venue claim (ADR-0203) was checked by firing two publishes for two overlapping drafts in
+the same room at the same instant, from one process, both requests started before either was
+awaited. Eight trials with the lock, and six with the `SELECT ... FOR UPDATE` removed:
+
+```
+with the row lock                without it
+  200/409 -> 1 Published           409/200 -> 1 Published
+  409/200 -> 1 Published           200/200 -> 2 Published  ** double-booked **
+  200/409 -> 1 Published           200/200 -> 2 Published  ** double-booked **
+  ... 8 of 8 clean                 ... 5 of 6 double-booked
+```
+
+That is what "guaranteed, not merely decided" has to mean before it is written in
+`docs/BUSINESS_RULES.md`. If you add a guard of this kind, race it both ways and paste the
+two columns into your pull request. A guard nobody has watched fail is a guess.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
