@@ -66,12 +66,14 @@ export const routes: Routes = [
   // --- Check-in and the live dashboard (Intern 4) ------------------------------------
   {
     path: 'check-in',
+    title: 'Check in',
     canActivate: [requireRole('Staff', 'Admin')],
     loadComponent: () =>
       import('./features/check-in/staff-check-in').then((m) => m.StaffCheckIn),
   },
   {
     path: 'events/:eventId/dashboard',
+    title: 'Live dashboard',
     canActivate: [requireRole('Organizer', 'Admin')],
     loadComponent: () =>
       import('./features/dashboard/live-dashboard').then((m) => m.LiveDashboard),

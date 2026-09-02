@@ -75,7 +75,15 @@ public sealed class ValidateAndCheckInCommandHandler(
 
         ticket.Status = TicketStatus.CheckedIn;
         context.CheckIns.Add(checkIn);
-        await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (CheckInPersistenceConflicts.MapDoubleScanRace(ex) is { } conflict)
+        {
+            throw conflict;
+        }
 
         var result = new CheckInResultDto(
             checkIn.Id,

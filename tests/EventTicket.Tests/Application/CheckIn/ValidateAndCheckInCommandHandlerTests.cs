@@ -6,6 +6,7 @@ using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace EventTicket.Tests.Application.CheckIn;
@@ -144,6 +145,40 @@ public class ValidateAndCheckInCommandHandlerTests
     }
 
     [Fact]
+    public async Task Surfaces_already_checked_in_when_concurrency_stops_the_write()
+    {
+        var options = OptionsForNewDatabase();
+        Seed(options, EventStatus.Published, TicketStatus.Active);
+        await using var context = new SaveChangesThrowsContext(
+            options,
+            new DbUpdateConcurrencyException("race"));
+        var handler = HandlerFor(context);
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new ValidateAndCheckInCommand(QrToken), CancellationToken.None));
+
+        Assert.Equal(CheckInErrorCodes.TicketAlreadyCheckedIn, error.ErrorCode);
+        Assert.Empty(context.CheckIns);
+    }
+
+    [Fact]
+    public async Task Surfaces_already_checked_in_when_the_unique_index_stops_the_write()
+    {
+        var options = OptionsForNewDatabase();
+        Seed(options, EventStatus.Published, TicketStatus.Active);
+        await using var context = new SaveChangesThrowsContext(
+            options,
+            new DbUpdateException("unique", new FakePostgresUniqueViolation()));
+        var handler = HandlerFor(context);
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new ValidateAndCheckInCommand(QrToken), CancellationToken.None));
+
+        Assert.Equal(CheckInErrorCodes.TicketAlreadyCheckedIn, error.ErrorCode);
+        Assert.Empty(context.CheckIns);
+    }
+
+    [Fact]
     public async Task Reports_an_unknown_token_as_not_found()
     {
         await using var context = Arrange(EventStatus.Published, TicketStatus.Active);
@@ -211,9 +246,26 @@ public class ValidateAndCheckInCommandHandlerTests
             new FakeClock(),
             notifier ?? new FakeEventNotifier());
 
+    private static DbContextOptions<ApplicationDbContext> OptionsForNewDatabase() =>
+        new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase($"eventticket-tests-{Guid.NewGuid()}")
+            .Options;
+
     private static ApplicationDbContext Arrange(EventStatus eventStatus, TicketStatus ticketStatus)
     {
-        var context = TestDatabase.Create();
+        var options = OptionsForNewDatabase();
+        Seed(options, eventStatus, ticketStatus);
+        var context = new ApplicationDbContext(options);
+        context.ChangeTracker.Clear();
+        return context;
+    }
+
+    private static void Seed(
+        DbContextOptions<ApplicationDbContext> options,
+        EventStatus eventStatus,
+        TicketStatus ticketStatus)
+    {
+        using var context = new ApplicationDbContext(options);
         var now = FakeClock.DefaultNow;
         var venueId = Guid.CreateVersion7();
         var categoryId = Guid.CreateVersion7();
@@ -284,7 +336,19 @@ public class ValidateAndCheckInCommandHandlerTests
         });
 
         context.SaveChanges();
-        context.ChangeTracker.Clear();
-        return context;
+    }
+
+    private sealed class SaveChangesThrowsContext(
+        DbContextOptions<ApplicationDbContext> options,
+        Exception toThrow) : ApplicationDbContext(options)
+    {
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<int>(toThrow);
+    }
+
+    /// <summary>Enough like Npgsql's inner exception for the SqlState reflection check.</summary>
+    private sealed class FakePostgresUniqueViolation : Exception
+    {
+        public string SqlState { get; } = "23505";
     }
 }
