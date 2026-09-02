@@ -207,14 +207,50 @@ public class RegisterForEventCommandHandlerTests
             new RegisterForEventCommand(EventId), CancellationToken.None));
     }
 
+    // --- the capacity check is serialized, not only made ---------------------------------
+
+    [Fact]
+    public async Task Registering_takes_the_lock_on_the_event_and_commits_it()
+    {
+        // ADR-0300's guarantee, asserted rather than assumed. The fake used to be a no-op,
+        // so nothing here noticed whether the handler asked for the lock at all; folding the
+        // two locks into one counting fake is what makes this cheap to say.
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var rowLock = new FakeRowLock();
+
+        await HandlerFor(context, rowLock: rowLock)
+            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(EventId, Assert.Single(rowLock.LockedEvents));
+        Assert.Empty(rowLock.LockedVenues);
+        Assert.Equal(1, rowLock.Commits);
+    }
+
+    [Fact]
+    public async Task A_refused_registration_holds_the_lock_but_never_commits_it()
+    {
+        // Not committing is what rolls the transaction back, so a refusal must not commit.
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var rowLock = new FakeRowLock();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, rowLock: rowLock)
+                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Single(rowLock.LockedEvents);
+        Assert.Equal(0, rowLock.Commits);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static RegisterForEventCommandHandler HandlerFor(
-        ApplicationDbContext context, FakeTicketNumberGenerator? ticketNumberGenerator = null) =>
+        ApplicationDbContext context,
+        FakeTicketNumberGenerator? ticketNumberGenerator = null,
+        FakeRowLock? rowLock = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
-            new FakeEventCapacityLock(),
+            rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
             ticketNumberGenerator ?? new FakeTicketNumberGenerator());
 

@@ -13,7 +13,7 @@ namespace EventTicket.Application.Features.Events.Commands.UpdateEvent;
 public sealed class UpdateEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IVenueScheduleLock venueLock)
+    IRowLock rowLock)
     : IRequestHandler<UpdateEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(UpdateEventCommand request, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public sealed class UpdateEventCommandHandler(
         // is a claim like publishing is. A draft holds nothing, so an edit to one has nothing
         // to serialize against and opens no transaction. See ADR-0203.
         await using var claim = EventRules.HoldsTheVenue(@event.Status)
-            ? await venueLock.AcquireAsync(request.VenueId, cancellationToken)
+            ? await rowLock.OnVenueAsync(request.VenueId, cancellationToken)
             : null;
 
         var venue = await context.Venues

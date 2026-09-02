@@ -53,6 +53,10 @@
           <a class="button" [routerLink]="['/organizer/events', item.id, 'edit']">Edit this event</a>
         </p>
       }
+
+      @if (canRegister()) {
+        <app-register-button [eventId]="item.id" />
+      }
     </article>
   }
 </section>

@@ -5,9 +5,8 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-315 backend tests and 67 in the browser after the check-in suite joined the event and
-ticket screens. xUnit and NSubstitute on one side where a stub is easier than a
-hand-written fake, vitest through `ng test` on the other.
+317 backend tests and 73 in the browser. xUnit and NSubstitute on one side where a stub is
+easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
 
@@ -62,6 +61,22 @@ with the row lock                without it
 That is what "guaranteed, not merely decided" has to mean before it is written in
 `docs/BUSINESS_RULES.md`. If you add a guard of this kind, race it both ways and paste the
 two columns into your pull request. A guard nobody has watched fail is a guess.
+
+**Re-race a guard when you touch the code that takes it.** Folding the two locks into
+`IRowLock` (ADR-0204) rewrote the code that opens the transaction, so both were run again
+afterwards - two publishes into one room, and two participants registering for a one-seat
+event:
+
+```
+venue claim, 8 trials             capacity, 6 trials
+  200/409 -> 1 Published            409/201 -> 1 ticket
+  409/200 -> 1 Published            201/409 -> 1 ticket
+  200/409 -> 1 Published            201/409 -> 1 ticket
+  ... 8 of 8 clean                  ... 6 of 6 clean, none oversold
+```
+
+A refactor that "changes no behaviour" is exactly the kind of change that quietly drops a
+transaction, and the suite stays green either way.
 
 ## The in-memory provider will lie to you about LINQ
 

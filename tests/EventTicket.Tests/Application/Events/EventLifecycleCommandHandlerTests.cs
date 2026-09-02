@@ -133,12 +133,12 @@ public class EventLifecycleCommandHandlerTests
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.MainHallId));
 
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await Publisher(context, venueLock: venueLock).Handle(
             new PublishEventCommand(EventId), CancellationToken.None);
 
-        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.Acquired));
+        Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.LockedVenues));
         Assert.Equal(1, venueLock.Commits);
     }
 
@@ -150,13 +150,13 @@ public class EventLifecycleCommandHandlerTests
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.SmallRoomId, capacity: 100));
 
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             Publisher(context, venueLock: venueLock).Handle(
                 new PublishEventCommand(EventId), CancellationToken.None));
 
-        Assert.Single(venueLock.Acquired);
+        Assert.Single(venueLock.LockedVenues);
         Assert.Equal(0, venueLock.Commits);
     }
 
@@ -164,13 +164,13 @@ public class EventLifecycleCommandHandlerTests
     public async Task An_unknown_event_is_refused_before_any_lock_is_taken()
     {
         await using var context = EventWorld.Create();
-        var venueLock = new FakeVenueScheduleLock();
+        var venueLock = new FakeRowLock();
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             Publisher(context, venueLock: venueLock).Handle(
                 new PublishEventCommand(Guid.CreateVersion7()), CancellationToken.None));
 
-        Assert.Empty(venueLock.Acquired);
+        Assert.Empty(venueLock.LockedVenues);
     }
 
     // --- the rest of the lifecycle ------------------------------------------------------
@@ -246,10 +246,10 @@ public class EventLifecycleCommandHandlerTests
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Organizer,
-        FakeVenueScheduleLock? venueLock = null) =>
+        FakeRowLock? venueLock = null) =>
         new(context,
             new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
-            venueLock ?? new FakeVenueScheduleLock());
+            venueLock ?? new FakeRowLock());
 
     private static ChangeEventStatusCommandHandler Changer(
         ApplicationDbContext context,

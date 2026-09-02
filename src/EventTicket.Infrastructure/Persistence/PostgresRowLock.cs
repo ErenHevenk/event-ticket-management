@@ -1,0 +1,47 @@
+using EventTicket.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace EventTicket.Infrastructure.Persistence;
+
+/// <summary>
+/// Opens a transaction and takes <c>SELECT ... FOR UPDATE</c> on one row. A second writer
+/// asking for the same row blocks on that statement until the first transaction commits or
+/// rolls back.
+///
+/// The table name is written out per method rather than interpolated, because a table name
+/// cannot be a parameter and building one from a string is how an injection gets in. Only
+/// the id is a parameter, and it is a Guid.
+/// </summary>
+public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
+{
+    public async Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM events WHERE id = {eventId} FOR UPDATE",
+            cancellationToken);
+
+        return new Scope(transaction);
+    }
+
+    public async Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken)
+    {
+        var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM venues WHERE id = {venueId} FOR UPDATE",
+            cancellationToken);
+
+        return new Scope(transaction);
+    }
+
+    private sealed class Scope(IDbContextTransaction transaction) : IRowLockScope
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) =>
+            transaction.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
+}
