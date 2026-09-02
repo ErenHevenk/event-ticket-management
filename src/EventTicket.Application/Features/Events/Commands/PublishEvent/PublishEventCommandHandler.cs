@@ -13,7 +13,8 @@ namespace EventTicket.Application.Features.Events.Commands.PublishEvent;
 public sealed class PublishEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IRowLock rowLock)
+    IRowLock rowLock,
+    IAuditTrail auditTrail)
     : IRequestHandler<PublishEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(PublishEventCommand request, CancellationToken cancellationToken)
@@ -93,6 +94,11 @@ public sealed class PublishEventCommandHandler(
         }
 
         @event.Status = EventStatus.Published;
+
+        // The moment the room is actually claimed, and the one worth being able to explain
+        // afterwards: it is what turns "two organizers both wanted Saturday" into "this one
+        // took it, at this time".
+        auditTrail.Record("EventPublished", nameof(Event), @event.Id);
 
         await context.SaveChangesAsync(cancellationToken);
         await claim.CommitAsync(cancellationToken);
