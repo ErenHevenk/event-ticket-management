@@ -67,7 +67,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Category management
 - [x] Event list with search, filter and pagination
 - [x] Angular event form and event list screens
-- [ ] Drop `<app-ai-description-assistant>` into the event form and delete
+- [x] Drop `<app-ai-description-assistant>` into the event form and delete
       `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
 
 ### Intern 3 - Tickets and capacity
