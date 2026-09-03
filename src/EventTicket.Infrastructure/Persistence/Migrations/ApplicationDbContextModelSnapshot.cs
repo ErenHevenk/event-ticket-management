@@ -447,6 +447,41 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_waitlist_entries");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_waitlist_entries_user_id");
+
+                    b.HasIndex("EventId", "CreatedDate")
+                        .HasDatabaseName("ix_waitlist_entries_event_id_created_date");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_waitlist_entries_event_user");
+
+                    b.ToTable("waitlist_entries", (string)null);
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.AuditLog", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.User", "User")
@@ -557,6 +592,27 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_tickets_users_user_id");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_waitlist_entries_events_event_id");
+
+                    b.HasOne("EventTicket.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_waitlist_entries_users_user_id");
 
                     b.Navigation("Event");
 

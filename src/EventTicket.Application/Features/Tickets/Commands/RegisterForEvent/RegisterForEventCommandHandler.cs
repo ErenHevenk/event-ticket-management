@@ -1,6 +1,6 @@
-using System.Security.Cryptography;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -65,16 +65,9 @@ public sealed class RegisterForEventCommandHandler(
             throw new ConflictException("This event is fully booked.");
         }
 
-        var ticket = new Ticket
-        {
-            EventId = request.EventId,
-            UserId = userId,
-            TicketNumber = await GenerateUniqueTicketNumberAsync(clock.UtcNow, cancellationToken),
-            QrToken = GenerateQrToken(),
-            CreatedDate = clock.UtcNow
-        };
+        var ticket = await TicketIssuer.IssueAsync(
+            context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken);
 
-        context.Tickets.Add(ticket);
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
 
@@ -99,44 +92,4 @@ public sealed class RegisterForEventCommandHandler(
             ticket.Status,
             ticket.CreatedDate);
     }
-
-    private const int MaxTicketNumberAttempts = 5;
-
-    /// <summary>
-    /// The generator draws from a 1,000,000-number space per year, which collides often enough
-    /// over a real year of traffic to be worth checking rather than trusting: at 1,000 tickets
-    /// issued in one year, birthday-paradox odds put a collision at roughly 39%. Checked here
-    /// so a collision costs a retry instead of surfacing as a 409 that blames the participant
-    /// for someone else's number. The unique index is still the actual guarantee - see
-    /// ADR-0011 - this only keeps that guarantee from ever being the caller's problem.
-    /// </summary>
-    private async Task<string> GenerateUniqueTicketNumberAsync(
-        DateTimeOffset issuedAt, CancellationToken cancellationToken)
-    {
-        for (var attempt = 0; attempt < MaxTicketNumberAttempts; attempt++)
-        {
-            var candidate = ticketNumberGenerator.Generate(issuedAt);
-
-            var taken = await context.Tickets
-                .AnyAsync(ticket => ticket.TicketNumber == candidate, cancellationToken);
-
-            if (!taken)
-            {
-                return candidate;
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"Could not generate a unique ticket number after {MaxTicketNumberAttempts} attempts.");
-    }
-
-    /// <summary>
-    /// The opaque secret the QR image encodes: 256 bits from a CSPRNG, never derived from the
-    /// ticket number, so reading one tells you nothing about the other.
-    /// </summary>
-    private static string GenerateQrToken() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
 }

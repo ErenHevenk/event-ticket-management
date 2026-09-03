@@ -99,6 +99,26 @@ exactly that; a plain unique index would also block re-registration after a canc
 updating the same ticket at the same moment: the second `UPDATE` matches zero rows and
 surfaces as `409`, instead of quietly overwriting the first.
 
+### waitlist_entries
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `event_id` | uuid | FK events, `Cascade` |
+| `user_id` | uuid | FK users, `Restrict` |
+| `created_date` | timestamptz | when the participant joined - the FIFO order |
+
+```sql
+CREATE UNIQUE INDEX ux_waitlist_entries_event_user ON waitlist_entries (event_id, user_id);
+CREATE INDEX ix_waitlist_entries_event_id_created_date ON waitlist_entries (event_id, created_date);
+```
+
+A participant may hold at most one waitlist seat per event - the handler check's backstop,
+the same shape as `ux_tickets_event_user_active` above. The second index is the FIFO
+promotion lookup: oldest entry for the event first, taken under the same row lock that
+guards capacity (ADR-0300) - see ADR-0302 for why cancellation, not just registration, needs
+it.
+
 ### check_ins
 
 | Column | Type | Notes |
