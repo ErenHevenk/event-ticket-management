@@ -179,6 +179,7 @@ read it, so this is the list. Add your row in the same pull request as the `Reco
 | `UserProfileUpdated` | `User` | an account changes its own name or email | Intern 1 |
 | `TicketRegistered` | `Ticket` | a participant registers and a seat is issued | Intern 3 |
 | `TicketCancelled` | `Ticket` | a participant cancels their own ticket | Intern 3 |
+| `TicketCheckedIn` | `CheckIn` | a staff member admits a ticket holder at the door | Intern 4 |
 | `FeedbackSubmitted` | `Feedback` | a participant leaves a review | Intern 5 |
 | `AssistTimedOut` | `Assist` | the provider did not answer inside its deadline | Intern 5 |
 | `AssistProviderFailed` | `Assist` | the provider answered with an error or something unreadable | Intern 5 |

@@ -86,7 +86,7 @@ public sealed class ValidateAndCheckInCommandHandler(
             throw conflict;
         }
 
-        auditTrail.Record("TicketCheckedIn", nameof(CheckIn), checkIn.Id);
+        auditTrail.Record("TicketCheckedIn", nameof(Domain.Entities.CheckIn), checkIn.Id);
 
         var result = new CheckInResultDto(
             checkIn.Id,

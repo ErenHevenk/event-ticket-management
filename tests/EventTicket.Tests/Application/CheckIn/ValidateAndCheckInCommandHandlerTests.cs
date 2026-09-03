@@ -203,7 +203,7 @@ public class ValidateAndCheckInCommandHandlerTests
 
         var recorded = Assert.Single(auditTrail.Entries);
         Assert.Equal("TicketCheckedIn", recorded.Action);
-        Assert.Equal(nameof(CheckIn), recorded.EntityName);
+        Assert.Equal(nameof(EventTicket.Domain.Entities.CheckIn), recorded.EntityName);
         Assert.Equal(result.Id, recorded.EntityId);
     }
 
