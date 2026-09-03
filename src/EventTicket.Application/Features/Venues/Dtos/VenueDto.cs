@@ -8,4 +8,5 @@ public sealed record VenueDto(
     Guid Id,
     string Name,
     string Address,
+    string City,
     int Capacity);

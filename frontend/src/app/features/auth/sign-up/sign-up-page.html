@@ -1,29 +1,29 @@
 <div class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h1>Kayıt Ol</h1>
+    <h1>{{ i18n.t('signUp.title') }}</h1>
 
     @if (errorMessage()) {
-      <p class="form-error">{{ errorMessage() }}</p>
+      <p class="form-error">{{ i18n.t(errorMessage()!) }}</p>
     }
 
     <label>
-      Ad Soyad
+      {{ i18n.t('signUp.fullName') }}
       <input type="text" formControlName="name" autocomplete="name" />
       @if (form.controls.name.touched && form.controls.name.invalid) {
-        <span class="field-error">Ad soyad zorunlu.</span>
+        <span class="field-error">{{ i18n.t('signUp.fullNameRequired') }}</span>
       }
     </label>
 
     <label>
-      E-posta
+      {{ i18n.t('signUp.email') }}
       <input type="email" formControlName="email" autocomplete="email" />
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="field-error">Geçerli bir e-posta adresi gir.</span>
+        <span class="field-error">{{ i18n.t('signUp.emailInvalid') }}</span>
       }
     </label>
 
     <label>
-      Şifre
+      {{ i18n.t('signUp.password') }}
       <div class="password-field">
         <input
           [type]="passwordVisible() ? 'text' : 'password'"
@@ -33,7 +33,7 @@
           type="button"
           class="password-toggle"
           (click)="togglePasswordVisibility()"
-          [attr.aria-label]="passwordVisible() ? 'Şifreyi gizle' : 'Şifreyi göster'">
+          [attr.aria-label]="passwordVisible() ? i18n.t('signIn.hidePassword') : i18n.t('signIn.showPassword')">
           @if (passwordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -51,12 +51,12 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field-error">En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.</span>
+        <span class="field-error">{{ i18n.t('signUp.passwordRule') }}</span>
       }
     </label>
 
     <label>
-      Şifre (Tekrar)
+      {{ i18n.t('signUp.confirmPassword') }}
       <div class="password-field">
         <input
           [type]="confirmPasswordVisible() ? 'text' : 'password'"
@@ -66,7 +66,7 @@
           type="button"
           class="password-toggle"
           (click)="toggleConfirmPasswordVisibility()"
-          [attr.aria-label]="confirmPasswordVisible() ? 'Şifreyi gizle' : 'Şifreyi göster'">
+          [attr.aria-label]="confirmPasswordVisible() ? i18n.t('signIn.hidePassword') : i18n.t('signIn.showPassword')">
           @if (confirmPasswordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -84,14 +84,16 @@
         </button>
       </div>
       @if (form.controls.confirmPassword.touched && form.errors?.['passwordsMismatch']) {
-        <span class="field-error">Şifreler eşleşmiyor.</span>
+        <span class="field-error">{{ i18n.t('signUp.passwordsMismatch') }}</span>
       }
     </label>
 
     <button type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Kayıt oluşturuluyor…' : 'Kayıt Ol' }}
+      {{ submitting() ? i18n.t('signUp.submitting') : i18n.t('signUp.submit') }}
     </button>
 
-    <p class="switch-link">Zaten hesabın var mı? <a routerLink="/sign-in">Giriş yap</a></p>
+    <p class="switch-link">
+      {{ i18n.t('signUp.switchPrompt') }} <a routerLink="/sign-in">{{ i18n.t('signUp.switchLink') }}</a>
+    </p>
   </form>
 </div>

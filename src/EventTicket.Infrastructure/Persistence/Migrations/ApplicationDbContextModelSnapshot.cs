@@ -432,6 +432,12 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
 
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("city");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -440,6 +446,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_venues");
+
+                    b.HasIndex("City")
+                        .HasDatabaseName("ix_venues_city");
 
                     b.ToTable("venues", null, t =>
                         {

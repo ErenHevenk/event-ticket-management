@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 396 backend tests and 182 Angular tests, every negative suite mutation-checked.
+- 412 backend tests and 198 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -70,7 +70,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
       a reset screen. Two things not to get wrong: the response must be identical whether or
       not the address exists, or it becomes an account-enumeration oracle, and the request
-      endpoint needs a rate limit. **Delivery is an open decision — see ADR-0016**
+      endpoint needs a rate limit. **Delivery is decided — ADR-0017.** It goes through
+      `IEmailSender`, which you build because you need it first: an interface in Application
+      and one implementation in Infrastructure that writes each message to disk as a `.eml`
+      rather than sending it. Two later callers depend on the shape, so keep the interface
+      about *what* is being sent, never about how
 - [ ] **The auth screens speak Turkish.** `sign-in-page.ts`, `sign-up-page.ts`,
       `auth.service.ts`, `access-denied-page.html` and both sign-in and sign-up templates
       carry Turkish user-facing strings. `docs/TEAM_SYNC.md` **Language** says everything
@@ -108,22 +112,22 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
 - [x] My tickets screen with the QR image
-- [ ] **The role badge in the header is unreadable in dark mode.** `app.scss` sets
+- [x] **The role badge in the header is unreadable in dark mode.** `app.scss` sets
       `.app-header__role { background: #eef0f4 }` and `.app-header__name { color: #5b6270 }`
       as raw hex, so both keep their light-theme values while the text around them flips.
       The tokens already exist — `--colour-neutral-surface`, `--colour-text`,
       `--colour-text-muted` — and are defined for both themes. This is the same bug as #27
       on the star rating, one file over
-- [ ] **The dark-mode sun looks like a blob.** The toggle renders `&#9728;`, U+2600 BLACK SUN
+- [x] **The dark-mode sun looks like a blob.** The toggle renders `&#9728;`, U+2600 BLACK SUN
       WITH RAYS, which most system fonts draw as a filled disc with barely visible rays.
       U+263C (WHITE SUN WITH RAYS) reads far better, and a small inline SVG reads better
       still and stops depending on which font the machine has
-- [ ] **Light mode does not separate the shell from the page.** `--colour-surface` is
+- [x] **Light mode does not separate the shell from the page.** `--colour-surface` is
       `#ffffff` against a `#f6f7f9` background with a `#e2e5ea` border — about as close as
       three colours can be while still being different, so the header and the page melt into
       each other and the eye has to hunt for the edge. Dark mode does not have this problem.
       Give the header a real edge in light mode
-- [ ] **A contrast pass over both themes**, once those three are in. Two of these were the
+- [x] **A contrast pass over both themes**, once those three are in. Two of these were the
       same mistake made twice, so it is worth a rule as well as a fix: colours come from the
       tokens, never from a hex literal in a component stylesheet. Worth a line in
       `docs/TEAM_SYNC.md` next to the other conventions
@@ -143,6 +147,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       for whoever has to act on it. Both decisions get an `AuditLog` row — this is exactly
       the "critical operation" the shared board item below is about. Then the admin queue
       screen: what is waiting, who submitted it, and approve or reject without leaving it
+- [ ] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
+      (ADR-0017). You are a caller, not a builder — send the decision and its reason through
+      the interface and let the transport be somebody else's problem. Blocked until that
+      lands, so do the endpoints and the queue screen first
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -197,10 +205,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       and none of them is anybody's assignment. They are the queue you take from when your own
       module has nothing unblocked in it - not work to schedule, and never a reason to leave a
       minimum delivery criterion open. See the list below
-- [ ] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
+- [x] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
       exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
       `Record(action, entityName, entityId)` next to the write it describes. One line per
-      operation, in the handler that already owns it. Still open:
+      operation, in the handler that already owns it. All four below landed; closes #22.
   - [x] Event publish and cancel — also complete and close-registration, since one line in
         `ChangeEventStatusCommandHandler` covers all three (Intern 2)
   - [x] Ticket registration and cancellation (Intern 3)
@@ -271,7 +279,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 396 backend, 182 Angular |
+| Basic unit tests | **done** - 412 backend, 198 Angular |
 
 ### Bonus features
 
@@ -287,8 +295,8 @@ reviewing somebody's open pull request.
 | Ticket email | open |
 | Event reminder notifications | open |
 | Waitlist | **done** - Intern 3, ADR-0302 |
-| CSV/Excel export of attendees | open |
-| Simple organizer reports | open |
+| CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |
+| Simple organizer reports | **done** - Intern 3, ADR-0304 |
 
 **Claim it before you build it.** Say in the team channel which one you are taking and mark
 its row above **in progress - `<your username>`** first, on a small branch of its own. Two of

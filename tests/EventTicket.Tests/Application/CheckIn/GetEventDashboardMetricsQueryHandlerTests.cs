@@ -141,6 +141,7 @@ public class GetEventDashboardMetricsQueryHandlerTests
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
+            City = "Istanbul",
             Capacity = 250
         });
 

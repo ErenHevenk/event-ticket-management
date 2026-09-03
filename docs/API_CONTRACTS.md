@@ -115,6 +115,21 @@ name and email is the obvious counterpart to reading them. `200 OK` with the sam
 | `400` | a field fails validation |
 | `409` | the new email is already used by a different account |
 
+### `POST /api/auth/me/password`
+
+```json
+{ "currentPassword": "OldPassw0rd", "newPassword": "NewPassw0rd" }
+```
+
+Not in the original planned surface either, same reasoning as `PUT /api/auth/me`. Requires
+the current password - the access token proves who is asking, not that they still know it -
+so a stolen but still-valid token cannot silently lock the real owner out. `204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the current password is wrong |
+
 ---
 
 ## Events, venues, categories - Intern 2
@@ -558,6 +573,72 @@ Gives up a waitlist seat. **The caller's own entry.**
 | Status | When |
 | --- | --- |
 | `404` | the caller is not on this event's waitlist |
+
+### `GET /api/events/{eventId}/attendees/export`
+
+Every ticket for the event as a CSV file - **the organizer who runs it, or an Admin.** Cancelled
+tickets are included, told apart by their `Status` column, not filtered out. See ADR-0303.
+
+`200 OK`, `Content-Type: text/csv`, `Content-Disposition: attachment; filename="attendees-<event-title-slug>.csv"`.
+Not JSON - the first endpoint in this API to answer with a file:
+
+```
+Ticket number,Name,Email,Status,Registered,Checked in
+EVT-2026-482913,Pat Participant,participant1@eventticket.local,Active,2026-09-01 07:30:01 UTC,
+EVT-2026-482914,Robin Participant,participant2@eventticket.local,CheckedIn,2026-09-01 07:31:04 UTC,2026-10-01 09:05:12 UTC
+```
+
+| Status | When |
+| --- | --- |
+| `403` | the caller does not organize this event and is not an Admin |
+| `404` | no such event |
+
+### `GET /api/organizer-reports`
+
+Totals across every event the caller runs - **Organizer or Admin.** An admin gets a report
+across every event in the system, the same rule `GET /api/events/mine` already applies. No
+parameters; the organizer is taken from the token. See ADR-0304.
+
+`200 OK`:
+
+```json
+{
+  "totalEvents": 2,
+  "totalTicketsIssued": 12,
+  "totalCheckedIn": 5,
+  "averageOccupancyRatePercentage": 41.7,
+  "averageRating": 4.25,
+  "totalFeedbackCount": 4,
+  "events": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000030",
+      "eventTitle": "Angular and .NET Meetup",
+      "status": "Completed",
+      "capacity": 20,
+      "ticketsIssued": 10,
+      "checkedInCount": 5,
+      "occupancyRatePercentage": 25.0,
+      "averageRating": 4.25,
+      "feedbackCount": 4
+    },
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000031",
+      "eventTitle": "Just Announced",
+      "status": "Draft",
+      "capacity": 30,
+      "ticketsIssued": 0,
+      "checkedInCount": 0,
+      "occupancyRatePercentage": 0.0,
+      "averageRating": null,
+      "feedbackCount": 0
+    }
+  ]
+}
+```
+
+`averageRating` on a row is `null`, not `0`, when the event has no reviews yet - not the same
+claim as a one-star average. `averageOccupancyRatePercentage` is computed only over events that
+have left `Draft`, so a brand-new organizer's unpublished events do not drag the figure down.
 
 ---
 

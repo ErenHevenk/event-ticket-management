@@ -8,12 +8,13 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category } from '../../categories/categories.models';
+import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
@@ -34,15 +35,25 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 export class EventList {
   private readonly api = inject(EventsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
+  private readonly venuesApi = inject(VenuesApiService);
+  private readonly route = inject(ActivatedRoute);
 
   // load() is also called from a click handler, which is not an injection context, so the
   // teardown reference has to be held rather than resolved on the spot.
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly search = new FormControl('', { nonNullable: true });
+  // The header's search box and its category/city pickers land here as query params, so a
+  // search started from anywhere in the app opens on this list already filtered.
+  private readonly initialParams = this.route.snapshot.queryParamMap;
+
+  protected readonly search = new FormControl(this.initialParams.get('search') ?? '', {
+    nonNullable: true,
+  });
 
   protected readonly categories = signal<Category[]>([]);
-  protected readonly categoryId = signal('');
+  protected readonly cities = signal<string[]>([]);
+  protected readonly categoryId = signal(this.initialParams.get('categoryId') ?? '');
+  protected readonly city = signal(this.initialParams.get('city') ?? '');
   protected readonly page = signal(1);
 
   protected readonly result = signal<PagedResult<EventListItem> | null>(null);
@@ -68,6 +79,15 @@ export class EventList {
         error: () => this.categories.set([]),
       });
 
+    this.venuesApi
+      .list()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (result) =>
+          this.cities.set([...new Set(result.items.map((venue) => venue.city))].sort()),
+        error: () => this.cities.set([]),
+      });
+
     this.search.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => {
@@ -80,6 +100,12 @@ export class EventList {
 
   protected onCategoryChange(value: string): void {
     this.categoryId.set(value);
+    this.page.set(1);
+    this.load();
+  }
+
+  protected onCityChange(value: string): void {
+    this.city.set(value);
     this.page.set(1);
     this.load();
   }
@@ -97,6 +123,7 @@ export class EventList {
       .list({
         search: this.search.value.trim() || null,
         categoryId: this.categoryId() || null,
+        city: this.city() || null,
         page: this.page(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))

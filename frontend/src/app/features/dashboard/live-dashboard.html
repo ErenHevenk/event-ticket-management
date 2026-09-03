@@ -5,9 +5,12 @@
         <h1>{{ data.eventTitle }}</h1>
         <p class="dash__lead">Live door counts. They move when somebody is checked in.</p>
       </div>
-      <span class="dash__link" [class.dash__link--on]="connected()">
-        {{ connected() ? 'Live' : 'Reconnecting…' }}
-      </span>
+      <div class="dash__actions">
+        <app-export-attendees-button [eventId]="eventId()" />
+        <span class="dash__link" [class.dash__link--on]="connected()">
+          {{ connected() ? 'Live' : 'Reconnecting…' }}
+        </span>
+      </div>
     </header>
 
     <ul class="dash__cards">

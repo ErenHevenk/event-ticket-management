@@ -15,7 +15,7 @@ public sealed class GetVenueByIdQueryHandler(IApplicationDbContext context)
         return await context.Venues
             .AsNoTracking()
             .Where(venue => venue.Id == request.Id)
-            .Select(venue => new VenueDto(venue.Id, venue.Name, venue.Address, venue.Capacity))
+            .Select(venue => new VenueDto(venue.Id, venue.Name, venue.Address, venue.City, venue.Capacity))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Venue), request.Id);
     }

@@ -69,6 +69,8 @@
           <a class="button" [routerLink]="['/organizer/events', event.id, 'edit']">Edit</a>
         }
 
+        <a class="button" [routerLink]="['/events', event.id, 'dashboard']">Dashboard</a>
+
         @for (target of actionsFor(event.status); track target) {
           <button
             class="button"

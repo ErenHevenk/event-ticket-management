@@ -81,8 +81,12 @@ describe('OrganizerEvents', () => {
   it.each(['Completed', 'Cancelled'] as EventStatus[])('does not offer to edit %s', (status) => {
     load(status);
 
-    const links = fixture.nativeElement.querySelectorAll('.mine__actions a');
-    expect(links.length).toBe(0);
+    const linkLabels = Array.from(
+      fixture.nativeElement.querySelectorAll('.mine__actions a') as NodeListOf<HTMLElement>,
+    ).map((link) => link.textContent?.trim());
+    expect(linkLabels).not.toContain('Edit');
+    // The dashboard stays reachable regardless of status - there is no rule against reading it.
+    expect(linkLabels).toContain('Dashboard');
   });
 
   it('offers to edit an event that is still open to it', () => {

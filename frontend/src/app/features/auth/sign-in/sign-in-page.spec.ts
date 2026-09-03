@@ -68,7 +68,7 @@ describe('SignInPage', () => {
     expect(passwordInput().type).toBe('text');
   });
 
-  it('signs in and lands on the profile page when the route carries no returnUrl', async () => {
+  it('signs in and lands on the home route when the route carries no returnUrl', async () => {
     const router = TestBed.inject(Router);
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
@@ -88,7 +88,7 @@ describe('SignInPage', () => {
     });
     await fixture.whenStable();
 
-    expect(navigateByUrl).toHaveBeenCalledWith('/profile');
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('honours a returnUrl carried on the route', async () => {
@@ -110,14 +110,14 @@ describe('SignInPage', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/organizer/events');
   });
 
-  it('shows a Turkish credentials error on a 401 and leaves the form usable', async () => {
+  it('shows a plain-English credentials error on a 401 and leaves the form usable', async () => {
     fillAndSubmit('participant@eventticket.local', 'wrong-password');
     await fixture.whenStable();
 
     http.expectOne(LOGIN_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
 
-    expect(errorText()).toContain('E-posta veya şifre hatalı.');
+    expect(errorText()).toContain('Incorrect email or password.');
     expect(submitButton().disabled).toBe(false);
   });
 
@@ -128,6 +128,6 @@ describe('SignInPage', () => {
     http.expectOne(LOGIN_URL).flush(null, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
 
-    expect(errorText()).toContain('Bir şeyler ters gitti');
+    expect(errorText()).toContain('Something went wrong');
   });
 });

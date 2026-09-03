@@ -55,7 +55,7 @@ public sealed class VenuesController : ApiControllerBase
         CancellationToken cancellationToken)
     {
         var venue = await Sender.Send(
-            new CreateVenueCommand(request.Name, request.Address, request.Capacity),
+            new CreateVenueCommand(request.Name, request.Address, request.City, request.Capacity),
             cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = venue.Id }, venue);
@@ -78,7 +78,7 @@ public sealed class VenuesController : ApiControllerBase
         CancellationToken cancellationToken)
     {
         var venue = await Sender.Send(
-            new UpdateVenueCommand(id, request.Name, request.Address, request.Capacity),
+            new UpdateVenueCommand(id, request.Name, request.Address, request.City, request.Capacity),
             cancellationToken);
 
         return Ok(venue);
@@ -86,7 +86,7 @@ public sealed class VenuesController : ApiControllerBase
 }
 
 /// <summary>The create body.</summary>
-public sealed record CreateVenueRequest(string Name, string Address, int Capacity);
+public sealed record CreateVenueRequest(string Name, string Address, string City, int Capacity);
 
 /// <summary>The update body. The venue comes from the route, so there is no id in here.</summary>
-public sealed record UpdateVenueRequest(string Name, string Address, int Capacity);
+public sealed record UpdateVenueRequest(string Name, string Address, string City, int Capacity);
