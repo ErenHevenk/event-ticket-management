@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 354 backend tests and 158 Angular tests, every negative suite mutation-checked.
+- 396 backend tests and 182 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -107,10 +107,10 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
+- [x] Extending `rehearse.ps1` with the check-in door scenarios (#23, Intern 4)
 - [ ] **The rehearsal itself** - the team walking the script together, which is the part the
-      brief actually asks for. The harness now covers six of the seven scenarios; the assist
-      one was added and run in all three provider states (answering, hanging, no key), and the
-      check-in half is Intern 4's #23
+      brief actually asks for. The harness now covers all seven scenarios; the assist half
+      landed in #28 and the check-in half in #23
 - [x] **Get a real provider key and configure it.** Done - both assists now answer from the
       real provider, which took a model change and a measured timeout envelope on top of the
       key (ADR-0502). **Everyone needs their own key** to run the assists locally: get one from
@@ -135,7 +135,7 @@ Every item is one branch and one pull request. Tick them as they merge.
       operation, in the handler that already owns it. Still open:
   - [x] Event publish and cancel — also complete and close-registration, since one line in
         `ChangeEventStatusCommandHandler` covers all three (Intern 2)
-  - [ ] Ticket registration and cancellation (Intern 3)
+  - [x] Ticket registration and cancellation (Intern 3)
   - [x] Check-in admission (Intern 4)
   - [ ] An assist call failing (Intern 5)
 
@@ -203,7 +203,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 354 backend, 158 Angular |
+| Basic unit tests | **done** - 396 backend, 182 Angular |
 
 ### Bonus features
 

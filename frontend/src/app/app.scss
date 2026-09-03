@@ -68,3 +68,44 @@
 .app-main {
   padding: 1.5rem;
 }
+
+/* --- the main navigation ---------------------------------------------------
+   Every screen existed before this and none were linked from anywhere, so the
+   only way to a participant's own tickets was to know the URL. */
+
+.app-header__destinations {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  margin-right: auto;
+}
+
+.app-header__destination {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius, 8px);
+  color: var(--colour-text-muted, #5d6675);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-header__destination:hover,
+.app-header__destination:focus-visible {
+  background: var(--colour-background, #f6f7f9);
+  color: var(--colour-text, #1c2027);
+}
+
+.app-header__destination--current {
+  background: var(--colour-background, #f6f7f9);
+  color: var(--colour-primary, #2f6feb);
+}
+
+@media (max-width: 48rem) {
+  .app-header__destinations {
+    order: 3;
+    width: 100%;
+    margin-right: 0;
+  }
+}

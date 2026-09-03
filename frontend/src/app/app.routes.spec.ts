@@ -156,6 +156,24 @@ describe('the feedback and assist routes', () => {
       expect(TestBed.inject(Router).url).not.toBe('/sign-in');
     });
 
+    it('the root is a home page offering what this role does', async () => {
+      // It used to redirect to the event list, which is the right screen for a participant
+      // browsing and the wrong one for staff at a door.
+      const harness = await navigateAs('Staff', '/');
+      const element = harness.routeNativeElement!;
+
+      expect(element.querySelector('a[href="/check-in"]')).not.toBeNull();
+      expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
+    });
+
+    it('and offers a participant theirs instead', async () => {
+      const harness = await navigateAs('Participant', '/');
+      const element = harness.routeNativeElement!;
+
+      expect(element.querySelector('a[href="/tickets/mine"]')).not.toBeNull();
+      expect(element.querySelector('a[href="/check-in"]')).toBeNull();
+    });
+
     it('says so for a URL that matches nothing', async () => {
       const harness = await navigateAs('Participant', '/no-such-screen');
 

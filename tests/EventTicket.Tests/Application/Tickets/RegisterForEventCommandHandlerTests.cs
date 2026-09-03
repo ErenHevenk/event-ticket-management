@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Domain.Entities;
@@ -44,10 +45,15 @@ public class RegisterForEventCommandHandlerTests
         await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
 
         Assert.Single(context.Tickets);
+
+        // register-button.ts reads this exact string to decide whether to offer the waitlist
+        // instead of a generic refusal - see FULLY_BOOKED_DETAIL. Nothing else ties the two
+        // together, so reword the message here and the Angular offer silently stops appearing.
+        Assert.Equal("This event is fully booked.", exception.Message);
     }
 
     [Fact]
@@ -241,18 +247,50 @@ public class RegisterForEventCommandHandlerTests
         Assert.Equal(0, rowLock.Commits);
     }
 
+    // --- the audit trail -------------------------------------------------------------------
+
+    [Fact]
+    public async Task Records_the_registration_in_the_audit_trail()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var auditTrail = new AuditTrail();
+
+        var result = await HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("TicketRegistered", recorded.Action);
+        Assert.Equal("Ticket", recorded.EntityName);
+        Assert.Equal(result.Id, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_registration_is_refused()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, auditTrail: auditTrail)
+                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static RegisterForEventCommandHandler HandlerFor(
         ApplicationDbContext context,
         FakeTicketNumberGenerator? ticketNumberGenerator = null,
-        FakeRowLock? rowLock = null) =>
+        FakeRowLock? rowLock = null,
+        AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
-            ticketNumberGenerator ?? new FakeTicketNumberGenerator());
+            ticketNumberGenerator ?? new FakeTicketNumberGenerator(),
+            auditTrail ?? new AuditTrail());
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,

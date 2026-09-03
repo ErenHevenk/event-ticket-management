@@ -544,6 +544,79 @@ deliberately *lighter* than `--colour-primary` in the dark palette, the opposite
 one - on a dark ground a hover state has to brighten toward the surface to stay visible, not
 darken toward it.
 
+## ADR-0302 - The waitlist promotion takes the same lock capacity does, not a new one
+
+**Status:** accepted
+
+Joining a waitlist has nothing to serialize: `ux_waitlist_entries_event_user` backstops the
+duplicate-join race the same way every other unique-index-backstopped check in this app does,
+and the "position" a joiner is shown is a live read, not a value anything's correctness
+depends on - a stale read is briefly behind and self-corrects on the next load. So
+`JoinWaitlistCommandHandler` takes no `IRowLock`.
+
+**Promoting on cancel is different, and reuses `IRowLock.OnEventAsync` (ADR-0300) rather than
+inventing a second lock.** `CancelTicketCommandHandler` had no row lock before this - it relied
+entirely on `Ticket.Version`/`xmin` against a racing check-in, which is a single-row concern
+and still is. What changed is that cancelling now also decides *who gets promoted*, and that
+decision reads a second table (`WaitlistEntries`) that has no row of its own to lock. The event
+row is what the promotion actually contends on - the same reasoning ADR-0300 already made for
+capacity - so this reuses that exact lock rather than adding a new lockable resource for a
+question that is really the same question asked at a different moment: "who may act on this
+event's capacity right now."
+
+**The race, measured rather than assumed.** Two participants waitlisted for a one-seat-short
+event, two of its tickets cancelled at the same instant (`&`/`wait`'d curl, same shape as
+ADR-0300's own verification):
+
+| | With the lock | Without it |
+| --- | --- | --- |
+| Both cancels | `204`, `204` | `204`, **`409`** |
+| Promoted | both waiters, one ticket each | **one** waiter promoted twice; the 409'd cancel rolled back entirely - its own ticket stayed `Active`, uncancelled |
+| Second waiter | promoted | **stuck on the waitlist**, nobody promotes them until someone else cancels |
+
+Without the lock this is worse than a skipped waiter: both requests read the same "oldest
+entry" under READ COMMITTED before either committed, both tried to insert a ticket for that
+same participant, and the second one lost to `ux_tickets_event_user_active` - which fails that
+request's entire `SaveChangesAsync` as one unit, so the participant who asked to cancel their
+*own* ticket got a `409` and kept a ticket they no longer wanted. With the lock, the timing
+shows the serialization directly: one request's cancel visibly waited (~2s) behind the other's
+transaction rather than running concurrently, and both resolved cleanly.
+
+**Ownership and status checks stay above the lock, unlocked.** Whether the caller owns the
+ticket and whether it can still be cancelled are single-row questions the existing `xmin` check
+already answers correctly with or without a transaction around it - wrapping the whole
+operation in one lock only adds that a failed `xmin` check now rolls the promotion back with
+it, rather than leaving a promoted ticket for a seat that turned out not to be free.
+
+**`TicketIssuer`** (`Application/Features/Tickets/Common/TicketIssuer.cs`) is where the
+ticket-number-retry-and-QR-token logic that used to live inline in
+`RegisterForEventCommandHandler` now lives, as an `internal static class` taking
+`IApplicationDbContext` as an explicit parameter - the same shape as
+`CheckIn/Common/EventDashboardComposer.cs`, not a DI-registered service (nothing in this
+codebase registers a "shared logic" class that way). Both the registration path and the
+promotion path call it, so a future change to how ticket numbers are drawn cannot update one
+and silently miss the other.
+
+**The promotion also checks `EventRules.IsRegistrationOpen`, caught in review before this
+merged.** The first version took the capacity lock and reused `TicketIssuer` correctly, but
+never loaded the event at all - it promoted the oldest waiter into whatever the event's current
+state was. `JoinWaitlistCommandHandler` refuses a join once registration closes, so the front
+door was guarded; the promotion, which hands out the same kind of `Active` ticket through a
+different door, was not. Reproduced against the running API: capacity-1 event, one participant
+registered and one waitlisted, the organizer completes the event, the ticket holder cancels -
+the waiter was promoted into a `Completed` event with an `Active` ticket for it, which then
+satisfied `FeedbackRules.HasAttendingTicket` and let them submit a review for an event they were
+never registered to attend. `Completed` is only the loudest failure; the same gap promotes into
+`Cancelled` and `RegistrationClosed` events too, and into a `Published` one whose
+`registrationEndDate` has simply passed.
+
+Fixed by loading the event inside the lock already held and gating the promotion on the same
+`IsRegistrationOpen` check registration itself makes - the seat still comes back either way;
+what changes is only whether anyone is handed it. Verified both directions against the running
+API: cancelling while the event is still open still promotes the oldest waiter (unchanged);
+cancelling after the organizer completes it now leaves the waitlist entry untouched and issues
+no ticket, and the same participant's feedback attempt on that event correctly comes back `403`.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
