@@ -5,6 +5,7 @@ export interface OrganizerReport {
   totalEvents: number;
   totalTicketsIssued: number;
   totalCheckedIn: number;
+  totalCapacity: number;
   overallOccupancyRatePercentage: number;
   averageRating: number | null;
   totalFeedbackCount: number;

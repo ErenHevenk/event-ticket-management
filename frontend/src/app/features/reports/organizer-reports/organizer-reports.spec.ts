@@ -38,6 +38,7 @@ describe('OrganizerReports', () => {
       totalEvents: 2,
       totalTicketsIssued: 12,
       totalCheckedIn: 5,
+      totalCapacity: 20,
       overallOccupancyRatePercentage: 41.7,
       averageRating: 4.25,
       totalFeedbackCount: 4,
@@ -70,6 +71,7 @@ describe('OrganizerReports', () => {
 
     expect(text()).toContain('12'); // tickets issued
     expect(text()).toContain('5'); // checked in
+    expect(text()).toContain('20'); // capacity - the Draft's 30 is not in this figure
     expect(text()).toContain('41.7'); // average occupancy
     expect(text()).toContain('4.25'); // weighted average rating - the overview number
     expect(rows().length).toBe(2);
@@ -83,6 +85,7 @@ describe('OrganizerReports', () => {
       totalEvents: 1,
       totalTicketsIssued: 3,
       totalCheckedIn: 0,
+      totalCapacity: 20,
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
@@ -114,6 +117,7 @@ describe('OrganizerReports', () => {
       totalEvents: 0,
       totalTicketsIssued: 0,
       totalCheckedIn: 0,
+      totalCapacity: 0,
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
@@ -140,6 +144,7 @@ describe('OrganizerReports', () => {
       totalEvents: 0,
       totalTicketsIssued: 0,
       totalCheckedIn: 0,
+      totalCapacity: 0,
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,

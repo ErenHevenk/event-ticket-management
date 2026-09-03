@@ -28,6 +28,7 @@ describe('ReportsApiService', () => {
       totalEvents: 0,
       totalTicketsIssued: 0,
       totalCheckedIn: 0,
+      totalCapacity: 0,
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
