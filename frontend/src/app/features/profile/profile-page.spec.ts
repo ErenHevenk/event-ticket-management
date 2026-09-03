@@ -212,6 +212,22 @@ describe('ProfilePage', () => {
     expect(changePasswordSubmitButton()).not.toBeNull();
   });
 
+  it('clears the current password on a 401, so a retry does not start from the rejected one', async () => {
+    await createAndLoad();
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    fillPasswordForm('WrongPassword1', 'NewPassw0rd', 'NewPassw0rd');
+    changePasswordSubmitButton().click();
+    await fixture.whenStable();
+
+    http.expectOne(PASSWORD_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(currentPasswordInput().value).toBe('');
+    expect(newPasswordInput().value).toBe('NewPassw0rd');
+  });
+
   it('leaves the password unchanged when cancelled', async () => {
     await createAndLoad();
 

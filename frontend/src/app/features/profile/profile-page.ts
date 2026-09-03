@@ -142,11 +142,14 @@ export class ProfilePage implements OnInit {
       },
       error: (error: unknown) => {
         this.changingPasswordSaving.set(false);
-        this.passwordErrorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 401
-            ? 'password.errorWrongCurrent'
-            : 'password.errorGeneric',
-        );
+
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.passwordErrorMessage.set('password.errorWrongCurrent');
+          this.passwordForm.controls.currentPassword.reset('');
+          return;
+        }
+
+        this.passwordErrorMessage.set('password.errorGeneric');
       },
     });
   }
