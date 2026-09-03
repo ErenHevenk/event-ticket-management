@@ -1,24 +1,24 @@
 <section class="events">
-  <h1>Events</h1>
+  <h1>{{ i18n.t('eventList.title') }}</h1>
 
   <div class="events__filters">
     <div class="field">
-      <label class="field__label" for="event-search">Search</label>
+      <label class="field__label" for="event-search">{{ i18n.t('eventList.search') }}</label>
       <input
         id="event-search"
         class="field__control"
         type="search"
-        placeholder="Search by title"
+        [placeholder]="i18n.t('eventList.searchPlaceholder')"
         [formControl]="search" />
     </div>
 
     <div class="field">
-      <label class="field__label" for="event-category">Category</label>
+      <label class="field__label" for="event-category">{{ i18n.t('eventList.category') }}</label>
       <select
         id="event-category"
         class="field__control"
         (change)="onCategoryChange($any($event.target).value)">
-        <option value="" [selected]="categoryId() === ''">All categories</option>
+        <option value="" [selected]="categoryId() === ''">{{ i18n.t('header.allCategories') }}</option>
         @for (category of categories(); track category.id) {
           <option [value]="category.id" [selected]="category.id === categoryId()">
             {{ category.name }}
@@ -28,12 +28,12 @@
     </div>
 
     <div class="field">
-      <label class="field__label" for="event-city">City</label>
+      <label class="field__label" for="event-city">{{ i18n.t('eventList.city') }}</label>
       <select
         id="event-city"
         class="field__control"
         (change)="onCityChange($any($event.target).value)">
-        <option value="" [selected]="city() === ''">All cities</option>
+        <option value="" [selected]="city() === ''">{{ i18n.t('header.allCities') }}</option>
         @for (cityOption of cities(); track cityOption) {
           <option [value]="cityOption" [selected]="cityOption === city()">{{ cityOption }}</option>
         }
@@ -42,15 +42,15 @@
   </div>
 
   @if (failed()) {
-    <p class="note note--error">The event list could not be loaded. Try again in a moment.</p>
+    <p class="note note--error">{{ i18n.t('eventList.loadFailed') }}</p>
   }
 
   @if (loading()) {
-    <p class="note">Loading events…</p>
+    <p class="note">{{ i18n.t('eventList.loading') }}</p>
   }
 
   @if (isEmpty()) {
-    <p class="note">No events match what you are looking for.</p>
+    <p class="note">{{ i18n.t('eventList.empty') }}</p>
   }
 
   <ul class="events__grid">
@@ -67,8 +67,10 @@
           {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} –
           {{ event.endDate | date: 'HH:mm' }}
         </p>
-        <p class="events__meta">{{ event.venueName }} · {{ event.categoryName }}</p>
-        <p class="events__meta">{{ event.capacity }} seats</p>
+        <p class="events__meta">
+          {{ i18n.t('eventList.venueCategory', { venue: event.venueName, category: event.categoryName }) }}
+        </p>
+        <p class="events__meta">{{ i18n.t('eventList.seats', { count: event.capacity }) }}</p>
       </li>
     }
   </ul>
@@ -80,13 +82,15 @@
         type="button"
         [disabled]="!hasPrevious()"
         (click)="goTo(page() - 1)">
-        Previous
+        {{ i18n.t('organizerEvents.previous') }}
       </button>
 
-      <span class="events__count">Page {{ page() }} of {{ totalCount() }} events</span>
+      <span class="events__count">
+        {{ i18n.t('organizerEvents.pageOf', { page: page(), total: totalCount() }) }}
+      </span>
 
       <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
-        Next
+        {{ i18n.t('organizerEvents.next') }}
       </button>
     </nav>
   }

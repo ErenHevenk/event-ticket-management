@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
@@ -53,6 +54,7 @@ export class EventForm {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
+  protected readonly i18n = inject(TranslationService);
 
   /**
    * Passed by the page component that hosts this form; null means "creating".
@@ -256,8 +258,9 @@ export class EventForm {
           this.saving.set(false);
           this.existing.set(saved);
           this.errorDetail.set(
-            `Your changes were saved as a draft, but it could not be published: ` +
-              `${error?.error?.detail ?? 'the venue or the capacity was refused.'}`,
+            this.i18n.t('eventForm.publishFailed', {
+              detail: error?.error?.detail ?? this.i18n.t('eventForm.publishFailedFallback'),
+            }),
           );
         },
       });
@@ -274,7 +277,7 @@ export class EventForm {
       return;
     }
 
-    this.errorDetail.set(error?.error?.detail ?? 'The event could not be saved.');
+    this.errorDetail.set(error?.error?.detail ?? this.i18n.t('eventForm.genericSaveError'));
   }
 
   private load(id: string): void {
@@ -303,9 +306,7 @@ export class EventForm {
 
           if (!isEditable(event.status)) {
             this.form.disable();
-            this.errorDetail.set(
-              `A ${event.status} event cannot be edited. It is shown here read-only.`,
-            );
+            this.errorDetail.set(this.i18n.t('eventForm.readOnly', { status: event.status }));
           }
         },
         error: () => {
@@ -354,7 +355,7 @@ export class EventForm {
 
           this.clash.set(
             conflict
-              ? `${conflict.venueName} is already taken by "${conflict.title}" at those hours.`
+              ? this.i18n.t('eventForm.clash', { venue: conflict.venueName, title: conflict.title })
               : null,
           );
         },

@@ -31,7 +31,7 @@
           [routerLinkActiveOptions]="{ exact: true }"
           class="app-header__destination"
         >
-          {{ destination.label }}
+          {{ i18n.t(destination.label) }}
         </a>
       }
     </nav>
@@ -48,6 +48,17 @@
       <a routerLink="/sign-in">{{ i18n.t('header.signIn') }}</a>
       <a routerLink="/sign-up">{{ i18n.t('header.signUp') }}</a>
     }
+
+    <select
+      class="app-header__language"
+      [attr.aria-label]="i18n.t('header.language')"
+      (change)="setLanguage($any($event.target).value)">
+      @for (language of languages; track language.code) {
+        <option [value]="language.code" [selected]="language.code === i18n.language()">
+          {{ language.nativeName }}
+        </option>
+      }
+    </select>
 
     <button
       type="button"
@@ -110,17 +121,6 @@
         </option>
         @for (city of cities(); track city) {
           <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
-        }
-      </select>
-
-      <select
-        class="app-header__discovery-select app-header__language"
-        [attr.aria-label]="i18n.t('header.language')"
-        (change)="setLanguage($any($event.target).value)">
-        @for (language of languages; track language.code) {
-          <option [value]="language.code" [selected]="language.code === i18n.language()">
-            {{ language.nativeName }}
-          </option>
         }
       </select>
 

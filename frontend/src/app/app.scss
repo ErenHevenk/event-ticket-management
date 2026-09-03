@@ -83,6 +83,21 @@
   line-height: 1;
 }
 
+.app-header__language {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius, 8px);
+  background: var(--colour-surface);
+  color: var(--colour-text-muted);
+  cursor: pointer;
+}
+
+.app-header__language:hover {
+  color: var(--colour-text);
+}
+
 .app-main {
   padding: 1.5rem;
 }
@@ -224,10 +239,6 @@
 .app-header__discovery-submit svg {
   width: 16px;
   height: 16px;
-}
-
-.app-header__language {
-  border-right: none;
 }
 
 @media (max-width: 48rem) {

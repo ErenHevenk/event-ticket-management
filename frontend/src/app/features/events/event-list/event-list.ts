@@ -12,6 +12,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
@@ -37,6 +38,7 @@ export class EventList {
   private readonly categoriesApi = inject(CategoriesApiService);
   private readonly venuesApi = inject(VenuesApiService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly i18n = inject(TranslationService);
 
   // load() is also called from a click handler, which is not an injection context, so the
   // teardown reference has to be held rather than resolved on the spot.

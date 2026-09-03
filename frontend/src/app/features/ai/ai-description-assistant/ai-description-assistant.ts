@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { AiApiService } from '../ai-api.service';
 import { AiFailureReason, describeFailure } from '../ai.models';
 
@@ -35,6 +36,7 @@ type AssistState = 'idle' | 'generating' | 'ready' | 'failed';
 })
 export class AiDescriptionAssistant {
   private readonly api = inject(AiApiService);
+  protected readonly i18n = inject(TranslationService);
 
   readonly title = input('');
   readonly category = input('');

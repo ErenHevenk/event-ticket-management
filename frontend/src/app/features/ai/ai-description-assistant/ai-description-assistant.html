@@ -6,25 +6,27 @@
       [disabled]="!canGenerate() || isGenerating()"
       (click)="generate()"
     >
-      {{ isGenerating() ? 'Writing a draft...' : 'Generate description' }}
+      {{ isGenerating() ? i18n.t('assistant.generating') : i18n.t('assistant.generate') }}
     </button>
 
     @if (!canGenerate()) {
-      <span class="assistant__hint">Fill in the title and category first.</span>
+      <span class="assistant__hint">{{ i18n.t('assistant.fillFirst') }}</span>
     }
   </div>
 
   @if (state() === 'failed') {
     <p class="note note--error" role="status">
       {{ failureMessage() }}
-      <button type="button" class="assistant__link" (click)="generate()">Try again</button>
+      <button type="button" class="assistant__link" (click)="generate()">
+        {{ i18n.t('assistant.tryAgain') }}
+      </button>
     </p>
   }
 
   @if (state() === 'ready') {
     <div class="assistant__draft">
       <label class="field__label" for="assistant-draft">
-        Suggested description &mdash; edit it freely before using it
+        {{ i18n.t('assistant.suggestedLabel') }}
       </label>
 
       <textarea
@@ -37,13 +39,13 @@
 
       <div class="assistant__actions">
         <button type="button" class="button button--primary" (click)="accept()">
-          Use this text
+          {{ i18n.t('assistant.useThisText') }}
         </button>
-        <button type="button" class="button" (click)="reset()">Discard</button>
+        <button type="button" class="button" (click)="reset()">{{ i18n.t('assistant.discard') }}</button>
       </div>
 
       <p class="field__hint assistant__disclaimer">
-        Nothing is saved until you use the text and save the event yourself.
+        {{ i18n.t('assistant.disclaimer') }}
       </p>
     </div>
   }
