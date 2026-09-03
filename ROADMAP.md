@@ -108,22 +108,22 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
 - [x] My tickets screen with the QR image
-- [ ] **The role badge in the header is unreadable in dark mode.** `app.scss` sets
+- [x] **The role badge in the header is unreadable in dark mode.** `app.scss` sets
       `.app-header__role { background: #eef0f4 }` and `.app-header__name { color: #5b6270 }`
       as raw hex, so both keep their light-theme values while the text around them flips.
       The tokens already exist — `--colour-neutral-surface`, `--colour-text`,
       `--colour-text-muted` — and are defined for both themes. This is the same bug as #27
       on the star rating, one file over
-- [ ] **The dark-mode sun looks like a blob.** The toggle renders `&#9728;`, U+2600 BLACK SUN
+- [x] **The dark-mode sun looks like a blob.** The toggle renders `&#9728;`, U+2600 BLACK SUN
       WITH RAYS, which most system fonts draw as a filled disc with barely visible rays.
       U+263C (WHITE SUN WITH RAYS) reads far better, and a small inline SVG reads better
       still and stops depending on which font the machine has
-- [ ] **Light mode does not separate the shell from the page.** `--colour-surface` is
+- [x] **Light mode does not separate the shell from the page.** `--colour-surface` is
       `#ffffff` against a `#f6f7f9` background with a `#e2e5ea` border — about as close as
       three colours can be while still being different, so the header and the page melt into
       each other and the eye has to hunt for the edge. Dark mode does not have this problem.
       Give the header a real edge in light mode
-- [ ] **A contrast pass over both themes**, once those three are in. Two of these were the
+- [x] **A contrast pass over both themes**, once those three are in. Two of these were the
       same mistake made twice, so it is worth a rule as well as a fix: colours come from the
       tokens, never from a hex literal in a component stylesheet. Worth a line in
       `docs/TEAM_SYNC.md` next to the other conventions
