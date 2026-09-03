@@ -136,7 +136,7 @@ Every item is one branch and one pull request. Tick them as they merge.
   - [x] Event publish and cancel — also complete and close-registration, since one line in
         `ChangeEventStatusCommandHandler` covers all three (Intern 2)
   - [x] Ticket registration and cancellation (Intern 3)
-  - [ ] Check-in admission (Intern 4)
+  - [x] Check-in admission (Intern 4)
   - [x] An assist call failing (Intern 5)
 
 ## User stories
