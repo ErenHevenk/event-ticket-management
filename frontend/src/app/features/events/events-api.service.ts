@@ -66,8 +66,9 @@ export class EventsApiService {
     return this.http.put<EventDetail>(`${this.base}/${id}`, body);
   }
 
-  publish(id: string): Observable<EventDetail> {
-    return this.action(id, 'publish');
+  /** Sends a draft to an Admin, and claims its venue. Approving is the Admin's call. */
+  submitForApproval(id: string): Observable<EventDetail> {
+    return this.action(id, 'submit-for-approval');
   }
 
   closeRegistration(id: string): Observable<EventDetail> {

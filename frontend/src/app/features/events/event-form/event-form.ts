@@ -143,8 +143,8 @@ export class EventForm {
     () => !this.saving() && !this.exceedsVenue(),
   );
 
-  /** Publishing an already-published event would be a 409, so the button goes away. */
-  protected readonly canPublish = computed(() => {
+  /** Only a draft can be sent for approval, so on anything else the button goes away. */
+  protected readonly canSubmitForApproval = computed(() => {
     const current = this.existing();
     return current === null || current.status === 'Draft';
   });
@@ -207,11 +207,11 @@ export class EventForm {
     this.submit(false);
   }
 
-  protected saveAndPublish(): void {
+  protected saveAndSubmitForApproval(): void {
     this.submit(true);
   }
 
-  private submit(publish: boolean): void {
+  private submit(forApproval: boolean): void {
     this.form.markAllAsTouched();
     this.errorDetail.set(null);
     this.fieldErrors.set({});
@@ -228,8 +228,8 @@ export class EventForm {
 
     save.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (saved) => {
-        if (publish) {
-          this.publishThen(saved);
+        if (forApproval) {
+          this.submitThen(saved);
           return;
         }
 
@@ -241,13 +241,16 @@ export class EventForm {
   }
 
   /**
-   * Saving and publishing are two calls, and the save has already succeeded by the time the
-   * publish is refused. The organizer is told exactly that, and kept on the form, rather
+   * Saving and submitting are two calls, and the save has already succeeded by the time the
+   * submission is refused. The organizer is told exactly that, and kept on the form, rather
    * than being left to guess whether their edit survived.
+   *
+   * Submitting is also where the venue is claimed now (ADR-0206), so the refusal this
+   * reports is most often a room somebody else took first.
    */
-  private publishThen(saved: EventDetail): void {
+  private submitThen(saved: EventDetail): void {
     this.api
-      .publish(saved.id)
+      .submitForApproval(saved.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -258,8 +261,8 @@ export class EventForm {
           this.saving.set(false);
           this.existing.set(saved);
           this.errorDetail.set(
-            this.i18n.t('eventForm.publishFailed', {
-              detail: error?.error?.detail ?? this.i18n.t('eventForm.publishFailedFallback'),
+            this.i18n.t('eventForm.submitFailed', {
+              detail: error?.error?.detail ?? this.i18n.t('eventForm.submitFailedFallback'),
             }),
           );
         },

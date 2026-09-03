@@ -145,12 +145,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'Image URL',
     'eventForm.save': 'Save',
     'eventForm.saveAsDraft': 'Save as draft',
-    'eventForm.saveAndPublish': 'Save and publish',
+    'eventForm.saveAndSubmitForApproval': 'Save and submit for approval',
     'eventForm.clash': '{venue} is already taken by "{title}" at those hours.',
     'eventForm.readOnly': 'A {status} event cannot be edited. It is shown here read-only.',
-    'eventForm.publishFailed':
-      'Your changes were saved as a draft, but it could not be published: {detail}',
-    'eventForm.publishFailedFallback': 'the venue or the capacity was refused.',
+    'eventForm.submitFailed':
+      'Your changes were saved as a draft, but it could not be sent for approval: {detail}',
+    'eventForm.submitFailedFallback': 'the venue or the capacity was refused.',
     'eventForm.genericSaveError': 'The event could not be saved.',
 
     'assistant.generate': 'Generate description',
@@ -333,11 +333,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': "Görsel URL'si",
     'eventForm.save': 'Kaydet',
     'eventForm.saveAsDraft': 'Taslak olarak kaydet',
-    'eventForm.saveAndPublish': 'Kaydet ve yayınla',
+    'eventForm.saveAndSubmitForApproval': 'Kaydet ve onaya gönder',
     'eventForm.clash': '{venue}, bu saatlerde zaten "{title}" tarafından kullanılıyor.',
     'eventForm.readOnly': '{status} durumundaki bir etkinlik düzenlenemez. Burada salt okunur gösteriliyor.',
-    'eventForm.publishFailed': 'Değişiklikleriniz taslak olarak kaydedildi, ancak yayınlanamadı: {detail}',
-    'eventForm.publishFailedFallback': 'mekan veya kapasite reddedildi.',
+    'eventForm.submitFailed': 'Değişiklikleriniz taslak olarak kaydedildi, ancak onaya gönderilemedi: {detail}',
+    'eventForm.submitFailedFallback': 'mekan veya kapasite reddedildi.',
     'eventForm.genericSaveError': 'Etkinlik kaydedilemedi.',
 
     'assistant.generate': 'Açıklama oluştur',
@@ -524,13 +524,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'Bild-URL',
     'eventForm.save': 'Speichern',
     'eventForm.saveAsDraft': 'Als Entwurf speichern',
-    'eventForm.saveAndPublish': 'Speichern und veröffentlichen',
+    'eventForm.saveAndSubmitForApproval': 'Speichern und zur Freigabe einreichen',
     'eventForm.clash': '{venue} ist zu dieser Zeit bereits durch "{title}" belegt.',
     'eventForm.readOnly':
       'Eine Veranstaltung mit Status {status} kann nicht bearbeitet werden. Sie wird hier schreibgeschützt angezeigt.',
-    'eventForm.publishFailed':
-      'Ihre Änderungen wurden als Entwurf gespeichert, konnten aber nicht veröffentlicht werden: {detail}',
-    'eventForm.publishFailedFallback': 'der Veranstaltungsort oder die Kapazität wurde abgelehnt.',
+    'eventForm.submitFailed':
+      'Ihre Änderungen wurden als Entwurf gespeichert, konnten aber nicht zur Freigabe eingereicht werden: {detail}',
+    'eventForm.submitFailedFallback': 'der Veranstaltungsort oder die Kapazität wurde abgelehnt.',
     'eventForm.genericSaveError': 'Die Veranstaltung konnte nicht gespeichert werden.',
 
     'assistant.generate': 'Beschreibung generieren',
@@ -720,13 +720,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'URL изображения',
     'eventForm.save': 'Сохранить',
     'eventForm.saveAsDraft': 'Сохранить как черновик',
-    'eventForm.saveAndPublish': 'Сохранить и опубликовать',
+    'eventForm.saveAndSubmitForApproval': 'Сохранить и отправить на утверждение',
     'eventForm.clash': '{venue} уже занято мероприятием "{title}" в это время.',
     'eventForm.readOnly':
       'Мероприятие в статусе {status} нельзя редактировать. Здесь оно показано только для чтения.',
-    'eventForm.publishFailed':
-      'Ваши изменения сохранены как черновик, но не удалось опубликовать: {detail}',
-    'eventForm.publishFailedFallback': 'место проведения или вместимость были отклонены.',
+    'eventForm.submitFailed':
+      'Ваши изменения сохранены как черновик, но не удалось отправить на утверждение: {detail}',
+    'eventForm.submitFailedFallback': 'место проведения или вместимость были отклонены.',
     'eventForm.genericSaveError': 'Не удалось сохранить мероприятие.',
 
     'assistant.generate': 'Сгенерировать описание',
@@ -915,13 +915,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'URL immagine',
     'eventForm.save': 'Salva',
     'eventForm.saveAsDraft': 'Salva come bozza',
-    'eventForm.saveAndPublish': 'Salva e pubblica',
+    'eventForm.saveAndSubmitForApproval': 'Salva e invia per approvazione',
     'eventForm.clash': '{venue} è già occupata da "{title}" in quell\'orario.',
     'eventForm.readOnly':
       'Un evento con stato {status} non può essere modificato. Qui è mostrato in sola lettura.',
-    'eventForm.publishFailed':
-      "Le modifiche sono state salvate come bozza, ma non è stato possibile pubblicarle: {detail}",
-    'eventForm.publishFailedFallback': 'la sede o la capienza sono state rifiutate.',
+    'eventForm.submitFailed':
+      "Le modifiche sono state salvate come bozza, ma non è stato possibile inviarle per approvazione: {detail}",
+    'eventForm.submitFailedFallback': 'la sede o la capienza sono state rifiutate.',
     'eventForm.genericSaveError': "Impossibile salvare l'evento.",
 
     'assistant.generate': 'Genera descrizione',

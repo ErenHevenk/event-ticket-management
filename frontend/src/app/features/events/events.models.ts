@@ -1,6 +1,7 @@
 /** Mirrors EventStatus. Enums travel as their names, so these are the wire values. */
 export type EventStatus =
   | 'Draft'
+  | 'PendingApproval'
   | 'Published'
   | 'RegistrationClosed'
   | 'Completed'
@@ -20,6 +21,13 @@ export interface EventListItem {
   registrationEndDate: string;
   capacity: number;
   status: EventStatus;
+
+  /**
+   * Why an Admin sent it back, or null. Only ever set on a rejected, not-yet-resubmitted
+   * Draft. On the list because the organizer grid is where they decide what to do next.
+   */
+  rejectionReason: string | null;
+
   imageUrl: string | null;
 }
 
@@ -70,7 +78,8 @@ export const MAX_DESCRIPTION_LENGTH = 8000;
  * buttons are worth showing.
  */
 const TRANSITIONS: Record<EventStatus, EventStatus[]> = {
-  Draft: ['Published', 'Cancelled'],
+  Draft: ['PendingApproval', 'Cancelled'],
+  PendingApproval: ['Published', 'Draft', 'Cancelled'],
   Published: ['RegistrationClosed', 'Completed', 'Cancelled'],
   RegistrationClosed: ['Completed', 'Cancelled'],
   Completed: [],
@@ -81,12 +90,41 @@ export function allowedTransitions(status: EventStatus): EventStatus[] {
   return TRANSITIONS[status];
 }
 
-/** Mirrors EventRules.IsEditable: a finished or called-off event is not rewritten. */
+/**
+ * The moves an **organizer** may make, which is a shorter list than the lifecycle allows.
+ *
+ * Approving a submission and sending one back are an Admin's, and they live on the approvals
+ * screen rather than on the organizer's grid. Drawing them here would offer an organizer two
+ * buttons that answer 403 - the thing `allowedTransitions` exists to prevent, one level up.
+ *
+ * Cancelling a submitted event stays, and deliberately: it is how an organizer whose event has
+ * fallen through gives the room back without waiting for an Admin to reject it first.
+ */
+const ORGANIZER_ACTIONS: Record<EventStatus, EventStatus[]> = {
+  Draft: ['PendingApproval', 'Cancelled'],
+  PendingApproval: ['Cancelled'],
+  Published: ['RegistrationClosed', 'Completed', 'Cancelled'],
+  RegistrationClosed: ['Completed', 'Cancelled'],
+  Completed: [],
+  Cancelled: [],
+};
+
+export function organizerActions(status: EventStatus): EventStatus[] {
+  return ORGANIZER_ACTIONS[status];
+}
+
+/**
+ * Mirrors EventRules.IsEditable: a finished or called-off event is not rewritten, and neither
+ * is one an Admin is currently reading in order to decide about it.
+ */
 export function isEditable(status: EventStatus): boolean {
   return status === 'Draft' || status === 'Published' || status === 'RegistrationClosed';
 }
 
-/** Mirrors EventRules.HoldsTheVenue - what counts as occupying a room. */
+/**
+ * Mirrors EventRules.HoldsTheVenue - what counts as occupying a room. A submitted event is
+ * holding it: claiming the room is what submitting does (ADR-0206).
+ */
 export function holdsTheVenue(status: EventStatus): boolean {
   return status !== 'Draft' && status !== 'Cancelled';
 }

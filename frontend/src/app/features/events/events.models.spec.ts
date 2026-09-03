@@ -4,11 +4,12 @@ import {
   allowedTransitions,
   holdsTheVenue,
   isEditable,
+  organizerActions,
   overlaps,
 } from './events.models';
 
 /**
- * These four functions are mirrors of EventRules on the server. They exist so the form can
+ * These functions are mirrors of EventRules on the server. They exist so the form can
  * warn while somebody is typing; the API decides for real.
  *
  * A mirror that drifts is worse than no mirror at all - it warns about the wrong thing, or
@@ -54,6 +55,9 @@ describe('events.models', () => {
     it.each([
       ['Draft', false],
       ['Cancelled', false],
+      // The load-bearing one: submitting is what claims the room (ADR-0206), so a submitted
+      // event blocks another for the same hours.
+      ['PendingApproval', true],
       ['Published', true],
       ['RegistrationClosed', true],
       ['Completed', true],
@@ -63,8 +67,13 @@ describe('events.models', () => {
   });
 
   describe('allowedTransitions', () => {
-    it('lets a draft be published or called off', () => {
-      expect(allowedTransitions('Draft')).toEqual(['Published', 'Cancelled']);
+    it('sends a draft for approval, or calls it off', () => {
+      // Not straight to Published. Nothing reaches the public without an Admin - ADR-0016.
+      expect(allowedTransitions('Draft')).toEqual(['PendingApproval', 'Cancelled']);
+    });
+
+    it('never lets a draft go straight to Published', () => {
+      expect(allowedTransitions('Draft')).not.toContain('Published');
     });
 
     it('lets a published event close, complete or cancel', () => {
@@ -81,18 +90,60 @@ describe('events.models', () => {
       expect(allowedTransitions('Cancelled')).toEqual([]);
     });
 
-    it('never offers a way back to Draft', () => {
-      const everyTarget = (
-        ['Draft', 'Published', 'RegistrationClosed', 'Completed', 'Cancelled'] as EventStatus[]
-      ).flatMap((status) => allowedTransitions(status));
+    it('offers exactly one way back to Draft, and it is a rejected submission', () => {
+      // This used to assert that nothing returns to Draft. An Admin sending a submission
+      // back is now the one exception, and it is the only one - a published event has been
+      // seen by participants and still cannot go back.
+      const backToDraft = (
+        [
+          'Draft',
+          'PendingApproval',
+          'Published',
+          'RegistrationClosed',
+          'Completed',
+          'Cancelled',
+        ] as EventStatus[]
+      ).filter((status) => allowedTransitions(status).includes('Draft'));
 
-      expect(everyTarget).not.toContain('Draft');
+      expect(backToDraft).toEqual(['PendingApproval']);
+    });
+  });
+
+  describe('organizerActions', () => {
+    it('offers a draft the submission, not the publication', () => {
+      expect(organizerActions('Draft')).toEqual(['PendingApproval', 'Cancelled']);
+    });
+
+    it('offers a submitted event only the way out', () => {
+      // Approving and sending back are an Admin's, on the approvals screen. Drawing them
+      // here would offer an organizer two buttons that answer 403.
+      expect(organizerActions('PendingApproval')).toEqual(['Cancelled']);
+    });
+
+    it('never offers an organizer a move the lifecycle does not allow', () => {
+      const statuses = [
+        'Draft',
+        'PendingApproval',
+        'Published',
+        'RegistrationClosed',
+        'Completed',
+        'Cancelled',
+      ] as EventStatus[];
+
+      for (const status of statuses) {
+        for (const target of organizerActions(status)) {
+          expect(allowedTransitions(status)).toContain(target);
+        }
+      }
     });
   });
 
   describe('isEditable', () => {
     it.each([
       ['Draft', true],
+      // An Admin is reading it in order to decide about it; moving the date underneath them
+      // would mean approving something that no longer exists.
+      ['PendingApproval', false],
       ['Published', true],
       ['RegistrationClosed', true],
       ['Completed', false],
