@@ -1,0 +1,17 @@
+<section class="home">
+  <header class="home__head">
+    <h1>Welcome back, {{ name() }}</h1>
+    <p class="home__role">Signed in as {{ role() }}</p>
+  </header>
+
+  <ul class="home__grid">
+    @for (destination of destinations(); track destination.path) {
+      <li>
+        <a class="card home__card" [routerLink]="destination.path">
+          <span class="card__title">{{ destination.label }}</span>
+          <span class="home__description">{{ destination.description }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</section>

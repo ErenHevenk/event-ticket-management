@@ -508,7 +508,9 @@ Same shape as the registration response above.
 
 ### `POST /api/tickets/{id}/cancel`
 
-Gives the ticket back. The seat is available again immediately.
+Gives the ticket back. The seat is available again immediately - and if anyone is waiting for
+this event, the oldest entry is silently promoted into a real ticket in the same request; see
+ADR-0302 and the waitlist endpoints below.
 
 `204 No Content`.
 
@@ -517,6 +519,60 @@ Gives the ticket back. The seat is available again immediately.
 | `403` | the caller does not hold this ticket |
 | `404` | no such ticket |
 | `409` | the ticket is already `Cancelled` or already `CheckedIn` |
+
+### `POST /api/events/{eventId}/waitlist`
+
+Joins the waitlist for a full event. **Participant only.**
+
+`201 Created`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "eventTitle": "Angular and .NET Meetup",
+  "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "position": 2,
+  "createdDate": "2026-09-02T12:23:45.692507+00:00"
+}
+```
+
+`position` is a live read (1 for whoever is promoted next), not a stored value - it is
+recomputed on every response, including `GET /api/waitlist/mine` below.
+
+| Status | When |
+| --- | --- |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | no such event |
+| `409` | registration is not open, the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
+
+### `GET /api/waitlist/mine`
+
+Every waitlist the caller is on, newest join first.
+
+`200 OK`:
+
+```json
+[
+  {
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "position": 2,
+    "createdDate": "2026-09-02T12:23:45.692507+00:00"
+  }
+]
+```
+
+### `DELETE /api/events/{eventId}/waitlist`
+
+Gives up a waitlist seat. **The caller's own entry.**
+
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `404` | the caller is not on this event's waitlist |
 
 ---
 

@@ -45,6 +45,29 @@ describe('App', () => {
     });
   });
 
+  /** AuthService reads the claims without verifying them, so an unsigned token is enough. */
+  function signIn(role: string): void {
+    const payload = {
+      sub: '0199a1b2-c3d4-7e5f-8a9b-000000000001',
+      name: 'Test User',
+      email: 'test@eventticket.local',
+      role,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+
+    localStorage.setItem(
+      'eventticket.access-token',
+      `header.${btoa(JSON.stringify(payload))}.signature`,
+    );
+  }
+
+  async function render(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    return fixture.nativeElement as HTMLElement;
+  }
+
   it('renders the shell around a router outlet', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -68,6 +91,38 @@ describe('App', () => {
 
     expect(element.querySelector('a[href="/sign-in"]')).not.toBeNull();
     expect(element.querySelector('a[href="/sign-up"]')).not.toBeNull();
+  });
+
+  it('offers a participant their tickets, and not the scanner', async () => {
+    // Both routes existed before this and neither was linked from anywhere; a participant
+    // could only reach their own tickets by knowing the URL.
+    signIn('Participant');
+    const element = await render();
+
+    expect(element.querySelector('a[href="/tickets/mine"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/check-in"]')).toBeNull();
+  });
+
+  it('offers staff the scanner, and not somebody else\'s tickets', async () => {
+    signIn('Staff');
+    const element = await render();
+
+    expect(element.querySelector('a[href="/check-in"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
+  });
+
+  it('offers an organizer their events and a way to start one', async () => {
+    signIn('Organizer');
+    const element = await render();
+
+    expect(element.querySelector('a[href="/organizer/events"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/organizer/events/new"]')).not.toBeNull();
+  });
+
+  it('offers nobody anything before they sign in', async () => {
+    const element = await render();
+
+    expect(element.querySelector('.app-header__destinations')).toBeNull();
   });
 
   it('the theme toggle flips data-theme on the document element', async () => {

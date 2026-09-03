@@ -26,10 +26,14 @@ immediately before the demo.
 It exits non-zero if anything did not behave as documented. If a line is red, read it before
 the demo rather than after.
 
-**It signs in through `POST /api/auth/login`** as the seeded accounts, so it goes through the
-same door a person does. It used to mint tokens with `tools/dev-token.ps1`; that script went
-away with the login endpoint in #12, exactly as ADR-0014 said it would, and this was updated
-in the same breath.
+**Scenario 7 can pause for the better part of a minute** and has not hung: with a provider
+that never answers, the assist call waits out `Ai:TotalTimeoutSeconds` before the API reports
+the timeout. That wait is the thing being demonstrated.
+
+**It signs in through `POST /api/auth/login`** as the seeded accounts, using the development
+password the README documents. It used to mint tokens with `tools\dev-token.ps1`; that script
+was deleted with the real login (ADR-0014), which left this script calling a file that no
+longer exists, so it now does what this paragraph always said it should.
 
 ## What each scenario is for
 
@@ -92,21 +96,45 @@ draft with that id exists.
 The full event from scenario 1, its holder cancels, and the seat is immediately available to
 somebody else. Capacity counts seats that are held, not rows that exist.
 
-## Not yet rehearsable
+### 7. The door admits once and refuses the rest
 
-Two of the five the roadmap names are still waiting on work that has not landed:
+Staff scans a ticket number and the holder is admitted with **201**. The same value a second
+time is **409** with `TICKET_ALREADY_CHECKED_IN` - the message the door screen uses to play
+the "already used" sound rather than a generic conflict.
 
-| Scenario | Waiting on |
-| --- | --- |
-| The same QR scanned twice | Intern 4, check-in (#10) |
-| The assist provider not answering, and the form still working | Intern 5, the assist component on the event form (#1) |
+A cancelled ticket is refused with `TICKET_CANCELLED`. A participant who tries to scan gets
+**403** - the Angular guard is a convenience; the API decides again.
 
-The backend half of the assist failure path is already in and already tested - the provider
-client turns a timeout, a dead host and a malformed response into a value rather than an
-exception, and the endpoints answer `200` with `success: false` so a failure cannot block
-anything (ADR-0007, ADR-0008). What is missing is the screen that shows it.
+The organizer dashboard endpoint counts the one admission. A true simultaneous double-scan
+was also raced against Postgres (`python3 tools/race-checkin.py`, eight trials clean).
 
-When those land, add them here and to `tools\rehearse.ps1` in the same pull request.
+### 8. The assist fails, and nothing else does
+
+An event two participants reviewed, and the organizer asking for a summary of the comments.
+The assist answers **200 whether or not it worked**, and the comments, the average and the
+spread are all still there underneath it.
+
+Worth saying: this is the one scenario where **the interesting outcome is not an error code**.
+A `5xx` here would be wrong - nothing the organizer asked for has broken. They asked for
+optional help, did not get it, and the page they were reading is untouched (ADR-0007,
+ADR-0008). The line the script prints says which of the two just happened, `answered` or the
+reason it did not.
+
+The script was run in all three provider states before this was written, and passes in each:
+
+| The provider is | The line reads | The rest of the screen |
+| --- | --- | --- |
+| answering | `answered` | fine |
+| hanging (`tools\ai-stub.mjs` on `hang`) | `Timeout`, after 45s | fine |
+| not configured at all | `Disabled` | fine |
+
+The third row is what every machine without a key does, so the script stays green on a
+teammate's laptop. To force the others, see the failure table in `docs/TESTING.md`.
+
+Two more things go past on the same screen: an event **nobody** reviewed answers
+`NothingToProcess` without calling the provider at all - no key and no quota are spent on an
+empty event - and a participant asking for the summary gets **403**, because reading feedback
+in bulk is the organizer's.
 
 ## One thing to decide together
 

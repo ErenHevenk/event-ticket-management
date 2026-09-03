@@ -29,6 +29,8 @@ Two more the data model adds:
 | A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
 | Only an `Active` ticket can be cancelled | `TicketRules.CanBeCancelled` | ticket update carries `xmin`, so a ticket checked in a moment earlier loses the race with a `409` rather than being silently cancelled |
 | No two events hold the same venue at the same hours | `EventRules.Overlaps` and `VenueAvailability` | `PostgresVenueScheduleLock` - a row lock on the venue, so two publishes cannot both read "free" (ADR-0203) |
+| One waitlist seat per participant per event | `JoinWaitlistCommandHandler` | `ux_waitlist_entries_event_user` |
+| The oldest waiting participant is promoted first, and only once | `CancelTicketCommandHandler` | `SELECT ... FOR UPDATE` on the event row - the same lock capacity uses, so two concurrent cancellations cannot both promote the same entry (ADR-0302) |
 
 ## Where the rules live
 

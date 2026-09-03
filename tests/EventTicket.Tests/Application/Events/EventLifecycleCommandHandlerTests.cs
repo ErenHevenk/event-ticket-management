@@ -1,6 +1,8 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 using EventTicket.Application.Features.Events.Commands.PublishEvent;
+using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
@@ -240,20 +242,113 @@ public class EventLifecycleCommandHandlerTests
                 new ChangeEventStatusCommand(EventId, EventStatus.Cancelled), CancellationToken.None));
     }
 
+    // --- the trail -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task Publishing_is_recorded()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId));
+
+        var auditTrail = new AuditTrail();
+
+        await Publisher(context, auditTrail: auditTrail)
+            .Handle(new PublishEventCommand(EventId), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("EventPublished", recorded.Action);
+        Assert.Equal(nameof(Event), recorded.EntityName);
+        Assert.Equal(EventId, recorded.EntityId);
+    }
+
+    [Theory]
+    [InlineData(EventStatus.Cancelled, "EventCancelled")]
+    [InlineData(EventStatus.Completed, "EventCompleted")]
+    [InlineData(EventStatus.RegistrationClosed, "EventRegistrationClosed")]
+    public async Task Each_status_change_is_recorded_under_its_own_name(
+        EventStatus target,
+        string expectedAction)
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Published));
+
+        var auditTrail = new AuditTrail();
+
+        await Changer(context, auditTrail: auditTrail)
+            .Handle(new ChangeEventStatusCommand(EventId, target), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal(expectedAction, recorded.Action);
+        Assert.Equal(EventId, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task A_refused_publish_records_nothing()
+    {
+        // ADR-0102 persists only what a handler that returned recorded, but a refusal should
+        // not reach Record at all - a trail is a record of what happened, not of what was
+        // attempted.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.SmallRoomId, capacity: 100));
+
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Publisher(context, auditTrail: auditTrail)
+                .Handle(new PublishEventCommand(EventId), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
+    [Fact]
+    public async Task A_refused_transition_records_nothing()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Completed));
+
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Changer(context, auditTrail: auditTrail).Handle(
+                new ChangeEventStatusCommand(EventId, EventStatus.Cancelled), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
+    [Fact]
+    public async Task Somebody_elses_event_records_nothing()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId));
+
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
+            Publisher(context, EventWorld.OtherOrganizerId, auditTrail: auditTrail)
+                .Handle(new PublishEventCommand(EventId), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static PublishEventCommandHandler Publisher(
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Organizer,
-        FakeRowLock? venueLock = null) =>
+        FakeRowLock? venueLock = null,
+        AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
-            venueLock ?? new FakeRowLock());
+            venueLock ?? new FakeRowLock(),
+            auditTrail ?? new AuditTrail());
 
     private static ChangeEventStatusCommandHandler Changer(
         ApplicationDbContext context,
         Guid? userId = null,
-        UserRole role = UserRole.Organizer) =>
-        new(context, new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role));
+        UserRole role = UserRole.Organizer,
+        AuditTrail? auditTrail = null) =>
+        new(context,
+            new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
+            auditTrail ?? new AuditTrail());
 }

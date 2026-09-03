@@ -99,6 +99,26 @@ exactly that; a plain unique index would also block re-registration after a canc
 updating the same ticket at the same moment: the second `UPDATE` matches zero rows and
 surfaces as `409`, instead of quietly overwriting the first.
 
+### waitlist_entries
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `event_id` | uuid | FK events, `Cascade` |
+| `user_id` | uuid | FK users, `Restrict` |
+| `created_date` | timestamptz | when the participant joined - the FIFO order |
+
+```sql
+CREATE UNIQUE INDEX ux_waitlist_entries_event_user ON waitlist_entries (event_id, user_id);
+CREATE INDEX ix_waitlist_entries_event_id_created_date ON waitlist_entries (event_id, created_date);
+```
+
+A participant may hold at most one waitlist seat per event - the handler check's backstop,
+the same shape as `ux_tickets_event_user_active` above. The second index is the FIFO
+promotion lookup: oldest entry for the event first, taken under the same row lock that
+guards capacity (ADR-0300) - see ADR-0302 for why cancellation, not just registration, needs
+it.
+
 ### check_ins
 
 | Column | Type | Notes |
@@ -147,6 +167,40 @@ true under a race.
 | `entity_name` | varchar(100) | |
 | `entity_id` | uuid | nullable |
 | `created_date` | timestamptz | indexed |
+
+**What is written, and by whom.** ADR-0102 makes the trail opt-in on purpose: a handler calls
+`IAuditTrail.Record` for the operations its owner decided are worth explaining later, and the
+rest write nothing. That decision only means something if the list is somewhere a person can
+read it, so this is the list. Add your row in the same pull request as the `Record` call.
+
+| Action | `entity_name` | Written when | Owner |
+| --- | --- | --- | --- |
+| `UserRegistered` | `User` | a new account is created | Intern 1 |
+| `UserProfileUpdated` | `User` | an account changes its own name or email | Intern 1 |
+| `TicketRegistered` | `Ticket` | a participant registers and a seat is issued | Intern 3 |
+| `TicketCancelled` | `Ticket` | a participant cancels their own ticket | Intern 3 |
+| `TicketCheckedIn` | `CheckIn` | a staff member admits a ticket holder at the door | Intern 4 |
+| `FeedbackSubmitted` | `Feedback` | a participant leaves a review | Intern 5 |
+| `AssistTimedOut` | `Assist` | the provider did not answer inside its deadline | Intern 5 |
+| `AssistProviderFailed` | `Assist` | the provider answered with an error or something unreadable | Intern 5 |
+| `AssistRateLimited` | `Assist` | the provider asked us to slow down | Intern 5 |
+| `AssistReturnedNothing` | `Assist` | the provider answered successfully with empty text | Intern 5 |
+
+`Assist` is not a table. Both assist endpoints persist nothing at all, so the trail names the
+feature rather than a row; `entity_id` is the event a summary was asked about, and null for a
+description draft, which belongs to no event yet.
+
+**The assists record failures only, and only some of them** - see `AiAuditActions`. A
+successful draft is not an event worth a row: nothing was written, and the organizer edits the
+text before saving anything themselves. `Disabled` and `NothingToProcess` are not recorded
+either, because neither is an external service failing - the first is this installation having
+no key, the second is our own guard deciding there was nothing to send. Recording those would
+put a row in the trail on every button press of an install that has no provider configured.
+
+The provider's own error message is not here, because there is no free-text column. It stays
+in the application log, where `GeminiAiService` writes it with the status code. If the trail
+ever needs to carry it, that is a nullable `detail` column and a migration, not a longer
+`action`.
 
 ## Seed data
 

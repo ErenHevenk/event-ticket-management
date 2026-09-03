@@ -11,12 +11,12 @@
 .star {
   font-size: 1.6rem;
   line-height: 1;
-  color: #cfd4dc;
+  color: var(--colour-border-strong, #b7c0cc);
   transition: color 0.12s ease-in-out, transform 0.12s ease-in-out;
 }
 
 .star--filled {
-  color: #f5a623;
+  color: var(--colour-rating, #f5a623);
 }
 
 .star--button {
@@ -28,7 +28,7 @@
   // Focus must stay visible: this control is reachable by keyboard, and a keyboard user
   // needs to see which star they are on.
   &:focus-visible {
-    outline: 2px solid #2f6feb;
+    outline: 2px solid var(--colour-primary, #2f6feb);
     outline-offset: 2px;
     border-radius: 4px;
   }

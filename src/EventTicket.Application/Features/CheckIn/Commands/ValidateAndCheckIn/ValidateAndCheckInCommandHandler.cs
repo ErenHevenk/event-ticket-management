@@ -15,7 +15,8 @@ public sealed class ValidateAndCheckInCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
     IDateTimeProvider clock,
-    IEventNotifier notifier)
+    IEventNotifier notifier,
+    IAuditTrail auditTrail)
     : IRequestHandler<ValidateAndCheckInCommand, CheckInResultDto>
 {
     public async Task<CheckInResultDto> Handle(
@@ -84,6 +85,8 @@ public sealed class ValidateAndCheckInCommandHandler(
         {
             throw conflict;
         }
+
+        auditTrail.Record("TicketCheckedIn", nameof(Domain.Entities.CheckIn), checkIn.Id);
 
         var result = new CheckInResultDto(
             checkIn.Id,

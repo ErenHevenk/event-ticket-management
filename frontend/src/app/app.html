@@ -9,19 +9,23 @@
     <span>Event &amp; Ticket Management</span>
   </a>
 
+  @if (auth.isSignedIn()) {
+    <nav class="app-header__destinations" aria-label="Main">
+      @for (destination of destinations(); track destination.path) {
+        <a
+          [routerLink]="destination.path"
+          routerLinkActive="app-header__destination--current"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="app-header__destination"
+        >
+          {{ destination.label }}
+        </a>
+      }
+    </nav>
+  }
+
   <nav class="app-header__nav">
     @if (auth.isSignedIn()) {
-      <a routerLink="/events">Events</a>
-      @if (auth.hasAnyRole('Participant')) {
-        <a routerLink="/tickets/mine">My tickets</a>
-      }
-      @if (auth.hasAnyRole('Organizer', 'Admin')) {
-        <a routerLink="/organizer/events">My events</a>
-      }
-      @if (auth.hasAnyRole('Staff', 'Admin')) {
-        <a routerLink="/check-in">Check in</a>
-      }
-      <a routerLink="/profile">Profile</a>
       <span class="app-header__role">{{ auth.role() }}</span>
       <span class="app-header__name">{{ auth.currentUser()?.name }}</span>
       <button type="button" class="app-header__link-button" (click)="signOut()">Sign out</button>
