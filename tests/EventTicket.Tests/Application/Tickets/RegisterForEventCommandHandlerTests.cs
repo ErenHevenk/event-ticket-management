@@ -44,10 +44,15 @@ public class RegisterForEventCommandHandlerTests
         await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
 
         Assert.Single(context.Tickets);
+
+        // register-button.ts reads this exact string to decide whether to offer the waitlist
+        // instead of a generic refusal - see FULLY_BOOKED_DETAIL. Nothing else ties the two
+        // together, so reword the message here and the Angular offer silently stops appearing.
+        Assert.Equal("This event is fully booked.", exception.Message);
     }
 
     [Fact]
