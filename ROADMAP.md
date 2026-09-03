@@ -70,7 +70,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
       a reset screen. Two things not to get wrong: the response must be identical whether or
       not the address exists, or it becomes an account-enumeration oracle, and the request
-      endpoint needs a rate limit. **Delivery is an open decision — see ADR-0016**
+      endpoint needs a rate limit. **Delivery is decided — ADR-0017.** It goes through
+      `IEmailSender`, which you build because you need it first: an interface in Application
+      and one implementation in Infrastructure that writes each message to disk as a `.eml`
+      rather than sending it. Two later callers depend on the shape, so keep the interface
+      about *what* is being sent, never about how
 - [ ] **The auth screens speak Turkish.** `sign-in-page.ts`, `sign-up-page.ts`,
       `auth.service.ts`, `access-denied-page.html` and both sign-in and sign-up templates
       carry Turkish user-facing strings. `docs/TEAM_SYNC.md` **Language** says everything
@@ -143,6 +147,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       for whoever has to act on it. Both decisions get an `AuditLog` row — this is exactly
       the "critical operation" the shared board item below is about. Then the admin queue
       screen: what is waiting, who submitted it, and approve or reject without leaving it
+- [ ] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
+      (ADR-0017). You are a caller, not a builder — send the decision and its reason through
+      the interface and let the transport be somebody else's problem. Blocked until that
+      lands, so do the endpoints and the queue screen first
 
 ### Intern 5 - Feedback, rating and the assists
 
