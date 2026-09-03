@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-418 backend tests and 211 in the browser. xUnit and NSubstitute on one side
+428 backend tests and 217 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -290,6 +290,14 @@ Approval gate, organizer half (Intern 2), same ritual:
 - `PendingApproval` added to `HoldsTheVenue`'s exclusion **and** to the SQL copy of the same
   rule in `VenueAvailability.FindConflictAsync`, so a submitted event stops holding its room.
   `The_first_draft_to_be_submitted_takes_the_room_and_the_second_is_refused` went red.
+- `IsVisibleToParticipants` put back to `is not Draft`, so a submitted event is on the public
+  list again — ADR-0016 undone from the reading side instead of the writing side.
+  `A_draft_and_a_submission_are_hidden_from_participants(PendingApproval)` and the pinning
+  test both went red.
+- **Only the SQL copy** put back, leaving the rule itself correct. This is the drift case, and
+  the reason the pinning test was written: `The_public_list_shows_exactly_what_the_visibility_rule_allows`
+  went red on its own, while `The_public_list_never_contains_a_draft` stayed green — which is
+  exactly how the bug would have shipped, and did, until @BuraksBlue caught it in review.
 
 The second is the one worth doing before touching that area again: the rule is written as a
 negative, so `PendingApproval` holding the venue is what the existing code already did when

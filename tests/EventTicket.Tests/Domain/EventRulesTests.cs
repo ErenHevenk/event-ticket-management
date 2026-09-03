@@ -30,11 +30,16 @@ public class EventRulesTests
 
     [Theory]
     [InlineData(EventStatus.Draft, false)]
+    // Registration being closed on a submitted event is not the same thing as it not being
+    // seen. Showing it would put an event in front of participants that no Admin has decided
+    // about, which is the whole of ADR-0016 undone from the reading side.
+    [InlineData(EventStatus.PendingApproval, false)]
     [InlineData(EventStatus.Published, true)]
     [InlineData(EventStatus.RegistrationClosed, true)]
     [InlineData(EventStatus.Completed, true)]
     [InlineData(EventStatus.Cancelled, true)]
-    public void Only_a_draft_is_hidden_from_participants(EventStatus status, bool expected) =>
+    public void A_draft_and_a_submission_are_hidden_from_participants(
+        EventStatus status, bool expected) =>
         Assert.Equal(expected, EventRules.IsVisibleToParticipants(status));
 
     // --- venue occupancy ----------------------------------------------------------------

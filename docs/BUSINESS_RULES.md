@@ -8,7 +8,7 @@ at once - see ADR-0011.
 
 | # | Rule | Decided in | Guaranteed by | State |
 | --- | --- | --- | --- | --- |
-| 1 | A draft event is invisible to participants | `EventRules.IsVisibleToParticipants` | `Where(e => e.Status != Draft)` in `GetPublicEventsQueryHandler`; `GetEventByIdQueryHandler` answers 404 | **done** |
+| 1 | An event no Admin has let through is invisible to participants - a draft **and** a submission waiting for approval | `EventRules.IsVisibleToParticipants` | `Where(e => e.Status != Draft && e.Status != PendingApproval)` in `GetPublicEventsQueryHandler`; `GetEventByIdQueryHandler` answers 404 | **done** |
 | 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid`, the create and update validators | `ck_events_capacity_positive` | **done** |
 | 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue`, checked on create, update and submission - submitting is where the room is claimed (ADR-0206) | `VenueRules.CanResizeTo` stops the venue shrinking underneath it | **done** |
 | 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | `SELECT ... FOR UPDATE` on the event row, see ADR-0300 | **done** |
