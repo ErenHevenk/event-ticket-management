@@ -1,4 +1,5 @@
 <header class="app-header">
+  <div class="app-header__row">
   <a class="app-header__brand" routerLink="/">
     <svg class="app-header__logo" viewBox="0 0 32 24" fill="none" aria-hidden="true">
       <defs>
@@ -83,6 +84,7 @@
       }
     </button>
   </nav>
+  </div>
 
   @if (auth.isSignedIn()) {
     <form class="app-header__discovery" (ngSubmit)="submitSearch()">

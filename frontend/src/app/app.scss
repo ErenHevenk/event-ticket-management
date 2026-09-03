@@ -3,8 +3,7 @@
   top: 0;
   z-index: 10;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   padding: 0.75rem 1.5rem;
   // A real surface, not the page background: in light mode --colour-surface (#fff) and
   // --colour-background (#f6f7f9) are close enough to read as the same colour, so without
@@ -13,6 +12,13 @@
   // helps there.
   background: var(--colour-surface);
   border-bottom: 1px solid var(--colour-border);
+  gap: 0.6rem;
+}
+
+.app-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
@@ -149,7 +155,11 @@
    second row beneath the brand so that row stays uncluttered. */
 
 .app-header__discovery {
-  flex: 1 1 100%;
+  // Sized to its content and left-aligned, not stretched to the width of the header - a
+  // search box that spans the page reads as an afterthought, not a destination.
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
   display: flex;
   align-items: stretch;
   background: var(--colour-background);
@@ -186,8 +196,8 @@
 
 .app-header__discovery-search-wrap {
   position: relative;
-  flex: 1 1 auto;
-  min-width: 8rem;
+  flex: 0 1 15rem;
+  min-width: 6rem;
   display: flex;
   align-items: center;
 }
@@ -243,7 +253,7 @@
 
 @media (max-width: 48rem) {
   .app-header__discovery {
-    order: 4;
+    width: 100%;
     flex-wrap: wrap;
     border-radius: var(--radius, 8px);
   }
@@ -251,6 +261,7 @@
   .app-header__discovery-search-wrap {
     order: -1;
     flex-basis: 100%;
+    flex-grow: 1;
   }
 
   .app-header__discovery-select {
