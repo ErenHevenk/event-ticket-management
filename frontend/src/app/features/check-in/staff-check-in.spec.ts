@@ -80,8 +80,9 @@ describe('StaffCheckIn', () => {
     expect(panel?.classList.contains('admission--ok')).toBe(true);
     expect(panel?.getAttribute('role')).toBe('status');
     expect(admittedName()).toBe('Ada Lovelace');
-    expect(text()).toContain('Checked in');
+    expect(text()).toContain('Check-in completed');
     expect(text()).toContain('TCK-1001');
+    expect(panel?.querySelector('.admission__headline .admission__tick')).not.toBeNull();
     // The old banner lived above the camera as .flash; the name has to be on the overlay
     // that covers the reader, or staff looking at the QR box still miss it.
     expect(fixture.nativeElement.querySelector('.flash')).toBeNull();
