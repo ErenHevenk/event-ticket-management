@@ -17,11 +17,25 @@
       <select
         id="event-category"
         class="field__control"
-        [value]="categoryId()"
         (change)="onCategoryChange($any($event.target).value)">
-        <option value="">All categories</option>
+        <option value="" [selected]="categoryId() === ''">All categories</option>
         @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
+          <option [value]="category.id" [selected]="category.id === categoryId()">
+            {{ category.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="event-city">City</label>
+      <select
+        id="event-city"
+        class="field__control"
+        (change)="onCityChange($any($event.target).value)">
+        <option value="" [selected]="city() === ''">All cities</option>
+        @for (cityOption of cities(); track cityOption) {
+          <option [value]="cityOption" [selected]="cityOption === city()">{{ cityOption }}</option>
         }
       </select>
     </div>

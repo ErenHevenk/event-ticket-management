@@ -19,7 +19,7 @@ describe('AccessDeniedPage', () => {
   it('says access was denied and offers a way back', () => {
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.textContent).toContain('Erişim engellendi');
+    expect(element.textContent).toContain('Access denied');
 
     const link = element.querySelector('a[href="/profile"]');
     expect(link).not.toBeNull();

@@ -25,7 +25,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         var result = await handler.Handle(
-            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", 200),
+            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", "Istanbul", 200),
             CancellationToken.None);
 
         Assert.Equal("Main Hall", result.Name);
@@ -40,7 +40,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         var result = await handler.Handle(
-            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", 100),
+            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", "Istanbul", 100),
             CancellationToken.None);
 
         Assert.Equal(100, result.Capacity);
@@ -53,7 +53,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
-            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", 99),
+            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", "Istanbul", 99),
             CancellationToken.None));
 
         // Nothing was written: the venue keeps the capacity the event relies on.
@@ -70,7 +70,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         var result = await handler.Handle(
-            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", 20),
+            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", "Istanbul", 20),
             CancellationToken.None);
 
         Assert.Equal(20, result.Capacity);
@@ -83,7 +83,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         var result = await handler.Handle(
-            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", 1),
+            new UpdateVenueCommand(VenueId, "Main Hall", "Teknopark Istanbul", "Istanbul", 1),
             CancellationToken.None);
 
         Assert.Equal(1, result.Capacity);
@@ -96,7 +96,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         var result = await handler.Handle(
-            new UpdateVenueCommand(VenueId, "  Main Hall  ", "  Pendik  ", 250),
+            new UpdateVenueCommand(VenueId, "  Main Hall  ", "  Pendik  ", "Istanbul", 250),
             CancellationToken.None);
 
         Assert.Equal("Main Hall", result.Name);
@@ -110,7 +110,7 @@ public class UpdateVenueCommandHandlerTests
         var handler = new UpdateVenueCommandHandler(context);
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
-            new UpdateVenueCommand(Guid.CreateVersion7(), "Elsewhere", "Nowhere", 10),
+            new UpdateVenueCommand(Guid.CreateVersion7(), "Elsewhere", "Nowhere", "Nowhere City", 10),
             CancellationToken.None));
     }
 
@@ -133,6 +133,7 @@ public class UpdateVenueCommandHandlerTests
             Id = VenueId,
             Name = "Main Auditorium",
             Address = "Teknopark Istanbul",
+            City = "Istanbul",
             Capacity = venueCapacity
         });
 

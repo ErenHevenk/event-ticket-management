@@ -51,6 +51,7 @@ export interface PublicEventFilters {
   search?: string | null;
   categoryId?: string | null;
   venueId?: string | null;
+  city?: string | null;
   status?: EventStatus | null;
   startingFrom?: string | null;
   startingBefore?: string | null;
