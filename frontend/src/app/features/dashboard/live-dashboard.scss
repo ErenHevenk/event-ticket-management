@@ -17,7 +17,7 @@
 
 .dash__lead {
   margin: 0;
-  color: #4a5160;
+  color: var(--colour-text-muted);
 }
 
 .dash__actions {
@@ -30,14 +30,14 @@
   font-size: 0.85rem;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  background: #f1d9d7;
-  color: #8a1f1b;
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
   white-space: nowrap;
 }
 
 .dash__link--on {
-  background: #d9f7e4;
-  color: #0b5c32;
+  background: var(--colour-success-surface);
+  color: var(--colour-success);
 }
 
 .dash__cards {
@@ -50,16 +50,17 @@
 }
 
 .card {
-  border: 1px solid #d5dae3;
-  border-radius: 0.5rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
   padding: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  background: var(--colour-surface);
 }
 
 .card__label {
-  color: #4a5160;
+  color: var(--colour-text-muted);
   font-size: 0.85rem;
 }
 
@@ -68,7 +69,7 @@
 }
 
 .card__hint {
-  color: #4a5160;
+  color: var(--colour-text-muted);
   font-size: 0.85rem;
 }
 
@@ -92,7 +93,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid #e7ebf0;
+  border-bottom: 1px solid var(--colour-border-strong);
 }
 
 .feed__name {
@@ -100,7 +101,7 @@
 }
 
 .feed__meta {
-  color: #4a5160;
+  color: var(--colour-text-muted);
   font-size: 0.9rem;
 }
 
@@ -108,16 +109,6 @@
   margin: 0;
 }
 
-.note--error {
-  color: #8a1f1b;
-}
-
 .button {
   align-self: flex-start;
-  padding: 0.65rem 1rem;
-  border: 1px solid #c5cad3;
-  border-radius: 0.4rem;
-  background: #fff;
-  font: inherit;
-  cursor: pointer;
 }
