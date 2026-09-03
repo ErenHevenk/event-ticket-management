@@ -48,6 +48,12 @@ export class App {
   protected readonly selectedCategoryId = signal('');
   protected readonly selectedCity = signal('');
 
+  protected readonly languageMenuOpen = signal(false);
+
+  protected readonly currentLanguage = computed(
+    () => this.languages.find((language) => language.code === this.i18n.language()) ?? this.languages[0],
+  );
+
   constructor() {
     let loadedForUserId: string | null = null;
 
@@ -88,8 +94,13 @@ export class App {
     this.router.navigate(['/events'], { queryParams });
   }
 
-  protected setLanguage(code: string): void {
-    this.i18n.setLanguage(code as Language);
+  protected toggleLanguageMenu(): void {
+    this.languageMenuOpen.update((open) => !open);
+  }
+
+  protected chooseLanguage(code: Language): void {
+    this.i18n.setLanguage(code);
+    this.languageMenuOpen.set(false);
   }
 
   protected signOut(): void {

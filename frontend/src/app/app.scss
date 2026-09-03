@@ -90,18 +90,92 @@
 }
 
 .app-header__language {
+  position: relative;
+}
+
+.app-header__language-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font: inherit;
   font-size: 0.82rem;
-  padding: 0.3rem 0.5rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
   border: 1px solid var(--colour-border);
-  border-radius: var(--radius, 8px);
+  border-radius: 999px;
   background: var(--colour-surface);
   color: var(--colour-text-muted);
   cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
-.app-header__language:hover {
+.app-header__language-toggle:hover {
   color: var(--colour-text);
+  border-color: var(--colour-border-strong, var(--colour-border));
+}
+
+.app-header__flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+  background: var(--colour-background);
+  border: 1px solid var(--colour-border);
+}
+
+.app-header__language-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: transparent;
+  border: none;
+  cursor: default;
+  padding: 0;
+}
+
+.app-header__language-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius, 8px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.app-header__language-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-radius: calc(var(--radius, 8px) - 2px);
+  background: transparent;
+  color: var(--colour-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-header__language-option:hover {
+  background: var(--colour-background);
+}
+
+.app-header__language-option--active {
+  color: var(--colour-primary);
+  font-weight: 600;
 }
 
 .app-main {
@@ -150,18 +224,54 @@
 }
 
 /* --- the discovery bar ------------------------------------------------------
-   Category on the left, search in the middle, city and language on the right,
-   all inside one pill so it reads as a single control rather than four - a
-   second row beneath the brand so that row stays uncluttered. */
+   Category stands alone at the far left; the search pill (search, city,
+   submit) is centered on the row; a spacer matching the category control's
+   width balances that centering rather than it drifting right into the
+   category's leftover space. */
 
 .app-header__discovery {
-  // Sized to its content and left-aligned, not stretched to the width of the header - a
-  // search box that spans the page reads as an afterthought, not a destination.
-  align-self: flex-start;
-  width: fit-content;
-  max-width: 100%;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.75rem;
+}
+
+.app-header__discovery-category {
+  flex: 0 0 auto;
+  width: 10rem;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--colour-border);
+  border-radius: 999px;
+  background: var(--colour-background);
+  color: var(--colour-text-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.app-header__discovery-category:hover {
+  background: var(--colour-surface);
+  color: var(--colour-text);
+}
+
+.app-header__discovery-spacer {
+  flex: 0 0 auto;
+  width: 10rem;
+}
+
+.app-header__discovery-center {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.app-header__discovery-pill {
   display: flex;
   align-items: stretch;
+  width: 100%;
+  max-width: 34rem;
   background: var(--colour-background);
   border: 1px solid var(--colour-border);
   border-radius: 999px;
@@ -170,7 +280,7 @@
   overflow: hidden;
 }
 
-.app-header__discovery:focus-within {
+.app-header__discovery-pill:focus-within {
   border-color: var(--colour-primary);
   box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
 }
@@ -180,7 +290,7 @@
   font-size: 0.82rem;
   padding: 0 0.9rem;
   border: none;
-  border-right: 1px solid var(--colour-border);
+  border-left: 1px solid var(--colour-border);
   background: transparent;
   color: var(--colour-text-muted);
   flex: 0 0 auto;
@@ -196,7 +306,7 @@
 
 .app-header__discovery-search-wrap {
   position: relative;
-  flex: 0 1 15rem;
+  flex: 1 1 auto;
   min-width: 6rem;
   display: flex;
   align-items: center;
@@ -253,19 +363,38 @@
 
 @media (max-width: 48rem) {
   .app-header__discovery {
+    flex-wrap: wrap;
+  }
+
+  .app-header__discovery-category {
+    order: -2;
     width: 100%;
+  }
+
+  // The spacer only exists to balance the pill's centering against the category control
+  // on a wide row; once category takes its own full-width row there is nothing left to
+  // balance against.
+  .app-header__discovery-spacer {
+    display: none;
+  }
+
+  .app-header__discovery-center {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .app-header__discovery-pill {
+    max-width: none;
     flex-wrap: wrap;
     border-radius: var(--radius, 8px);
   }
 
   .app-header__discovery-search-wrap {
-    order: -1;
     flex-basis: 100%;
-    flex-grow: 1;
   }
 
   .app-header__discovery-select {
-    border-right: none;
+    border-left: none;
     border-top: 1px solid var(--colour-border);
   }
 }

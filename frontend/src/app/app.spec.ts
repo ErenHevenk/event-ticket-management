@@ -107,15 +107,43 @@ describe('App', () => {
     await fixture.whenStable();
 
     const element: HTMLElement = fixture.nativeElement;
-    const select: HTMLSelectElement = element.querySelector('.app-header__language')!;
 
     expect(element.querySelector('a[href="/sign-in"]')?.textContent).toBe('Sign in');
 
-    select.value = 'tr';
-    select.dispatchEvent(new Event('change'));
+    const toggle: HTMLButtonElement = element.querySelector('.app-header__language-toggle')!;
+    toggle.click();
+    await fixture.whenStable();
+
+    const options = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.app-header__language-option'),
+    );
+    const turkish = options.find((option) => option.textContent?.includes('Türkçe'))!;
+    turkish.click();
     await fixture.whenStable();
 
     expect(element.querySelector('a[href="/sign-in"]')?.textContent).toBe('Giriş yap');
+    // Choosing an option also closes the menu, rather than leaving it open over the page.
+    expect(element.querySelector('.app-header__language-menu')).toBeNull();
+  });
+
+  it('shows a flag badge for the current language and closes the menu on the backdrop', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('.app-header__language-toggle .app-header__flag')?.textContent).toBe(
+      '🇬🇧',
+    );
+
+    element.querySelector<HTMLButtonElement>('.app-header__language-toggle')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('.app-header__language-menu')).not.toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.app-header__language-backdrop')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.app-header__language-menu')).toBeNull();
   });
 
   it('offers a participant their tickets, and not the scanner', async () => {
