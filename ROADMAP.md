@@ -129,10 +129,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       and none of them is anybody's assignment. They are the queue you take from when your own
       module has nothing unblocked in it - not work to schedule, and never a reason to leave a
       minimum delivery criterion open. See the list below
-- [ ] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
+- [x] **Extend `AuditLog` coverage to each module's own critical operations.** The writer
       exists (Intern 1, see ADR-0102): inject `IAuditTrail`, call
       `Record(action, entityName, entityId)` next to the write it describes. One line per
-      operation, in the handler that already owns it. Still open:
+      operation, in the handler that already owns it. All four below landed; closes #22.
   - [x] Event publish and cancel — also complete and close-registration, since one line in
         `ChangeEventStatusCommandHandler` covers all three (Intern 2)
   - [x] Ticket registration and cancellation (Intern 3)
