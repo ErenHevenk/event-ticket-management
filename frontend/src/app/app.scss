@@ -1,8 +1,12 @@
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.5rem;
+  padding: 0.65rem 1.5rem;
+  background: var(--colour-surface);
   border-bottom: 1px solid var(--colour-border);
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -11,16 +15,32 @@
 .app-header__brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
+  gap: 0.65rem;
   color: inherit;
   text-decoration: none;
 }
 
-.app-header__logo {
-  width: 22px;
-  height: 22px;
+.app-header__logo-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--colour-primary);
   flex-shrink: 0;
+}
+
+.app-header__logo {
+  width: 20px;
+  height: 20px;
+}
+
+.app-header__brand-name {
+  font-weight: 700;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+  color: var(--colour-text);
 }
 
 .app-header__nav {
@@ -42,12 +62,14 @@
 .app-header__role {
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #eef0f4;
+  background: var(--colour-background);
+  border: 1px solid var(--colour-border);
+  color: var(--colour-text-muted);
   font-size: 0.75rem;
 }
 
 .app-header__name {
-  color: #5b6270;
+  color: var(--colour-text-muted);
 }
 
 .app-header__link-button {

@@ -1,12 +1,14 @@
 <header class="app-header">
   <a class="app-header__brand" routerLink="/">
-    <svg class="app-header__logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="2.5" y="6" width="19" height="12" rx="2" stroke="currentColor" stroke-width="1.5" />
-      <circle cx="2.5" cy="12" r="1.6" fill="#fff" stroke="currentColor" stroke-width="1.5" />
-      <circle cx="21.5" cy="12" r="1.6" fill="#fff" stroke="currentColor" stroke-width="1.5" />
-      <line x1="14.5" y1="7.2" x2="14.5" y2="16.8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2" />
-    </svg>
-    <span>Event &amp; Ticket Management</span>
+    <span class="app-header__logo-badge">
+      <svg class="app-header__logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="#fff" stroke-width="1.5" />
+        <circle cx="2.5" cy="12" r="1.8" fill="var(--colour-primary)" />
+        <circle cx="21.5" cy="12" r="1.8" fill="var(--colour-primary)" />
+        <line x1="14.5" y1="7.4" x2="14.5" y2="16.6" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2" />
+      </svg>
+    </span>
+    <span class="app-header__brand-name">Event &amp; Ticket Management</span>
   </a>
 
   @if (auth.isSignedIn()) {
