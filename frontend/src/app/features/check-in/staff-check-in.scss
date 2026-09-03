@@ -32,7 +32,12 @@
   border: 1px solid var(--colour-border-strong);
   border-radius: var(--radius);
   overflow: hidden;
+  // Always a dark well so the QR finder stays visible; this is a scan surface, not chrome.
   background: #111;
+}
+
+.door__stage--idle .door__reader {
+  min-height: 8rem;
 }
 
 .door__row {
@@ -42,6 +47,18 @@
 
 .door__row .field__control {
   flex: 1;
+}
+
+.door__manual--focus {
+  padding: 1rem;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+.door__manual-lead {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
 }
 
 .door__last {
@@ -65,12 +82,12 @@
 
 .admission--ok {
   background: var(--colour-success);
-  color: #fff;
+  color: var(--colour-surface);
 }
 
 .admission--bad {
   background: var(--colour-danger);
-  color: #fff;
+  color: var(--colour-surface);
 }
 
 .admission__headline {
@@ -85,6 +102,10 @@
   height: 3.25rem;
   flex-shrink: 0;
   color: var(--colour-success);
+}
+
+.admission__tick-disc {
+  color: var(--colour-surface);
 }
 
 .admission__kicker {
@@ -132,44 +153,11 @@
   }
 }
 
-.field__label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.35rem;
-}
-
-.field__control {
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #c5cad3;
-  border-radius: 0.4rem;
-  font: inherit;
-}
-
-.button {
-  padding: 0.65rem 1rem;
-  border: 1px solid #c5cad3;
-  border-radius: 0.4rem;
-  background: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.button--primary {
-  background: #2f6feb;
-  border-color: #2f6feb;
-  color: #fff;
-}
-
 .note {
   margin: 0;
 }
 
 .note--warn {
-  color: #8a5a00;
+  background: var(--colour-neutral-surface);
+  color: var(--colour-text);
 }

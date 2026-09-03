@@ -89,6 +89,17 @@ describe('StaffCheckIn', () => {
     expect(panel?.closest('.door__stage')).not.toBeNull();
   });
 
+  it('puts the typed-code form forward when the camera is missing', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form: HTMLElement = fixture.nativeElement.querySelector('.door__manual');
+
+    expect(form.classList.contains('door__manual--focus')).toBe(true);
+    expect(text()).toContain('Type the ticket number or QR token to admit the holder.');
+    expect(fixture.nativeElement.querySelector('.door__stage--idle')).not.toBeNull();
+  });
+
   it('covers the camera when a ticket is refused', async () => {
     await typeCode('already-used');
     await admit();

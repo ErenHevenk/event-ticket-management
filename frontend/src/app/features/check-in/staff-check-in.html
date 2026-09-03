@@ -5,7 +5,7 @@
   </header>
 
   <div class="door__camera">
-    <div class="door__stage">
+    <div class="door__stage" [class.door__stage--idle]="cameraBlocked()">
       <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
       @if (flash(); as note) {
         <div
@@ -17,7 +17,7 @@
           @if (note.kind === 'success' && lastAdmission(); as admission) {
             <div class="admission__headline">
               <svg class="admission__tick" viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="24" fill="#fff" />
+                <circle cx="24" cy="24" r="24" fill="currentColor" class="admission__tick-disc" />
                 <path
                   d="M13 25.5 20.5 33 36 16"
                   fill="none"
@@ -46,7 +46,13 @@
     }
   </div>
 
-  <form class="door__manual" (ngSubmit)="submitManual()">
+  <form
+    class="door__manual"
+    [class.door__manual--focus]="cameraBlocked()"
+    (ngSubmit)="submitManual()">
+    @if (cameraBlocked()) {
+      <p class="door__manual-lead">Type the ticket number or QR token to admit the holder.</p>
+    }
     <label class="field__label" for="ticket-code">Ticket code</label>
     <div class="door__row">
       <input
