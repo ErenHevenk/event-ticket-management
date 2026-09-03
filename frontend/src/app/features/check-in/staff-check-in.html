@@ -4,19 +4,41 @@
     <p class="door__lead">Scan a ticket QR, or type the code if the camera is not available.</p>
   </header>
 
-  @if (flash(); as note) {
-    <div class="flash" [class.flash--ok]="note.kind === 'success'" [class.flash--bad]="note.kind === 'error'">
-      <strong>{{ note.title }}</strong>
-      <span>{{ note.detail }}</span>
-    </div>
-  }
-
   <div class="door__camera">
-    <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
-    @if (!scanning() && !cameraBlocked()) {
+    <div class="door__stage">
+      <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
+      @if (flash(); as note) {
+        <div
+          class="admission"
+          [class.admission--ok]="note.kind === 'success'"
+          [class.admission--bad]="note.kind === 'error'"
+          [attr.role]="note.kind === 'success' ? 'status' : 'alert'"
+          aria-live="assertive">
+          @if (note.kind === 'success' && lastAdmission(); as admission) {
+            <svg class="admission__icon" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="22" fill="currentColor" fill-opacity="0.2" />
+              <path
+                d="M14 25.5 21 32.5 34 17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+            <p class="admission__kicker">Checked in</p>
+            <p class="admission__name">{{ admission.participantName }}</p>
+            <p class="admission__meta">{{ admission.ticketNumber }}</p>
+          } @else {
+            <p class="admission__kicker">{{ note.title }}</p>
+            <p class="admission__detail">{{ note.detail }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (!scanning() && !cameraBlocked() && !flash()) {
       <p class="note">Starting camera…</p>
     }
-    @if (cameraBlocked()) {
+    @if (cameraBlocked() && !flash()) {
       <p class="note note--warn">{{ cameraMessage() }}</p>
       <button class="button" type="button" (click)="retryCamera()">Try the camera again</button>
     }
