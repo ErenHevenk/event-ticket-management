@@ -593,6 +593,60 @@ EVT-2026-482914,Robin Participant,participant2@eventticket.local,CheckedIn,2026-
 | `403` | the caller does not organize this event and is not an Admin |
 | `404` | no such event |
 
+### `GET /api/organizer-reports`
+
+Totals across every event the caller runs - **Organizer or Admin.** An admin gets a report
+across every event in the system, the same rule `GET /api/events/mine` already applies. No
+parameters; the organizer is taken from the token. See ADR-0304.
+
+`200 OK`:
+
+```json
+{
+  "totalEvents": 2,
+  "totalTicketsIssued": 12,
+  "totalCheckedIn": 5,
+  "totalCapacity": 20,
+  "overallOccupancyRatePercentage": 41.7,
+  "averageRating": 4.25,
+  "totalFeedbackCount": 4,
+  "events": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000030",
+      "eventTitle": "Angular and .NET Meetup",
+      "status": "Completed",
+      "capacity": 20,
+      "ticketsIssued": 10,
+      "checkedInCount": 5,
+      "occupancyRatePercentage": 25.0,
+      "averageRating": 4.25,
+      "feedbackCount": 4
+    },
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000031",
+      "eventTitle": "Just Announced",
+      "status": "Draft",
+      "capacity": 30,
+      "ticketsIssued": 0,
+      "checkedInCount": 0,
+      "occupancyRatePercentage": 0.0,
+      "averageRating": null,
+      "feedbackCount": 0
+    }
+  ]
+}
+```
+
+`averageRating` is `null`, not `0`, on a row **and in the totals**, when nothing has been rated
+yet - not the same claim as a one-star average. `overallOccupancyRatePercentage` is computed
+only over events that have left `Draft`, so a brand-new organizer's unpublished events do not
+drag the figure down; it is the checked-in count over the capacity of those events summed
+first and divided once, not a mean of each event's own row, for the same reason
+`averageRating` is weighted by review rather than by event. `totalCapacity` is that same
+denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
+totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
+trust a number it cannot check. See ADR-0304.
+
 ---
 
 ## Check-in and dashboard - Intern 4

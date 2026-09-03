@@ -256,19 +256,55 @@ being allowed to manage other people's events.
 - Both decisions get an `AuditLog` row. "Who let this in front of the public, and when" is
   the question an audit trail exists to answer.
 
-**What this does not decide.** How a decision is *delivered* to the organizer. Today they
-would find out by looking. Notifying them belongs with the ticket-email bonus, which needs
-mail infrastructure this project does not have yet - and that same missing infrastructure is
-what blocks a real forgot-password flow. **One decision, taken once, unblocks both**; it is
-open and it is the lead's to make. The options, cheapest first: log the message in
-development and never send it; add a mail abstraction with a development implementation that
-writes to a file, so the flow is real and the transport is swappable later; or run a mail
-catcher in Compose behind the `full` profile and send for real locally.
+**How a decision reaches the organizer - decided, see ADR-0017.** It needed answering here
+because the same missing mail infrastructure also blocks a real forgot-password flow, so one
+answer unblocks both.
 
 **The work is split.** Intern 2 owns the statuses, the transitions and the organizer half;
 Intern 4 owns the admin endpoints and the approval queue screen; Intern 5 rehearses the
 refusals. The seam is the status names and the endpoint shapes, so those get agreed between
 2 and 4 before either starts rather than discovered in a merge.
+
+## ADR-0017 - Mail goes through IEmailSender, and writes a file until it does not
+
+**Status:** accepted
+
+The project lead's decision. Outbound mail gets an interface, `IEmailSender`, and one
+implementation to begin with: it writes each message to disk as a `.eml` file instead of
+sending it. Nothing is sent anywhere yet.
+
+**Why an interface for something with one implementation.** Because three features want it
+and none of them should know how it is delivered: the approval decision reaching an organizer
+(ADR-0016), the forgot-password link (which cannot exist at all without somewhere to send
+it), and the ticket-email bonus. Writing any of them against a concrete sender would mean
+rewriting all three when the transport changes.
+
+**Why a file rather than a log line.** A log line makes forgot-password a demo prop: you
+alt-tab to a terminal and copy a link out of the scrollback. A `.eml` file opens in a mail
+client and looks like the email it is standing in for, so the flow is the real flow with a
+fake transport rather than a sketch of one. It also gives the rehearsal something to assert
+on - a file, with a recipient and a link in it - where a log line gives it almost nothing.
+
+**Why not the mail catcher, or a real provider, yet.**
+
+A catcher container (Mailpit, smtp4dev) demos better than either and its HTTP API is the
+strongest thing to write a rehearsal against. It is the intended next step, not a rejected
+option. It is not first because the Compose profile it would live behind is still in review,
+and because Intern 1 is blocked on the forgot-password flow *now* - and when the catcher
+arrives, his code does not change. That is the whole point of deciding the interface first.
+
+A real provider was considered and does not fit this project. Free tiers only deliver to
+verified addresses, and every account here is at `@eventticket.local`, a domain that does not
+exist and can never receive anything - so the demo data it would have to work with is exactly
+the data it cannot reach. Sending real mail from an internship project to arbitrary addresses
+is also a larger abuse surface than the feature is worth.
+
+**Shape.** `IEmailSender` in Application; the file implementation in Infrastructure, with the
+output directory configurable and defaulting somewhere git-ignored. It is shared
+infrastructure rather than one module's: Intern 1 builds it because forgot-password needs it
+first, and the approval notification and the ticket-email bonus are then callers, not
+rebuilds. When the transport changes it is one registration line, the same shape ADR-0010
+already uses for the assist provider.
 
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
@@ -744,6 +780,76 @@ endpoint returns a file. The gotcha: a non-2xx response's body still arrives as 
 parsed `ProblemDetails` object, even though the server wrote `application/problem+json` for
 every 403/404 the same as any other endpoint. `AttendeeExportApiService` reads the blob's text
 and parses it by hand for `.detail`, falling back to a generic message if that fails.
+
+## ADR-0304 - The organizer report reuses the dashboard's occupancy formula, weights both aggregates by size rather than by event, and drops Drafts from the occupancy figure
+
+**Status:** accepted
+
+**Occupancy is `checkedIn / Capacity`, the same formula `EventDashboardComposer` already uses
+for one event - a door check-in rate, not seats currently held.** Worth stating plainly because
+it would have been easy to write `(Active + CheckedIn) / Capacity` instead, since
+`TicketRules.OccupiesSeat` (which does mean that) is right there and already used to compute
+`TicketsIssued` on the same row. Using anything other than the dashboard's own formula here
+would mean this report and `GET /api/events/{id}/dashboard` disagree about the same event's
+occupancy - two numbers claiming to answer the same question differently is worse than either
+number being simple.
+
+**`OverallOccupancyRatePercentage` only counts events that have left `Draft`, and is weighted
+by seat count, not averaged by event.** A Draft has never opened for registration, so it
+always sits at 0% occupancy for a reason that has nothing to do with how the organizer's
+events actually perform - including it would just drag the figure down for every organizer
+who has an event still being written. It still appears in the `Events` list with its own
+(zero) row; only the aggregate figure excludes it.
+
+**Corrected after merge, caught in review (#56): the field shipped as an unweighted
+`Average()` of each qualifying event's own row.** A 4-seat event and a 200-seat event got an
+equal vote - exactly the mistake the rating below was written to avoid, just not carried over
+to this figure. Fixed to the same shape: the checked-in count and the capacity of every
+qualifying event summed first, divided once, not a mean of percentages. Renamed from
+`AverageOccupancyRatePercentage`, because a ratio of two totals is not an average of anything
+and the old name claimed otherwise.
+
+**`TotalCapacity` - the same counted denominator, not every event's - is on the response too**,
+added in the same fix (also from #56's review): the whole reason the original bug went
+unnoticed at merge is that nothing on the payload let a caller check
+`overallOccupancyRatePercentage` against anything else. `100 * totalCheckedIn / totalCapacity`
+now reproduces it.
+
+**Known gap, tracked rather than fixed here: `PendingApproval` (ADR-0016, landing in #58) is
+not yet excluded from `TotalCapacity`/`OverallOccupancyRatePercentage`.** It cannot be - the
+status does not exist on this branch. A submitted-for-approval event has never had the chance
+to sell a seat either, for exactly the reason `Draft` is excluded, so it belongs in the same
+exclusion once #58 lands. Whichever of #57 or #58 merges second carries the one-line fix.
+
+**`AverageRating` is weighted by review, not averaged by event.** `sum of every individual
+rating across every one of the organizer's events / total review count` - not the mean of each
+event's own average. An event with 200 reviews and one with 2 do not get an equal vote; the
+weighted figure is what `GetEventFeedbackSummaryStatsQueryHandler` already computes within one
+event, extended across many.
+
+**Both cross-event aggregates are guarded against dividing by zero** - an organizer with no
+qualifying events gets `0d` for occupancy, and one with no feedback anywhere gets `null` for
+rating, rather than either crashing or claiming a number that is not true. `System.Text.Json`
+throws on `NaN` by default, and both are real `0/0` cases for a brand-new organizer, not edge
+cases invented for completeness. The totals' `AverageRating` originally defaulted to `0d` here
+too - also caught in #56, since a `0` reads as a genuine one-star average rather than "nobody
+has rated anything yet," the exact distinction the row-level field already got right. It is
+now `double?`, matching the row.
+
+**Three database round trips, not one per event** - the organizer's events, then one grouped
+query each for ticket-status buckets and feedback buckets, both filtered by
+`eventIds.Contains(...)` and folded together in memory. An organizer with zero events short-
+circuits before the second and third queries fire at all.
+
+**New `OrganizerReportsController`, not an action on `EventsController`** - the same "avoid
+colliding with another intern's controller" reasoning `EventDashboardController`'s own doc
+comment already states, applied again to keep Intern 2's file untouched.
+
+**The per-event table shows the rating as plain text, not a `<app-star-rating>` per row.** The
+aggregate widget above the table reuses `organizer-feedback-panel.html`'s star-and-average
+pattern near verbatim, but a table already dense with seven columns per event does not need a
+star icon repeated down a column - a number reads faster there, and "No reviews yet" in place
+of a rating is clearer in text than an empty star row would be.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 

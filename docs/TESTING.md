@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-403 backend tests and 192 in the browser. xUnit and NSubstitute on one side
+418 backend tests and 211 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -209,6 +209,20 @@ Every negative suite here has been mutation-checked:
   status guards. `Records_nothing_when_the_cancellation_is_refused` went red, and
   `Records_the_cancellation_in_the_audit_trail` went red alongside it - a successful cancel now
   produced two entries instead of one.
+- The ownership check in `GetOrganizerReportQueryHandler` disabled, so an organizer always saw
+  every event in the system instead of only their own.
+  `Only_shows_the_callers_own_events_to_an_organizer` went red, and only that one.
+- The `Status != EventStatus.Draft` filter that keeps a Draft out of the occupancy average
+  replaced with `if (true)`, so every event counts toward it regardless of status.
+  `Excludes_a_draft_event_from_the_occupancy_average_but_still_lists_it` went red - the average
+  moved from the Published event's own 20% to 10%, the mean of that and the Draft's 0%.
+- The weighted occupancy sum in `GetOrganizerReportQueryHandler` reverted to the original
+  `Average()` of each row's own percentage (the bug #56 reported). `Weights_the_overall_
+  occupancy_by_seat_count_not_by_event` went red - a 500-seat event and a 10-seat event
+  produced 30.0 (the mean of the two rows) instead of 49.2 (251 admissions over 510 seats).
+- The totals' `AverageRating` reverted from `null` to `0d` when nobody has rated anything
+  (the other half of #56). `Leaves_the_overall_rating_null_when_none_of_the_organizers_events_
+  have_feedback` went red.
 
 - The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
   response applies whichever load it belongs to. `ignores a response for the event it has
