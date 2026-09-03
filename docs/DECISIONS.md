@@ -226,6 +226,50 @@ looks when they are writing the message rather than after.
 This is a house rule about what the repository records. It is not a claim about how anybody
 should work.
 
+## ADR-0016 - No event reaches the public without an admin approving it
+
+**Status:** accepted
+
+The project lead's decision. An organizer writes an event and submits it; an Admin approves
+it; only an approved event can be published. Publishing an event nobody approved is refused.
+
+**Why a gate rather than trust.** An organizer today can put anything in front of every
+participant on the platform with one call, and there is no step between writing an event and
+the public seeing it. That is fine with five people who know each other and wrong for the
+product this is pretending to be. The gate is also the first thing that gives the Admin role
+something to do: it exists, it is seeded, and until now it differed from an Organizer only in
+being allowed to manage other people's events.
+
+**The shape.**
+
+- `EventStatus` gains `PendingApproval`. Append it rather than inserting - enums are stored
+  as strings (ADR-0006), so the number is free, and appending keeps a diff readable.
+- `Draft -> PendingApproval` is the organizer submitting. `PendingApproval -> Published` is
+  the admin approving. `PendingApproval -> Draft` is the admin rejecting.
+- **A rejection carries a reason, and the organizer sees it.** A rejection the organizer
+  cannot act on is a dead end, and they will simply resubmit the same event.
+- Rejection returns the event to `Draft` rather than inventing a `Rejected` state. The
+  organizer's next action is to edit and resubmit, which is exactly what `Draft` already
+  means, and `IsEditable` already allows.
+- An Admin approving their own event is allowed. The Admin is the approver by definition, so
+  a second Admin to approve the first one buys nothing at this size.
+- Both decisions get an `AuditLog` row. "Who let this in front of the public, and when" is
+  the question an audit trail exists to answer.
+
+**What this does not decide.** How a decision is *delivered* to the organizer. Today they
+would find out by looking. Notifying them belongs with the ticket-email bonus, which needs
+mail infrastructure this project does not have yet - and that same missing infrastructure is
+what blocks a real forgot-password flow. **One decision, taken once, unblocks both**; it is
+open and it is the lead's to make. The options, cheapest first: log the message in
+development and never send it; add a mail abstraction with a development implementation that
+writes to a file, so the flow is real and the transport is swappable later; or run a mail
+catcher in Compose behind the `full` profile and send for real locally.
+
+**The work is split.** Intern 2 owns the statuses, the transitions and the organizer half;
+Intern 4 owns the admin endpoints and the approval queue screen; Intern 5 rehearses the
+refusals. The seam is the status names and the endpoint shapes, so those get agreed between
+2 and 4 before either starts rather than discovered in a merge.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -646,6 +690,60 @@ what changes is only whether anyone is handed it. Verified both directions again
 API: cancelling while the event is still open still promotes the oldest waiter (unchanged);
 cancelling after the organizer completes it now leaves the waitlist entry untouched and issues
 no ticket, and the same participant's feedback attempt on that event correctly comes back `403`.
+
+## ADR-0303 - Attendee export is CSV with a BOM, not a real spreadsheet file
+
+**Status:** accepted
+
+The bonus list names "CSV/Excel export of attendees." Read as CSV-with-a-UTF-8-BOM: it opens
+correctly in Excel, Google Sheets and Numbers with the right columns and no mangled non-ASCII
+names, and needs nothing beyond `System.Text`. A real `.xlsx` writer (ClosedXML, EPPlus) would
+be the first third-party dependency this feature needs, a new `Directory.Packages.props` entry
+under this repo's central package management, and - going by ADR-0002's own MediatR discussion
+- a licence question, for a feature nobody asked for by that specific format. If a real
+spreadsheet ever becomes a requirement rather than a nice-to-have, this ADR is where that
+tradeoff gets reopened.
+
+**`AttendeeCsvFormatter`** (`Application/Features/Tickets/Common/`) is an `internal static
+class`, not a DI-registered service - the same shape as `EventDashboardComposer`, not
+`IQrCodeGenerator`. The difference is real, not stylistic: `IQrCodeGenerator` wraps an actual
+NuGet package and belongs in `Infrastructure` for exactly that reason; CSV escaping here is
+`System.Text` string formatting with nothing to wrap. It has no test file of its own either,
+matching `EventDashboardComposer`'s own precedent (no direct test exists for it) - both are
+exercised through the handler that calls them rather than a dedicated internal-visibility seam,
+since this project has no `InternalsVisibleTo` from `Application` into `Tests` (only
+`Infrastructure` has one) and adding one for a single bonus-feature helper felt like more
+surface than the feature earns. The escaping algorithm - the one part of this feature that is a
+real algorithm - is covered by `GetEventAttendeesExportQueryHandlerTests`'s
+`Quotes_a_name_that_would_otherwise_break_the_csv`, which forces a comma and an embedded quote
+through a real attendee row rather than calling the formatter directly.
+
+**Cancelled tickets stay in the export**, distinguished by the `Status` column rather than
+filtered out. An organizer asking "who was on my list" wants the full record, including
+whoever changed their mind - the CSV is a report, not a current-roster query.
+
+**`AttendeesController`, not `TicketsController`.** `TicketsController` carries a class-level
+`[Authorize(Roles = Roles.Participant)]`; ASP.NET Core ANDs a class-level and method-level
+`[Authorize]` together rather than treating the method's roles as an override, and `UserRole` is
+a single value per account, so an organizer-only action there would lock out every organizer,
+including the one who owns the event. New controller, same reasoning
+`EventDashboardController`'s own doc comment already states for the same problem shape.
+Ownership reuses **Rule 11** (`EventRules.CanBeManagedBy`) exactly as
+`GetEventFeedbacksQueryHandler` already does - no new domain rule.
+
+**`Content-Disposition` needed an explicit CORS exposed-header entry.** It is not one of the
+handful of response headers a browser exposes to script by default, so
+`response.headers.get('Content-Disposition')` on the frontend silently returned `null` until
+`Program.cs`'s `AngularCorsPolicy` added `.WithExposedHeaders("Content-Disposition")` - found
+during design review, not after shipping, but exactly the kind of gap that only shows up once
+frontend and backend are both in the picture, since each half looks correct in isolation.
+
+**Blob-mode error responses need their own parsing on the frontend.** `responseType: 'blob'` is
+new to this codebase - no existing service had used it before this feature, because no existing
+endpoint returns a file. The gotcha: a non-2xx response's body still arrives as a `Blob`, not a
+parsed `ProblemDetails` object, even though the server wrote `application/problem+json` for
+every 403/404 the same as any other endpoint. `AttendeeExportApiService` reads the blob's text
+and parses it by hand for `.detail`, falling back to a generic message if that fails.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 

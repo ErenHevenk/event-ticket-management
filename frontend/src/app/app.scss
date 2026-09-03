@@ -5,7 +5,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  // A real surface, not the page background: in light mode --colour-surface (#fff) and
+  // --colour-background (#f6f7f9) are close enough to read as the same colour, so without
+  // this the header and the page melt into each other and the border-bottom is doing all
+  // the work alone. Dark mode already has a wider surface/background gap, so this only
+  // helps there.
   background: var(--colour-surface);
   border-bottom: 1px solid var(--colour-border);
   flex-wrap: wrap;
@@ -52,9 +57,8 @@
 .app-header__role {
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: var(--colour-background);
-  border: 1px solid var(--colour-border);
-  color: var(--colour-text-muted);
+  background: var(--colour-neutral-surface);
+  color: var(--colour-text);
   font-size: 0.75rem;
 }
 
@@ -73,6 +77,8 @@
 }
 
 .app-header__theme-toggle {
+  display: inline-flex;
+  align-items: center;
   padding: 0.35rem 0.6rem;
   line-height: 1;
 }
