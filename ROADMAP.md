@@ -222,5 +222,11 @@ reviewing somebody's open pull request.
 | CSV/Excel export of attendees | open |
 | Simple organizer reports | open |
 
-Take one the same way as anything else: a branch, a pull request, a reviewer. Say in the
+**Claim it before you build it.** Say in the team channel which one you are taking and mark
+its row above **in progress - `<your username>`** first, on a small branch of its own. Two of
+us built the Compose bonus on the same morning and found out when the second pull request
+appeared; one of the two was closed unmerged. See *Claim a bonus before you build it* in
+`docs/TEAM_SYNC.md`.
+
+Then take it the same way as anything else: a branch, a pull request, a reviewer. Say in the
 description that it is a bonus, so a reviewer knows it was not owed.
