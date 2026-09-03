@@ -128,7 +128,7 @@ export class StaffCheckIn implements AfterViewInit, OnDestroy {
         this.manualCode.set('');
         this.flash.set({
           kind: 'success',
-          title: 'Checked in',
+          title: 'Check-in completed',
           detail: `${result.participantName} · ${result.ticketNumber}`,
         });
         playTone(880, 0.12);

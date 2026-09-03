@@ -12,7 +12,7 @@
 
 .door__lead {
   margin: 0;
-  color: #4a5160;
+  color: var(--colour-text-muted);
 }
 
 .door__camera {
@@ -21,12 +21,23 @@
   gap: 0.75rem;
 }
 
+.door__stage {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
 .door__reader {
   min-height: 16rem;
-  border: 1px solid #d5dae3;
-  border-radius: 0.5rem;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
   overflow: hidden;
+  // Always a dark well so the QR finder stays visible; this is a scan surface, not chrome.
   background: #111;
+}
+
+.door__stage--idle .door__reader {
+  min-height: 8rem;
 }
 
 .door__row {
@@ -38,61 +49,108 @@
   flex: 1;
 }
 
+.door__manual--focus {
+  padding: 1rem;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+.door__manual-lead {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+}
+
 .door__last {
   margin: 0;
-  color: #4a5160;
+  color: var(--colour-text-muted);
 }
 
-.flash {
+.admission {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.9rem 1rem;
-  border-radius: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  animation: admission-in 0.28s ease-out;
 }
 
-.flash--ok {
-  background: #d9f7e4;
-  color: #0b5c32;
+.admission--ok {
+  background: var(--colour-success);
+  color: var(--colour-surface);
 }
 
-.flash--bad {
-  background: #fde2e1;
-  color: #8a1f1b;
+.admission--bad {
+  background: var(--colour-danger);
+  color: var(--colour-surface);
 }
 
-.field__label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.35rem;
+.admission__headline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
 }
 
-.field__control {
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #c5cad3;
-  border-radius: 0.4rem;
-  font: inherit;
+.admission__tick {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  color: var(--colour-success);
 }
 
-.button {
-  padding: 0.65rem 1rem;
-  border: 1px solid #c5cad3;
-  border-radius: 0.4rem;
-  background: #fff;
-  font: inherit;
-  cursor: pointer;
+.admission__tick-disc {
+  color: var(--colour-surface);
 }
 
-.button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.admission__kicker {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
 }
 
-.button--primary {
-  background: #2f6feb;
-  border-color: #2f6feb;
-  color: #fff;
+.admission--bad .admission__kicker {
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admission__name {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.admission__meta,
+.admission__detail {
+  margin: 0;
+  font-size: 1rem;
+  opacity: 0.92;
+}
+
+@keyframes admission-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admission {
+    animation: none;
+  }
 }
 
 .note {
@@ -100,5 +158,6 @@
 }
 
 .note--warn {
-  color: #8a5a00;
+  background: var(--colour-neutral-surface);
+  color: var(--colour-text);
 }

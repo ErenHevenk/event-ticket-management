@@ -4,25 +4,55 @@
     <p class="door__lead">Scan a ticket QR, or type the code if the camera is not available.</p>
   </header>
 
-  @if (flash(); as note) {
-    <div class="flash" [class.flash--ok]="note.kind === 'success'" [class.flash--bad]="note.kind === 'error'">
-      <strong>{{ note.title }}</strong>
-      <span>{{ note.detail }}</span>
-    </div>
-  }
-
   <div class="door__camera">
-    <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
-    @if (!scanning() && !cameraBlocked()) {
+    <div class="door__stage" [class.door__stage--idle]="cameraBlocked()">
+      <div #readerHost id="staff-check-in-reader" class="door__reader"></div>
+      @if (flash(); as note) {
+        <div
+          class="admission"
+          [class.admission--ok]="note.kind === 'success'"
+          [class.admission--bad]="note.kind === 'error'"
+          [attr.role]="note.kind === 'success' ? 'status' : 'alert'"
+          aria-live="assertive">
+          @if (note.kind === 'success' && lastAdmission(); as admission) {
+            <div class="admission__headline">
+              <svg class="admission__tick" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="24" fill="currentColor" class="admission__tick-disc" />
+                <path
+                  d="M13 25.5 20.5 33 36 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+              <p class="admission__kicker">Check-in completed</p>
+            </div>
+            <p class="admission__name">{{ admission.participantName }}</p>
+            <p class="admission__meta">{{ admission.ticketNumber }}</p>
+          } @else {
+            <p class="admission__kicker">{{ note.title }}</p>
+            <p class="admission__detail">{{ note.detail }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (!scanning() && !cameraBlocked() && !flash()) {
       <p class="note">Starting camera…</p>
     }
-    @if (cameraBlocked()) {
+    @if (cameraBlocked() && !flash()) {
       <p class="note note--warn">{{ cameraMessage() }}</p>
       <button class="button" type="button" (click)="retryCamera()">Try the camera again</button>
     }
   </div>
 
-  <form class="door__manual" (ngSubmit)="submitManual()">
+  <form
+    class="door__manual"
+    [class.door__manual--focus]="cameraBlocked()"
+    (ngSubmit)="submitManual()">
+    @if (cameraBlocked()) {
+      <p class="door__manual-lead">Type the ticket number or QR token to admit the holder.</p>
+    }
     <label class="field__label" for="ticket-code">Ticket code</label>
     <div class="door__row">
       <input
