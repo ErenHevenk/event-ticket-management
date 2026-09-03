@@ -189,3 +189,16 @@ test: cover the provider timeout path
 ```
 
 Small and focused. A commit that needs the word "and" in its subject is probably two.
+
+### Attribution and trailers
+
+A commit records **what changed and why**. It does not record what was used to write it.
+
+- No `Co-Authored-By:` trailer unless a named colleague on this team genuinely co-wrote the
+  change. That is what the trailer is for, and it stays available for exactly that.
+- No generator, tool or editor footer anywhere: commit messages, pull request titles and
+  bodies, code comments, and these documents.
+
+Several of our setups offer to append a footer of their own. Turn it off, or strip it before
+you commit — amending it out before the pull request is opened is much easier than after.
+See ADR-0015 for the reasoning.
