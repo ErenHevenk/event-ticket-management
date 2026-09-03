@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
 import { ThemeService } from './core/theme/theme.service';
@@ -13,6 +13,7 @@ import { ThemeService } from './core/theme/theme.service';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
 
   /**
    * The screens this role can reach, from the same list the home page reads. Every route
@@ -23,5 +24,6 @@ export class App {
 
   protected signOut(): void {
     this.auth.signOut();
+    this.router.navigateByUrl('/');
   }
 }

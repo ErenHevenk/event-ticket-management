@@ -68,7 +68,7 @@ describe('SignInPage', () => {
     expect(passwordInput().type).toBe('text');
   });
 
-  it('signs in and lands on the profile page when the route carries no returnUrl', async () => {
+  it('signs in and lands on the home route when the route carries no returnUrl', async () => {
     const router = TestBed.inject(Router);
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
@@ -88,7 +88,7 @@ describe('SignInPage', () => {
     });
     await fixture.whenStable();
 
-    expect(navigateByUrl).toHaveBeenCalledWith('/profile');
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('honours a returnUrl carried on the route', async () => {
