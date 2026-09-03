@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.CheckIn;
 using EventTicket.Application.Features.CheckIn.Commands.ValidateAndCheckIn;
@@ -191,19 +192,51 @@ public class ValidateAndCheckInCommandHandlerTests
     }
 
     [Fact]
+    public async Task Admission_is_recorded()
+    {
+        await using var context = Arrange(EventStatus.Published, TicketStatus.Active);
+        var auditTrail = new AuditTrail();
+        var handler = HandlerFor(context, auditTrail: auditTrail);
+
+        var result = await handler.Handle(
+            new ValidateAndCheckInCommand(QrToken), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("TicketCheckedIn", recorded.Action);
+        Assert.Equal(nameof(EventTicket.Domain.Entities.CheckIn), recorded.EntityName);
+        Assert.Equal(result.Id, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task A_refused_scan_records_nothing()
+    {
+        await using var context = Arrange(EventStatus.Published, TicketStatus.Cancelled);
+        var auditTrail = new AuditTrail();
+        var handler = HandlerFor(context, auditTrail: auditTrail);
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new ValidateAndCheckInCommand(QrToken), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
+    }
+
+    [Fact]
     public async Task Refuses_a_participant_at_the_door()
     {
         await using var context = Arrange(EventStatus.Published, TicketStatus.Active);
+        var auditTrail = new AuditTrail();
         var handler = new ValidateAndCheckInCommandHandler(
             context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
-            new FakeEventNotifier());
+            new FakeEventNotifier(),
+            auditTrail);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => handler.Handle(
             new ValidateAndCheckInCommand(QrToken), CancellationToken.None));
 
         Assert.Empty(context.CheckIns);
+        Assert.Empty(auditTrail.Entries);
     }
 
     [Fact]
@@ -229,7 +262,8 @@ public class ValidateAndCheckInCommandHandlerTests
             context,
             new FakeCurrentUser(adminId, UserRole.Admin),
             new FakeClock(),
-            new FakeEventNotifier());
+            new FakeEventNotifier(),
+            new AuditTrail());
 
         var result = await handler.Handle(
             new ValidateAndCheckInCommand(QrToken), CancellationToken.None);
@@ -240,11 +274,13 @@ public class ValidateAndCheckInCommandHandlerTests
 
     private static ValidateAndCheckInCommandHandler HandlerFor(
         ApplicationDbContext context,
-        FakeEventNotifier? notifier = null) =>
+        FakeEventNotifier? notifier = null,
+        AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(StaffId, UserRole.Staff),
             new FakeClock(),
-            notifier ?? new FakeEventNotifier());
+            notifier ?? new FakeEventNotifier(),
+            auditTrail ?? new AuditTrail());
 
     private static DbContextOptions<ApplicationDbContext> OptionsForNewDatabase() =>
         new DbContextOptionsBuilder<ApplicationDbContext>()
