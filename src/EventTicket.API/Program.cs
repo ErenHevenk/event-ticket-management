@@ -110,7 +110,11 @@ builder.Services.AddCors(options => options.AddPolicy(AngularCorsPolicy, policy 
     .WithOrigins(allowedOrigins)
     .AllowAnyHeader()
     .AllowAnyMethod()
-    .AllowCredentials()));
+    .AllowCredentials()
+    // Content-Disposition isn't one of the handful of response headers a browser exposes to
+    // script by default - without this, the attendee export's filename is invisible to the
+    // frontend even though it's right there in the network tab.
+    .WithExposedHeaders("Content-Disposition")));
 
 builder.Services.AddSignalR();
 

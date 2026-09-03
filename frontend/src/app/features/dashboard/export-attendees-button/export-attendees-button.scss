@@ -1,0 +1,10 @@
+.export-attendees-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.export-attendees-button__error {
+  color: var(--colour-danger);
+  margin: 0;
+}

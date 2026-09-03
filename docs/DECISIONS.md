@@ -691,6 +691,60 @@ API: cancelling while the event is still open still promotes the oldest waiter (
 cancelling after the organizer completes it now leaves the waitlist entry untouched and issues
 no ticket, and the same participant's feedback attempt on that event correctly comes back `403`.
 
+## ADR-0303 - Attendee export is CSV with a BOM, not a real spreadsheet file
+
+**Status:** accepted
+
+The bonus list names "CSV/Excel export of attendees." Read as CSV-with-a-UTF-8-BOM: it opens
+correctly in Excel, Google Sheets and Numbers with the right columns and no mangled non-ASCII
+names, and needs nothing beyond `System.Text`. A real `.xlsx` writer (ClosedXML, EPPlus) would
+be the first third-party dependency this feature needs, a new `Directory.Packages.props` entry
+under this repo's central package management, and - going by ADR-0002's own MediatR discussion
+- a licence question, for a feature nobody asked for by that specific format. If a real
+spreadsheet ever becomes a requirement rather than a nice-to-have, this ADR is where that
+tradeoff gets reopened.
+
+**`AttendeeCsvFormatter`** (`Application/Features/Tickets/Common/`) is an `internal static
+class`, not a DI-registered service - the same shape as `EventDashboardComposer`, not
+`IQrCodeGenerator`. The difference is real, not stylistic: `IQrCodeGenerator` wraps an actual
+NuGet package and belongs in `Infrastructure` for exactly that reason; CSV escaping here is
+`System.Text` string formatting with nothing to wrap. It has no test file of its own either,
+matching `EventDashboardComposer`'s own precedent (no direct test exists for it) - both are
+exercised through the handler that calls them rather than a dedicated internal-visibility seam,
+since this project has no `InternalsVisibleTo` from `Application` into `Tests` (only
+`Infrastructure` has one) and adding one for a single bonus-feature helper felt like more
+surface than the feature earns. The escaping algorithm - the one part of this feature that is a
+real algorithm - is covered by `GetEventAttendeesExportQueryHandlerTests`'s
+`Quotes_a_name_that_would_otherwise_break_the_csv`, which forces a comma and an embedded quote
+through a real attendee row rather than calling the formatter directly.
+
+**Cancelled tickets stay in the export**, distinguished by the `Status` column rather than
+filtered out. An organizer asking "who was on my list" wants the full record, including
+whoever changed their mind - the CSV is a report, not a current-roster query.
+
+**`AttendeesController`, not `TicketsController`.** `TicketsController` carries a class-level
+`[Authorize(Roles = Roles.Participant)]`; ASP.NET Core ANDs a class-level and method-level
+`[Authorize]` together rather than treating the method's roles as an override, and `UserRole` is
+a single value per account, so an organizer-only action there would lock out every organizer,
+including the one who owns the event. New controller, same reasoning
+`EventDashboardController`'s own doc comment already states for the same problem shape.
+Ownership reuses **Rule 11** (`EventRules.CanBeManagedBy`) exactly as
+`GetEventFeedbacksQueryHandler` already does - no new domain rule.
+
+**`Content-Disposition` needed an explicit CORS exposed-header entry.** It is not one of the
+handful of response headers a browser exposes to script by default, so
+`response.headers.get('Content-Disposition')` on the frontend silently returned `null` until
+`Program.cs`'s `AngularCorsPolicy` added `.WithExposedHeaders("Content-Disposition")` - found
+during design review, not after shipping, but exactly the kind of gap that only shows up once
+frontend and backend are both in the picture, since each half looks correct in isolation.
+
+**Blob-mode error responses need their own parsing on the frontend.** `responseType: 'blob'` is
+new to this codebase - no existing service had used it before this feature, because no existing
+endpoint returns a file. The gotcha: a non-2xx response's body still arrives as a `Blob`, not a
+parsed `ProblemDetails` object, even though the server wrote `application/problem+json` for
+every 403/404 the same as any other endpoint. `AttendeeExportApiService` reads the blob's text
+and parses it by hand for `.detail`, falling back to a generic message if that fails.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
