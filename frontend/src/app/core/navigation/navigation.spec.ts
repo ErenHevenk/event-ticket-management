@@ -33,6 +33,10 @@ describe('destinationsFor', () => {
     expect(pathsFor('Organizer')).toContain('/organizer/events/new');
   });
 
+  it('gets an organizer to their reports', () => {
+    expect(pathsFor('Organizer')).toContain('/organizer/reports');
+  });
+
   it('offers everybody the event list and their profile', () => {
     for (const role of ['Admin', 'Organizer', 'Staff', 'Participant'] as UserRole[]) {
       expect(pathsFor(role)).toContain('/events');
