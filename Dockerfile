@@ -19,7 +19,21 @@ RUN dotnet publish src/EventTicket.API/EventTicket.API.csproj \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+
+# Npgsql probes for Kerberos while opening a connection; the runtime image does not
+# ship it. Password auth still succeeds, but the failed probe prints Error: as the
+# first two lines of the log. Three megabytes to have a clean start.
+USER root
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libgssapi-krb5-2 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/publish .
+
+# The .NET images ship a non-root account as APP_UID. This image only reads its own
+# files; root buys nothing.
+USER $APP_UID
+
 EXPOSE 5080
 ENV ASPNETCORE_URLS=http://+:5080
 ENTRYPOINT ["dotnet", "EventTicket.API.dll"]

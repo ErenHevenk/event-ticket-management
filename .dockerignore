@@ -5,6 +5,7 @@
 **/bin
 **/obj
 **/.env
+**/appsettings.*.local.json
 frontend/
 tests/
 tools/
