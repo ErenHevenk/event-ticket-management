@@ -112,6 +112,30 @@ append at the end rather than reorganising:
 | `Directory.Packages.props` | add a package to the group it belongs to |
 | `docs/API_CONTRACTS.md` | your endpoints live under your own heading |
 
+### Claim a bonus before you build it
+
+The worst conflict is not two edits to one file. It is two people building the same thing.
+
+The bonus list in `ROADMAP.md` is deliberately unassigned, and that has exactly one failure
+mode: two of us take the same one on the same morning and find out when the second pull
+request appears. It has already happened once - two complete Compose implementations, seven
+minutes apart, one of them closed unmerged.
+
+So before starting a bonus, claim it where the others will see it:
+
+1. Say in the team channel which one you are taking.
+2. Mark its row in the `ROADMAP.md` bonus table **in progress - `<your username>`** on a
+   small branch of its own, and get that merged before you start building. It is one line,
+   and it costs far less than a duplicated afternoon.
+
+Unassigned still means anyone may take any of them, and claiming needs nobody's permission -
+it is not a reservation queue. The point is only that the second person finds out before they
+start rather than after they finish.
+
+If a bonus is already marked in progress and you want it anyway, say so in the channel rather
+than starting in parallel. Two people who have agreed to work on one thing together is fine;
+two people who have not is the case this rule exists for.
+
 ### A route needs a component of its own
 
 `provideRouter` runs with `withComponentInputBinding()`, which sets **every** input the route
