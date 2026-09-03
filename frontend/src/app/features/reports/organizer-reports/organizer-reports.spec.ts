@@ -38,7 +38,7 @@ describe('OrganizerReports', () => {
       totalEvents: 2,
       totalTicketsIssued: 12,
       totalCheckedIn: 5,
-      averageOccupancyRatePercentage: 41.7,
+      overallOccupancyRatePercentage: 41.7,
       averageRating: 4.25,
       totalFeedbackCount: 4,
       events: [
@@ -76,6 +76,37 @@ describe('OrganizerReports', () => {
     expect(rows()[1].textContent).toContain('No reviews yet');
   });
 
+  it('says no feedback yet when there are events but none have been reviewed', async () => {
+    await fixture.whenStable();
+
+    http.expectOne(REPORT_URL).flush({
+      totalEvents: 1,
+      totalTicketsIssued: 3,
+      totalCheckedIn: 0,
+      overallOccupancyRatePercentage: 0,
+      averageRating: null,
+      totalFeedbackCount: 0,
+      events: [
+        {
+          eventId: 'a',
+          eventTitle: 'Angular Meetup',
+          status: 'Published',
+          capacity: 20,
+          ticketsIssued: 3,
+          checkedInCount: 0,
+          occupancyRatePercentage: 0,
+          averageRating: null,
+          feedbackCount: 0,
+        },
+      ],
+    });
+    await fixture.whenStable();
+
+    // Not the empty-state message - there is an event, it just has no reviews yet.
+    expect(text()).not.toContain('You have not created an event yet');
+    expect(text()).toContain('No feedback yet across any of your events');
+  });
+
   it('says so when the caller has not created an event yet', async () => {
     await fixture.whenStable();
 
@@ -83,8 +114,8 @@ describe('OrganizerReports', () => {
       totalEvents: 0,
       totalTicketsIssued: 0,
       totalCheckedIn: 0,
-      averageOccupancyRatePercentage: 0,
-      averageRating: 0,
+      overallOccupancyRatePercentage: 0,
+      averageRating: null,
       totalFeedbackCount: 0,
       events: [],
     });
@@ -109,8 +140,8 @@ describe('OrganizerReports', () => {
       totalEvents: 0,
       totalTicketsIssued: 0,
       totalCheckedIn: 0,
-      averageOccupancyRatePercentage: 0,
-      averageRating: 0,
+      overallOccupancyRatePercentage: 0,
+      averageRating: null,
       totalFeedbackCount: 0,
       events: [],
     });
