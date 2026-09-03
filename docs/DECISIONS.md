@@ -226,6 +226,50 @@ looks when they are writing the message rather than after.
 This is a house rule about what the repository records. It is not a claim about how anybody
 should work.
 
+## ADR-0016 - No event reaches the public without an admin approving it
+
+**Status:** accepted
+
+The project lead's decision. An organizer writes an event and submits it; an Admin approves
+it; only an approved event can be published. Publishing an event nobody approved is refused.
+
+**Why a gate rather than trust.** An organizer today can put anything in front of every
+participant on the platform with one call, and there is no step between writing an event and
+the public seeing it. That is fine with five people who know each other and wrong for the
+product this is pretending to be. The gate is also the first thing that gives the Admin role
+something to do: it exists, it is seeded, and until now it differed from an Organizer only in
+being allowed to manage other people's events.
+
+**The shape.**
+
+- `EventStatus` gains `PendingApproval`. Append it rather than inserting - enums are stored
+  as strings (ADR-0006), so the number is free, and appending keeps a diff readable.
+- `Draft -> PendingApproval` is the organizer submitting. `PendingApproval -> Published` is
+  the admin approving. `PendingApproval -> Draft` is the admin rejecting.
+- **A rejection carries a reason, and the organizer sees it.** A rejection the organizer
+  cannot act on is a dead end, and they will simply resubmit the same event.
+- Rejection returns the event to `Draft` rather than inventing a `Rejected` state. The
+  organizer's next action is to edit and resubmit, which is exactly what `Draft` already
+  means, and `IsEditable` already allows.
+- An Admin approving their own event is allowed. The Admin is the approver by definition, so
+  a second Admin to approve the first one buys nothing at this size.
+- Both decisions get an `AuditLog` row. "Who let this in front of the public, and when" is
+  the question an audit trail exists to answer.
+
+**What this does not decide.** How a decision is *delivered* to the organizer. Today they
+would find out by looking. Notifying them belongs with the ticket-email bonus, which needs
+mail infrastructure this project does not have yet - and that same missing infrastructure is
+what blocks a real forgot-password flow. **One decision, taken once, unblocks both**; it is
+open and it is the lead's to make. The options, cheapest first: log the message in
+development and never send it; add a mail abstraction with a development implementation that
+writes to a file, so the flow is real and the transport is swappable later; or run a mail
+catcher in Compose behind the `full` profile and send for real locally.
+
+**The work is split.** Intern 2 owns the statuses, the transitions and the organizer half;
+Intern 4 owns the admin endpoints and the approval queue screen; Intern 5 rehearses the
+refusals. The seam is the status names and the endpoint shapes, so those get agreed between
+2 and 4 before either starts rather than discovered in a merge.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
