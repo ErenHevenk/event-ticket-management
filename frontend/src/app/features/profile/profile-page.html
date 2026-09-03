@@ -1,58 +1,58 @@
 @if (loading()) {
-  <p>Loading your profile…</p>
+  <p>{{ i18n.t('profile.loading') }}</p>
 } @else {
   <div class="profile-page">
     <div class="profile-card">
-      <h1>My profile</h1>
+      <h1>{{ i18n.t('profile.title') }}</h1>
 
       @if (successMessage()) {
-        <p class="form-error profile-success">{{ successMessage() }}</p>
+        <p class="form-error profile-success">{{ i18n.t(successMessage()!) }}</p>
       }
       @if (errorMessage()) {
-        <p class="form-error">{{ errorMessage() }}</p>
+        <p class="form-error">{{ i18n.t(errorMessage()!) }}</p>
       }
 
       @if (profile(); as profile) {
         @if (!editing()) {
           <dl class="profile-details">
-            <dt>Name</dt>
+            <dt>{{ i18n.t('profile.name') }}</dt>
             <dd>{{ profile.name }}</dd>
 
-            <dt>Email</dt>
+            <dt>{{ i18n.t('profile.email') }}</dt>
             <dd>{{ profile.email }}</dd>
 
-            <dt>Role</dt>
-            <dd>{{ profile.role }}</dd>
+            <dt>{{ i18n.t('profile.role') }}</dt>
+            <dd>{{ i18n.t('role.' + profile.role) }}</dd>
 
-            <dt>Member since</dt>
+            <dt>{{ i18n.t('profile.memberSince') }}</dt>
             <dd>{{ profile.createdDate | date: 'longDate' }}</dd>
           </dl>
 
-          <button type="button" (click)="startEditing()">Edit</button>
+          <button type="button" (click)="startEditing()">{{ i18n.t('profile.edit') }}</button>
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <label>
-              Name
+              {{ i18n.t('profile.name') }}
               <input type="text" formControlName="name" />
               @if (form.controls.name.touched && form.controls.name.invalid) {
-                <span class="field-error">Name is required.</span>
+                <span class="field-error">{{ i18n.t('profile.nameRequired') }}</span>
               }
             </label>
 
             <label>
-              Email
+              {{ i18n.t('profile.email') }}
               <input type="email" formControlName="email" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
-                <span class="field-error">Enter a valid email address.</span>
+                <span class="field-error">{{ i18n.t('profile.emailInvalid') }}</span>
               }
             </label>
 
             <div class="profile-actions">
               <button type="submit" [disabled]="saving()">
-                {{ saving() ? 'Saving…' : 'Save' }}
+                {{ saving() ? i18n.t('profile.saving') : i18n.t('profile.save') }}
               </button>
               <button type="button" class="profile-actions__secondary" (click)="cancelEditing()">
-                Cancel
+                {{ i18n.t('profile.cancel') }}
               </button>
             </div>
           </form>
@@ -61,49 +61,49 @@
     </div>
 
     <div class="profile-card">
-      <h1>Password</h1>
+      <h1>{{ i18n.t('password.title') }}</h1>
 
       @if (passwordSuccessMessage()) {
-        <p class="form-error profile-success">{{ passwordSuccessMessage() }}</p>
+        <p class="form-error profile-success">{{ i18n.t(passwordSuccessMessage()!) }}</p>
       }
       @if (passwordErrorMessage()) {
-        <p class="form-error">{{ passwordErrorMessage() }}</p>
+        <p class="form-error">{{ i18n.t(passwordErrorMessage()!) }}</p>
       }
 
       @if (!changingPassword()) {
-        <button type="button" (click)="startChangingPassword()">Change password</button>
+        <button type="button" (click)="startChangingPassword()">{{ i18n.t('password.change') }}</button>
       } @else {
         <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" novalidate>
           <label>
-            Current password
+            {{ i18n.t('password.current') }}
             <input type="password" formControlName="currentPassword" autocomplete="current-password" />
             @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid) {
-              <span class="field-error">Current password is required.</span>
+              <span class="field-error">{{ i18n.t('password.currentRequired') }}</span>
             }
           </label>
 
           <label>
-            New password
+            {{ i18n.t('password.new') }}
             <input type="password" formControlName="newPassword" autocomplete="new-password" />
             @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
-              <span class="field-error">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</span>
+              <span class="field-error">{{ i18n.t('password.newRule') }}</span>
             }
           </label>
 
           <label>
-            Confirm new password
+            {{ i18n.t('password.confirm') }}
             <input type="password" formControlName="confirmNewPassword" autocomplete="new-password" />
             @if (passwordForm.controls.confirmNewPassword.touched && passwordForm.errors?.['passwordsMismatch']) {
-              <span class="field-error">Passwords do not match.</span>
+              <span class="field-error">{{ i18n.t('password.mismatch') }}</span>
             }
           </label>
 
           <div class="profile-actions">
             <button type="submit" [disabled]="changingPasswordSaving()">
-              {{ changingPasswordSaving() ? 'Changing…' : 'Change password' }}
+              {{ changingPasswordSaving() ? i18n.t('password.submitting') : i18n.t('password.submit') }}
             </button>
             <button type="button" class="profile-actions__secondary" (click)="cancelChangingPassword()">
-              Cancel
+              {{ i18n.t('password.cancel') }}
             </button>
           </div>
         </form>

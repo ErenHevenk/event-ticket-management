@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TranslationService } from '../../../core/i18n/translation.service';
 
 @Component({
   selector: 'app-sign-in-page',
@@ -15,6 +16,7 @@ export class SignInPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -47,8 +49,8 @@ export class SignInPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 401
-            ? 'Incorrect email or password.'
-            : 'Something went wrong. Please try again shortly.',
+            ? 'signIn.errorInvalidCredentials'
+            : 'signIn.errorGeneric',
         );
       },
     });

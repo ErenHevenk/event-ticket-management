@@ -1,29 +1,29 @@
 <div class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h1>Sign up</h1>
+    <h1>{{ i18n.t('signUp.title') }}</h1>
 
     @if (errorMessage()) {
-      <p class="form-error">{{ errorMessage() }}</p>
+      <p class="form-error">{{ i18n.t(errorMessage()!) }}</p>
     }
 
     <label>
-      Full name
+      {{ i18n.t('signUp.fullName') }}
       <input type="text" formControlName="name" autocomplete="name" />
       @if (form.controls.name.touched && form.controls.name.invalid) {
-        <span class="field-error">Full name is required.</span>
+        <span class="field-error">{{ i18n.t('signUp.fullNameRequired') }}</span>
       }
     </label>
 
     <label>
-      Email
+      {{ i18n.t('signUp.email') }}
       <input type="email" formControlName="email" autocomplete="email" />
       @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="field-error">Enter a valid email address.</span>
+        <span class="field-error">{{ i18n.t('signUp.emailInvalid') }}</span>
       }
     </label>
 
     <label>
-      Password
+      {{ i18n.t('signUp.password') }}
       <div class="password-field">
         <input
           [type]="passwordVisible() ? 'text' : 'password'"
@@ -33,7 +33,7 @@
           type="button"
           class="password-toggle"
           (click)="togglePasswordVisibility()"
-          [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'">
+          [attr.aria-label]="passwordVisible() ? i18n.t('signIn.hidePassword') : i18n.t('signIn.showPassword')">
           @if (passwordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -51,12 +51,12 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field-error">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</span>
+        <span class="field-error">{{ i18n.t('signUp.passwordRule') }}</span>
       }
     </label>
 
     <label>
-      Confirm password
+      {{ i18n.t('signUp.confirmPassword') }}
       <div class="password-field">
         <input
           [type]="confirmPasswordVisible() ? 'text' : 'password'"
@@ -66,7 +66,7 @@
           type="button"
           class="password-toggle"
           (click)="toggleConfirmPasswordVisibility()"
-          [attr.aria-label]="confirmPasswordVisible() ? 'Hide password' : 'Show password'">
+          [attr.aria-label]="confirmPasswordVisible() ? i18n.t('signIn.hidePassword') : i18n.t('signIn.showPassword')">
           @if (confirmPasswordVisible()) {
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -84,14 +84,16 @@
         </button>
       </div>
       @if (form.controls.confirmPassword.touched && form.errors?.['passwordsMismatch']) {
-        <span class="field-error">Passwords do not match.</span>
+        <span class="field-error">{{ i18n.t('signUp.passwordsMismatch') }}</span>
       }
     </label>
 
     <button type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Creating account…' : 'Sign up' }}
+      {{ submitting() ? i18n.t('signUp.submitting') : i18n.t('signUp.submit') }}
     </button>
 
-    <p class="switch-link">Already have an account? <a routerLink="/sign-in">Sign in</a></p>
+    <p class="switch-link">
+      {{ i18n.t('signUp.switchPrompt') }} <a routerLink="/sign-in">{{ i18n.t('signUp.switchLink') }}</a>
+    </p>
   </form>
 </div>

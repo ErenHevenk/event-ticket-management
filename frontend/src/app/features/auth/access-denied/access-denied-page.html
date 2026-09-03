@@ -1,7 +1,7 @@
 <div class="auth-page">
   <div class="auth-card auth-card--centered">
-    <h1>Access denied</h1>
-    <p>You don't have permission to view this page.</p>
-    <a routerLink="/profile">Back to my profile</a>
+    <h1>{{ i18n.t('accessDenied.title') }}</h1>
+    <p>{{ i18n.t('accessDenied.message') }}</p>
+    <a routerLink="/profile">{{ i18n.t('accessDenied.back') }}</a>
   </div>
 </div>

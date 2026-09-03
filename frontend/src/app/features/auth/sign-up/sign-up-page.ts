@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TranslationService } from '../../../core/i18n/translation.service';
 
 // Mirrors RegisterCommandValidator on the backend, so the user sees the same rule
 // client-side instead of finding out only after a round trip.
@@ -24,6 +25,7 @@ export class SignUpPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -65,8 +67,8 @@ export class SignUpPage {
         this.submitting.set(false);
         this.errorMessage.set(
           error instanceof HttpErrorResponse && error.status === 409
-            ? 'An account with this email already exists.'
-            : 'Something went wrong. Please try again shortly.',
+            ? 'signUp.errorDuplicate'
+            : 'signUp.errorGeneric',
         );
       },
     });
