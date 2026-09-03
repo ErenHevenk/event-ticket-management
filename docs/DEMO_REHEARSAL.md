@@ -56,13 +56,14 @@ only counts active tickets, which is what lets somebody cancel and register agai
 
 Two overlapping drafts are both allowed to exist - a draft is private to its organizer, and
 letting an invisible draft block a Saturday evening is worse than letting two organizers
-sketch the same evening. **Publishing is where the room is claimed.** The second publish is
-refused with the name of the event in the way:
+sketch the same evening. **Submitting for approval is where the room is claimed**
+(ADR-0206), so this scenario stays one organizer against another rather than an Admin
+arbitrating. The second submission is refused with the name of the event in the way:
 
 > Main Auditorium is already taken by 'Draft A' from ... to ...
 
 Then a *new* draft into that slot is refused too, at creation. That is deliberate: filling in
-a whole draft that could never be published is not kindness (ADR-0201).
+a whole draft that could never be submitted is not kindness (ADR-0201).
 
 Same story as the capacity: the claim is serialized on the venue row, and it was raced both
 ways - eight trials clean with the lock, five of six double-booked without it (ADR-0203).
@@ -76,8 +77,8 @@ Three refusals in a row, and they are different kinds:
 - shrinking the *venue* under an event standing in it is **409** as well.
 
 The last one is business rule 3 held from the other side. The rule stops an event exceeding
-its venue at publish time; nothing in it stops somebody shrinking the venue afterwards, which
-would strand an event that was legal when it was published.
+its venue at submission time; nothing in it stops somebody shrinking the venue afterwards,
+which would strand an event that was legal when it was submitted.
 
 ### 5. Somebody reaches for what is not theirs
 

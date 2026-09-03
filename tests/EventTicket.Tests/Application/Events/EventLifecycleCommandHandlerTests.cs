@@ -66,7 +66,7 @@ public class EventLifecycleCommandHandlerTests
     }
 
     [Fact]
-    public async Task The_first_draft_to_publish_takes_the_room_and_the_second_is_refused()
+    public async Task The_first_draft_to_be_submitted_takes_the_room_and_the_second_is_refused()
     {
         // Two organizers sketched the same evening. Neither draft blocked the other, and
         // this is the moment that gets settled.

@@ -283,6 +283,21 @@ Check-in (Intern 4), same ritual:
 - `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
   went red.
 
+Approval gate, organizer half (Intern 2), same ritual:
+
+- `(Draft, Published)` put back into `EventRules.CanTransitionTo`, which is the whole of
+  ADR-0016 undone in one line. `The_lifecycle_refuses_these(Draft, Published)` went red.
+- `PendingApproval` added to `HoldsTheVenue`'s exclusion **and** to the SQL copy of the same
+  rule in `VenueAvailability.FindConflictAsync`, so a submitted event stops holding its room.
+  `The_first_draft_to_be_submitted_takes_the_room_and_the_second_is_refused` went red.
+
+The second is the one worth doing before touching that area again: the rule is written as a
+negative, so `PendingApproval` holding the venue is what the existing code already did when
+the value was added, and nothing in the diff said so. The mutation is what turns that from an
+assumption into something a test will notice. Note that it has to be applied in **both**
+places - the rule and its SQL copy - or half of it is silently a no-op, which is the drift
+that method's own comment warns about.
+
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
 
