@@ -25,6 +25,11 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             .HasConversion<string>()
             .HasMaxLength(30);
 
+        // Long enough for an Admin to say what is wrong, short enough that the column is not
+        // a second description field. Written only by the reject endpoint (Intern 4).
+        builder.Property(e => e.RejectionReason)
+            .HasMaxLength(500);
+
         builder.HasOne(e => e.Organizer)
             .WithMany(user => user.OrganizedEvents)
             .HasForeignKey(e => e.OrganizerId)

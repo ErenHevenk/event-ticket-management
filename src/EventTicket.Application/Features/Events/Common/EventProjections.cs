@@ -49,5 +49,6 @@ internal static class EventProjections
             e.RegistrationEndDate,
             e.Capacity,
             e.Status,
+            e.RejectionReason,
             e.CreatedDate);
 }

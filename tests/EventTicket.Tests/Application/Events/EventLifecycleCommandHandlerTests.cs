@@ -1,7 +1,7 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
-using EventTicket.Application.Features.Events.Commands.PublishEvent;
+using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Infrastructure.Persistence;
@@ -19,19 +19,20 @@ public class EventLifecycleCommandHandlerTests
 {
     private static readonly Guid EventId = Guid.CreateVersion7();
 
-    // --- publishing ---------------------------------------------------------------------
+    // --- submitting for approval ---------------------------------------------------------------------
 
     [Fact]
-    public async Task Publishing_a_draft_makes_it_public()
+    public async Task Submitting_a_draft_sends_it_for_approval()
     {
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId));
 
         var result = await Publisher(context).Handle(
-            new PublishEventCommand(EventId), CancellationToken.None);
+            new SubmitForApprovalCommand(EventId), CancellationToken.None);
 
-        Assert.Equal(EventStatus.Published, result.Status);
-        Assert.Equal(EventStatus.Published, context.Events.Single().Status);
+        // Not Published. Nothing reaches the public without an Admin - ADR-0016.
+        Assert.Equal(EventStatus.PendingApproval, result.Status);
+        Assert.Equal(EventStatus.PendingApproval, context.Events.Single().Status);
     }
 
     [Theory]
@@ -45,7 +46,7 @@ public class EventLifecycleCommandHandlerTests
         context.Seed(EventWorld.NewEvent(id: EventId, status: status));
 
         await Assert.ThrowsAsync<ConflictException>(() => Publisher(context).Handle(
-            new PublishEventCommand(EventId), CancellationToken.None));
+            new SubmitForApprovalCommand(EventId), CancellationToken.None));
 
         Assert.Equal(status, context.Events.Single().Status);
     }
@@ -58,7 +59,7 @@ public class EventLifecycleCommandHandlerTests
         context.Seed(EventWorld.NewEvent(id: EventId, venueId: EventWorld.SmallRoomId, capacity: 100));
 
         var error = await Assert.ThrowsAsync<ConflictException>(() => Publisher(context).Handle(
-            new PublishEventCommand(EventId), CancellationToken.None));
+            new SubmitForApprovalCommand(EventId), CancellationToken.None));
 
         Assert.Contains("Workshop Room B", error.Message);
         Assert.Equal(EventStatus.Draft, context.Events.Single().Status);
@@ -82,37 +83,76 @@ public class EventLifecycleCommandHandlerTests
                 startHour: 12,
                 endHour: 16));
 
-        await Publisher(context).Handle(new PublishEventCommand(firstId), CancellationToken.None);
+        await Publisher(context).Handle(new SubmitForApprovalCommand(firstId), CancellationToken.None);
 
         var error = await Assert.ThrowsAsync<ConflictException>(() =>
             Publisher(context, EventWorld.OtherOrganizerId).Handle(
-                new PublishEventCommand(secondId), CancellationToken.None));
+                new SubmitForApprovalCommand(secondId), CancellationToken.None));
 
         Assert.Contains("Jazz Night", error.Message);
         Assert.Equal(EventStatus.Draft, context.Events.Single(e => e.Id == secondId).Status);
+
+        // Said out loud because it is the load-bearing half: the room is held by an event
+        // that is still only *waiting* for an Admin, not by a published one. EventRules
+        // .HoldsTheVenue is written as a negative, so PendingApproval holding the room is
+        // what makes this refusal happen - see ADR-0206.
+        Assert.Equal(
+            EventStatus.PendingApproval, context.Events.Single(e => e.Id == firstId).Status);
     }
 
     [Fact]
-    public async Task An_organizer_cannot_publish_somebody_elses_event()
+    public async Task Resubmitting_clears_the_reason_it_came_back()
+    {
+        // The column explains the state the event is in now. A fresh submission is a fresh
+        // request, and the history of the old one lives in the audit trail.
+        await using var context = EventWorld.Create();
+        var rejected = EventWorld.NewEvent(id: EventId);
+        rejected.RejectionReason = "The room is too small for this.";
+        context.Seed(rejected);
+
+        var result = await Publisher(context).Handle(
+            new SubmitForApprovalCommand(EventId), CancellationToken.None);
+
+        Assert.Null(result.RejectionReason);
+        Assert.Null(context.Events.Single().RejectionReason);
+    }
+
+    [Fact]
+    public async Task A_submitted_event_can_be_cancelled_without_waiting_for_an_admin()
+    {
+        // Otherwise an event that has fallen through sits in the queue holding a room until
+        // somebody gets round to rejecting it.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.PendingApproval));
+
+        var result = await Changer(context).Handle(
+            new ChangeEventStatusCommand(EventId, EventStatus.Cancelled), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task An_organizer_cannot_submit_somebody_elses_event()
     {
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId));
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             Publisher(context, EventWorld.OtherOrganizerId).Handle(
-                new PublishEventCommand(EventId), CancellationToken.None));
+                new SubmitForApprovalCommand(EventId), CancellationToken.None));
     }
 
     [Fact]
-    public async Task An_admin_can_publish_anybody_s_event()
+    public async Task An_admin_can_submit_anybody_s_event()
     {
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId));
 
         var result = await Publisher(context, EventWorld.AdminId, UserRole.Admin).Handle(
-            new PublishEventCommand(EventId), CancellationToken.None);
+            new SubmitForApprovalCommand(EventId), CancellationToken.None);
 
-        Assert.Equal(EventStatus.Published, result.Status);
+        // An Admin submits like anybody else; approving it is a separate act (ADR-0016).
+        Assert.Equal(EventStatus.PendingApproval, result.Status);
     }
 
     [Fact]
@@ -121,7 +161,7 @@ public class EventLifecycleCommandHandlerTests
         await using var context = EventWorld.Create();
 
         await Assert.ThrowsAsync<NotFoundException>(() => Publisher(context).Handle(
-            new PublishEventCommand(Guid.CreateVersion7()), CancellationToken.None));
+            new SubmitForApprovalCommand(Guid.CreateVersion7()), CancellationToken.None));
     }
 
     // --- the claim is serialized, not only checked ---------------------------------------
@@ -138,7 +178,7 @@ public class EventLifecycleCommandHandlerTests
         var venueLock = new FakeRowLock();
 
         await Publisher(context, venueLock: venueLock).Handle(
-            new PublishEventCommand(EventId), CancellationToken.None);
+            new SubmitForApprovalCommand(EventId), CancellationToken.None);
 
         Assert.Equal(EventWorld.MainHallId, Assert.Single(venueLock.LockedVenues));
         Assert.Equal(1, venueLock.Commits);
@@ -156,7 +196,7 @@ public class EventLifecycleCommandHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             Publisher(context, venueLock: venueLock).Handle(
-                new PublishEventCommand(EventId), CancellationToken.None));
+                new SubmitForApprovalCommand(EventId), CancellationToken.None));
 
         Assert.Single(venueLock.LockedVenues);
         Assert.Equal(0, venueLock.Commits);
@@ -170,7 +210,7 @@ public class EventLifecycleCommandHandlerTests
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             Publisher(context, venueLock: venueLock).Handle(
-                new PublishEventCommand(Guid.CreateVersion7()), CancellationToken.None));
+                new SubmitForApprovalCommand(Guid.CreateVersion7()), CancellationToken.None));
 
         Assert.Empty(venueLock.LockedVenues);
     }
@@ -225,10 +265,12 @@ public class EventLifecycleCommandHandlerTests
         context.Seed(EventWorld.NewEvent(
             id: replacementId, organizerId: EventWorld.OtherOrganizerId, title: "Replacement"));
 
-        var published = await Publisher(context, EventWorld.OtherOrganizerId).Handle(
-            new PublishEventCommand(replacementId), CancellationToken.None);
+        // Submitting is what claims the room now (ADR-0206), so this is where a room that
+        // had not been freed would refuse.
+        var replacement = await Publisher(context, EventWorld.OtherOrganizerId).Handle(
+            new SubmitForApprovalCommand(replacementId), CancellationToken.None);
 
-        Assert.Equal(EventStatus.Published, published.Status);
+        Assert.Equal(EventStatus.PendingApproval, replacement.Status);
     }
 
     [Fact]
@@ -245,7 +287,7 @@ public class EventLifecycleCommandHandlerTests
     // --- the trail -----------------------------------------------------------------------
 
     [Fact]
-    public async Task Publishing_is_recorded()
+    public async Task Submitting_is_recorded()
     {
         await using var context = EventWorld.Create();
         context.Seed(EventWorld.NewEvent(id: EventId));
@@ -253,10 +295,10 @@ public class EventLifecycleCommandHandlerTests
         var auditTrail = new AuditTrail();
 
         await Publisher(context, auditTrail: auditTrail)
-            .Handle(new PublishEventCommand(EventId), CancellationToken.None);
+            .Handle(new SubmitForApprovalCommand(EventId), CancellationToken.None);
 
         var recorded = Assert.Single(auditTrail.Entries);
-        Assert.Equal("EventPublished", recorded.Action);
+        Assert.Equal("EventSubmittedForApproval", recorded.Action);
         Assert.Equal(nameof(Event), recorded.EntityName);
         Assert.Equal(EventId, recorded.EntityId);
     }
@@ -295,7 +337,7 @@ public class EventLifecycleCommandHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             Publisher(context, auditTrail: auditTrail)
-                .Handle(new PublishEventCommand(EventId), CancellationToken.None));
+                .Handle(new SubmitForApprovalCommand(EventId), CancellationToken.None));
 
         Assert.Empty(auditTrail.Entries);
     }
@@ -325,14 +367,14 @@ public class EventLifecycleCommandHandlerTests
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             Publisher(context, EventWorld.OtherOrganizerId, auditTrail: auditTrail)
-                .Handle(new PublishEventCommand(EventId), CancellationToken.None));
+                .Handle(new SubmitForApprovalCommand(EventId), CancellationToken.None));
 
         Assert.Empty(auditTrail.Entries);
     }
 
     // -----------------------------------------------------------------------------------
 
-    private static PublishEventCommandHandler Publisher(
+    private static SubmitForApprovalCommandHandler Publisher(
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Organizer,

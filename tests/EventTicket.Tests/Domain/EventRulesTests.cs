@@ -86,7 +86,10 @@ public class EventRulesTests
     // --- transitions --------------------------------------------------------------------
 
     [Theory]
-    [InlineData(EventStatus.Draft, EventStatus.Published)]
+    [InlineData(EventStatus.Draft, EventStatus.PendingApproval)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Published)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Draft)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Cancelled)]
     [InlineData(EventStatus.Draft, EventStatus.Cancelled)]
     [InlineData(EventStatus.Published, EventStatus.RegistrationClosed)]
     [InlineData(EventStatus.Published, EventStatus.Completed)]
@@ -105,6 +108,11 @@ public class EventRulesTests
     [InlineData(EventStatus.Cancelled, EventStatus.Draft)]
     [InlineData(EventStatus.Draft, EventStatus.Completed)]
     [InlineData(EventStatus.Draft, EventStatus.RegistrationClosed)]
+    // ADR-0016 in one line: nothing reaches the public without an Admin, and this is where
+    // that is enforced rather than in a check somebody could forget to call.
+    [InlineData(EventStatus.Draft, EventStatus.Published)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Completed)]
     public void The_lifecycle_refuses_these(EventStatus from, EventStatus to) =>
         Assert.False(EventRules.CanTransitionTo(from, to));
 

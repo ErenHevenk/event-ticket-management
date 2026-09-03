@@ -2,7 +2,7 @@ using EventTicket.API.Common;
 using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 using EventTicket.Application.Features.Events.Commands.CreateEvent;
-using EventTicket.Application.Features.Events.Commands.PublishEvent;
+using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 using EventTicket.Application.Features.Events.Commands.UpdateEvent;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
@@ -148,15 +148,22 @@ public sealed class EventsController : ApiControllerBase
         return Ok(result);
     }
 
-    /// <summary>Makes a draft public and claims its venue. Its organizer, or an Admin.</summary>
-    [HttpPost("{id:guid}/publish")]
+    /// <summary>
+    /// Puts a draft in front of an Admin, and claims its venue. Its organizer, or an Admin.
+    ///
+    /// This is not publishing: an event becomes public only when an Admin approves it
+    /// (ADR-0016). It is, however, the moment the room is taken - so a clash is refused here,
+    /// to the organizer who can still move the event, rather than later to an Admin who
+    /// cannot (ADR-0206).
+    /// </summary>
+    [HttpPost("{id:guid}/submit-for-approval")]
     [Authorize(Roles = Roles.OrganizerOrAdmin)]
     [ProducesResponseType(typeof(EventDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<ActionResult<EventDetailDto>> Publish(Guid id, CancellationToken cancellationToken) =>
-        SendStatusChange(new PublishEventCommand(id), cancellationToken);
+    public Task<ActionResult<EventDetailDto>> SubmitForApproval(Guid id, CancellationToken cancellationToken) =>
+        SendStatusChange(new SubmitForApprovalCommand(id), cancellationToken);
 
     /// <summary>Stops new registrations without ending the event.</summary>
     [HttpPost("{id:guid}/close-registration")]
