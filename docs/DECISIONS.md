@@ -864,6 +864,44 @@ A SignalR push that fails after that commit is logged and swallowed. The person 
 in the room; a dropped dashboard socket must not turn the admission into an error at the
 gate. The organizer screen reloads the counters on its next `GET` or on reconnect.
 
+## ADR-0401 - Compose can run the API too, behind an opt-in profile
+
+**Status:** accepted
+
+`docker-compose.yml` gains an `api` service built from a root `Dockerfile`, behind
+`profiles: ["api"]`. `docker compose up -d` still starts PostgreSQL only;
+`docker compose --profile api up -d --build` starts the backend as well.
+
+**Why opt-in rather than default.** The everyday loop is the API running from an IDE with a
+debugger attached. If the API were an ordinary service, `docker compose up -d` - which is in
+the README, in the setup scripts and in muscle memory - would start a second API on port 5080
+and collide with the one being debugged, and every code change would need an image rebuild
+before it was visible. The bonus asks that the whole thing *can* run in Compose, not that
+this becomes how we develop.
+
+**Why the container runs as Development.** `Program.cs` applies migrations and seeds the
+development accounts only outside Production, and serves Swagger only in Development. A
+container started as Production would come up against an empty schema with no seeded accounts
+and no Swagger - correct for a deployment and useless for cloning the repository and having a
+working system a minute later.
+
+**Why configuration comes from the environment here and user-secrets there.** User-secrets
+live on the host; a container cannot see them and should not. The API already reads standard
+.NET configuration, so `ConnectionStrings__Default` is all the container needs. `dotnet run`
+still reads user-secrets and ignores every variable in `.env`.
+
+**Why `Jwt__Key` and `Ai__ApiKey` have no fallback value in the compose file.** They are
+passed through from `.env`, which is git-ignored. A committed fallback is how a weak signing
+key ends up in a real deployment. Empty is already documented behaviour: a missing `Jwt:Key`
+mints a random one per start, and a missing `Ai:ApiKey` registers `DisabledAiService` per
+ADR-0010.
+
+**Why the host port stays 5080, on the loopback interface.** Every URL in the README, in
+Swagger and in `tools/rehearse.ps1` keeps working whichever way the API was started. The two
+ways cannot be up simultaneously on the same port, which is a feature: a request going to the
+unexpected process is a confusing half hour. Loopback binding matches the reasoning already
+applied to PostgreSQL.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted

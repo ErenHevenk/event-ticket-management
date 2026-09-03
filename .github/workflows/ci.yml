@@ -1,8 +1,9 @@
-# Runs the two checks docs/TEAM_SYNC.md asks for before a pull request is opened, so that
+# Runs the checks docs/TEAM_SYNC.md asks for before a pull request is opened, so that
 # "the suite is green" is something a reviewer can see rather than something they have to
-# take the author's word for.
+# take the author's word for. The image job exists for the same reason: a Dockerfile nobody
+# builds is one that stops working without anybody noticing.
 #
-# Both jobs run on every pull request, with no path filters. A filtered job that never runs
+# All jobs run on every pull request, with no path filters. A filtered job that never runs
 # reports no status at all, which is indistinguishable from a job that has not finished yet -
 # and that is exactly the wrong thing for a reviewer to have to interpret.
 #
@@ -74,3 +75,13 @@ jobs:
 
       - name: Build
         run: npx ng build
+
+  image:
+    name: API image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compile the image; starting the stack needs a database and belongs in the rehearsal.
+      - name: Build
+        run: docker build --file Dockerfile --tag eventticket-api:ci .
