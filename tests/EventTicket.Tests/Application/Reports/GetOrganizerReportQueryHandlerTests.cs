@@ -223,7 +223,7 @@ public class GetOrganizerReportQueryHandlerTests
 
         context.Venues.Add(new Venue
         {
-            Id = VenueId, Name = "Main Auditorium", Address = "Somewhere", Capacity = 500
+            Id = VenueId, Name = "Main Auditorium", Address = "Somewhere", City = "Istanbul", Capacity = 500
         });
         context.Categories.Add(new Category { Id = CategoryId, Name = "Software" });
 
