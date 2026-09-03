@@ -24,10 +24,22 @@ export class TranslationService {
     writeStoredLanguage(language);
   }
 
-  /** Resolves `key` in the active language, falling back to English, then the key itself. */
-  t(key: string): string {
+  /**
+   * Resolves `key` in the active language, falling back to English, then the key itself.
+   * `params` fills in `{placeholders}` in the resolved string - e.g. a translation of
+   * `'{venue} holds {capacity} people.'` with `{ venue: 'Main Hall', capacity: 50 }`.
+   */
+  t(key: string, params?: Record<string, string | number>): string {
     const language = this.language();
-    return TRANSLATIONS[language]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+    const template = TRANSLATIONS[language]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+
+    if (!params) {
+      return template;
+    }
+
+    return template.replace(/\{(\w+)\}/g, (match, name) =>
+      name in params ? String(params[name]) : match,
+    );
   }
 }
 

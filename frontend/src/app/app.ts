@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
 import { ThemeService } from './core/theme/theme.service';
+import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
 import { TranslationService } from './core/i18n/translation.service';
 import { CategoriesApiService } from './features/categories/categories-api.service';
@@ -10,7 +11,7 @@ import { Category } from './features/categories/categories.models';
 import { VenuesApiService } from './features/venues/venues-api.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FlagIcon],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -47,6 +48,12 @@ export class App {
   protected readonly searchTerm = signal('');
   protected readonly selectedCategoryId = signal('');
   protected readonly selectedCity = signal('');
+
+  protected readonly languageMenuOpen = signal(false);
+
+  protected readonly currentLanguage = computed(
+    () => this.languages.find((language) => language.code === this.i18n.language()) ?? this.languages[0],
+  );
 
   constructor() {
     let loadedForUserId: string | null = null;
@@ -88,8 +95,13 @@ export class App {
     this.router.navigate(['/events'], { queryParams });
   }
 
-  protected setLanguage(code: string): void {
-    this.i18n.setLanguage(code as Language);
+  protected toggleLanguageMenu(): void {
+    this.languageMenuOpen.update((open) => !open);
+  }
+
+  protected chooseLanguage(code: Language): void {
+    this.i18n.setLanguage(code);
+    this.languageMenuOpen.set(false);
   }
 
   protected signOut(): void {

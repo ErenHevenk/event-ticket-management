@@ -1,10 +1,10 @@
 <section class="form">
-  <p><a routerLink="/organizer/events">← My events</a></p>
+  <p><a routerLink="/organizer/events">{{ i18n.t('eventForm.backToMyEvents') }}</a></p>
 
-  <h1>{{ isEditing() ? 'Edit event' : 'New event' }}</h1>
+  <h1>{{ isEditing() ? i18n.t('eventForm.editEventTitle') : i18n.t('eventForm.newEventTitle') }}</h1>
 
   @if (loadFailed()) {
-    <p class="note note--error">This event could not be loaded.</p>
+    <p class="note note--error">{{ i18n.t('eventForm.loadFailed') }}</p>
   }
 
   @if (errorDetail(); as message) {
@@ -16,12 +16,12 @@
   }
 
   @if (loading()) {
-    <p class="note">Loading…</p>
+    <p class="note">{{ i18n.t('eventForm.loading') }}</p>
   }
 
   <form class="card" [formGroup]="form" (ngSubmit)="saveDraft()">
     <div class="field">
-      <label class="field__label" for="title">Title</label>
+      <label class="field__label" for="title">{{ i18n.t('eventForm.title') }}</label>
       <input
         id="title"
         class="field__control"
@@ -29,60 +29,62 @@
         formControlName="title"
         [maxlength]="maxTitleLength" />
       @if (form.controls.title.touched && form.controls.title.invalid) {
-        <p class="field__error">A title is required, and at most {{ maxTitleLength }} characters.</p>
+        <p class="field__error">{{ i18n.t('eventForm.titleError', { max: maxTitleLength }) }}</p>
       }
     </div>
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="categoryId">Category</label>
+        <label class="field__label" for="categoryId">{{ i18n.t('eventForm.category') }}</label>
         <select id="categoryId" class="field__control" formControlName="categoryId">
-          <option value="">Choose a category</option>
+          <option value="">{{ i18n.t('eventForm.chooseCategory') }}</option>
           @for (category of categories(); track category.id) {
             <option [value]="category.id">{{ category.name }}</option>
           }
         </select>
         @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
-          <p class="field__error">Choose a category.</p>
+          <p class="field__error">{{ i18n.t('eventForm.categoryError') }}</p>
         }
       </div>
 
       <div class="field">
-        <label class="field__label" for="venueId">Venue</label>
+        <label class="field__label" for="venueId">{{ i18n.t('eventForm.venue') }}</label>
         <select id="venueId" class="field__control" formControlName="venueId">
-          <option value="">Choose a venue</option>
+          <option value="">{{ i18n.t('eventForm.chooseVenue') }}</option>
           @for (venue of venues(); track venue.id) {
             <option [value]="venue.id">{{ venue.name }} ({{ venue.capacity }} seats)</option>
           }
         </select>
         @if (selectedVenue(); as venue) {
-          <p class="field__hint">{{ venue.address }} · holds {{ venue.capacity }}</p>
+          <p class="field__hint">
+            {{ i18n.t('eventForm.venueHint', { address: venue.address, capacity: venue.capacity }) }}
+          </p>
         }
         @if (form.controls.venueId.touched && form.controls.venueId.invalid) {
-          <p class="field__error">Choose a venue.</p>
+          <p class="field__error">{{ i18n.t('eventForm.venueError') }}</p>
         }
       </div>
     </div>
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="targetAudience">Target audience</label>
+        <label class="field__label" for="targetAudience">{{ i18n.t('eventForm.targetAudience') }}</label>
         <input
           id="targetAudience"
           class="field__control"
           type="text"
-          placeholder="Junior developers"
+          [placeholder]="i18n.t('eventForm.targetAudiencePlaceholder')"
           formControlName="targetAudience" />
-        <p class="field__hint">Only used to ask for a description. Not saved with the event.</p>
+        <p class="field__hint">{{ i18n.t('eventForm.targetAudienceHint') }}</p>
       </div>
 
       <div class="field">
-        <label class="field__label" for="notes">Notes for the description</label>
+        <label class="field__label" for="notes">{{ i18n.t('eventForm.notes') }}</label>
         <input
           id="notes"
           class="field__control"
           type="text"
-          placeholder="Hands-on sessions, bring a laptop"
+          [placeholder]="i18n.t('eventForm.notesPlaceholder')"
           formControlName="notes" />
       </div>
     </div>
@@ -96,7 +98,7 @@
       (descriptionAccepted)="acceptDescription($event)" />
 
     <div class="field">
-      <label class="field__label" for="description">Description</label>
+      <label class="field__label" for="description">{{ i18n.t('eventForm.description') }}</label>
       <textarea
         id="description"
         class="field__control"
@@ -104,25 +106,30 @@
         formControlName="description"
         [maxlength]="maxDescriptionLength"></textarea>
       <p class="field__hint">
-        {{ form.controls.description.value.length }} / {{ maxDescriptionLength }}
+        {{ i18n.t('eventForm.descriptionCount', {
+          count: form.controls.description.value.length,
+          max: maxDescriptionLength
+        }) }}
       </p>
     </div>
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="startDate">Starts</label>
+        <label class="field__label" for="startDate">{{ i18n.t('eventForm.starts') }}</label>
         <input id="startDate" class="field__control" type="datetime-local" formControlName="startDate" />
       </div>
 
       <div class="field">
-        <label class="field__label" for="endDate">Ends</label>
+        <label class="field__label" for="endDate">{{ i18n.t('eventForm.ends') }}</label>
         <input id="endDate" class="field__control" type="datetime-local" formControlName="endDate" />
       </div>
     </div>
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="registrationStartDate">Registration opens</label>
+        <label class="field__label" for="registrationStartDate">
+          {{ i18n.t('eventForm.registrationOpens') }}
+        </label>
         <input
           id="registrationStartDate"
           class="field__control"
@@ -131,30 +138,34 @@
       </div>
 
       <div class="field">
-        <label class="field__label" for="registrationEndDate">Registration closes</label>
+        <label class="field__label" for="registrationEndDate">
+          {{ i18n.t('eventForm.registrationCloses') }}
+        </label>
         <input
           id="registrationEndDate"
           class="field__control"
           type="datetime-local"
           formControlName="registrationEndDate" />
-        <p class="field__hint">Must close by the time the event starts.</p>
+        <p class="field__hint">{{ i18n.t('eventForm.registrationClosesHint') }}</p>
       </div>
     </div>
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="capacity">Capacity</label>
+        <label class="field__label" for="capacity">{{ i18n.t('eventForm.capacity') }}</label>
         <input id="capacity" class="field__control" type="number" min="1" formControlName="capacity" />
         @if (exceedsVenue()) {
           <p class="field__error">
-            {{ selectedVenue()?.name }} holds {{ selectedVenue()?.capacity }} people. This will be
-            refused.
+            {{ i18n.t('eventForm.capacityError', {
+              venue: selectedVenue()?.name ?? '',
+              capacity: selectedVenue()?.capacity ?? 0
+            }) }}
           </p>
         }
       </div>
 
       <div class="field">
-        <label class="field__label" for="imageUrl">Image URL</label>
+        <label class="field__label" for="imageUrl">{{ i18n.t('eventForm.imageUrl') }}</label>
         <input id="imageUrl" class="field__control" type="url" formControlName="imageUrl" />
       </div>
     </div>
@@ -165,7 +176,7 @@
 
     <div class="form__actions">
       <button class="button" type="submit" [disabled]="!canSubmit()">
-        {{ isEditing() ? 'Save' : 'Save as draft' }}
+        {{ isEditing() ? i18n.t('eventForm.save') : i18n.t('eventForm.saveAsDraft') }}
       </button>
 
       @if (canPublish()) {
@@ -174,7 +185,7 @@
           type="button"
           [disabled]="!canSubmit()"
           (click)="saveAndPublish()">
-          Save and publish
+          {{ i18n.t('eventForm.saveAndPublish') }}
         </button>
       }
     </div>

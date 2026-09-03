@@ -27,29 +27,35 @@ export interface Destination {
  * The roles here decide what is *shown*. What is *allowed* is decided by the route guards and
  * then again by the API; this list agreeing with them is a convenience, not a boundary.
  */
+/**
+ * `label` and `description` are translation keys, not text - both callers render them
+ * through `TranslationService.t()` rather than interpolating them directly. Keeping the key
+ * here rather than the resolved string is what lets one list serve two screens in five
+ * languages instead of four.
+ */
 export const DESTINATIONS: readonly Destination[] = [
   {
     path: '/events',
-    label: 'Events',
-    description: 'Browse what is on, search by title and filter by category.',
+    label: 'nav.events.label',
+    description: 'nav.events.description',
     roles: [],
   },
   {
     path: '/tickets/mine',
-    label: 'My tickets',
-    description: 'The tickets you hold, with the QR code for each one.',
+    label: 'nav.myTickets.label',
+    description: 'nav.myTickets.description',
     roles: ['Participant'],
   },
   {
     path: '/organizer/events',
-    label: 'My events',
-    description: 'The events you run: drafts, published, and everything in between.',
+    label: 'nav.myEvents.label',
+    description: 'nav.myEvents.description',
     roles: ['Organizer', 'Admin'],
   },
   {
     path: '/organizer/events/new',
-    label: 'New event',
-    description: 'Start a new event as a draft. Nobody sees it until you publish it.',
+    label: 'nav.newEvent.label',
+    description: 'nav.newEvent.description',
     roles: ['Organizer', 'Admin'],
   },
   {
@@ -60,14 +66,14 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     path: '/check-in',
-    label: 'Check in',
-    description: 'Scan a QR code, or type a ticket number, and admit the holder.',
+    label: 'nav.checkIn.label',
+    description: 'nav.checkIn.description',
     roles: ['Staff', 'Admin'],
   },
   {
     path: '/profile',
-    label: 'Profile',
-    description: 'Your name and email address.',
+    label: 'nav.profile.label',
+    description: 'nav.profile.description',
     roles: [],
   },
 ];

@@ -11,12 +11,14 @@
 .auth-card {
   width: 100%;
   max-width: 380px;
-  border: 1px solid #e2e5ea;
+  border: 1px solid var(--colour-border);
   border-radius: 0.75rem;
   padding: 2rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  background: var(--colour-surface);
+  color: var(--colour-text);
 }
 
 .auth-card--centered {
@@ -40,8 +42,16 @@
 .auth-card input {
   font: inherit;
   padding: 0.55rem 0.7rem;
-  border: 1px solid #cbd0d9;
+  border: 1px solid var(--colour-border);
   border-radius: 0.4rem;
+  background: var(--colour-background);
+  color: var(--colour-text);
+}
+
+.auth-card input:focus-visible {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 1px;
+  border-color: var(--colour-primary);
 }
 
 .auth-card button {
@@ -50,9 +60,13 @@
   padding: 0.6rem 1rem;
   border-radius: 0.4rem;
   border: none;
-  background: #3949ab;
+  background: var(--colour-primary);
   color: #fff;
   cursor: pointer;
+}
+
+.auth-card button:hover:not(:disabled) {
+  background: var(--colour-primary-dark);
 }
 
 .auth-card button:disabled {
@@ -77,28 +91,33 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0 !important;
-  border: none !important;
-  background: transparent !important;
-  color: #6b7280;
+  border: 1px solid var(--colour-border) !important;
+  background: var(--colour-surface) !important;
+  // `.auth-card button` sets a plain `color`, and beats this rule on specificity - `.auth-card
+  // button` is a class plus an element, this is a class alone. Without `!important` here the
+  // toggle inherited that colour outright, which is white: the icon was rendering white on
+  // the input's own near-white background, which is to say not rendering at all.
+  color: var(--colour-text) !important;
   cursor: pointer;
-  border-radius: 0.35rem;
+  border-radius: 50%;
 }
 
 .password-toggle:hover {
-  color: #374151;
-  background: #f2f3f5 !important;
+  color: var(--colour-primary) !important;
+  border-color: var(--colour-primary) !important;
+  background: var(--colour-background) !important;
 }
 
 .password-toggle svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 
 .field-error {
-  color: #c0392b;
+  color: var(--colour-danger);
   font-size: 0.8rem;
   font-weight: 400;
 }
@@ -107,14 +126,14 @@
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 0.4rem;
-  background: #fdecea;
-  color: #c0392b;
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
   font-size: 0.85rem;
 }
 
 .switch-link {
   margin: 0;
   font-size: 0.85rem;
-  color: #5b6270;
+  color: var(--colour-text-muted);
   text-align: center;
 }

@@ -59,6 +59,18 @@ describe('TranslationService', () => {
     expect(document.documentElement.lang).toBe('ru');
   });
 
+  it('fills placeholders from the given params', () => {
+    const service = TestBed.inject(TranslationService);
+
+    expect(service.t('home.welcome', { name: 'Pat' })).toBe('Welcome back, Pat');
+  });
+
+  it('leaves a placeholder untouched when no matching param was given', () => {
+    const service = TestBed.inject(TranslationService);
+
+    expect(service.t('home.welcome', {})).toBe('Welcome back, {name}');
+  });
+
   it('a message already resolved in one language re-resolves in the next', () => {
     // This is the point of storing keys rather than resolved text in a signal: a message
     // already on screen has to translate itself when the language changes under it.

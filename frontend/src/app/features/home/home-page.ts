@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { destinationsFor } from '../../core/navigation/navigation';
+import { TranslationService } from '../../core/i18n/translation.service';
 
 /**
  * Where a signed-in person lands, and what they can do from here.
@@ -20,10 +21,14 @@ import { destinationsFor } from '../../core/navigation/navigation';
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly name = computed(() => this.auth.currentUser()?.name ?? '');
 
-  protected readonly role = computed(() => this.auth.role());
+  protected readonly roleLabel = computed(() => {
+    const role = this.auth.role();
+    return role ? this.i18n.t(`role.${role}`) : '';
+  });
 
   protected readonly destinations = computed(() => destinationsFor(this.auth.role()));
 }

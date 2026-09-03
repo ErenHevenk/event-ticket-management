@@ -1,30 +1,33 @@
 <section class="mine">
   <header class="mine__head">
-    <h1>My events</h1>
-    <a class="button button--primary" routerLink="/organizer/events/new">New event</a>
+    <h1>{{ i18n.t('organizerEvents.title') }}</h1>
+    <a class="button button--primary" routerLink="/organizer/events/new">
+      {{ i18n.t('organizerEvents.newEvent') }}
+    </a>
   </header>
 
   <div class="mine__filters">
     <div class="field">
-      <label class="field__label" for="mine-search">Search</label>
+      <label class="field__label" for="mine-search">{{ i18n.t('organizerEvents.search') }}</label>
       <input
         id="mine-search"
         class="field__control"
         type="search"
-        placeholder="Search by title"
+        [placeholder]="i18n.t('organizerEvents.searchPlaceholder')"
         [formControl]="search" />
     </div>
 
     <div class="field">
-      <label class="field__label" for="mine-status">Status</label>
+      <label class="field__label" for="mine-status">{{ i18n.t('organizerEvents.status') }}</label>
       <select
         id="mine-status"
         class="field__control"
-        [value]="status()"
         (change)="onStatusChange($any($event.target).value)">
-        <option value="">Any status</option>
+        <option value="" [selected]="status() === ''">{{ i18n.t('organizerEvents.anyStatus') }}</option>
         @for (option of statuses; track option) {
-          <option [value]="option">{{ option }}</option>
+          <option [value]="option" [selected]="option === status()">
+            {{ i18n.t('eventStatus.' + option) }}
+          </option>
         }
       </select>
     </div>
@@ -35,16 +38,17 @@
   }
 
   @if (failed()) {
-    <p class="note note--error">Your events could not be loaded. Try again in a moment.</p>
+    <p class="note note--error">{{ i18n.t('organizerEvents.loadFailed') }}</p>
   }
 
   @if (loading()) {
-    <p class="note">Loading…</p>
+    <p class="note">{{ i18n.t('organizerEvents.loading') }}</p>
   }
 
   @if (isEmpty()) {
     <p class="note">
-      You have not created an event yet. <a routerLink="/organizer/events/new">Start one.</a>
+      {{ i18n.t('organizerEvents.empty') }}
+      <a routerLink="/organizer/events/new">{{ i18n.t('organizerEvents.startOne') }}</a>
     </p>
   }
 
@@ -59,17 +63,21 @@
         </div>
 
         <p class="mine__meta">
-          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} · {{ event.venueName }} ·
-          {{ event.capacity }} seats
+          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} ·
+          {{ i18n.t('organizerEvents.venueCapacity', { venue: event.venueName, capacity: event.capacity }) }}
         </p>
       </div>
 
       <div class="mine__actions">
         @if (canEdit(event.status)) {
-          <a class="button" [routerLink]="['/organizer/events', event.id, 'edit']">Edit</a>
+          <a class="button" [routerLink]="['/organizer/events', event.id, 'edit']">
+            {{ i18n.t('organizerEvents.edit') }}
+          </a>
         }
 
-        <a class="button" [routerLink]="['/events', event.id, 'dashboard']">Dashboard</a>
+        <a class="button" [routerLink]="['/events', event.id, 'dashboard']">
+          {{ i18n.t('organizerEvents.dashboard') }}
+        </a>
 
         @for (target of actionsFor(event.status); track target) {
           <button
@@ -88,11 +96,13 @@
   @if (totalCount() > 0) {
     <nav class="mine__paging">
       <button class="button" type="button" [disabled]="!hasPrevious()" (click)="goTo(page() - 1)">
-        Previous
+        {{ i18n.t('organizerEvents.previous') }}
       </button>
-      <span class="mine__count">Page {{ page() }} of {{ totalCount() }} events</span>
+      <span class="mine__count">
+        {{ i18n.t('organizerEvents.pageOf', { page: page(), total: totalCount() }) }}
+      </span>
       <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
-        Next
+        {{ i18n.t('organizerEvents.next') }}
       </button>
     </nav>
   }

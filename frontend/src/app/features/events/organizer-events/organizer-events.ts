@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../events-api.service';
 import {
   EventListItem,
@@ -27,14 +28,6 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
  */
 type ActionTarget = Exclude<EventStatus, 'Draft'>;
 
-/** The lifecycle moves offered as buttons, with the wording an organizer reads. */
-const ACTION_LABELS: Record<ActionTarget, string> = {
-  Published: 'Publish',
-  RegistrationClosed: 'Close registration',
-  Completed: 'Mark completed',
-  Cancelled: 'Cancel',
-};
-
 @Component({
   selector: 'app-organizer-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +38,7 @@ const ACTION_LABELS: Record<ActionTarget, string> = {
 export class OrganizerEvents {
   private readonly api = inject(EventsApiService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly statuses: readonly EventStatus[] = [
     'Draft',
@@ -110,7 +104,7 @@ export class OrganizerEvents {
   }
 
   protected labelFor(target: ActionTarget): string {
-    return ACTION_LABELS[target];
+    return this.i18n.t(`organizerEvents.action.${target}`);
   }
 
   protected run(event: EventListItem, target: ActionTarget): void {
@@ -136,7 +130,7 @@ export class OrganizerEvents {
           // The API's detail is written for a person - "Main Auditorium is already taken
           // by 'Jazz Night'..." - so it is shown rather than replaced with a generic line.
           this.actionError.set(
-            error?.error?.detail ?? 'That did not work. Reload the page and try again.',
+            error?.error?.detail ?? this.i18n.t('organizerEvents.actionFailedGeneric'),
           );
         },
       });

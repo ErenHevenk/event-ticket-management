@@ -121,6 +121,17 @@ describe('SignInPage', () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it('clears the password on a 401, so a retry does not start from the rejected one', async () => {
+    fillAndSubmit('participant@eventticket.local', 'wrong-password');
+    await fixture.whenStable();
+
+    http.expectOne(LOGIN_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(passwordInput().value).toBe('');
+    expect(emailInput().value).toBe('participant@eventticket.local');
+  });
+
   it('falls back to a generic message for anything other than a 401', async () => {
     fillAndSubmit('participant@eventticket.local', 'Str0ngPass!');
     await fixture.whenStable();

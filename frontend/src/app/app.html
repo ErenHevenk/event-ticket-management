@@ -1,4 +1,5 @@
 <header class="app-header">
+  <div class="app-header__row">
   <a class="app-header__brand" routerLink="/">
     <svg class="app-header__logo" viewBox="0 0 32 24" fill="none" aria-hidden="true">
       <defs>
@@ -31,7 +32,7 @@
           [routerLinkActiveOptions]="{ exact: true }"
           class="app-header__destination"
         >
-          {{ destination.label }}
+          {{ i18n.t(destination.label) }}
         </a>
       }
     </nav>
@@ -48,6 +49,42 @@
       <a routerLink="/sign-in">{{ i18n.t('header.signIn') }}</a>
       <a routerLink="/sign-up">{{ i18n.t('header.signUp') }}</a>
     }
+
+    <div class="app-header__language">
+      <button
+        type="button"
+        class="app-header__language-toggle"
+        [attr.aria-label]="i18n.t('header.language')"
+        [attr.aria-expanded]="languageMenuOpen()"
+        (click)="toggleLanguageMenu()">
+        <span class="app-header__flag"><app-flag-icon [code]="currentLanguage().code" /></span>
+        <span class="app-header__language-name">{{ currentLanguage().nativeName }}</span>
+      </button>
+
+      @if (languageMenuOpen()) {
+        <button
+          type="button"
+          class="app-header__language-backdrop"
+          [attr.aria-label]="'Close'"
+          (click)="languageMenuOpen.set(false)"
+        ></button>
+
+        <ul class="app-header__language-menu">
+          @for (language of languages; track language.code) {
+            <li>
+              <button
+                type="button"
+                class="app-header__language-option"
+                [class.app-header__language-option--active]="language.code === i18n.language()"
+                (click)="chooseLanguage(language.code)">
+                <span class="app-header__flag"><app-flag-icon [code]="language.code" /></span>
+                {{ language.nativeName }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
 
     <button
       type="button"
@@ -72,11 +109,12 @@
       }
     </button>
   </nav>
+  </div>
 
   @if (auth.isSignedIn()) {
     <form class="app-header__discovery" (ngSubmit)="submitSearch()">
       <select
-        class="app-header__discovery-select"
+        class="app-header__discovery-category"
         (change)="selectedCategoryId.set($any($event.target).value)">
         <option value="" [selected]="selectedCategoryId() === ''">
           {{ i18n.t('header.allCategories') }}
@@ -88,51 +126,48 @@
         }
       </select>
 
-      <div class="app-header__discovery-search-wrap">
-        <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-        <input
-          type="search"
-          class="app-header__discovery-search"
-          [placeholder]="i18n.t('header.searchPlaceholder')"
-          [attr.aria-label]="i18n.t('header.search')"
-          [value]="searchTerm()"
-          (input)="searchTerm.set($any($event.target).value)" />
+      <div class="app-header__discovery-center">
+        <div class="app-header__discovery-pill">
+          <div class="app-header__discovery-search-wrap">
+            <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+              <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              class="app-header__discovery-search"
+              [placeholder]="i18n.t('header.searchPlaceholder')"
+              [attr.aria-label]="i18n.t('header.search')"
+              [value]="searchTerm()"
+              (input)="searchTerm.set($any($event.target).value)" />
+          </div>
+
+          <select
+            class="app-header__discovery-select"
+            (change)="selectedCity.set($any($event.target).value)">
+            <option value="" [selected]="selectedCity() === ''">
+              {{ i18n.t('header.allCities') }}
+            </option>
+            @for (city of cities(); track city) {
+              <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
+            }
+          </select>
+
+          <button
+            type="submit"
+            class="app-header__discovery-submit"
+            [attr.aria-label]="i18n.t('header.search')">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+              <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <select
-        class="app-header__discovery-select"
-        (change)="selectedCity.set($any($event.target).value)">
-        <option value="" [selected]="selectedCity() === ''">
-          {{ i18n.t('header.allCities') }}
-        </option>
-        @for (city of cities(); track city) {
-          <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
-        }
-      </select>
-
-      <select
-        class="app-header__discovery-select app-header__language"
-        [attr.aria-label]="i18n.t('header.language')"
-        (change)="setLanguage($any($event.target).value)">
-        @for (language of languages; track language.code) {
-          <option [value]="language.code" [selected]="language.code === i18n.language()">
-            {{ language.nativeName }}
-          </option>
-        }
-      </select>
-
-      <button
-        type="submit"
-        class="app-header__discovery-submit"
-        [attr.aria-label]="i18n.t('header.search')">
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-      </button>
+      <!-- Balances the category control's width so the pill above centers on the row
+           itself, not on the leftover space after category eats into it. -->
+      <div class="app-header__discovery-spacer" aria-hidden="true"></div>
     </form>
   }
 </header>

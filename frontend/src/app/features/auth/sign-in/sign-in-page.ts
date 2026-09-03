@@ -47,11 +47,17 @@ export class SignInPage {
       },
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 401
-            ? 'signIn.errorInvalidCredentials'
-            : 'signIn.errorGeneric',
-        );
+
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.errorMessage.set('signIn.errorInvalidCredentials');
+          // Wrong credentials means the password specifically was wrong at least as often
+          // as the email was, so retyping it rather than staring at the rejected one is the
+          // more useful default - the field is still focusable if that guess is wrong.
+          this.form.controls.password.reset('');
+          return;
+        }
+
+        this.errorMessage.set('signIn.errorGeneric');
       },
     });
   }

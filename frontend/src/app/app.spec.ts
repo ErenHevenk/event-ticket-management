@@ -93,6 +93,61 @@ describe('App', () => {
     expect(element.querySelector('a[href="/sign-up"]')).not.toBeNull();
   });
 
+  it('offers the language switcher before signing in, not only after', async () => {
+    // It first shipped inside the signed-in-only search bar, which meant an anonymous
+    // visitor on the sign-in or sign-up screen had no way to reach it at all - exactly the
+    // screens the translations were built for.
+    const element = await render();
+
+    expect(element.querySelector('.app-header__language')).not.toBeNull();
+  });
+
+  it('changing the language re-translates text already on screen', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('a[href="/sign-in"]')?.textContent).toBe('Sign in');
+
+    const toggle: HTMLButtonElement = element.querySelector('.app-header__language-toggle')!;
+    toggle.click();
+    await fixture.whenStable();
+
+    const options = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.app-header__language-option'),
+    );
+    const turkish = options.find((option) => option.textContent?.includes('Türkçe'))!;
+    turkish.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('a[href="/sign-in"]')?.textContent).toBe('Giriş yap');
+    // Choosing an option also closes the menu, rather than leaving it open over the page.
+    expect(element.querySelector('.app-header__language-menu')).toBeNull();
+  });
+
+  it('shows a flag badge for the current language and closes the menu on the backdrop', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+
+    // A flag drawn as shapes, not an emoji - Windows falls back to the two-letter country
+    // code as plain text for most flag emoji, which is what sent this looking for a fix.
+    expect(
+      element.querySelector('.app-header__language-toggle .app-header__flag svg'),
+    ).not.toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.app-header__language-toggle')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('.app-header__language-menu')).not.toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.app-header__language-backdrop')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.app-header__language-menu')).toBeNull();
+  });
+
   it('offers a participant their tickets, and not the scanner', async () => {
     // Both routes existed before this and neither was linked from anywhere; a participant
     // could only reach their own tickets by knowing the URL.
