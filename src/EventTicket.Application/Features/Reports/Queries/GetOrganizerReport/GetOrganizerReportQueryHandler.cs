@@ -31,7 +31,7 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
 
         if (events.Count == 0)
         {
-            return new OrganizerReportDto(0, 0, 0, 0d, 0d, 0, []);
+            return new OrganizerReportDto(0, 0, 0, 0d, null, 0, []);
         }
 
         var eventIds = events.Select(@event => @event.Id).ToList();
@@ -53,10 +53,14 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
 
         var rows = new List<EventReportRowDto>(events.Count);
 
-        // Only events that ever opened for registration count toward the occupancy average -
-        // a Draft has never had the chance to sell a seat, so including it would just drag
-        // the figure toward zero for no reason related to how the organizer's events perform.
-        var occupancyRates = new List<double>();
+        // Only events that ever opened for registration count toward overall occupancy - a
+        // Draft has never had the chance to sell a seat, so including it would just drag the
+        // figure toward zero for no reason related to how the organizer's events perform.
+        // Summed, then divided once, not averaged per event - the same reason the rating
+        // below is weighted by review rather than by event: a 4-seat event and a 200-seat
+        // event should not get an equal vote in one organizer-wide figure.
+        var countedCapacity = 0;
+        var countedCheckedIn = 0;
 
         foreach (var @event in events)
         {
@@ -79,7 +83,8 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
 
             if (@event.Status != EventStatus.Draft)
             {
-                occupancyRates.Add(occupancy);
+                countedCapacity += @event.Capacity;
+                countedCheckedIn += checkedIn;
             }
 
             var feedback = feedbackBuckets.FirstOrDefault(bucket => bucket.EventId == @event.Id);
@@ -103,14 +108,16 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
 
         var totalFeedbackCount = feedbackBuckets.Sum(bucket => bucket.Count);
 
-        var averageOccupancy = occupancyRates.Count == 0
+        var overallOccupancy = countedCapacity == 0
             ? 0d
-            : Math.Round(occupancyRates.Average(), 1, MidpointRounding.AwayFromZero);
+            : Math.Round(100d * countedCheckedIn / countedCapacity, 1, MidpointRounding.AwayFromZero);
 
         // Weighted across every individual review, not an average of each event's own average -
-        // one event with 200 reviews should not count the same as another with 2.
+        // one event with 200 reviews should not count the same as another with 2. Null, not
+        // zero, when nobody has rated anything - a 0 average would read as a real one-star
+        // rating rather than the absence of one.
         var averageRatingOverall = totalFeedbackCount == 0
-            ? 0d
+            ? (double?)null
             : Math.Round(
                 feedbackBuckets.Sum(bucket => (double)bucket.Sum) / totalFeedbackCount,
                 2,
@@ -120,7 +127,7 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
             events.Count,
             rows.Sum(row => row.TicketsIssued),
             rows.Sum(row => row.CheckedInCount),
-            averageOccupancy,
+            overallOccupancy,
             averageRatingOverall,
             totalFeedbackCount,
             rows);

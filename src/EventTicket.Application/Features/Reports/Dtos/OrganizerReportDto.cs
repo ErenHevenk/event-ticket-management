@@ -7,8 +7,8 @@ public sealed record OrganizerReportDto(
     int TotalEvents,
     int TotalTicketsIssued,
     int TotalCheckedIn,
-    double AverageOccupancyRatePercentage,
-    double AverageRating,
+    double OverallOccupancyRatePercentage,
+    double? AverageRating,
     int TotalFeedbackCount,
     IReadOnlyList<EventReportRowDto> Events);
 
