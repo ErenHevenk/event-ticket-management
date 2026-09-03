@@ -745,6 +745,52 @@ parsed `ProblemDetails` object, even though the server wrote `application/proble
 every 403/404 the same as any other endpoint. `AttendeeExportApiService` reads the blob's text
 and parses it by hand for `.detail`, falling back to a generic message if that fails.
 
+## ADR-0304 - The organizer report reuses the dashboard's occupancy formula, weights the average rating by review, and drops Drafts from the occupancy figure
+
+**Status:** accepted
+
+**Occupancy is `checkedIn / Capacity`, the same formula `EventDashboardComposer` already uses
+for one event - a door check-in rate, not seats currently held.** Worth stating plainly because
+it would have been easy to write `(Active + CheckedIn) / Capacity` instead, since
+`TicketRules.OccupiesSeat` (which does mean that) is right there and already used to compute
+`TicketsIssued` on the same row. Using anything other than the dashboard's own formula here
+would mean this report and `GET /api/events/{id}/dashboard` disagree about the same event's
+occupancy - two numbers claiming to answer the same question differently is worse than either
+number being simple.
+
+**`AverageOccupancyRatePercentage` only counts events that have left `Draft`.** A Draft has
+never opened for registration, so it always sits at 0% occupancy for a reason that has nothing
+to do with how the organizer's events actually perform - including it would just drag the
+average down for every organizer who has an event still being written. It still appears in the
+`Events` list with its own (zero) row; only the aggregate figure excludes it.
+
+**`AverageRating` is weighted by review, not averaged by event.** `sum of every individual
+rating across every one of the organizer's events / total review count` - not the mean of each
+event's own average. An event with 200 reviews and one with 2 do not get an equal vote; the
+weighted figure is what `GetEventFeedbackSummaryStatsQueryHandler` already computes within one
+event, extended across many.
+
+**Both cross-event averages are zero-guarded**, the same `count == 0 ? 0d : ...` idiom that
+handler already uses - an organizer with no feedback yet, or whose events are all still Draft,
+gets a report with zeros rather than a `500`. `System.Text.Json` throws on `NaN` by default,
+and both are real `0/0` cases for a brand-new organizer, not edge cases invented for
+completeness.
+
+**Three database round trips, not one per event** - the organizer's events, then one grouped
+query each for ticket-status buckets and feedback buckets, both filtered by
+`eventIds.Contains(...)` and folded together in memory. An organizer with zero events short-
+circuits before the second and third queries fire at all.
+
+**New `OrganizerReportsController`, not an action on `EventsController`** - the same "avoid
+colliding with another intern's controller" reasoning `EventDashboardController`'s own doc
+comment already states, applied again to keep Intern 2's file untouched.
+
+**The per-event table shows the rating as plain text, not a `<app-star-rating>` per row.** The
+aggregate widget above the table reuses `organizer-feedback-panel.html`'s star-and-average
+pattern near verbatim, but a table already dense with seven columns per event does not need a
+star icon repeated down a column - a number reads faster there, and "No reviews yet" in place
+of a rating is clearer in text than an empty star row would be.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
