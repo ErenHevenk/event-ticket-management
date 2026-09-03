@@ -306,6 +306,51 @@ first, and the approval notification and the ticket-email bonus are then callers
 rebuilds. When the transport changes it is one registration line, the same shape ADR-0010
 already uses for the assist provider.
 
+## ADR-0018 - The review pairing is binding, because nothing else enforces it
+
+**Status:** accepted
+
+The project lead's ruling. Nobody merges their own pull request, nobody merges over a
+standing `CHANGES_REQUESTED`, and the reviewer is the one the table in `docs/TEAM_SYNC.md`
+names. Handing a review to somebody else is fine and often necessary - it just has to be
+asked for in the pull request, so the handover exists somewhere other than in one person's
+memory.
+
+**Why this needed writing down when it was already written down.** It was in `TEAM_SYNC.md`
+from the founding commit and it was breached four times on 2026-09-03:
+
+| | What happened |
+| --- | --- |
+| #39 | Merged by Intern 4. The author was Intern 5, whose reviewer is Intern 3 |
+| #41 | Authored, approved and merged without its assigned reviewer: approved by Intern 2, merged by its own author |
+| #48 | **Merged by its own author while `CHANGES_REQUESTED` was standing** |
+| #57 | Approved by Intern 2. The author was Intern 3, whose reviewer is Intern 5 |
+
+Three of those cost nothing. The fourth broke `develop` for everybody: a change that made
+`Venue.City` required merged past a review that had asked for changes, met a branch that had
+added a new `Venue` while it was open, and the build stopped compiling. Both branches were
+green, and they conflicted on no line, so `git` had nothing to report - the failure only
+exists once both are on the same branch. Recovering it took a separate pull request (#60) and
+an afternoon of everyone's pull requests failing CI for a reason that had nothing to do with
+them.
+
+**What makes this different from an ordinary convention.** This repository is private on a
+free plan, so branch protection is not available - the REST API answers `403: Upgrade to
+GitHub Pro or make this repository public`. There is no required review, no block on a
+self-merge, no block on merging past a requested change, and no "require branches to be up to
+date". Every other project treats these rules as a second line of defence behind the platform.
+Here they are the first and only one.
+
+**Two ways out, if we want the platform to help.** Making the repository public would enable
+protection, and so would GitHub Pro. Neither is this project's call to make casually - the
+first changes who can read the work. Until one of them happens, the rules above are the
+mechanism, not a description of one.
+
+**The corollary that is not about discipline.** Because "require branches to be up to date"
+is also unavailable, merging `develop` into your branch and letting CI run again before asking
+for a merge is a manual step nobody can skip for you. The #48 breakage is the case it catches:
+a semantic conflict between two branches that never touch the same line.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted

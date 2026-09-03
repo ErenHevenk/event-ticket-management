@@ -76,8 +76,32 @@ waiting branch goes stale and starts conflicting.
 ### Merging
 
 **The reviewer merges, not the author.** Approving and merging are the same act: the person
-who checked the work is the person who lands it. Do not merge your own pull request unless
-you were explicitly asked to.
+who checked the work is the person who lands it.
+
+Three rules, and they are not preferences. The project lead has made them explicit after four
+breaches in one day, one of which cost the whole team an afternoon:
+
+1. **You do not merge your own pull request.** Not a docs change, not a one-line fix, not
+   because it is urgent. The only exception is the lead asking you to, in writing.
+2. **You do not merge over a standing `CHANGES_REQUESTED`.** The reviewer withdraws it by
+   reviewing again. Nobody else clears it, including the author.
+3. **You review the person the table above assigns you.** If they are away, say so *in the
+   pull request* and ask somebody else there, so the handover is on the record rather than in
+   somebody's memory.
+
+**There is no safety net behind these.** This repository is private on a free plan, so branch
+protection is unavailable - the API answers `403: Upgrade to GitHub Pro or make this
+repository public`. GitHub will not require a review, will not block a self-merge, and will
+not stop a merge while changes are requested. On a repository with protection these rules are
+belt and braces. Here they are the only mechanism there is, which is exactly why breaking one
+is not a small thing.
+
+**Before you ask for the merge, merge `develop` into your branch and let CI run again.** We
+cannot turn on "require branches to be up to date", so this is by hand. It is not ceremony:
+`develop` went red for everyone when two branches that were each green, and which conflicted
+on no line at all, were both merged. One made a field required; the other added a use of that
+field in a file the first had never seen. `git` reports nothing, both checks are green, and
+the break appears only once they are on the same branch.
 
 ### Before you open one
 
