@@ -28,8 +28,8 @@ public class GetOrganizerReportQueryHandlerTests
         Assert.Equal(0, result.TotalEvents);
         Assert.Equal(0, result.TotalTicketsIssued);
         Assert.Equal(0, result.TotalCheckedIn);
-        Assert.Equal(0d, result.AverageOccupancyRatePercentage);
-        Assert.Equal(0d, result.AverageRating);
+        Assert.Equal(0d, result.OverallOccupancyRatePercentage);
+        Assert.Null(result.AverageRating);
         Assert.Equal(0, result.TotalFeedbackCount);
         Assert.Empty(result.Events);
     }
@@ -84,9 +84,48 @@ public class GetOrganizerReportQueryHandlerTests
             .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
 
         Assert.Equal(2, result.TotalEvents);
-        // Only the Published event's own 20% counts - not averaged with the Draft's 0%.
-        Assert.Equal(20d, result.AverageOccupancyRatePercentage);
+        // Only the Published event's own 20% counts - not blended with the Draft's own rate.
+        Assert.Equal(20d, result.OverallOccupancyRatePercentage);
         Assert.Contains(result.Events, row => row.EventId == draft);
+    }
+
+    [Fact]
+    public async Task Weights_the_overall_occupancy_by_seat_count_not_by_event()
+    {
+        await using var context = Arrange();
+        var conference = AddEvent(context, EventStatus.Completed, capacity: 500);
+        var workshop = AddEvent(context, EventStatus.Completed, capacity: 10);
+
+        for (var i = 0; i < 250; i++)
+        {
+            AddTicket(context, conference, TicketStatus.CheckedIn);
+        }
+        AddTicket(context, workshop, TicketStatus.CheckedIn);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        // Mean of the two rows' own rates would be (50.0 + 10.0) / 2 = 30.0. Counted properly -
+        // 251 admissions against 510 seats - it is 49.2: the ten-seat room does not get an
+        // equal vote against the five-hundred-seat one.
+        Assert.Equal(49.2d, result.OverallOccupancyRatePercentage);
+    }
+
+    [Fact]
+    public async Task Leaves_the_overall_rating_null_when_none_of_the_organizers_events_have_feedback()
+    {
+        await using var context = Arrange();
+        var quiet = AddEvent(context, EventStatus.Completed, capacity: 10);
+        AddTicket(context, quiet, TicketStatus.CheckedIn);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Null(result.AverageRating);
     }
 
     [Fact]
