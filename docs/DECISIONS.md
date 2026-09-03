@@ -809,6 +809,18 @@ qualifying event summed first, divided once, not a mean of percentages. Renamed 
 `AverageOccupancyRatePercentage`, because a ratio of two totals is not an average of anything
 and the old name claimed otherwise.
 
+**`TotalCapacity` - the same counted denominator, not every event's - is on the response too**,
+added in the same fix (also from #56's review): the whole reason the original bug went
+unnoticed at merge is that nothing on the payload let a caller check
+`overallOccupancyRatePercentage` against anything else. `100 * totalCheckedIn / totalCapacity`
+now reproduces it.
+
+**Known gap, tracked rather than fixed here: `PendingApproval` (ADR-0016, landing in #58) is
+not yet excluded from `TotalCapacity`/`OverallOccupancyRatePercentage`.** It cannot be - the
+status does not exist on this branch. A submitted-for-approval event has never had the chance
+to sell a seat either, for exactly the reason `Draft` is excluded, so it belongs in the same
+exclusion once #58 lands. Whichever of #57 or #58 merges second carries the one-line fix.
+
 **`AverageRating` is weighted by review, not averaged by event.** `sum of every individual
 rating across every one of the organizer's events / total review count` - not the mean of each
 event's own average. An event with 200 reviews and one with 2 do not get an equal vote; the

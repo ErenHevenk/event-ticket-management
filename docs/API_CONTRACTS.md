@@ -606,6 +606,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "totalEvents": 2,
   "totalTicketsIssued": 12,
   "totalCheckedIn": 5,
+  "totalCapacity": 20,
   "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
@@ -641,7 +642,10 @@ yet - not the same claim as a one-star average. `overallOccupancyRatePercentage`
 only over events that have left `Draft`, so a brand-new organizer's unpublished events do not
 drag the figure down; it is the checked-in count over the capacity of those events summed
 first and divided once, not a mean of each event's own row, for the same reason
-`averageRating` is weighted by review rather than by event. See ADR-0304.
+`averageRating` is weighted by review rather than by event. `totalCapacity` is that same
+denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
+totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
+trust a number it cannot check. See ADR-0304.
 
 ---
 
