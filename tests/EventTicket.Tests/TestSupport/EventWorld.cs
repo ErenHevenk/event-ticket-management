@@ -49,6 +49,7 @@ internal static class EventWorld
                 Id = MainHallId,
                 Name = "Main Auditorium",
                 Address = "Teknopark Istanbul, Pendik",
+                City = "Istanbul",
                 Capacity = 250
             },
             new Venue
@@ -56,6 +57,7 @@ internal static class EventWorld
                 Id = SmallRoomId,
                 Name = "Workshop Room B",
                 Address = "Teknopark Istanbul, Pendik",
+                City = "Istanbul",
                 Capacity = 40
             });
 

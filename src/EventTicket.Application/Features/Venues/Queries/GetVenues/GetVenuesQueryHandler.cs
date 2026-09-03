@@ -40,7 +40,7 @@ public sealed class GetVenuesQueryHandler(IApplicationDbContext context)
             .ThenBy(venue => venue.Id)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(venue => new VenueDto(venue.Id, venue.Name, venue.Address, venue.Capacity))
+            .Select(venue => new VenueDto(venue.Id, venue.Name, venue.Address, venue.City, venue.Capacity))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<VenueDto>(items, request.Page, request.PageSize, totalCount);

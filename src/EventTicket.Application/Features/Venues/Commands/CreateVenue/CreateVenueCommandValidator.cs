@@ -15,6 +15,10 @@ public sealed class CreateVenueCommandValidator : AbstractValidator<CreateVenueC
             .NotEmpty()
             .MaximumLength(VenueRules.MaxAddressLength);
 
+        RuleFor(command => command.City)
+            .NotEmpty()
+            .MaximumLength(VenueRules.MaxCityLength);
+
         RuleFor(command => command.Capacity)
             .GreaterThan(0);
     }

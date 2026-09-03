@@ -31,6 +31,7 @@ public sealed class EventsController : ApiControllerBase
         [FromQuery] string? search = null,
         [FromQuery] Guid? categoryId = null,
         [FromQuery] Guid? venueId = null,
+        [FromQuery] string? city = null,
         [FromQuery] EventStatus? status = null,
         [FromQuery] DateTimeOffset? startingFrom = null,
         [FromQuery] DateTimeOffset? startingBefore = null,
@@ -40,7 +41,7 @@ public sealed class EventsController : ApiControllerBase
     {
         var result = await Sender.Send(
             new GetPublicEventsQuery(
-                search, categoryId, venueId, status, startingFrom, startingBefore, page, pageSize),
+                search, categoryId, venueId, city, status, startingFrom, startingBefore, page, pageSize),
             cancellationToken);
 
         return Ok(result);

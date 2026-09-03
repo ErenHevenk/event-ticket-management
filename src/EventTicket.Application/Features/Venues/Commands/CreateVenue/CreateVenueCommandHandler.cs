@@ -16,12 +16,13 @@ public sealed class CreateVenueCommandHandler(IApplicationDbContext context)
         {
             Name = request.Name.Trim(),
             Address = request.Address.Trim(),
+            City = request.City.Trim(),
             Capacity = request.Capacity
         };
 
         context.Venues.Add(venue);
         await context.SaveChangesAsync(cancellationToken);
 
-        return new VenueDto(venue.Id, venue.Name, venue.Address, venue.Capacity);
+        return new VenueDto(venue.Id, venue.Name, venue.Address, venue.City, venue.Capacity);
     }
 }

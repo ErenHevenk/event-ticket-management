@@ -9,6 +9,7 @@ import { CurrentUserProfile } from '../../core/auth/auth.models';
 import { ProfilePage } from './profile-page';
 
 const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
+const PASSWORD_URL = `${environment.apiBaseUrl}/api/auth/me/password`;
 
 const PROFILE: CurrentUserProfile = {
   id: 'user-1',
@@ -31,6 +32,30 @@ describe('ProfilePage', () => {
   const saveButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('button[type="submit"]');
   const cancelButton = (): HTMLButtonElement =>
     fixture.nativeElement.querySelector('.profile-actions__secondary');
+
+  const passwordCard = (): HTMLElement =>
+    fixture.nativeElement.querySelectorAll('.profile-card')[1];
+  const changePasswordButton = (): HTMLButtonElement | null =>
+    passwordCard().querySelector(':scope > button');
+  const currentPasswordInput = (): HTMLInputElement =>
+    passwordCard().querySelector('input[formControlName="currentPassword"]')!;
+  const newPasswordInput = (): HTMLInputElement =>
+    passwordCard().querySelector('input[formControlName="newPassword"]')!;
+  const confirmNewPasswordInput = (): HTMLInputElement =>
+    passwordCard().querySelector('input[formControlName="confirmNewPassword"]')!;
+  const changePasswordSubmitButton = (): HTMLButtonElement =>
+    passwordCard().querySelector('button[type="submit"]')!;
+  const changePasswordCancelButton = (): HTMLButtonElement =>
+    passwordCard().querySelector('.profile-actions__secondary')!;
+
+  function fillPasswordForm(current: string, next: string, confirm: string): void {
+    currentPasswordInput().value = current;
+    currentPasswordInput().dispatchEvent(new Event('input'));
+    newPasswordInput().value = next;
+    newPasswordInput().dispatchEvent(new Event('input'));
+    confirmNewPasswordInput().value = confirm;
+    confirmNewPasswordInput().dispatchEvent(new Event('input'));
+  }
 
   async function createAndLoad(): Promise<void> {
     TestBed.configureTestingModule({
@@ -134,5 +159,68 @@ describe('ProfilePage', () => {
 
     expect(text()).toContain('An account with this email already exists.');
     expect(saveButton()).not.toBeNull();
+  });
+
+  it('changes the password and closes the form', async () => {
+    await createAndLoad();
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    fillPasswordForm('OldPassw0rd', 'NewPassw0rd', 'NewPassw0rd');
+    changePasswordSubmitButton().click();
+    await fixture.whenStable();
+
+    const request = http.expectOne(PASSWORD_URL);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      currentPassword: 'OldPassw0rd',
+      newPassword: 'NewPassw0rd',
+    });
+    request.flush(null);
+    await fixture.whenStable();
+
+    expect(text()).toContain('Password changed.');
+    expect(changePasswordButton()).not.toBeNull();
+  });
+
+  it('rejects a new password that does not match the confirmation', async () => {
+    await createAndLoad();
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    fillPasswordForm('OldPassw0rd', 'NewPassw0rd', 'Different1');
+    changePasswordSubmitButton().click();
+    await fixture.whenStable();
+
+    expect(text()).toContain('Passwords do not match.');
+    http.expectNone(PASSWORD_URL);
+  });
+
+  it('shows a wrong-current-password error on a 401 and keeps the form open', async () => {
+    await createAndLoad();
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    fillPasswordForm('WrongPassword1', 'NewPassw0rd', 'NewPassw0rd');
+    changePasswordSubmitButton().click();
+    await fixture.whenStable();
+
+    http.expectOne(PASSWORD_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(text()).toContain('The current password is incorrect.');
+    expect(changePasswordSubmitButton()).not.toBeNull();
+  });
+
+  it('leaves the password unchanged when cancelled', async () => {
+    await createAndLoad();
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    changePasswordCancelButton().click();
+    await fixture.whenStable();
+
+    expect(changePasswordButton()).not.toBeNull();
+    http.expectNone(PASSWORD_URL);
   });
 });

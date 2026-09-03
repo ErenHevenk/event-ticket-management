@@ -84,12 +84,14 @@ public static class DatabaseSeeder
             {
                 Name = "Main Auditorium",
                 Address = "Teknopark Istanbul, Pendik, Istanbul",
+                City = "Istanbul",
                 Capacity = 250
             },
             new()
             {
                 Name = "Workshop Room B",
                 Address = "Teknopark Istanbul, Pendik, Istanbul",
+                City = "Istanbul",
                 Capacity = 40
             }
         ];

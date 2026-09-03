@@ -168,6 +168,31 @@ public class EventQueryHandlerTests
     }
 
     [Fact]
+    public async Task Filters_by_city()
+    {
+        // Both seeded venues are in Istanbul, so this only proves the filter is wired to the
+        // venue rather than that it can tell two cities apart - the negative case below does
+        // the actual discriminating.
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(City: "istanbul"), CancellationToken.None);
+
+        Assert.Equal(3, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task A_city_with_no_venue_is_an_empty_page_not_an_error()
+    {
+        await using var context = Arrange();
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(City: "Ankara"), CancellationToken.None);
+
+        Assert.Empty(result.Items);
+    }
+
+    [Fact]
     public async Task Filters_by_status()
     {
         await using var context = Arrange();
