@@ -106,3 +106,47 @@ export function overlaps(
     new Date(startB).getTime() < new Date(endA).getTime()
   );
 }
+
+/** Mirrors EventReportRowDto - one event on the organizer report. */
+export interface EventReportRow {
+  eventId: string;
+  title: string;
+  status: EventStatus;
+  startDate: string;
+  capacity: number;
+  seatsTaken: number;
+  checkedIn: number;
+  cancelledTickets: number;
+  fillRate: number;
+  turnoutRate: number;
+  feedbackCount: number;
+  averageRating: number;
+}
+
+/** Mirrors OrganizerReportTotalsDto - the whole filtered set added up. */
+export interface OrganizerReportTotals {
+  eventCount: number;
+  capacity: number;
+  seatsTaken: number;
+  checkedIn: number;
+  cancelledTickets: number;
+  fillRate: number;
+  turnoutRate: number;
+  feedbackCount: number;
+  averageRating: number;
+}
+
+/**
+ * Mirrors OrganizerReportDto. Not a PagedResult<EventReportRow>: it carries totals for every
+ * event the filters matched, which is a different set from the page in `items` (ADR-0205).
+ */
+export interface OrganizerReport {
+  items: EventReportRow[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  totals: OrganizerReportTotals;
+}

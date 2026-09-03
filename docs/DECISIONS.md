@@ -474,6 +474,71 @@ paths, including that a *refused* handler holds the lock and never commits.
 No behaviour changed. Both races were re-run against the real container after the fold; the
 numbers are in `docs/TESTING.md`.
 
+## ADR-0205 - The report answers with two rates, and its totals are not its page
+
+**Status:** accepted
+
+The organizer report (`GET /api/events/reports`) puts one row per event beside the others so
+an organizer can compare them. Two decisions in it are worth writing down, because both have
+an obvious-looking alternative that is wrong in a way nobody notices until the numbers are
+already being quoted at somebody.
+
+### Fill and turnout are two questions, so they are two columns
+
+The live dashboard reports one percentage, `occupancyRatePercentage`, which is checked-in over
+capacity. That is the right number at a door: it answers "how full is this room right now".
+
+It is the wrong number for comparing finished events, because two very different events
+produce the same figure. An event that sold half its seats and had every one of those people
+turn up, and an event that sold out and had half of them not bother, both report 50%. One of
+those is a marketing problem and the other is a no-show problem, and they need opposite
+responses.
+
+So the report carries both halves separately:
+
+- **Fill** - seats held over capacity. Did we sell the room?
+- **Turnout** - checked in over seats held. Did the people who claimed a seat come?
+
+Seats held is `TicketRules.OccupiesSeat`, the same definition capacity is enforced with, so a
+cancelled ticket is reported in its own column and is never a seat.
+
+This was checked against the running application rather than argued on paper. For
+`.NET 10 Hands-on Workshop` on the development database, with a capacity of 2 and one active
+ticket, the two screens say:
+
+```
+dashboard : totalCapacity 2, totalTicketsIssued 1, checkedInCount 0, occupancyRate 0%
+report    : capacity 2, seatsTaken 1, checkedIn 0, fill 50%, turnout 0%
+```
+
+Both are correct and they are not in conflict. The dashboard's number is deliberately left
+alone: it belongs to Intern 4's module, it is in `docs/SIGNALR_CONTRACTS.md`, and it is the
+right number for the screen it is on.
+
+### The totals describe the filtered set, not the page
+
+The response is not a `PagedResult<T>`. It carries one page of rows *and* totals computed over
+every event the filters matched, which is a different set as soon as there is a second page.
+
+Summing the rows on the page would have been less code and is the failure this decision
+exists to avoid: it is wrong exactly when the report is long enough to be worth having, and
+it is *right* on any set small enough to fit one page - which is every set anybody would try
+by hand, so it would not be found. The totals are therefore aggregated in the database over
+the unpaged query, and the Angular screen prints what the API sent instead of adding up the
+rows in front of it. Both halves have a test that fails if either starts summing the page.
+
+For the same reason the totals' rates are computed from the summed counts rather than averaged
+across the rows: a mean of row percentages weighs a ten-seat workshop the same as a
+five-hundred-seat conference. The average rating is weighted by how many people answered, not
+by how many events there were.
+
+### A zero denominator answers zero
+
+An event nobody registered for has a turnout of nothing, not of everything. Without the guard
+the expression is `0 / 0`, which in double arithmetic is `NaN` and reaches the screen as
+`NaN%`. Capacity cannot be zero - `ck_events_capacity_positive` sees to that - but seats held
+can be, so the guard is real rather than defensive.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

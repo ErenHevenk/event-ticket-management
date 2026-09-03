@@ -7,6 +7,7 @@ using EventTicket.Application.Features.Events.Commands.UpdateEvent;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
+using EventTicket.Application.Features.Events.Queries.GetOrganizerReport;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 using EventTicket.Domain.Enums;
 using MediatR;
@@ -63,6 +64,31 @@ public sealed class EventsController : ApiControllerBase
     {
         var result = await Sender.Send(
             new GetOrganizerEventsQuery(search, status, page, pageSize), cancellationToken);
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// The same events as <see cref="GetMine"/>, with what each one filled, admitted and
+    /// scored, and the totals underneath them. Organizer or Admin.
+    ///
+    /// The totals cover every event the filters matched, not only the page returned - see
+    /// ADR-0205.
+    /// </summary>
+    [HttpGet("reports")]
+    [Authorize(Roles = Roles.OrganizerOrAdmin)]
+    [ProducesResponseType(typeof(OrganizerReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<OrganizerReportDto>> GetReport(
+        [FromQuery] string? search = null,
+        [FromQuery] EventStatus? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await Sender.Send(
+            new GetOrganizerReportQuery(search, status, page, pageSize), cancellationToken);
 
         return Ok(result);
     }

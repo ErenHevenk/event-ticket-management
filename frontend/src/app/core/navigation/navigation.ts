@@ -53,6 +53,13 @@ export const DESTINATIONS: readonly Destination[] = [
     roles: ['Organizer', 'Admin'],
   },
   {
+    path: '/organizer/reports',
+    label: 'Reports',
+    description:
+      'Your events side by side: how full each one got, who turned up, and how it scored.',
+    roles: ['Organizer', 'Admin'],
+  },
+  {
     path: '/check-in',
     label: 'Check in',
     description: 'Scan a QR code, or type a ticket number, and admit the holder.',

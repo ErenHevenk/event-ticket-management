@@ -1,0 +1,140 @@
+.report {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.report__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.report__head h1 {
+  margin: 0;
+}
+
+.report__head .button {
+  text-decoration: none;
+}
+
+.report__legend {
+  margin: 0 0 1rem;
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+  max-width: 60ch;
+}
+
+.report__filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .report__filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.report__totals {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+.report__totals-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.report__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.report__figure dt {
+  color: var(--colour-text-muted);
+  font-size: 0.8rem;
+}
+
+.report__figure dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* The table has nine columns; on a narrow screen it scrolls rather than the page. */
+.report__scroll {
+  overflow-x: auto;
+}
+
+.report__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.report__caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 0.5rem;
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+.report__table th,
+.report__table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--colour-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.report__table thead th {
+  color: var(--colour-text-muted);
+  font-weight: 600;
+  border-bottom-color: var(--colour-border-strong);
+}
+
+.report__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.report__event {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.report__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.report__link:hover,
+.report__link:focus-visible {
+  text-decoration: underline;
+}
+
+.report__paging {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.report__count {
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+}

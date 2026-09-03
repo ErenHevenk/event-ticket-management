@@ -1,0 +1,138 @@
+<section class="report">
+  <header class="report__head">
+    <h1>Reports</h1>
+    <a class="button" routerLink="/organizer/events">My events</a>
+  </header>
+
+  <p class="report__legend">
+    <strong>Fill</strong> is how much of the room was claimed. <strong>Turnout</strong> is how
+    many of the people holding a seat came through the door. An event can fill completely and
+    still have a poor turnout, so the two are separate columns.
+  </p>
+
+  <div class="report__filters">
+    <div class="field">
+      <label class="field__label" for="report-search">Search</label>
+      <input
+        id="report-search"
+        class="field__control"
+        type="search"
+        placeholder="Search by title"
+        [formControl]="search" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="report-status">Status</label>
+      <select
+        id="report-status"
+        class="field__control"
+        [value]="status()"
+        (change)="onStatusChange($any($event.target).value)">
+        <option value="">Any status</option>
+        @for (option of statuses; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (failed()) {
+    <p class="note note--error">The report could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @if (totals(); as sum) {
+    <div class="report__totals">
+      <!-- These cover every event the filters matched, not only the page below. -->
+      <h2 class="report__totals-title">
+        All {{ sum.eventCount }} matching {{ sum.eventCount === 1 ? 'event' : 'events' }}
+      </h2>
+
+      <dl class="report__figures">
+        <div class="report__figure">
+          <dt>Capacity</dt>
+          <dd>{{ sum.capacity }}</dd>
+        </div>
+        <div class="report__figure">
+          <dt>Seats taken</dt>
+          <dd>{{ sum.seatsTaken }}</dd>
+        </div>
+        <div class="report__figure">
+          <dt>Checked in</dt>
+          <dd>{{ sum.checkedIn }}</dd>
+        </div>
+        <div class="report__figure">
+          <dt>Fill</dt>
+          <dd>{{ sum.fillRate }}%</dd>
+        </div>
+        <div class="report__figure">
+          <dt>Turnout</dt>
+          <dd>{{ sum.turnoutRate }}%</dd>
+        </div>
+        <div class="report__figure">
+          <dt>Rating</dt>
+          <dd>{{ ratingLabel(sum.averageRating, sum.feedbackCount) }}</dd>
+        </div>
+      </dl>
+    </div>
+  }
+
+  @if (isEmpty()) {
+    <p class="note">
+      No events match this filter yet.
+      <a routerLink="/organizer/events/new">Create one.</a>
+    </p>
+  } @else {
+    <div class="report__scroll">
+      <table class="report__table">
+        <caption class="report__caption">
+          One row per event, newest first.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Starts</th>
+            <th scope="col" class="report__num">Capacity</th>
+            <th scope="col" class="report__num">Seats taken</th>
+            <th scope="col" class="report__num">Checked in</th>
+            <th scope="col" class="report__num">Cancelled</th>
+            <th scope="col" class="report__num">Fill</th>
+            <th scope="col" class="report__num">Turnout</th>
+            <th scope="col" class="report__num">Rating</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.eventId) {
+            <tr>
+              <th scope="row" class="report__event">
+                <a class="report__link" [routerLink]="['/events', row.eventId]">{{ row.title }}</a>
+                <app-event-status-badge [status]="row.status" />
+              </th>
+              <td>{{ row.startDate | date: 'd MMM y' }}</td>
+              <td class="report__num">{{ row.capacity }}</td>
+              <td class="report__num">{{ row.seatsTaken }}</td>
+              <td class="report__num">{{ row.checkedIn }}</td>
+              <td class="report__num">{{ row.cancelledTickets }}</td>
+              <td class="report__num">{{ row.fillRate }}%</td>
+              <td class="report__num">{{ row.turnoutRate }}%</td>
+              <td class="report__num">{{ ratingLabel(row.averageRating, row.feedbackCount) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="report__paging">
+      <button class="button" type="button" [disabled]="!hasPrevious()" (click)="goTo(page() - 1)">
+        Previous
+      </button>
+      <span class="report__count">Page {{ page() }}</span>
+      <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
+        Next
+      </button>
+    </nav>
+  }
+</section>

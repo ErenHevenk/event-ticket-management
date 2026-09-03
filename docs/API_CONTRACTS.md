@@ -174,6 +174,79 @@ The organizer is taken from the token, so there is no id to pass and none to tam
 
 Query: `search`, `status`, `page`, `pageSize`. Same shape as the list above.
 
+### `GET /api/events/reports`
+
+The same events as `/mine`, with what each one filled, admitted and scored, and the totals
+underneath them. **Organizer or Admin.** An admin reports on every event.
+
+Query: `search`, `status`, `page`, `pageSize` - deliberately the same four as `/mine`, so a
+report and the grid it was opened from describe the same set of events.
+
+`200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000030",
+      "title": "Angular and .NET Meetup",
+      "status": "Completed",
+      "startDate": "2026-10-15T10:00:00+00:00",
+      "capacity": 100,
+      "seatsTaken": 50,
+      "checkedIn": 50,
+      "cancelledTickets": 3,
+      "fillRate": 50,
+      "turnoutRate": 100,
+      "feedbackCount": 2,
+      "averageRating": 4.5
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasPrevious": false,
+  "hasNext": false,
+  "totals": {
+    "eventCount": 1,
+    "capacity": 100,
+    "seatsTaken": 50,
+    "checkedIn": 50,
+    "cancelledTickets": 3,
+    "fillRate": 50,
+    "turnoutRate": 100,
+    "feedbackCount": 2,
+    "averageRating": 4.5
+  }
+}
+```
+
+**`totals` covers every event the filters matched, not the page in `items`.** With
+`pageSize=1` over three events, `items` has one row and `totals.eventCount` is 3. That is why
+this is not a `PagedResult<T>` - see ADR-0205.
+
+| Field | Meaning |
+| --- | --- |
+| `seatsTaken` | tickets that still hold a seat: `Active` + `CheckedIn`, the same rule capacity is enforced with |
+| `cancelledTickets` | reported, but never counted as a seat |
+| `fillRate` | `seatsTaken / capacity`, as a percentage to one decimal - did the room sell? |
+| `turnoutRate` | `checkedIn / seatsTaken` - of the people holding a seat, how many came? |
+| `averageRating` | mean of the ratings left on the event, to two decimals; `0` when `feedbackCount` is `0`, which is not a score - the scale starts at 1 |
+
+`fillRate` and `turnoutRate` are two numbers rather than one on purpose. The dashboard's
+`occupancyRatePercentage` is checked-in over *capacity*, which is the right figure at a door
+and cannot tell a half-sold event whose registrants all arrived from a sold-out one where half
+did not. Both of those report 50% there; here they read 50/100 and 100/50.
+
+A denominator of zero answers `0`, not `NaN`: an event nobody registered for had a turnout of
+nothing.
+
+| Status | When |
+| --- | --- |
+| `400` | `pageSize` outside 1-100, or `page` below 1 |
+| `403` | the caller is not an Organizer or an Admin |
+
 ### `GET /api/events/{id}`
 
 One event in full. **Any signed-in user**, with one exception.

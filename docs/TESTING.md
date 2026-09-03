@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-396 backend tests and 182 in the browser. xUnit and NSubstitute on one side
+408 backend tests and 188 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -140,6 +140,37 @@ If you find yourself relying on a translated string function to enforce a rule, 
 to .NET or check every input class against the container. Do not assume the translation
 shares .NET's definition of anything.
 
+### The organizer report, checked against the container
+
+`GET /api/events/reports` was the next thing to lean on this, because almost none of it is a
+plain `Where`: a `GroupBy` on a composite key, a second `GroupBy` feeding an aggregate, an
+`IN (subquery)` from an unpaged query reused twice, and a `SUM` that has to survive matching
+no rows at all. All of that passes in memory whether or not Npgsql can render it.
+
+Run against the container on the development database, signed in as the seeded organizer:
+
+| Checked | Answer |
+| --- | --- |
+| The six seeded events | `200`, and the arithmetic is checkable by hand - 1 of 25 is 4% fill, 1 of 2 is 50%, 1 of 120 rounds to 0.8% |
+| `?search=zzznotfound` - no rows at all | `200` with zeroes, not an exception. This is the `SUM` over an empty set: it is `NULL` in SQL, and the `(int?)` cast is what keeps it from throwing |
+| `?pageSize=1` | one row in `items`, `totals.eventCount` still 6 and `totals.capacity` still 457 - the claim ADR-0205 is built on, end to end |
+| `?status=Published` | totals follow the filter: 3 events, capacity 322 |
+| A participant's token | `403`. No token: `401`. `?pageSize=500`: `400` |
+
+The row numbers were also reconciled against Intern 4's dashboard for the same event, which
+is the check that matters most, because the two screens read the same tickets:
+
+```
+dashboard : totalCapacity 2, totalTicketsIssued 1, checkedInCount 0, occupancyRate 0%
+report    : capacity 2, seatsTaken 1, checkedIn 0, fill 50%, turnout 0%
+```
+
+Same counts underneath, and the two percentages differ because they are different questions -
+see ADR-0205. **Not** verified against the container: a non-zero `checkedIn`, because the
+development database had no check-ins and manufacturing one would have meant altering data
+somebody else was using. The `CheckedIn` bucket is the same grouped query as the `Active` one
+that did run, and the arithmetic on it is unit-tested.
+
 ## Break it before you trust it
 
 A test asserting that something does **not** happen proves nothing until it has failed.
@@ -266,6 +297,23 @@ Check-in (Intern 4), same ritual:
   went red.
 - `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
   went red.
+
+Organizer report (Intern 2), same ritual:
+
+- The totals were scoped to the page rather than the filtered set - the whole failure
+  ADR-0205 exists to prevent. `Totals_cover_every_event_not_only_the_page` went red.
+- `SeatsTaken` had its `TicketRules.OccupiesSeat` filter removed, so a cancelled ticket
+  counted as a seat again. Four tests went red, including
+  `A_cancelled_ticket_gives_its_seat_back` and both rate tests.
+- The zero-denominator guard in `ReportRates` was removed. Two went red with `Actual: NaN`.
+
+That third one is worth the extra sentence, because the **first attempt at it stayed green**.
+Replacing the guard with `Math.Max(whole, 1)` changed nothing any test could see: whenever the
+denominator is zero the numerator is zero too - nobody can be checked in to an event nobody
+holds a seat at - so `0 / 1` and the guard both answer 0. It is an equivalent mutation, not a
+gap in the suite, and the tests do catch the real thing once the division is actually left to
+happen. Worth writing down because it looked for a minute like the guard was dead code, and
+it is not: without it the expression is `0 / 0`, and `NaN%` reaches the screen.
 
 Do this for your own negative tests before opening the pull request, and say in the
 description which mutation you tried and which tests caught it.
