@@ -19,6 +19,12 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .IsRequired()
             .HasMaxLength(VenueRules.MaxAddressLength);
 
+        builder.Property(venue => venue.City)
+            .IsRequired()
+            .HasMaxLength(VenueRules.MaxCityLength);
+
+        builder.HasIndex(venue => venue.City);
+
         builder.ToTable(table =>
             table.HasCheckConstraint("ck_venues_capacity_positive", "capacity > 0"));
     }

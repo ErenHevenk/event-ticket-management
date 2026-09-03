@@ -8,6 +8,7 @@ public static class VenueRules
 {
     public const int MaxNameLength = 200;
     public const int MaxAddressLength = 500;
+    public const int MaxCityLength = 100;
 
     /// <summary>A venue is defined by the seats it physically has. Zero of them is not a venue.</summary>
     public static bool IsCapacityValid(int capacity) => capacity > 0;

@@ -36,10 +36,11 @@ public sealed class UpdateVenueCommandHandler(IApplicationDbContext context)
 
         venue.Name = request.Name.Trim();
         venue.Address = request.Address.Trim();
+        venue.City = request.City.Trim();
         venue.Capacity = request.Capacity;
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return new VenueDto(venue.Id, venue.Name, venue.Address, venue.Capacity);
+        return new VenueDto(venue.Id, venue.Name, venue.Address, venue.City, venue.Capacity);
     }
 }

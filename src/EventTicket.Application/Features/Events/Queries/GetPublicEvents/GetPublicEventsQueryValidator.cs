@@ -11,6 +11,9 @@ public sealed class GetPublicEventsQueryValidator : AbstractValidator<GetPublicE
         RuleFor(query => query.Search)
             .MaximumLength(EventRules.MaxTitleLength);
 
+        RuleFor(query => query.City)
+            .MaximumLength(VenueRules.MaxCityLength);
+
         // Asking this endpoint for drafts is refused rather than quietly answered with an
         // empty page, so a caller is told the filter means nothing here.
         RuleFor(query => query.Status)
