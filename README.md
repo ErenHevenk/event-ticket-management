@@ -67,6 +67,40 @@ dotnet run --project src/EventTicket.API
 It applies any pending migrations and seeds the development data on startup, then serves
 Swagger at <http://localhost:5080/swagger>.
 
+<details>
+<summary><b>Or run the API in a container too</b></summary>
+
+The database and the API together, without a .NET SDK on the machine:
+
+```bash
+docker compose --profile full up -d --build
+```
+
+Same address, same Swagger, same seeded accounts. It builds the API image, waits for
+PostgreSQL to be *healthy* rather than merely started, then migrates and seeds exactly as
+`dotnet run` does.
+
+Two things to know:
+
+- It is **opt-in**. Plain `docker compose up -d` still starts PostgreSQL alone, so running
+  the API from an IDE with a debugger attached is unchanged. See ADR-0503.
+- Both ways use port 5080, so they cannot be up at once. Stop one, or set `API_PORT` in
+  `.env` to move the container.
+
+Inside a container the API reads its configuration from the environment rather than from
+`dotnet user-secrets`, which lives in your own profile on the host. `.env` carries the two
+optional values — `JWT_KEY` and `AI_API_KEY` — and the stack starts without either. Without
+`JWT_KEY` the API mints a random signing key per start, so tokens stop working when it
+restarts; without `AI_API_KEY` the assist buttons report themselves unavailable, which is the
+designed behaviour rather than a fault.
+
+```bash
+docker compose --profile full logs -f api    # follow it
+docker compose --profile full down           # stop it, keeping the data
+```
+
+</details>
+
 ### 3. The frontend
 
 ```bash
@@ -120,6 +154,9 @@ dotnet run --project src/EventTicket.API       # the API
 docker compose up -d                           # start PostgreSQL
 docker compose down                            # stop it, keeping the data
 docker compose down -v                         # stop it and delete the data
+
+docker compose --profile full up -d --build    # PostgreSQL and the API together
+docker compose --profile full logs -f api      # follow the API's log
 ```
 
 Reaching the database directly, without a local `psql` install:

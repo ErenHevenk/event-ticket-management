@@ -778,3 +778,54 @@ None of this changes the shape of the integration. `IAiService` is unchanged, th
 reasons are unchanged, and ADR-0009 and ADR-0010 still hold: the prompt is built in the
 backend, and no key still means a registered "off" implementation. What changed is that the
 numbers now come from the provider we actually call.
+
+## ADR-0503 - Compose can run the API too, behind an opt-in profile
+
+**Status:** accepted
+
+`docker-compose.yml` gains an `api` service built from a root `Dockerfile`, and that service
+sits behind `profiles: ["full"]`. `docker compose up -d` still starts PostgreSQL and nothing
+else; `docker compose --profile full up -d --build` starts the backend as well.
+
+**Why opt-in rather than default.** The everyday loop is the API running from an IDE with a
+debugger attached. If the API were an ordinary service, `docker compose up -d` - which is in
+the README, in `tools/setup.ps1` and in four people's muscle memory - would start a second
+API on port 5080 and collide with the one they are debugging, and every code change would
+need an image rebuild before it was visible. The bonus asks that the whole thing *can* run in
+Compose, not that this becomes how we develop. A profile gives the first without the second,
+and it is the smallest change to a file everyone depends on.
+
+**Why the container runs as Development.** `Program.cs` applies migrations and seeds the
+development accounts only outside Production, and serves Swagger only in Development. A
+container started as Production would come up against an empty schema with no seeded accounts
+and no Swagger - which is correct for a deployment and useless for the thing this profile is
+for, namely cloning the repository and having a working system a minute later. A real
+deployment still migrates as its own deliberate step, exactly as the comment on
+`InitialiseDatabaseAsync` says.
+
+**Why configuration comes from the environment here and user-secrets there.** User-secrets
+live in the developer's own profile on the host; a container cannot see them and should not.
+The API already reads standard .NET configuration, so `ConnectionStrings__Default` - the
+double-underscore spelling of `ConnectionStrings:Default` - is all the container needs.
+Nothing about the host workflow changes: `dotnet run` still reads user-secrets and ignores
+every variable in `.env`.
+
+**Why `Jwt__Key` and `Ai__ApiKey` have no fallback value.** They are passed through from
+`.env`, which is git-ignored, and the compose file supplies no default for either. A committed
+fallback is exactly how a weak signing key ends up in a real deployment. Empty is safe and
+already documented behaviour: a missing `Jwt:Key` makes the API mint a random one per start,
+so tokens simply stop working across a restart, and a missing `Ai:ApiKey` registers
+`DisabledAiService` per ADR-0010, so the assists report themselves unavailable rather than
+failing.
+
+**Why the build context is the repository root.** `Directory.Build.props` and
+`Directory.Packages.props` sit there and decide the target framework and every package
+version; a context of `src/` would restore against neither. The cost is a large context, which
+`.dockerignore` handles - without it the daemon uploads `frontend/node_modules` and every
+`bin/` and `obj/` on the machine before the first instruction runs.
+
+**Why the host port stays 5080, on the loopback interface.** Every URL in the README, in
+Swagger and in `tools/rehearse.ps1` keeps working whichever way the API was started, and the
+two ways cannot be up simultaneously - which is a feature, since a request going to the
+unexpected one is a confusing half hour. `API_PORT` in `.env` moves it for anyone who wants
+both at once. Loopback binding matches the reasoning already applied to PostgreSQL.

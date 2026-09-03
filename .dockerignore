@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# What never enters the build context.
+#
+# Without this the daemon uploads frontend/node_modules and every bin/ and obj/
+# directory on the machine before the first instruction runs, which is slow and
+# lets a host-built artefact leak into an image that is supposed to compile its
+# own. .env is listed for the same reason it is git-ignored.
+# ---------------------------------------------------------------------------
+
+# Build output. The image compiles its own; a Windows-built obj/ would only
+# confuse the restore inside a Linux container.
+**/bin/
+**/obj/
+
+# The frontend is served by ng serve, not by this image.
+frontend/
+
+# Not needed to compile the API.
+tests/
+tools/
+docs/
+.github/
+
+# Version control and editor state.
+.git/
+.gitignore
+.gitattributes
+.vs/
+.vscode/
+.idea/
+**/*.user
+**/*.suo
+
+# Secrets and machine-local configuration.
+.env
+**/appsettings.*.local.json
+
+# Documentation at the root.
+README.md
+ROADMAP.md
+NOTES.md
+CLAUDE.md
+
+# The compose file describes how to run the image; it is not part of building it.
+docker-compose.yml
+Dockerfile
+.dockerignore

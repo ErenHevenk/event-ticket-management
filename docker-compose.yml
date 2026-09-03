@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------------------
-# Local PostgreSQL for the Event & Ticket Management project.
+# Local PostgreSQL for the Event & Ticket Management project, and optionally the
+# API alongside it.
 #
 # Everyone on the team runs this identical container, so macOS and Windows share
 # the same PostgreSQL version and configuration.
@@ -12,6 +13,16 @@
 #
 # The image tag is pinned so everyone runs byte-identical PostgreSQL. Bump it
 # deliberately in a chore commit, never as a side effect of feature work.
+#
+# ---------------------------------------------------------------------------
+# The API is behind the "full" profile, which means `docker compose up -d` still
+# starts the database and nothing else - the everyday loop of running the API
+# from the IDE with a debugger attached is untouched. To run the whole backend
+# in containers instead:
+#
+#   docker compose --profile full up -d --build
+#
+# See ADR-0503 for why it is opt-in rather than the default.
 # ---------------------------------------------------------------------------
 services:
   postgres:
@@ -36,6 +47,43 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    # Opt-in: nothing here starts unless --profile full is passed.
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: eventticket-api
+    container_name: eventticket-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        # Not "started" - the API migrates and seeds on startup, and Postgres
+        # accepts a TCP connection several seconds before it will answer a query.
+        condition: service_healthy
+    environment:
+      # Development is what applies migrations, seeds the accounts and serves
+      # Swagger; see Program.cs. This stack is for developing and demonstrating,
+      # so a real deployment would set Production here and migrate separately.
+      ASPNETCORE_ENVIRONMENT: Development
+
+      # Inside the network the database is a service name on its own standard
+      # port. POSTGRES_PORT only ever describes the host-side mapping.
+      ConnectionStrings__Default: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB:-eventticket};Username=${POSTGRES_USER:-eventticket};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+
+      # Both optional, both read from .env, neither with a default here - a
+      # fallback value in a committed file is how a weak key reaches production.
+      # Without Jwt__Key the API mints a random one per start, so tokens stop
+      # working across a restart. Without Ai__ApiKey the assists answer
+      # "unavailable", which is correct behaviour rather than a fault.
+      Jwt__Key: ${JWT_KEY:-}
+      Ai__ApiKey: ${AI_API_KEY:-}
+    ports:
+      # Same host port as `dotnet run`, so every URL in the README and in
+      # tools/rehearse.ps1 works either way round.
+      - "127.0.0.1:${API_PORT:-5080}:8080"
 
 volumes:
   eventticket-pgdata:
