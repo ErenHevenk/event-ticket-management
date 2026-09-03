@@ -29,20 +29,18 @@
             <strong class="stat__value">{{ data.totalCheckedIn }}</strong>
           </li>
           <li class="stat">
-            <span class="stat__label">Average occupancy</span>
-            <strong class="stat__value">{{ data.averageOccupancyRatePercentage }}%</strong>
+            <span class="stat__label">Overall occupancy</span>
+            <strong class="stat__value">{{ data.overallOccupancyRatePercentage }}%</strong>
           </li>
         </ul>
       </section>
 
       <section class="card">
         <h2 class="card__title">Feedback</h2>
-        @if (data.totalFeedbackCount === 0) {
-          <p class="note">No feedback yet across any of your events.</p>
-        } @else {
+        @if (data.averageRating; as rating) {
           <div class="overview__average">
-            <span class="overview__number">{{ data.averageRating | number: '1.1-2' }}</span>
-            <app-star-rating readonly [value]="data.averageRating" label="Average rating" />
+            <span class="overview__number">{{ rating | number: '1.1-2' }}</span>
+            <app-star-rating readonly [value]="rating" label="Average rating" />
             <span class="overview__count">
               {{ data.totalFeedbackCount }}
               {{ data.totalFeedbackCount === 1 ? 'response' : 'responses' }}
@@ -50,6 +48,8 @@
               {{ data.totalEvents === 1 ? 'event' : 'events' }}
             </span>
           </div>
+        } @else {
+          <p class="note">No feedback yet across any of your events.</p>
         }
       </section>
 
