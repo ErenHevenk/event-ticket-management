@@ -197,6 +197,16 @@ Every negative suite here has been mutation-checked:
   so a refused review is recorded as if it happened. `Records_nothing_when_the_review_is_refused`
   went red, and so did `Records_the_review_in_the_audit_trail` - it recorded the event id
   rather than the review's, which is the second thing that goes wrong when a `Record` moves.
+- The `IAuditTrail.Record` call in `RegisterForEventCommandHandler` moved above the duplicate-
+  registration and capacity guards. `Records_nothing_when_registration_is_refused` went red -
+  a refusal now recorded an entry with `Guid.Empty` as the ticket id, since no ticket exists
+  yet at that point in the method. `Records_the_registration_in_the_audit_trail` went red too,
+  for the same reason as the feedback case above: a successful call now produced two entries,
+  the stray early one plus the real one.
+- The `IAuditTrail.Record` call in `CancelTicketCommandHandler` moved above the ownership and
+  status guards. `Records_nothing_when_the_cancellation_is_refused` went red, and
+  `Records_the_cancellation_in_the_audit_trail` went red alongside it - a successful cancel now
+  produced two entries instead of one.
 
 - The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
   response applies whichever load it belongs to. `ignores a response for the event it has

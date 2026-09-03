@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Tickets.Commands.CancelTicket;
 using EventTicket.Domain.Entities;
@@ -69,6 +70,35 @@ public class CancelTicketCommandHandlerTests
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
             new CancelTicketCommand(Guid.CreateVersion7()), CancellationToken.None));
+    }
+
+    // --- the audit trail -------------------------------------------------------------------
+
+    [Fact]
+    public async Task Records_the_cancellation_in_the_audit_trail()
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var auditTrail = new AuditTrail();
+
+        await HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        var recorded = Assert.Single(auditTrail.Entries);
+        Assert.Equal("TicketCancelled", recorded.Action);
+        Assert.Equal("Ticket", recorded.EntityName);
+        Assert.Equal(TicketId, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_nothing_when_the_cancellation_is_refused()
+    {
+        await using var context = Arrange(TicketStatus.CheckedIn, ownerId: ParticipantId);
+        var auditTrail = new AuditTrail();
+
+        await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new CancelTicketCommand(TicketId), CancellationToken.None));
+
+        Assert.Empty(auditTrail.Entries);
     }
 
     // --- promoting the waitlist on cancel -------------------------------------------------
@@ -210,12 +240,13 @@ public class CancelTicketCommandHandlerTests
     // -----------------------------------------------------------------------------------
 
     private static CancelTicketCommandHandler HandlerFor(
-        ApplicationDbContext context, FakeRowLock? rowLock = null) =>
+        ApplicationDbContext context, FakeRowLock? rowLock = null, AuditTrail? auditTrail = null) =>
         new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
-            new FakeTicketNumberGenerator());
+            new FakeTicketNumberGenerator(),
+            auditTrail ?? new AuditTrail());
 
     private static ApplicationDbContext Arrange(
         TicketStatus status,
