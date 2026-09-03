@@ -57,7 +57,7 @@
         [attr.aria-label]="i18n.t('header.language')"
         [attr.aria-expanded]="languageMenuOpen()"
         (click)="toggleLanguageMenu()">
-        <span class="app-header__flag">{{ currentLanguage().flag }}</span>
+        <span class="app-header__flag"><app-flag-icon [code]="currentLanguage().code" /></span>
         <span class="app-header__language-name">{{ currentLanguage().nativeName }}</span>
       </button>
 
@@ -77,7 +77,7 @@
                 class="app-header__language-option"
                 [class.app-header__language-option--active]="language.code === i18n.language()"
                 (click)="chooseLanguage(language.code)">
-                <span class="app-header__flag">{{ language.flag }}</span>
+                <span class="app-header__flag"><app-flag-icon [code]="language.code" /></span>
                 {{ language.nativeName }}
               </button>
             </li>

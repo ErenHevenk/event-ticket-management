@@ -132,9 +132,11 @@ describe('App', () => {
 
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.querySelector('.app-header__language-toggle .app-header__flag')?.textContent).toBe(
-      '🇬🇧',
-    );
+    // A flag drawn as shapes, not an emoji - Windows falls back to the two-letter country
+    // code as plain text for most flag emoji, which is what sent this looking for a fix.
+    expect(
+      element.querySelector('.app-header__language-toggle .app-header__flag svg'),
+    ).not.toBeNull();
 
     element.querySelector<HTMLButtonElement>('.app-header__language-toggle')!.click();
     await fixture.whenStable();

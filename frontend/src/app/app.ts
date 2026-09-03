@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
 import { ThemeService } from './core/theme/theme.service';
+import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
 import { TranslationService } from './core/i18n/translation.service';
 import { CategoriesApiService } from './features/categories/categories-api.service';
@@ -10,7 +11,7 @@ import { Category } from './features/categories/categories.models';
 import { VenuesApiService } from './features/venues/venues-api.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FlagIcon],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
