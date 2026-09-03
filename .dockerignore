@@ -1,0 +1,14 @@
+**/.git
+**/.vs
+**/.vscode
+**/.idea
+**/bin
+**/obj
+**/.env
+frontend/
+tests/
+tools/
+docs/
+NOTES.md
+*.md
+!README.md

@@ -215,7 +215,7 @@ reviewing somebody's open pull request.
 | Bonus | State |
 | --- | --- |
 | Dark mode | **done** - Intern 3, ADR-0301 |
-| Docker Compose running **the API as well as** PostgreSQL | half done - Compose brings up the database, the API runs on the host |
+| Docker Compose running **the API as well as** PostgreSQL | **done** - `docker compose --profile api up` |
 | Ticket email | open |
 | Event reminder notifications | open |
 | Waitlist | **done** - Intern 3, ADR-0302 |

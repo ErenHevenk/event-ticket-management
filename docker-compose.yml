@@ -1,17 +1,19 @@
 # ---------------------------------------------------------------------------
-# Local PostgreSQL for the Event & Ticket Management project.
+# Local infrastructure for the Event & Ticket Management project.
 #
-# Everyone on the team runs this identical container, so macOS and Windows share
-# the same PostgreSQL version and configuration.
+# Everyone on the team runs the same PostgreSQL container, so macOS and Windows
+# share the same version and configuration. The API can run on the host
+# (`dotnet run`, the default) or in Docker (optional profile below).
 #
 #   1. copy .env.example to .env
 #   2. choose your own POSTGRES_PASSWORD in it
 #   3. docker compose up -d
+#      docker compose --profile api up -d --build   # PostgreSQL + API
 #
 # The .env file is git-ignored: passwords never reach the repository.
 #
-# The image tag is pinned so everyone runs byte-identical PostgreSQL. Bump it
-# deliberately in a chore commit, never as a side effect of feature work.
+# The PostgreSQL image tag is pinned so everyone runs byte-identical PostgreSQL.
+# Bump it deliberately in a chore commit, never as a side effect of feature work.
 # ---------------------------------------------------------------------------
 services:
   postgres:
@@ -36,6 +38,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    profiles: ["api"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eventticket-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5080
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-eventticket};Username=${POSTGRES_USER:-eventticket};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      Jwt__Key: ${JWT_KEY:-}
+      Ai__ApiKey: ${AI_API_KEY:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-5080}:5080"
 
 volumes:
   eventticket-pgdata:

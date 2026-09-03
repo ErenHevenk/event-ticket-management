@@ -67,6 +67,16 @@ dotnet run --project src/EventTicket.API
 It applies any pending migrations and seeds the development data on startup, then serves
 Swagger at <http://localhost:5080/swagger>.
 
+To run the API in Docker instead (optional — do not start this and `dotnet run` on the same
+port at once):
+
+```bash
+docker compose --profile api up -d --build
+```
+
+`tools/setup.sh` writes `JWT_KEY` into `.env` when it creates the file; the container reads
+it from there. The default `docker compose up -d` still starts PostgreSQL only.
+
 ### 3. The frontend
 
 ```bash
@@ -118,6 +128,7 @@ dotnet test                                    # the test suite
 dotnet run --project src/EventTicket.API       # the API
 
 docker compose up -d                           # start PostgreSQL
+docker compose --profile api up -d --build     # PostgreSQL and the API (optional)
 docker compose down                            # stop it, keeping the data
 docker compose down -v                         # stop it and delete the data
 ```
