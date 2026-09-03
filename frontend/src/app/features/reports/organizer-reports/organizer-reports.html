@@ -1,0 +1,95 @@
+<section class="reports">
+  <header class="reports__head">
+    <h1>Reports</h1>
+    <p class="reports__lead">Totals across every event you run.</p>
+  </header>
+
+  @if (failed()) {
+    <p class="note note--error">Your report could not be loaded.</p>
+    <button type="button" class="button" (click)="retry()">Try again</button>
+  } @else if (loading()) {
+    <p class="note">Loading…</p>
+  } @else if (report(); as data) {
+    @if (isEmpty()) {
+      <p class="note">You have not created an event yet.</p>
+    } @else {
+      <section class="card">
+        <h2 class="card__title">Overview</h2>
+        <ul class="stats">
+          <li class="stat">
+            <span class="stat__label">Events</span>
+            <strong class="stat__value">{{ data.totalEvents }}</strong>
+          </li>
+          <li class="stat">
+            <span class="stat__label">Tickets issued</span>
+            <strong class="stat__value">{{ data.totalTicketsIssued }}</strong>
+          </li>
+          <li class="stat">
+            <span class="stat__label">Checked in</span>
+            <strong class="stat__value">{{ data.totalCheckedIn }}</strong>
+          </li>
+          <li class="stat">
+            <span class="stat__label">Average occupancy</span>
+            <strong class="stat__value">{{ data.averageOccupancyRatePercentage }}%</strong>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">Feedback</h2>
+        @if (data.totalFeedbackCount === 0) {
+          <p class="note">No feedback yet across any of your events.</p>
+        } @else {
+          <div class="overview__average">
+            <span class="overview__number">{{ data.averageRating | number: '1.1-2' }}</span>
+            <app-star-rating readonly [value]="data.averageRating" label="Average rating" />
+            <span class="overview__count">
+              {{ data.totalFeedbackCount }}
+              {{ data.totalFeedbackCount === 1 ? 'response' : 'responses' }}
+              across {{ data.totalEvents }}
+              {{ data.totalEvents === 1 ? 'event' : 'events' }}
+            </span>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">By event</h2>
+        <div class="table-scroll">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Status</th>
+                <th>Capacity</th>
+                <th>Issued</th>
+                <th>Checked in</th>
+                <th>Occupancy</th>
+                <th>Rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of data.events; track row.eventId) {
+                <tr>
+                  <td>{{ row.eventTitle }}</td>
+                  <td>{{ row.status }}</td>
+                  <td>{{ row.capacity }}</td>
+                  <td>{{ row.ticketsIssued }}</td>
+                  <td>{{ row.checkedInCount }}</td>
+                  <td>{{ row.occupancyRatePercentage }}%</td>
+                  <td>
+                    @if (row.averageRating; as rating) {
+                      {{ rating | number: '1.1-2' }}
+                    } @else {
+                      <span class="report-table__muted">No reviews yet</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</section>

@@ -7,4 +7,5 @@ namespace EventTicket.Application.Features.Venues.Commands.CreateVenue;
 public sealed record CreateVenueCommand(
     string Name,
     string Address,
+    string City,
     int Capacity) : IRequest<VenueDto>;

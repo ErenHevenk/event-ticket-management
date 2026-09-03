@@ -1,0 +1,243 @@
+using EventTicket.Application.Features.Reports.Queries.GetOrganizerReport;
+using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
+using EventTicket.Infrastructure.Persistence;
+using EventTicket.Tests.TestSupport;
+using Xunit;
+using FeedbackEntity = EventTicket.Domain.Entities.Feedback;
+
+namespace EventTicket.Tests.Application.Reports;
+
+public class GetOrganizerReportQueryHandlerTests
+{
+    private static readonly Guid OrganizerId = Guid.CreateVersion7();
+    private static readonly Guid OtherOrganizerId = Guid.CreateVersion7();
+    private static readonly Guid AdminId = Guid.CreateVersion7();
+    private static readonly Guid VenueId = Guid.CreateVersion7();
+    private static readonly Guid CategoryId = Guid.CreateVersion7();
+    private static readonly DateTimeOffset Now = FakeClock.DefaultNow;
+
+    [Fact]
+    public async Task Reports_all_zero_for_an_organizer_with_no_events()
+    {
+        await using var context = Arrange();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(0, result.TotalEvents);
+        Assert.Equal(0, result.TotalTicketsIssued);
+        Assert.Equal(0, result.TotalCheckedIn);
+        Assert.Equal(0d, result.AverageOccupancyRatePercentage);
+        Assert.Equal(0d, result.AverageRating);
+        Assert.Equal(0, result.TotalFeedbackCount);
+        Assert.Empty(result.Events);
+    }
+
+    [Fact]
+    public async Task Aggregates_tickets_across_multiple_events()
+    {
+        await using var context = Arrange();
+        var eventA = AddEvent(context, EventStatus.Completed, capacity: 10);
+        var eventB = AddEvent(context, EventStatus.Published, capacity: 5);
+
+        AddTicket(context, eventA, TicketStatus.CheckedIn);
+        AddTicket(context, eventA, TicketStatus.CheckedIn);
+        AddTicket(context, eventA, TicketStatus.Cancelled);
+        AddTicket(context, eventB, TicketStatus.Active);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalEvents);
+        // Cancelled does not occupy a seat, so issued = 2 (checked-in) + 1 (active) = 3.
+        Assert.Equal(3, result.TotalTicketsIssued);
+        Assert.Equal(2, result.TotalCheckedIn);
+
+        var rowA = Assert.Single(result.Events, row => row.EventId == eventA);
+        Assert.Equal(2, rowA.TicketsIssued);
+        Assert.Equal(2, rowA.CheckedInCount);
+        Assert.Equal(20d, rowA.OccupancyRatePercentage); // 2 checked-in / 10 capacity
+
+        var rowB = Assert.Single(result.Events, row => row.EventId == eventB);
+        Assert.Equal(1, rowB.TicketsIssued);
+        Assert.Equal(0, rowB.CheckedInCount);
+        Assert.Equal(0d, rowB.OccupancyRatePercentage); // nobody checked in yet
+    }
+
+    [Fact]
+    public async Task Excludes_a_draft_event_from_the_occupancy_average_but_still_lists_it()
+    {
+        await using var context = Arrange();
+        var published = AddEvent(context, EventStatus.Completed, capacity: 10);
+        var draft = AddEvent(context, EventStatus.Draft, capacity: 50);
+
+        AddTicket(context, published, TicketStatus.CheckedIn);
+        AddTicket(context, published, TicketStatus.CheckedIn);
+        // A Draft can never have tickets in practice, but even a stray row must not count.
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalEvents);
+        // Only the Published event's own 20% counts - not averaged with the Draft's 0%.
+        Assert.Equal(20d, result.AverageOccupancyRatePercentage);
+        Assert.Contains(result.Events, row => row.EventId == draft);
+    }
+
+    [Fact]
+    public async Task Weights_the_overall_rating_by_review_count_not_by_event()
+    {
+        await using var context = Arrange();
+        var popular = AddEvent(context, EventStatus.Completed, capacity: 10);
+        var quiet = AddEvent(context, EventStatus.Completed, capacity: 10);
+
+        AddFeedback(context, popular, rating: 1);
+        AddFeedback(context, popular, rating: 1);
+        AddFeedback(context, popular, rating: 1);
+        AddFeedback(context, quiet, rating: 5);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        // Mean-of-means would be (1 + 5) / 2 = 3. Weighted: (1+1+1+5) / 4 = 2.
+        Assert.Equal(2d, result.AverageRating);
+        Assert.Equal(4, result.TotalFeedbackCount);
+    }
+
+    [Fact]
+    public async Task Leaves_the_average_rating_null_for_an_event_with_no_reviews()
+    {
+        await using var context = Arrange();
+        var quiet = AddEvent(context, EventStatus.Completed, capacity: 10);
+        AddTicket(context, quiet, TicketStatus.CheckedIn);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        var row = Assert.Single(result.Events);
+        Assert.Null(row.AverageRating);
+        Assert.Equal(0, row.FeedbackCount);
+    }
+
+    [Fact]
+    public async Task Only_shows_the_callers_own_events_to_an_organizer()
+    {
+        await using var context = Arrange();
+        AddEvent(context, EventStatus.Published, capacity: 10);
+        AddEvent(context, EventStatus.Published, capacity: 10, organizerId: OtherOrganizerId);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(1, result.TotalEvents);
+    }
+
+    [Fact]
+    public async Task Lets_an_admin_see_every_organizers_events()
+    {
+        await using var context = Arrange();
+        AddEvent(context, EventStatus.Published, capacity: 10);
+        AddEvent(context, EventStatus.Published, capacity: 10, organizerId: OtherOrganizerId);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, AdminId, UserRole.Admin)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalEvents);
+    }
+
+    // -----------------------------------------------------------------------------------
+
+    private static GetOrganizerReportQueryHandler Handler(
+        ApplicationDbContext context, Guid userId, UserRole role) =>
+        new(context, new FakeCurrentUser(userId, role));
+
+    private static ApplicationDbContext Arrange()
+    {
+        var context = TestDatabase.Create();
+
+        context.Users.AddRange(
+            NewUser(OrganizerId, "Olivia Organizer", "organizer@eventticket.local", UserRole.Organizer),
+            NewUser(OtherOrganizerId, "Owen Organizer", "owen@eventticket.local", UserRole.Organizer),
+            NewUser(AdminId, "System Admin", "admin@eventticket.local", UserRole.Admin));
+
+        context.Venues.Add(new Venue
+        {
+            Id = VenueId, Name = "Main Auditorium", Address = "Somewhere", Capacity = 500
+        });
+        context.Categories.Add(new Category { Id = CategoryId, Name = "Software" });
+
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        return context;
+    }
+
+    private static Guid AddEvent(
+        ApplicationDbContext context, EventStatus status, int capacity, Guid? organizerId = null)
+    {
+        var eventId = Guid.CreateVersion7();
+
+        context.Events.Add(new Event
+        {
+            Id = eventId,
+            OrganizerId = organizerId ?? OrganizerId,
+            VenueId = VenueId,
+            CategoryId = CategoryId,
+            Title = "Angular and .NET Meetup",
+            Capacity = capacity,
+            Status = status,
+            StartDate = Now.AddDays(10),
+            EndDate = Now.AddDays(10).AddHours(4),
+            RegistrationStartDate = Now.AddDays(-10),
+            RegistrationEndDate = Now.AddDays(5),
+            CreatedDate = Now.AddDays(-20)
+        });
+
+        return eventId;
+    }
+
+    private static void AddTicket(ApplicationDbContext context, Guid eventId, TicketStatus status)
+    {
+        var number = context.Tickets.Local.Count + 1;
+
+        context.Tickets.Add(new Ticket
+        {
+            EventId = eventId,
+            UserId = OrganizerId, // who bought it doesn't matter for this report
+            TicketNumber = $"EVT-2026-{number:D6}",
+            QrToken = $"qr-token-{number:D6}",
+            Status = status,
+            CreatedDate = Now
+        });
+    }
+
+    private static void AddFeedback(ApplicationDbContext context, Guid eventId, int rating)
+    {
+        context.Feedbacks.Add(new FeedbackEntity
+        {
+            EventId = eventId,
+            UserId = Guid.CreateVersion7(),
+            Rating = rating,
+            Comment = null,
+            CreatedDate = Now
+        });
+    }
+
+    private static User NewUser(Guid id, string name, string email, UserRole role) => new()
+    {
+        Id = id, Name = name, Email = email, PasswordHash = "hash", Role = role, CreatedDate = Now
+    };
+}

@@ -30,6 +30,7 @@ export class EventsApiService {
     if (filters.search) params = params.set('search', filters.search);
     if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
     if (filters.venueId) params = params.set('venueId', filters.venueId);
+    if (filters.city) params = params.set('city', filters.city);
     if (filters.status) params = params.set('status', filters.status);
     if (filters.startingFrom) params = params.set('startingFrom', filters.startingFrom);
     if (filters.startingBefore) params = params.set('startingBefore', filters.startingBefore);

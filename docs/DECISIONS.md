@@ -226,6 +226,86 @@ looks when they are writing the message rather than after.
 This is a house rule about what the repository records. It is not a claim about how anybody
 should work.
 
+## ADR-0016 - No event reaches the public without an admin approving it
+
+**Status:** accepted
+
+The project lead's decision. An organizer writes an event and submits it; an Admin approves
+it; only an approved event can be published. Publishing an event nobody approved is refused.
+
+**Why a gate rather than trust.** An organizer today can put anything in front of every
+participant on the platform with one call, and there is no step between writing an event and
+the public seeing it. That is fine with five people who know each other and wrong for the
+product this is pretending to be. The gate is also the first thing that gives the Admin role
+something to do: it exists, it is seeded, and until now it differed from an Organizer only in
+being allowed to manage other people's events.
+
+**The shape.**
+
+- `EventStatus` gains `PendingApproval`. Append it rather than inserting - enums are stored
+  as strings (ADR-0006), so the number is free, and appending keeps a diff readable.
+- `Draft -> PendingApproval` is the organizer submitting. `PendingApproval -> Published` is
+  the admin approving. `PendingApproval -> Draft` is the admin rejecting.
+- **A rejection carries a reason, and the organizer sees it.** A rejection the organizer
+  cannot act on is a dead end, and they will simply resubmit the same event.
+- Rejection returns the event to `Draft` rather than inventing a `Rejected` state. The
+  organizer's next action is to edit and resubmit, which is exactly what `Draft` already
+  means, and `IsEditable` already allows.
+- An Admin approving their own event is allowed. The Admin is the approver by definition, so
+  a second Admin to approve the first one buys nothing at this size.
+- Both decisions get an `AuditLog` row. "Who let this in front of the public, and when" is
+  the question an audit trail exists to answer.
+
+**How a decision reaches the organizer - decided, see ADR-0017.** It needed answering here
+because the same missing mail infrastructure also blocks a real forgot-password flow, so one
+answer unblocks both.
+
+**The work is split.** Intern 2 owns the statuses, the transitions and the organizer half;
+Intern 4 owns the admin endpoints and the approval queue screen; Intern 5 rehearses the
+refusals. The seam is the status names and the endpoint shapes, so those get agreed between
+2 and 4 before either starts rather than discovered in a merge.
+
+## ADR-0017 - Mail goes through IEmailSender, and writes a file until it does not
+
+**Status:** accepted
+
+The project lead's decision. Outbound mail gets an interface, `IEmailSender`, and one
+implementation to begin with: it writes each message to disk as a `.eml` file instead of
+sending it. Nothing is sent anywhere yet.
+
+**Why an interface for something with one implementation.** Because three features want it
+and none of them should know how it is delivered: the approval decision reaching an organizer
+(ADR-0016), the forgot-password link (which cannot exist at all without somewhere to send
+it), and the ticket-email bonus. Writing any of them against a concrete sender would mean
+rewriting all three when the transport changes.
+
+**Why a file rather than a log line.** A log line makes forgot-password a demo prop: you
+alt-tab to a terminal and copy a link out of the scrollback. A `.eml` file opens in a mail
+client and looks like the email it is standing in for, so the flow is the real flow with a
+fake transport rather than a sketch of one. It also gives the rehearsal something to assert
+on - a file, with a recipient and a link in it - where a log line gives it almost nothing.
+
+**Why not the mail catcher, or a real provider, yet.**
+
+A catcher container (Mailpit, smtp4dev) demos better than either and its HTTP API is the
+strongest thing to write a rehearsal against. It is the intended next step, not a rejected
+option. It is not first because the Compose profile it would live behind is still in review,
+and because Intern 1 is blocked on the forgot-password flow *now* - and when the catcher
+arrives, his code does not change. That is the whole point of deciding the interface first.
+
+A real provider was considered and does not fit this project. Free tiers only deliver to
+verified addresses, and every account here is at `@eventticket.local`, a domain that does not
+exist and can never receive anything - so the demo data it would have to work with is exactly
+the data it cannot reach. Sending real mail from an internship project to arbitrary addresses
+is also a larger abuse surface than the feature is worth.
+
+**Shape.** `IEmailSender` in Application; the file implementation in Infrastructure, with the
+output directory configurable and defaulting somewhere git-ignored. It is shared
+infrastructure rather than one module's: Intern 1 builds it because forgot-password needs it
+first, and the approval notification and the ticket-email bonus are then callers, not
+rebuilds. When the transport changes it is one registration line, the same shape ADR-0010
+already uses for the assist provider.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -646,6 +726,106 @@ what changes is only whether anyone is handed it. Verified both directions again
 API: cancelling while the event is still open still promotes the oldest waiter (unchanged);
 cancelling after the organizer completes it now leaves the waitlist entry untouched and issues
 no ticket, and the same participant's feedback attempt on that event correctly comes back `403`.
+
+## ADR-0303 - Attendee export is CSV with a BOM, not a real spreadsheet file
+
+**Status:** accepted
+
+The bonus list names "CSV/Excel export of attendees." Read as CSV-with-a-UTF-8-BOM: it opens
+correctly in Excel, Google Sheets and Numbers with the right columns and no mangled non-ASCII
+names, and needs nothing beyond `System.Text`. A real `.xlsx` writer (ClosedXML, EPPlus) would
+be the first third-party dependency this feature needs, a new `Directory.Packages.props` entry
+under this repo's central package management, and - going by ADR-0002's own MediatR discussion
+- a licence question, for a feature nobody asked for by that specific format. If a real
+spreadsheet ever becomes a requirement rather than a nice-to-have, this ADR is where that
+tradeoff gets reopened.
+
+**`AttendeeCsvFormatter`** (`Application/Features/Tickets/Common/`) is an `internal static
+class`, not a DI-registered service - the same shape as `EventDashboardComposer`, not
+`IQrCodeGenerator`. The difference is real, not stylistic: `IQrCodeGenerator` wraps an actual
+NuGet package and belongs in `Infrastructure` for exactly that reason; CSV escaping here is
+`System.Text` string formatting with nothing to wrap. It has no test file of its own either,
+matching `EventDashboardComposer`'s own precedent (no direct test exists for it) - both are
+exercised through the handler that calls them rather than a dedicated internal-visibility seam,
+since this project has no `InternalsVisibleTo` from `Application` into `Tests` (only
+`Infrastructure` has one) and adding one for a single bonus-feature helper felt like more
+surface than the feature earns. The escaping algorithm - the one part of this feature that is a
+real algorithm - is covered by `GetEventAttendeesExportQueryHandlerTests`'s
+`Quotes_a_name_that_would_otherwise_break_the_csv`, which forces a comma and an embedded quote
+through a real attendee row rather than calling the formatter directly.
+
+**Cancelled tickets stay in the export**, distinguished by the `Status` column rather than
+filtered out. An organizer asking "who was on my list" wants the full record, including
+whoever changed their mind - the CSV is a report, not a current-roster query.
+
+**`AttendeesController`, not `TicketsController`.** `TicketsController` carries a class-level
+`[Authorize(Roles = Roles.Participant)]`; ASP.NET Core ANDs a class-level and method-level
+`[Authorize]` together rather than treating the method's roles as an override, and `UserRole` is
+a single value per account, so an organizer-only action there would lock out every organizer,
+including the one who owns the event. New controller, same reasoning
+`EventDashboardController`'s own doc comment already states for the same problem shape.
+Ownership reuses **Rule 11** (`EventRules.CanBeManagedBy`) exactly as
+`GetEventFeedbacksQueryHandler` already does - no new domain rule.
+
+**`Content-Disposition` needed an explicit CORS exposed-header entry.** It is not one of the
+handful of response headers a browser exposes to script by default, so
+`response.headers.get('Content-Disposition')` on the frontend silently returned `null` until
+`Program.cs`'s `AngularCorsPolicy` added `.WithExposedHeaders("Content-Disposition")` - found
+during design review, not after shipping, but exactly the kind of gap that only shows up once
+frontend and backend are both in the picture, since each half looks correct in isolation.
+
+**Blob-mode error responses need their own parsing on the frontend.** `responseType: 'blob'` is
+new to this codebase - no existing service had used it before this feature, because no existing
+endpoint returns a file. The gotcha: a non-2xx response's body still arrives as a `Blob`, not a
+parsed `ProblemDetails` object, even though the server wrote `application/problem+json` for
+every 403/404 the same as any other endpoint. `AttendeeExportApiService` reads the blob's text
+and parses it by hand for `.detail`, falling back to a generic message if that fails.
+
+## ADR-0304 - The organizer report reuses the dashboard's occupancy formula, weights the average rating by review, and drops Drafts from the occupancy figure
+
+**Status:** accepted
+
+**Occupancy is `checkedIn / Capacity`, the same formula `EventDashboardComposer` already uses
+for one event - a door check-in rate, not seats currently held.** Worth stating plainly because
+it would have been easy to write `(Active + CheckedIn) / Capacity` instead, since
+`TicketRules.OccupiesSeat` (which does mean that) is right there and already used to compute
+`TicketsIssued` on the same row. Using anything other than the dashboard's own formula here
+would mean this report and `GET /api/events/{id}/dashboard` disagree about the same event's
+occupancy - two numbers claiming to answer the same question differently is worse than either
+number being simple.
+
+**`AverageOccupancyRatePercentage` only counts events that have left `Draft`.** A Draft has
+never opened for registration, so it always sits at 0% occupancy for a reason that has nothing
+to do with how the organizer's events actually perform - including it would just drag the
+average down for every organizer who has an event still being written. It still appears in the
+`Events` list with its own (zero) row; only the aggregate figure excludes it.
+
+**`AverageRating` is weighted by review, not averaged by event.** `sum of every individual
+rating across every one of the organizer's events / total review count` - not the mean of each
+event's own average. An event with 200 reviews and one with 2 do not get an equal vote; the
+weighted figure is what `GetEventFeedbackSummaryStatsQueryHandler` already computes within one
+event, extended across many.
+
+**Both cross-event averages are zero-guarded**, the same `count == 0 ? 0d : ...` idiom that
+handler already uses - an organizer with no feedback yet, or whose events are all still Draft,
+gets a report with zeros rather than a `500`. `System.Text.Json` throws on `NaN` by default,
+and both are real `0/0` cases for a brand-new organizer, not edge cases invented for
+completeness.
+
+**Three database round trips, not one per event** - the organizer's events, then one grouped
+query each for ticket-status buckets and feedback buckets, both filtered by
+`eventIds.Contains(...)` and folded together in memory. An organizer with zero events short-
+circuits before the second and third queries fire at all.
+
+**New `OrganizerReportsController`, not an action on `EventsController`** - the same "avoid
+colliding with another intern's controller" reasoning `EventDashboardController`'s own doc
+comment already states, applied again to keep Intern 2's file untouched.
+
+**The per-event table shows the rating as plain text, not a `<app-star-rating>` per row.** The
+aggregate widget above the table reuses `organizer-feedback-panel.html`'s star-and-average
+pattern near verbatim, but a table already dense with seven columns per event does not need a
+star icon repeated down a column - a number reads faster there, and "No reviews yet" in place
+of a rating is clearer in text than an empty star row would be.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 

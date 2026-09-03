@@ -3,10 +3,11 @@ import { Component, OnDestroy, effect, inject, input, signal } from '@angular/co
 import { EventHubService, HUB_EVENTS } from '../../core/realtime/event-hub.service';
 import { CheckInRecorded, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
 import { DashboardApiService } from './dashboard-api.service';
+import { ExportAttendeesButton } from './export-attendees-button/export-attendees-button';
 
 @Component({
   selector: 'app-live-dashboard',
-  imports: [DatePipe],
+  imports: [DatePipe, ExportAttendeesButton],
   styleUrl: './live-dashboard.scss',
   templateUrl: './live-dashboard.html',
 })

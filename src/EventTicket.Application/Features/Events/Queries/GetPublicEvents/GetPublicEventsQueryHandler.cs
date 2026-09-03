@@ -38,6 +38,12 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
             query = query.Where(e => e.VenueId == venueId);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.City))
+        {
+            var city = request.City.Trim().ToLowerInvariant();
+            query = query.Where(e => e.Venue!.City.ToLower() == city);
+        }
+
         if (request.StartingFrom is { } from)
         {
             query = query.Where(e => e.StartDate >= from);

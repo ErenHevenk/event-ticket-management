@@ -1,0 +1,9 @@
+<div class="export-attendees-button">
+  @if (errorMessage()) {
+    <p class="export-attendees-button__error">{{ errorMessage() }}</p>
+  }
+
+  <button type="button" class="button" (click)="download()" [disabled]="downloading()">
+    {{ downloading() ? 'Preparing…' : 'Export attendees (CSV)' }}
+  </button>
+</div>

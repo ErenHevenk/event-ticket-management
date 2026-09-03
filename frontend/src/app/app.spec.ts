@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 
@@ -123,6 +123,24 @@ describe('App', () => {
     const element = await render();
 
     expect(element.querySelector('.app-header__destinations')).toBeNull();
+  });
+
+  it('sends a signed-out user away from the page they were on', async () => {
+    // Otherwise signing out from an organizer- or staff-only screen leaves that screen on
+    // the glass, now rendered for an anonymous visitor.
+    signIn('Organizer');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const router = TestBed.inject(Router);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const signOutButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.app-header__link-button',
+    );
+    signOutButton.click();
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('the theme toggle flips data-theme on the document element', async () => {

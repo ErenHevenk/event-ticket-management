@@ -69,7 +69,7 @@ public class GetTicketDetailsQueryHandlerTests
             new User { Id = ParticipantId, Name = "Pat Participant", Email = "participant@eventticket.local", PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = now },
             new User { Id = organizerId, Name = "Olivia Organizer", Email = "organizer@eventticket.local", PasswordHash = "hash", Role = UserRole.Organizer, CreatedDate = now });
 
-        context.Venues.Add(new Venue { Id = venueId, Name = "Main Auditorium", Address = "Somewhere", Capacity = 500 });
+        context.Venues.Add(new Venue { Id = venueId, Name = "Main Auditorium", Address = "Somewhere", City = "Istanbul", Capacity = 500 });
         context.Categories.Add(new Category { Id = categoryId, Name = "Software" });
 
         context.Events.Add(new Event
