@@ -59,6 +59,24 @@ Every item is one branch and one pull request. Tick them as they merge.
       one line in that handler, not a rebuild of this one. See the shared board below
 - [x] Angular sign-in and sign-up screens, and the sign-out path
 - [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
+- [ ] **Signing out leaves you on the page you were on.** `App.signOut()` calls
+      `AuthService.signOut()` and navigates nowhere, so the screen stays put — on a page the
+      signed-out user can no longer load. Send them to `/sign-in`. The interceptor calls the
+      same method on a failed refresh, so fix it where both paths meet
+- [ ] **Signing in lands on `/profile`.** `sign-in-page.ts` defaults `returnUrl` to
+      `'/profile'`; it should be `'/'`. The home page is the screen that offers each role
+      what that role actually does, which is why it exists (#37). An explicit `returnUrl`
+      must still win
+- [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
+      a reset screen. Two things not to get wrong: the response must be identical whether or
+      not the address exists, or it becomes an account-enumeration oracle, and the request
+      endpoint needs a rate limit. **Delivery is an open decision — see ADR-0016**
+- [ ] **The auth screens speak Turkish.** `sign-in-page.ts`, `sign-up-page.ts`,
+      `auth.service.ts`, `access-denied-page.html` and both sign-in and sign-up templates
+      carry Turkish user-facing strings. `docs/TEAM_SYNC.md` **Language** says everything
+      inside the repository is English, these documents and the UI included. Sweep them in
+      one pass rather than one at a time, and do it in the same branch as the forgot-password
+      work if it touches the same files
 
 ### Intern 2 - Events, venues, categories
 
@@ -71,6 +89,17 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Angular event form and event list screens
 - [x] Drop `<app-ai-description-assistant>` into the event form and delete
       `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
+- [ ] **The approval gate, organizer half.** Nothing reaches the public without an admin
+      saying so — the lead's decision, ADR-0016. Add `PendingApproval` to `EventStatus`
+      (append it; enums are stored as strings per ADR-0006, so the number is free), teach
+      `EventRules.CanTransitionTo` the new edges, add *submit for approval*
+      (`Draft -> PendingApproval`), and **refuse publishing an event that was never
+      approved**. A rejected event returns to `Draft` carrying its reason so the organizer
+      can fix it and resubmit. The organizer screens show which state an event is in and
+      what the organizer can do next. `docs/API_CONTRACTS.md`, `docs/DATA_MODEL.md` and
+      `docs/BUSINESS_RULES.md` in the same commits, plus your own ADR for the mechanics.
+      **Intern 4 builds the admin half on the statuses and endpoints you define, so agree
+      the shape with them before either of you starts**
 
 ### Intern 3 - Tickets and capacity
 
@@ -79,6 +108,25 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Capacity check inside a transaction
 - [x] Cancel a ticket and return the seat
 - [x] My tickets screen with the QR image
+- [ ] **The role badge in the header is unreadable in dark mode.** `app.scss` sets
+      `.app-header__role { background: #eef0f4 }` and `.app-header__name { color: #5b6270 }`
+      as raw hex, so both keep their light-theme values while the text around them flips.
+      The tokens already exist — `--colour-neutral-surface`, `--colour-text`,
+      `--colour-text-muted` — and are defined for both themes. This is the same bug as #27
+      on the star rating, one file over
+- [ ] **The dark-mode sun looks like a blob.** The toggle renders `&#9728;`, U+2600 BLACK SUN
+      WITH RAYS, which most system fonts draw as a filled disc with barely visible rays.
+      U+263C (WHITE SUN WITH RAYS) reads far better, and a small inline SVG reads better
+      still and stops depending on which font the machine has
+- [ ] **Light mode does not separate the shell from the page.** `--colour-surface` is
+      `#ffffff` against a `#f6f7f9` background with a `#e2e5ea` border — about as close as
+      three colours can be while still being different, so the header and the page melt into
+      each other and the eye has to hunt for the edge. Dark mode does not have this problem.
+      Give the header a real edge in light mode
+- [ ] **A contrast pass over both themes**, once those three are in. Two of these were the
+      same mistake made twice, so it is worth a rule as well as a fix: colours come from the
+      tokens, never from a hex literal in a component stylesheet. Worth a line in
+      `docs/TEAM_SYNC.md` next to the other conventions
 
 ### Intern 4 - Check-in and the live dashboard
 
@@ -88,6 +136,13 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Dashboard counters endpoint
 - [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
 - [x] Angular check-in screen and the live organizer dashboard
+- [ ] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
+      statuses Intern 2 defines — **agree the shape with them before either of you starts**.
+      A rejection carries a reason, the reason reaches the organizer, and the event goes back
+      to `Draft` so it can be fixed and resubmitted; a rejection with no reason is a dead end
+      for whoever has to act on it. Both decisions get an `AuditLog` row — this is exactly
+      the "critical operation" the shared board item below is about. Then the admin queue
+      screen: what is waiting, who submitted it, and approve or reject without leaving it
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -102,6 +157,19 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Assist summary card on the organizer feedback screen
 - [x] Component tests once the screens settle
 - [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
+- [ ] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
+      them is a way the demo can go wrong in front of people: publishing an event that was
+      never approved, an organizer calling the admin-only approve endpoint, approving an
+      event that is not pending, and a rejection with no reason. `tools/rehearse.ps1` and
+      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves
+- [ ] **The seeder shows the gate.** A fresh clone seeds 4 categories, 2 venues and 5 users
+      and no events, so nothing on screen says an approval step exists. Seed one event
+      waiting for approval so the admin queue is not empty on a first run, and keep the
+      "no events, no tickets" rule for everything else — a demo should still show the real
+      flow rather than rows somebody inserted
+- [ ] **Run the whole thing end to end before the demo** — every screen, both themes, all
+      four roles, on the current `develop`. Half the items on this board came from opening
+      the app and looking at it rather than from a failing test
 
 ### Shared
 
