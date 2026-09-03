@@ -31,7 +31,7 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
 
         if (events.Count == 0)
         {
-            return new OrganizerReportDto(0, 0, 0, 0d, null, 0, []);
+            return new OrganizerReportDto(0, 0, 0, 0, 0d, null, 0, []);
         }
 
         var eventIds = events.Select(@event => @event.Id).ToList();
@@ -58,7 +58,9 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
         // figure toward zero for no reason related to how the organizer's events perform.
         // Summed, then divided once, not averaged per event - the same reason the rating
         // below is weighted by review rather than by event: a 4-seat event and a 200-seat
-        // event should not get an equal vote in one organizer-wide figure.
+        // event should not get an equal vote in one organizer-wide figure. countedCapacity
+        // is also returned as TotalCapacity, so a caller can check the percentage against
+        // TotalCheckedIn themselves instead of taking it on faith - the exact gap #56 found.
         var countedCapacity = 0;
         var countedCheckedIn = 0;
 
@@ -127,6 +129,7 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
             events.Count,
             rows.Sum(row => row.TicketsIssued),
             rows.Sum(row => row.CheckedInCount),
+            countedCapacity,
             overallOccupancy,
             averageRatingOverall,
             totalFeedbackCount,

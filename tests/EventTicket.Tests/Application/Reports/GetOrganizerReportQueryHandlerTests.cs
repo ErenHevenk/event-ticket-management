@@ -28,6 +28,7 @@ public class GetOrganizerReportQueryHandlerTests
         Assert.Equal(0, result.TotalEvents);
         Assert.Equal(0, result.TotalTicketsIssued);
         Assert.Equal(0, result.TotalCheckedIn);
+        Assert.Equal(0, result.TotalCapacity);
         Assert.Equal(0d, result.OverallOccupancyRatePercentage);
         Assert.Null(result.AverageRating);
         Assert.Equal(0, result.TotalFeedbackCount);
@@ -86,6 +87,8 @@ public class GetOrganizerReportQueryHandlerTests
         Assert.Equal(2, result.TotalEvents);
         // Only the Published event's own 20% counts - not blended with the Draft's own rate.
         Assert.Equal(20d, result.OverallOccupancyRatePercentage);
+        // The Draft's 50 seats are out of the denominator too, not just out of the average.
+        Assert.Equal(10, result.TotalCapacity);
         Assert.Contains(result.Events, row => row.EventId == draft);
     }
 
@@ -111,6 +114,12 @@ public class GetOrganizerReportQueryHandlerTests
         // 251 admissions against 510 seats - it is 49.2: the ten-seat room does not get an
         // equal vote against the five-hundred-seat one.
         Assert.Equal(49.2d, result.OverallOccupancyRatePercentage);
+        // TotalCapacity is the same 510 the percentage was computed from, so a caller can
+        // reproduce it from TotalCheckedIn and TotalCapacity rather than take it on faith.
+        Assert.Equal(510, result.TotalCapacity);
+        Assert.Equal(
+            result.OverallOccupancyRatePercentage,
+            Math.Round(100d * result.TotalCheckedIn / result.TotalCapacity, 1, MidpointRounding.AwayFromZero));
     }
 
     [Fact]

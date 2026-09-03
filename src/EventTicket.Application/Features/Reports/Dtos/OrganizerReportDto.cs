@@ -7,6 +7,7 @@ public sealed record OrganizerReportDto(
     int TotalEvents,
     int TotalTicketsIssued,
     int TotalCheckedIn,
+    int TotalCapacity,
     double OverallOccupancyRatePercentage,
     double? AverageRating,
     int TotalFeedbackCount,
