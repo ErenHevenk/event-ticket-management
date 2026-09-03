@@ -65,6 +65,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/events/event-form/edit-event-page').then((m) => m.EditEventPage),
   },
+  {
+    path: 'organizer/reports',
+    title: 'Reports',
+    canActivate: [requireRole('Organizer', 'Admin')],
+    loadComponent: () =>
+      import('./features/reports/organizer-reports/organizer-reports').then(
+        (m) => m.OrganizerReports,
+      ),
+  },
 
   // --- Tickets and QR (Intern 3) ------------------------------------------------------
   {
