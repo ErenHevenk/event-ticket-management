@@ -20,20 +20,10 @@
   text-decoration: none;
 }
 
-.app-header__logo-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--colour-primary);
-  flex-shrink: 0;
-}
-
 .app-header__logo {
-  width: 20px;
-  height: 20px;
+  width: 38px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 .app-header__brand-name {
