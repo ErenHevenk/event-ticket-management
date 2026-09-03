@@ -23,23 +23,32 @@ internal static class AttendeeCsvFormatter
     private static readonly string[] Header =
         ["Ticket number", "Name", "Email", "Status", "Registered", "Checked in"];
 
+    /// <summary>
+    /// RFC 4180 specifies CRLF, and a file a caller downloads must not change shape with
+    /// whatever OS the API happens to be running on. <c>AppendLine</c> emits
+    /// <see cref="Environment.NewLine"/> instead, which is CRLF on Windows and LF on Linux -
+    /// harmless until the same code runs on both, at which point the bytes this endpoint
+    /// returns depend on the server. Deliberate; do not swap this back for <c>AppendLine</c>.
+    /// </summary>
+    private const string LineBreak = "\r\n";
+
     public static string Write(IEnumerable<AttendeeRow> rows)
     {
         var builder = new StringBuilder();
-        builder.AppendLine(string.Join(',', Header));
+        builder.Append(string.Join(',', Header)).Append(LineBreak);
 
         foreach (var row in rows)
         {
             var checkedIn = row.CheckedInDate is { } date ? FormatDate(date) : string.Empty;
 
-            builder.AppendLine(string.Join(
+            builder.Append(string.Join(
                 ',',
                 Escape(row.TicketNumber),
                 Escape(row.Name),
                 Escape(row.Email),
                 row.Status.ToString(),
                 FormatDate(row.RegisteredDate),
-                checkedIn));
+                checkedIn)).Append(LineBreak);
         }
 
         return builder.ToString();
