@@ -112,6 +112,20 @@ $staff = Token "staff@eventticket.local"
 $participant1 = Token "participant1@eventticket.local"
 $participant2 = Token "participant2@eventticket.local"
 
+# Getting an event in front of participants is two acts now: its organizer submits it, and an
+# Admin approves it (ADR-0016). Submitting is also what claims the room (ADR-0206), so the
+# venue scenarios below still go through the API and are unaffected by any of this.
+#
+# The approve endpoint is Intern 4's and has not landed yet, so the second half is a direct
+# UPDATE. This function is the only place in the script that knows: when
+# POST /api/events/{id}/approve exists, the Sql line becomes a Req line and nothing else here
+# changes. Until it does, the scenarios below are rehearsing against a room whose door was
+# opened by hand, which is worth knowing when reading a green run.
+function Publish($id) {
+    Req POST "/api/events/$id/submit-for-approval" $organizer $null | Out-Null
+    Sql "UPDATE events SET status = 'Published' WHERE id = '$id';" | Out-Null
+}
+
 $venueId = (Sql "SELECT id::text FROM venues WHERE name='Main Auditorium';").Trim()
 $categoryId = (Sql "SELECT id::text FROM categories WHERE name='Software';").Trim()
 
@@ -138,7 +152,7 @@ Section "1. The event fills up, and the next registration is refused"
 
 $soldOut = Req POST "/api/events" $organizer (EventBody $eventDay "Sold out" 1 10 14)
 $soldOutId = ($soldOut.Body | ConvertFrom-Json).id
-Req POST "/api/events/$soldOutId/publish" $organizer $null | Out-Null
+Publish $soldOutId
 
 Check "the one seat is taken" 201 (Req POST "/api/events/$soldOutId/tickets" $participant1 @{}).Status ""
 $full = Req POST "/api/events/$soldOutId/tickets" $participant2 @{}
@@ -150,7 +164,7 @@ Section "2. The same participant registers twice"
 
 $twice = Req POST "/api/events" $organizer (EventBody $eventDay "Register twice" 10 16 18)
 $twiceId = ($twice.Body | ConvertFrom-Json).id
-Req POST "/api/events/$twiceId/publish" $organizer $null | Out-Null
+Publish $twiceId
 
 Check "the first registration succeeds" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 @{}).Status ""
 $duplicate = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
@@ -168,12 +182,12 @@ Check "two overlapping drafts both exist" 201 $draftB.Status "a draft does not h
 $draftAId = ($draftA.Body | ConvertFrom-Json).id
 $draftBId = ($draftB.Body | ConvertFrom-Json).id
 
-Check "the first to publish takes the room" 200 (Req POST "/api/events/$draftAId/publish" $organizer $null).Status ""
-$secondPublish = Req POST "/api/events/$draftBId/publish" $organizer $null
-Check "the second is refused, and named" 409 $secondPublish.Status (Detail $secondPublish)
+Check "the first to submit takes the room" 200 (Req POST "/api/events/$draftAId/submit-for-approval" $organizer $null).Status ""
+$secondSubmit = Req POST "/api/events/$draftBId/submit-for-approval" $organizer $null
+Check "the second is refused, and named" 409 $secondSubmit.Status (Detail $secondSubmit)
 
 $intoTakenSlot = Req POST "/api/events" $organizer (EventBody $clashDay "Too late" 10 11 13)
-Check "and a new draft into that slot too" 409 $intoTakenSlot.Status "told early, not at publish time"
+Check "and a new draft into that slot too" 409 $intoTakenSlot.Status "told early, not at approval time"
 
 # --- 4. the numbers cannot be edited out from under people ----------------------
 
@@ -182,7 +196,7 @@ Section "4. Capacity cannot be cut below what is already held"
 # A room for five, with two seats already taken.
 $busy = Req POST "/api/events" $organizer (EventBody $eventDay "Two seats held" 5 20 22)
 $busyId = ($busy.Body | ConvertFrom-Json).id
-Req POST "/api/events/$busyId/publish" $organizer $null | Out-Null
+Publish $busyId
 Req POST "/api/events/$busyId/tickets" $participant1 @{} | Out-Null
 Req POST "/api/events/$busyId/tickets" $participant2 @{} | Out-Null
 
@@ -224,7 +238,7 @@ Section "7. The door admits once and refuses the rest"
 
 $door = Req POST "/api/events" $organizer (EventBody $eventDay "Check-in rehearsal" 10 23 24)
 $doorId = ($door.Body | ConvertFrom-Json).id
-Req POST "/api/events/$doorId/publish" $organizer $null | Out-Null
+Publish $doorId
 
 $doorTicket = Req POST "/api/events/$doorId/tickets" $participant1 @{}
 $doorTicketNumber = ($doorTicket.Body | ConvertFrom-Json).ticketNumber
@@ -242,7 +256,7 @@ Check "  ...and counts one check-in" 1 (($metrics.Body | ConvertFrom-Json).check
 $cancelDay = $eventDay.AddDays(2)
 $cancelled = Req POST "/api/events" $organizer (EventBody $cancelDay "Cancelled at door" 10 10 14)
 $cancelledId = ($cancelled.Body | ConvertFrom-Json).id
-Req POST "/api/events/$cancelledId/publish" $organizer $null | Out-Null
+Publish $cancelledId
 
 $cancelTicket = Req POST "/api/events/$cancelledId/tickets" $participant1 @{}
 $cancelTicketId = ($cancelTicket.Body | ConvertFrom-Json).id
@@ -255,7 +269,7 @@ Check "  ...with the cancelled code" "TICKET_CANCELLED" (ErrorCode $cancelScan) 
 
 $staffOnly = Req POST "/api/events" $organizer (EventBody $cancelDay "Staff only" 10 16 18)
 $staffOnlyId = ($staffOnly.Body | ConvertFrom-Json).id
-Req POST "/api/events/$staffOnlyId/publish" $organizer $null | Out-Null
+Publish $staffOnlyId
 $staffOnlyTicket = Req POST "/api/events/$staffOnlyId/tickets" $participant2 @{}
 $staffOnlyNumber = ($staffOnlyTicket.Body | ConvertFrom-Json).ticketNumber
 
@@ -273,7 +287,7 @@ $assistDay = $eventDay.AddDays(3)
 
 $reviewed = Req POST "/api/events" $organizer (EventBody $assistDay "Reviewed afterwards" 10 8 9)
 $reviewedId = ($reviewed.Body | ConvertFrom-Json).id
-Req POST "/api/events/$reviewedId/publish" $organizer $null | Out-Null
+Publish $reviewedId
 Req POST "/api/events/$reviewedId/tickets" $participant1 @{} | Out-Null
 Req POST "/api/events/$reviewedId/tickets" $participant2 @{} | Out-Null
 Req POST "/api/events/$reviewedId/complete" $organizer $null | Out-Null
@@ -302,7 +316,7 @@ Check "so are the average and the spread" 200 (Req GET "/api/events/$reviewedId/
 $empty = Req POST "/api/events" $organizer (EventBody $assistDay "Nothing to summarise" 10 20 21)
 Check "an event nobody reviewed" 201 $empty.Status (Detail $empty)
 $emptyId = ($empty.Body | ConvertFrom-Json).id
-Req POST "/api/events/$emptyId/publish" $organizer $null | Out-Null
+Publish $emptyId
 Req POST "/api/events/$emptyId/complete" $organizer $null | Out-Null
 
 $nothing = (Req POST "/api/ai/events/$emptyId/feedback-summary" $organizer @{}).Body | ConvertFrom-Json
