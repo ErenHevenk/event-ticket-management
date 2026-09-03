@@ -200,6 +200,17 @@ Everything inside the repository is English: code, identifiers, DTOs, routes, ta
 columns, comments, tests, file names, branch names, commit messages, pull request titles and
 bodies, and these documents.
 
+## Theme colours
+
+Colours come from the tokens in `frontend/src/styles.scss` (`--colour-text`,
+`--colour-surface`, `--colour-border`, and the rest), never from a hex literal in a component
+stylesheet. A raw hex value keeps its light-theme colour when the page switches to dark, which
+reads as a real bug (unreadable text, a badge that vanishes into its own background) rather
+than a style nit. This is the same mistake fixed twice now - the star rating (#27) and the
+header's role badge - so it is a rule, not just those two fixes: if the colour you need does
+not have a token yet, add one to `styles.scss` for both themes rather than reaching for a hex
+value locally.
+
 ## Commits
 
 Conventional Commits, in the imperative:
