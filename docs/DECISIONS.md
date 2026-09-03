@@ -196,6 +196,36 @@ which did nothing but accept a pasted token. Same reasoning, same lifetime.
 Both are removed in this pull request, which lands the real login endpoint and the real
 `/sign-in` screen the temporary route named as its replacement.
 
+## ADR-0015 - Commits and pull requests carry no tooling attribution
+
+**Status:** accepted
+
+A commit is a record of what changed and why. What was used to type it is not part of that
+record, and putting it there costs us three things.
+
+It dates badly. Tooling changes over the life of a project, and a footer naming whatever was
+current in week one is noise by week ten — nobody ever goes back to clean those up.
+
+It is not attribution anybody can act on. `Co-Authored-By` earns its place because a reader
+can go and ask that person about the change. A footer naming a tool answers nobody's question
+and appears in `git shortlog` as though it were a contributor.
+
+It is inconsistent across the team. Five people with five setups produce five different
+footers in one history, which makes `git log` harder to read than it needs to be — and the
+inconsistency is the part that shows, not the content.
+
+So: no attribution trailers and no generator footers in commit messages, pull request titles
+and bodies, code comments, or these documents. `Co-Authored-By` stays available for its real
+purpose, a named colleague on this team who genuinely co-wrote the change.
+
+Several of our setups offer to append such a footer automatically, so turning that off is part
+of setting up to work on this repository. The rule is in the Commits section of
+`docs/TEAM_SYNC.md` next to the Conventional Commits format, because that is where somebody
+looks when they are writing the message rather than after.
+
+This is a house rule about what the repository records. It is not a claim about how anybody
+should work.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
