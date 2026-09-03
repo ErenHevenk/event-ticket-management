@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-412 backend tests and 198 in the browser. xUnit and NSubstitute on one side
+414 backend tests and 199 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -216,6 +216,13 @@ Every negative suite here has been mutation-checked:
   replaced with `if (true)`, so every event counts toward it regardless of status.
   `Excludes_a_draft_event_from_the_occupancy_average_but_still_lists_it` went red - the average
   moved from the Published event's own 20% to 10%, the mean of that and the Draft's 0%.
+- The weighted occupancy sum in `GetOrganizerReportQueryHandler` reverted to the original
+  `Average()` of each row's own percentage (the bug #56 reported). `Weights_the_overall_
+  occupancy_by_seat_count_not_by_event` went red - a 500-seat event and a 10-seat event
+  produced 30.0 (the mean of the two rows) instead of 49.2 (251 admissions over 510 seats).
+- The totals' `AverageRating` reverted from `null` to `0d` when nobody has rated anything
+  (the other half of #56). `Leaves_the_overall_rating_null_when_none_of_the_organizers_events_
+  have_feedback` went red.
 
 - The request token in `OrganizerFeedbackPanel.load` replaced with a constant, so any
   response applies whichever load it belongs to. `ignores a response for the event it has

@@ -606,7 +606,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "totalEvents": 2,
   "totalTicketsIssued": 12,
   "totalCheckedIn": 5,
-  "averageOccupancyRatePercentage": 41.7,
+  "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
   "events": [
@@ -636,9 +636,12 @@ parameters; the organizer is taken from the token. See ADR-0304.
 }
 ```
 
-`averageRating` on a row is `null`, not `0`, when the event has no reviews yet - not the same
-claim as a one-star average. `averageOccupancyRatePercentage` is computed only over events that
-have left `Draft`, so a brand-new organizer's unpublished events do not drag the figure down.
+`averageRating` is `null`, not `0`, on a row **and in the totals**, when nothing has been rated
+yet - not the same claim as a one-star average. `overallOccupancyRatePercentage` is computed
+only over events that have left `Draft`, so a brand-new organizer's unpublished events do not
+drag the figure down; it is the checked-in count over the capacity of those events summed
+first and divided once, not a mean of each event's own row, for the same reason
+`averageRating` is weighted by review rather than by event. See ADR-0304.
 
 ---
 
