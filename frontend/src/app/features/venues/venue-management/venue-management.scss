@@ -1,0 +1,104 @@
+.venues {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.venues__head h1 {
+  margin: 0 0 0.4rem;
+}
+
+.venues__lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--colour-text-muted);
+  font-size: 0.92rem;
+}
+
+.venues__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.venues__form-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.venues__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.venues__field--wide {
+  grid-column: 1 / -1;
+}
+
+.venues__form-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.venues__scroll {
+  overflow-x: auto;
+}
+
+.venues__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.venues__caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 0.5rem;
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+.venues__table th,
+.venues__table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--colour-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.venues__table thead th {
+  color: var(--colour-text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom-color: var(--colour-border-strong);
+  white-space: nowrap;
+}
+
+.venues__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row the form is currently bound to, so a long list does not leave somebody wondering
+   which venue they are editing. */
+.venues__row--editing {
+  background: var(--colour-info-surface);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

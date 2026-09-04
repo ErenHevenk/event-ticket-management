@@ -71,6 +71,18 @@ export const DESTINATIONS: readonly Destination[] = [
     roles: ['Staff', 'Admin'],
   },
   {
+    path: '/admin/venues',
+    label: 'nav.venues.label',
+    description: 'nav.venues.description',
+    roles: ['Admin'],
+  },
+  {
+    path: '/admin/categories',
+    label: 'nav.categories.label',
+    description: 'nav.categories.description',
+    roles: ['Admin'],
+  },
+  {
     path: '/profile',
     label: 'nav.profile.label',
     description: 'nav.profile.description',
