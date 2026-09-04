@@ -25,4 +25,12 @@ public sealed record EventDetailDto(
     DateTimeOffset RegistrationEndDate,
     int Capacity,
     EventStatus Status,
+
+    /// <summary>
+    /// Why an Admin sent this event back, or null. Only ever set on a Draft that has been
+    /// rejected once and not yet resubmitted, so the organizer screens can show it beside
+    /// the status without asking anywhere else what happened.
+    /// </summary>
+    string? RejectionReason,
+
     DateTimeOffset CreatedDate);

@@ -123,7 +123,7 @@ describe('EventsApiService', () => {
 
   describe('the lifecycle actions', () => {
     it.each([
-      ['publish', () => service.publish('event-1')],
+      ['submit-for-approval', () => service.submitForApproval('event-1')],
       ['close-registration', () => service.closeRegistration('event-1')],
       ['complete', () => service.complete('event-1')],
       ['cancel', () => service.cancel('event-1')],

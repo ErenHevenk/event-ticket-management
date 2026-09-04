@@ -179,13 +179,13 @@
         {{ isEditing() ? i18n.t('eventForm.save') : i18n.t('eventForm.saveAsDraft') }}
       </button>
 
-      @if (canPublish()) {
+      @if (canSubmitForApproval()) {
         <button
           class="button button--primary"
           type="button"
           [disabled]="!canSubmit()"
-          (click)="saveAndPublish()">
-          {{ i18n.t('eventForm.saveAndPublish') }}
+          (click)="saveAndSubmitForApproval()">
+          {{ i18n.t('eventForm.saveAndSubmitForApproval') }}
         </button>
       }
     </div>

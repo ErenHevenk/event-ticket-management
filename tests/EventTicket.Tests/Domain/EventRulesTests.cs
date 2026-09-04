@@ -30,11 +30,16 @@ public class EventRulesTests
 
     [Theory]
     [InlineData(EventStatus.Draft, false)]
+    // Registration being closed on a submitted event is not the same thing as it not being
+    // seen. Showing it would put an event in front of participants that no Admin has decided
+    // about, which is the whole of ADR-0016 undone from the reading side.
+    [InlineData(EventStatus.PendingApproval, false)]
     [InlineData(EventStatus.Published, true)]
     [InlineData(EventStatus.RegistrationClosed, true)]
     [InlineData(EventStatus.Completed, true)]
     [InlineData(EventStatus.Cancelled, true)]
-    public void Only_a_draft_is_hidden_from_participants(EventStatus status, bool expected) =>
+    public void A_draft_and_a_submission_are_hidden_from_participants(
+        EventStatus status, bool expected) =>
         Assert.Equal(expected, EventRules.IsVisibleToParticipants(status));
 
     // --- venue occupancy ----------------------------------------------------------------
@@ -86,7 +91,10 @@ public class EventRulesTests
     // --- transitions --------------------------------------------------------------------
 
     [Theory]
-    [InlineData(EventStatus.Draft, EventStatus.Published)]
+    [InlineData(EventStatus.Draft, EventStatus.PendingApproval)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Published)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Draft)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Cancelled)]
     [InlineData(EventStatus.Draft, EventStatus.Cancelled)]
     [InlineData(EventStatus.Published, EventStatus.RegistrationClosed)]
     [InlineData(EventStatus.Published, EventStatus.Completed)]
@@ -105,6 +113,11 @@ public class EventRulesTests
     [InlineData(EventStatus.Cancelled, EventStatus.Draft)]
     [InlineData(EventStatus.Draft, EventStatus.Completed)]
     [InlineData(EventStatus.Draft, EventStatus.RegistrationClosed)]
+    // ADR-0016 in one line: nothing reaches the public without an Admin, and this is where
+    // that is enforced rather than in a check somebody could forget to call.
+    [InlineData(EventStatus.Draft, EventStatus.Published)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.RegistrationClosed)]
+    [InlineData(EventStatus.PendingApproval, EventStatus.Completed)]
     public void The_lifecycle_refuses_these(EventStatus from, EventStatus to) =>
         Assert.False(EventRules.CanTransitionTo(from, to));
 
