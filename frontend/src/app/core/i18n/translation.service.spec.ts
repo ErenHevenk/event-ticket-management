@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TranslationService } from './translation.service';
 
 describe('TranslationService', () => {
@@ -11,6 +11,23 @@ describe('TranslationService', () => {
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
     });
+  });
+
+  /**
+   * Clearing before each test protects this suite from the one before it. Clearing after is
+   * what protects every *other* suite from this one: spec files sharing a worker share a
+   * jsdom, so a language left behind here is read by whatever runs next, and screens that
+   * assert on English text fail somewhere else entirely.
+   *
+   * It happened. CI on #93 failed in `sign-up-page.spec.ts` and
+   * `forgot-password-page.spec.ts` with `expected 'Şifreler eşleşmiyor.' to contain
+   * 'Passwords do not match.'` - nothing to do with either of those files, or with the
+   * change that exposed it. Adding tests elsewhere had shifted which suite ran after this
+   * one, which is the whole difficulty: it is invisible until the ordering moves.
+   */
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.lang = '';
   });
 
   it('defaults to English with nothing stored', () => {
