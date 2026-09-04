@@ -150,6 +150,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacity': 'Capacity',
     'eventForm.capacityError': '{venue} holds {capacity} people. This will be refused.',
     'eventForm.requiredError': 'Fill this in.',
+    'eventForm.endsBeforeStart': 'An event must end after it starts.',
+    'eventForm.registrationClosesBeforeItOpens': 'Registration must close after it opens.',
+    'eventForm.registrationClosesAfterStart':
+      'Registration cannot stay open after the event has started.',
     'eventForm.capacityRequiredError': 'Enter a capacity of at least 1.',
     'eventForm.formInvalid':
       'Nothing was saved: some details are missing or invalid. They are marked below.',
@@ -469,6 +473,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacity': 'Kapasite',
     'eventForm.capacityError': '{venue} {capacity} kişi alıyor. Bu reddedilecek.',
     'eventForm.requiredError': 'Bu alanı doldurun.',
+    'eventForm.endsBeforeStart': 'Etkinlik, başladığı andan sonra bitmeli.',
+    'eventForm.registrationClosesBeforeItOpens': 'Kayıt, açıldığı andan sonra kapanmalı.',
+    'eventForm.registrationClosesAfterStart':
+      'Etkinlik başladıktan sonra kayıt açık kalamaz.',
     'eventForm.capacityRequiredError': 'En az 1 olacak şekilde bir kapasite girin.',
     'eventForm.formInvalid':
       'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
@@ -789,6 +797,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacity': 'Kapazität',
     'eventForm.capacityError': '{venue} fasst {capacity} Personen. Dies wird abgelehnt.',
     'eventForm.requiredError': 'Bitte ausfüllen.',
+    'eventForm.endsBeforeStart': 'Eine Veranstaltung muss nach ihrem Beginn enden.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Die Anmeldung muss nach ihrer Öffnung schließen.',
+    'eventForm.registrationClosesAfterStart':
+      'Die Anmeldung darf nach Beginn der Veranstaltung nicht offen bleiben.',
     'eventForm.capacityRequiredError': 'Geben Sie eine Kapazität von mindestens 1 ein.',
     'eventForm.formInvalid':
       'Nichts gespeichert: Einige Angaben fehlen oder sind ungültig. Sie sind unten markiert.',
@@ -1116,6 +1129,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacity': 'Вместимость',
     'eventForm.capacityError': '{venue} вмещает {capacity} человек. Это будет отклонено.',
     'eventForm.requiredError': 'Заполните это поле.',
+    'eventForm.endsBeforeStart': 'Мероприятие должно заканчиваться после его начала.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Регистрация должна закрываться после её открытия.',
+    'eventForm.registrationClosesAfterStart':
+      'Регистрация не может оставаться открытой после начала мероприятия.',
     'eventForm.capacityRequiredError': 'Введите вместимость не менее 1.',
     'eventForm.formInvalid':
       'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
@@ -1440,6 +1458,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacity': 'Capienza',
     'eventForm.capacityError': '{venue} ha una capienza di {capacity} persone. Questo verrà rifiutato.',
     'eventForm.requiredError': 'Compila questo campo.',
+    'eventForm.endsBeforeStart': 'Un evento deve finire dopo il suo inizio.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Le iscrizioni devono chiudersi dopo la loro apertura.',
+    'eventForm.registrationClosesAfterStart':
+      "Le iscrizioni non possono restare aperte dopo l'inizio dell'evento.",
     'eventForm.capacityRequiredError': 'Inserisci una capienza di almeno 1.',
     'eventForm.formInvalid':
       'Nulla è stato salvato: alcuni dati mancano o non sono validi. Sono segnalati sotto.',

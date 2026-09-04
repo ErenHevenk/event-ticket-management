@@ -147,9 +147,12 @@
           class="field__control"
           type="datetime-local"
           formControlName="endDate"
-          [attr.aria-invalid]="isBad('endDate') ? 'true' : null" />
+          [attr.aria-invalid]="isBad('endDate') || endsBeforeStart() ? 'true' : null" />
         @if (isBad('endDate')) {
           <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
+        @if (endsBeforeStart()) {
+          <p class="field__error">{{ i18n.t('eventForm.endsBeforeStart') }}</p>
         }
       </div>
     </div>
@@ -179,9 +182,17 @@
           class="field__control"
           type="datetime-local"
           formControlName="registrationEndDate"
-          [attr.aria-invalid]="isBad('registrationEndDate') ? 'true' : null" />
+          [attr.aria-invalid]="
+            isBad('registrationEndDate') || registrationClosesBadly() ? 'true' : null
+          " />
         @if (isBad('registrationEndDate')) {
           <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
+        @if (registrationClosesBeforeItOpens()) {
+          <p class="field__error">{{ i18n.t('eventForm.registrationClosesBeforeItOpens') }}</p>
+        }
+        @if (registrationClosesAfterStart()) {
+          <p class="field__error">{{ i18n.t('eventForm.registrationClosesAfterStart') }}</p>
         }
         <p class="field__hint">{{ i18n.t('eventForm.registrationClosesHint') }}</p>
       </div>
