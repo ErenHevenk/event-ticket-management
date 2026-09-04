@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-428 backend tests and 230 in the browser. xUnit and NSubstitute on one side
+434 backend tests and 273 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -238,6 +238,19 @@ Every negative suite here has been mutation-checked:
   assist answer as empty rather than as a generic failure` went red.
 - The root redirect made unconditional again and the `**` route removed. Two route tests went
   red, one for each.
+- The ticket intro's reveal timer changed from 5 seconds to 50. `reveals the ticket on its own
+  once the scene has played out` went red - advancing the fake clock by 5000ms no longer
+  uncovered the ticket.
+- The `clearTimeout` on a ticket id change removed from `TicketDetailPage`. `shows a fresh
+  intro for the next ticket instead of the old one's leftover timer` went red - the second
+  ticket's scene stayed hidden, revealed by the first ticket's stale timer instead of its own.
+- `TicketIntro.skipClicked` stopped emitting. Its own `emits skip when the skip control is
+  clicked` went red, and so did seven `TicketDetailPage` tests that use the skip button just to
+  get past the intro - a real measure of how much of that suite depends on skip actually
+  working, not a coincidence.
+- `TicketDetailPage.venueLocation`'s "already ends with the city" guard removed, so it always
+  appends the city. `does not repeat the city when the address already ends with it` went red -
+  the exact "Istanbul, Istanbul" bug #65's own review caught, reproduced on purpose.
 
 Each was reverted and the suite went green again.
 
@@ -342,23 +355,31 @@ What each mode should produce, measured through `POST /api/ai/event-description`
 
 | Mode | The stand-in does | The API answers | Took |
 | --- | --- | --- | --- |
-| `ok` | 200 with a candidate | `success: true` | 0.3s |
-| `empty` | 200 with no candidates | `EmptyResponse` | instant |
+| `ok` | 200 with a candidate | `success: true` | 0.2s |
+| `empty` | 200 with no candidates | `EmptyResponse` | 0.1s |
 | `blocked` | 200 with `promptFeedback.blockReason` | `ProviderError` | instant |
-| `rate429` | 429 | `RateLimited` | 2.3s (one retry) |
-| `error500` | 500 | `ProviderError` | 1.3s (one retry) |
+| `rate429` | 429 | `RateLimited` | 1.1s (one retry) |
+| `error500` | 500 | `ProviderError` | 0.3s (one retry) |
 | `garbage` | 200, `content-type: application/json`, body is not | `ProviderError` | instant |
-| `hang` | never answers | `Timeout` | **45.0s** |
-| *stub not running* | connection refused | `ProviderError` | 6.4s |
+| `hang` | never answers | `Timeout` | **75.0s** |
+| *stub not running* | connection refused | `ProviderError` | 4.9s |
 
 The `hang` row is the one worth re-running after any change to `AiOptions` or the resilience
-pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 45s) rather than
-at the `HttpClient.Timeout` backstop above it, and 45.0s is what that looks like. A number
-near 50s means the resilience handler is no longer the thing holding the deadline.
+pipeline. It has to come back at the **total** budget (`TotalTimeoutSeconds`, 75s) rather than
+at the `HttpClient.Timeout` backstop above it, and 75.0s is what that looks like. A number
+near 80s means the resilience handler is no longer the thing holding the deadline.
 
-The numbers above were re-measured when the assist moved to `gemini-3.6-flash` and the
-deadlines grew to fit it - see ADR-0502. They are the shape of the envelope, not constants:
-re-run the table rather than trusting it after any change to `AiOptions`.
+The numbers above were re-measured on 2026-09-04 when the deadlines grew again to fit the
+provider's real latency - see ADR-0504, and ADR-0502 for the move to `gemini-3.6-flash`. They
+are the shape of the envelope, not constants: re-run the table rather than trusting it after
+any change to `AiOptions`.
+
+**This table is the stub, and the stub answers instantly.** That is what makes it a good test
+of the failure *paths* and a bad guide to the real provider's latency, so do not read the
+`error500` row as "a provider error costs 0.3s". Against the live provider a 5xx can arrive
+after thirty seconds, the retry then runs into the total budget, and the reported reason is
+`Timeout` with the `503` only in the log. **A reported `Timeout` is not evidence that the
+provider was slow** - read the `Execution attempt` log lines above it before tuning anything.
 
 `NothingToProcess` is not in the table because it never reaches the provider: an event with no
 comments is refused by `SummarizeFeedbacksAsync` before a request is made.
@@ -368,8 +389,10 @@ comments is refused by `SummarizeFeedbacksAsync` before a request is made.
 Rehearsed in a real browser with the provider on `hang`, which is demo scenario 5.
 
 **The organizer feedback panel.** The button reads `Reading the comments...` and is disabled
-while the call is out; twelve seconds later it reads `Try again`, the note says *"The assistant
-took too long to answer. Try again, or write it yourself."* with `role="status"`, and the
+while the call is out; when the total budget runs out - `TotalTimeoutSeconds`, so 75s on `hang`,
+and not the twelve this paragraph claimed through two envelope changes - it reads `Try again`,
+the note says *"The assistant took too long to answer. Try again, or write it yourself."* with
+`role="status"`, and the
 average, the distribution and all three comments are still on screen, unchanged. The summary is
 an extra view, and losing it costs nothing else on the page.
 

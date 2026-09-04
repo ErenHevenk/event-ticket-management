@@ -110,6 +110,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.label': 'Approvals',
     'nav.approvals.description':
       'Events waiting for a decision: approve them, or send them back with a reason.',
+    'nav.venues.label': 'Venues',
+    'nav.venues.description': 'The rooms events are held in, and how many people each holds.',
+    'nav.categories.label': 'Categories',
+    'nav.categories.description': 'What events are filed under, and what participants filter by.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
 
@@ -324,6 +328,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.label': 'Onaylar',
     'nav.approvals.description':
       'Karar bekleyen etkinlikler: onaylayın, veya bir gerekçeyle geri gönderin.',
+    'nav.venues.label': 'Mekanlar',
+    'nav.venues.description': 'Etkinliklerin yapıldığı salonlar ve her birinin kaç kişi aldığı.',
+    'nav.categories.label': 'Kategoriler',
+    'nav.categories.description': 'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
 
@@ -537,6 +545,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.label': 'Freigaben',
     'nav.approvals.description':
       'Veranstaltungen, die auf eine Entscheidung warten: freigeben oder mit Begründung zurücksenden.',
+    'nav.venues.label': 'Veranstaltungsorte',
+    'nav.venues.description': 'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
+    'nav.categories.label': 'Kategorien',
+    'nav.categories.description': 'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
 
@@ -758,6 +770,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.label': 'Утверждения',
     'nav.approvals.description':
       'Мероприятия, ожидающие решения: утвердите или верните с причиной.',
+    'nav.venues.label': 'Площадки',
+    'nav.venues.description': 'Залы, где проходят события, и сколько человек вмещает каждый.',
+    'nav.categories.label': 'Категории',
+    'nav.categories.description': 'К чему относятся события и по чему фильтруют участники.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
 
@@ -977,6 +993,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.label': 'Approvazioni',
     'nav.approvals.description':
       'Eventi in attesa di una decisione: approvali o rimandali indietro con un motivo.',
+    'nav.venues.label': 'Sedi',
+    'nav.venues.description': 'Le sale in cui si tengono gli eventi e quante persone ospita ciascuna.',
+    'nav.categories.label': 'Categorie',
+    'nav.categories.description': 'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
 

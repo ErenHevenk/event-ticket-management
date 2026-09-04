@@ -341,10 +341,17 @@ self-merge, no block on merging past a requested change, and no "require branche
 date". Every other project treats these rules as a second line of defence behind the platform.
 Here they are the first and only one.
 
-**Two ways out, if we want the platform to help.** Making the repository public would enable
-protection, and so would GitHub Pro. Neither is this project's call to make casually - the
-first changes who can read the work. Until one of them happens, the rules above are the
-mechanism, not a description of one.
+**The two ways out are both closed, and that is now a decision rather than an omission.**
+Making the repository public would enable branch protection, and so would GitHub Pro. The
+project lead has ruled out both: the repository stays private on the free plan. So this is
+not a gap waiting to be filled in, and it is not worth raising again - **the rules above are
+permanently the only mechanism**, for the life of this project.
+
+That is worth sitting with rather than skimming. On any repository with protection, a
+self-merge is caught by the platform and the convention merely explains why. Here nothing
+catches it. A pull request that goes in without its reviewer is not a shortcut that saved
+twenty minutes; it is a change that **nobody except its author has ever read**, on a branch
+five people build on, with no possibility of anything having noticed.
 
 **The corollary that is not about discipline.** Because "require branches to be up to date"
 is also unavailable, merging `develop` into your branch and letting CI run again before asking
@@ -970,6 +977,80 @@ pattern near verbatim, but a table already dense with seven columns per event do
 star icon repeated down a column - a number reads faster there, and "No reviews yet" in place
 of a rating is clearer in text than an empty star row would be.
 
+## ADR-0305 - The ticket page plays a five-second category scene before it reveals, and it is always skippable
+
+**Status:** accepted
+
+A personal addition to the ticket screen, not a brief requirement or a queued bonus - a
+five-second, category-themed animation (`TicketIntro`) plays in front of the ticket the moment
+it loads, then gives way to the real page: title, status, QR code, cancel. Worth an ADR anyway,
+because two of its choices are easy to get wrong the same way twice.
+
+**It is always skippable, and that is not optional polish.** The same QR code this covers is
+what a door scans - a participant standing in a queue is exactly the moment a forced five-second
+wait is least welcome. `TicketIntro` emits `skip` the instant its own button is clicked, and
+`TicketDetailPage` treats that identically to the timer firing early. The five seconds is a
+default, not a floor.
+
+**Category is free text an organizer types (`docs/API_CONTRACTS.md`), not a closed enum, so the
+scene picker matches on what the name *contains*, case-insensitively, rather than an exact
+list.** `sceneFor` in `ticket-intro.scenes.ts` is a small, directly-tested pure function for
+exactly this reason - "Live Music" and "Music" both need to land on the same scene, and a
+category nobody wrote a scene for (today: anything that is not music, theatre, sports, business
+or software) still gets one - `celebration` is the fallback, not a blank space where an
+animation should be. Only Business, Music, Software and Sports exist in the seed data today;
+Theatre has a scene ready for the day someone creates that category.
+
+**The figures and props are simple geometric SVG shapes, not detailed illustration.** This
+matches the visual register the rest of the app already uses for its own icons - the header
+logo, the star rating, the sign-in password toggle, the sun and moon - rather than reaching for
+a style this codebase draws nothing else in. Three small figures per scene with a staggered
+`animation-delay` read as a little crowd for the cost of one shape repeated three times.
+
+**Per-scene colours are local CSS custom properties on the scene's own class
+(`.ticket-intro--music { --intro-accent: ...; }`), not hex scattered through every rule that
+needs one.** The same reasoning `docs/TEAM_SYNC.md`'s **Theme colours** rule gives for the
+shared palette, applied to a palette that is not shared - these six colours belong to one
+illustration and are never reused anywhere else, so they get their own scope rather than
+pretending to be tokens or, worse, being typed out six times each.
+
+**The reveal timer resets on every ticket id change and is cleared on destroy** - the same
+staleness guard the ticket fetch itself already uses (`this.id() === requestedId`), applied to
+a `setTimeout` rather than an HTTP response. Without it, navigating from one ticket to another
+inside the five-second window would carry the first ticket's timer over and reveal the second
+ticket's page on the first one's schedule instead of its own.
+
+**`prefers-reduced-motion` turns every animation off**, leaving the caption, the skip control
+and the five-second timer exactly as they are - the scene stops moving, the page still reveals
+on time or on request.
+
+**That claim was wrong for three of six scenes, caught in review before merge.** The kill
+switch listed plain-class selectors (`.ticket-intro__figure`, specificity 0-1-0); the
+scene-scoped animations for music, theatre and sports are declared on selectors like
+`.ticket-intro--music .ticket-intro__mouth` (0-2-0), which win regardless of source order - a
+media query adds no specificity of its own. Confirmed live with real `getComputedStyle` reads
+under `prefers-reduced-motion: reduce`, cycling all six scenes on the same element: three kept
+animating before the fix, zero do after, and all six still animate normally with no preference
+set. Fixed by killing every animation under `.ticket-intro` unconditionally
+(`.ticket-intro, .ticket-intro *, .ticket-intro *::before, .ticket-intro *::after { animation:
+none !important; }`) rather than enumerating selectors a second time - the enumeration was
+already both over-inclusive (listing a prop with no animation at all) and under-inclusive
+(missing three that had one), so the next scene-scoped animation would have escaped it the same
+way. No test in this suite could have caught it: jsdom evaluates neither layout nor media
+queries, so this class of bug is a browser check or nothing.
+
+**Rebased through a genuine, good-faith collision with #65 (the ticket screen's redesign) after
+both landed the same day.** Both added a field to `TicketDetailsDto` in the same place - this
+ADR's `EventCategory` and #65's `VenueName`/`VenueAddress`/`VenueCity` - and #65 restructured
+the exact template this intro wraps, from underneath it. Neither branch could have known about
+the other. Resolved by merging #65 first and rebasing this on top: the DTO keeps both blocks in
+sequence, and the intro now gates #65's `<article class="stub">` rather than the flat layout it
+originally wrapped. Also picked up, in the same pass, the one real bug #65's own review
+surfaced - `venueAddress` concatenated with `venueCity` unconditionally read "Istanbul,
+Istanbul" against the seeded venues, whose address already ends in the city - fixed with
+`venueLocation()` on `TicketDetailPage`, which appends the city only when the address does not
+already end with it.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
@@ -1139,3 +1220,123 @@ None of this changes the shape of the integration. `IAiService` is unchanged, th
 reasons are unchanged, and ADR-0009 and ADR-0010 still hold: the prompt is built in the
 backend, and no key still means a registered "off" implementation. What changed is that the
 numbers now come from the provider we actually call.
+
+## ADR-0504 - The assist envelope is re-measured, and a legal setting has to start
+
+**Status:** accepted
+
+ADR-0502 set the assist deadlines by measuring the provider instead of guessing, and said so
+about itself: *"They are the shape of the envelope, not constants: re-run the table rather
+than trusting it."* This is that re-run. Walking the ten-step demo script end to end on
+`develop` is what forced it - **step 10 failed**, four times out of four.
+
+### What the numbers are now
+
+Eighteen live calls across three envelopes, `gemini-3.6-flash`, unchanged prompts and
+unchanged `ThinkingBudget`.
+
+| | ADR-0502 | 2026-09-04 |
+| --- | --- | --- |
+| An answer that arrives | 13-14s | **5, 6, 6, 6, 6, 20, 24, 27, 41, 48s** |
+| An answer that does not | not seen | the call **stalls** and returns nothing inside either attempt budget tried - 30s or 60s |
+
+Two separate findings sit in that table, and they want opposite fixes. Reading only one of
+them is how this gets tuned in the wrong direction.
+
+**Answers that arrive are slower and far more spread than 13-14s.** At
+`AttemptTimeoutSeconds: 30` every answer past thirty seconds - and 41s and 48s were both
+observed - was cut off **while the provider was still writing it**. That argues for a wider
+attempt budget.
+
+**Some calls do not answer at all.** Three attempts sat for the full sixty seconds and
+returned nothing; the same behaviour is in the 30s runs. A stall is not slowness and a wider
+budget does not rescue it - only abandoning the attempt and asking again does. That argues
+for keeping the budget tight.
+
+Both are true, so the envelope has to do both: an attempt long enough for a real answer, and
+a total with room left to ask again when nothing comes back.
+
+### Why that failed the whole call rather than costing one attempt
+
+Every failure had the same shape in the log:
+
+1. attempt 0 runs to the full 30s attempt deadline and is cut - `Handled: True`, so it retries
+2. the retry starts with the 15s left of the 45s total budget
+3. the retry is cancelled by `TotalRequestTimeout` at ~13-14s
+4. the caller is told `Timeout`
+
+Measured against the endpoints: the summary assist failed **4 of 4** and the description assist
+**1 of 3**.
+
+### What the change bought, and what it did not
+
+Re-measured on the settings this ADR ships, against the live provider:
+
+| | Before (30/45) | After (60/75) |
+| --- | --- | --- |
+| Description assist | 2 of 3 | **5 of 6** |
+| Feedback summary | **0 of 4** | **4 of 6** |
+
+**This is an improvement, not a cure, and the difference matters for the demo.** Every
+remaining failure is a stall, not a slow answer: attempt 0 sits for the full sixty seconds,
+the retry inherits fifteen, and neither comes back. Nothing in this repository can fix that -
+the provider is simply not answering.
+
+What the retry does buy is real and worth keeping. One summary succeeded on **attempt 1, in
+6.5 seconds, after attempt 0 had stalled for the full sixty** - that call is a failure under
+any single-attempt configuration and a success under this one. That is the retry doing exactly
+the job ADR-0502 kept it for.
+
+So the demo should not be built on a single assist call landing. Both screens already offer a
+**Try again** the organizer controls, and against a provider that either answers in six seconds
+or not at all, clicking it is the mitigation - which is the behaviour ADR-0010 and ADR-0502
+designed for, now with a measurement saying why it is needed rather than a hypothetical.
+
+Step 4 is worth keeping separately in mind. One of those calls had attempt 0 answer **`503` in
+2.5 seconds** - a fast, genuine provider error, exactly the case the retry exists for. The
+retry then ran the full attempt deadline and the total budget cancelled it, so the reported
+reason was `Timeout` and the `503` survived only in the log. **A reported `Timeout` is not
+evidence that the provider was slow.** Read the log line above it before tuning anything.
+
+| Setting | Was | Is | Why |
+| --- | --- | --- | --- |
+| `AttemptTimeoutSeconds` | 30 | 60 | covers the slowest answer observed, 48s; 60 is this range's ceiling |
+| `TotalTimeoutSeconds` | 45 | 75 | keeps ADR-0502's shape: more than one attempt, less than two |
+
+The retry's semantics do not change and neither does the shape of the envelope. Only the
+numbers moved, and they moved because the provider did.
+
+**This is a re-measurement, not a constant.** It was taken in one afternoon and the provider
+was visibly under load in it, returning `503`s and stalling. The right response to the assists
+failing again is to re-run the measurement, not to widen the envelope by reflex - and there is
+little room left to widen anyway, since `AttemptTimeoutSeconds` is capped at 60 by its own
+range and raising that cap would mean an organizer watching a spinner for over a minute.
+
+If the stalls become the normal case rather than a third of it, the answer is not a longer
+budget. It is a shorter attempt with more retries - abandon a stalled call in ten seconds and
+ask twice more inside the same 75s - and that is a different measurement, on a different day,
+against a provider behaving differently from this one.
+
+### `MaxRetryAttempts: 0` took the whole API down
+
+Found in the same session, and it is a bug rather than a deadline. `AiOptions` declared
+`[Range(0, 5)]`; the resilience handler underneath requires at least 1. So the value this
+codebase called legal passed its own `ValidateDataAnnotations` and then failed the handler's
+validation during `ValidateOnStart` - and the process exited before Kestrel bound a port, in
+the handler's own vocabulary:
+
+```
+MaxRetryAttempts: The field IAiService-standard.Retry.MaxRetryAttempts
+must be between 1 and 2147483647
+```
+
+which names no setting anybody can edit and no file it lives in. **ADR-0010 promises that a
+misconfigured assist costs the assists and nothing else.** A value `AiOptions` accepts has to
+start, so the range is now `[Range(1, 5)]` and zero is refused by name, in the section it was
+written in, with the range it is allowed.
+
+`AiOptionsStartupTests` pins this by running `IStartupValidator` - the same validator that
+runs during host startup, rather than an approximation of it - over every retry count the
+range accepts. The mutations: putting `[Range(0, 5)]` back turns exactly the zero test red;
+setting the total budget equal to the attempt budget, and again to twice it, turns exactly the
+budget-shape test red.

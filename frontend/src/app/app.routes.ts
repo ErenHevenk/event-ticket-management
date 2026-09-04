@@ -34,6 +34,22 @@ export const routes: Routes = [
 
   // --- Events, venues, categories (Intern 2) ------------------------------------------
   {
+    path: 'admin/venues',
+    title: 'Venues',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () =>
+      import('./features/venues/venue-management/venue-management').then((m) => m.VenueManagement),
+  },
+  {
+    path: 'admin/categories',
+    title: 'Categories',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () =>
+      import('./features/categories/category-management/category-management').then(
+        (m) => m.CategoryManagement,
+      ),
+  },
+  {
     path: 'events',
     title: 'Events',
     loadComponent: () => import('./features/events/event-list/event-list').then((m) => m.EventList),
