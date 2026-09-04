@@ -37,6 +37,16 @@ describe('destinationsFor', () => {
     expect(pathsFor('Organizer')).toContain('/organizer/reports');
   });
 
+  it('gets an admin to the approval queue', () => {
+    expect(pathsFor('Admin')).toContain('/admin/approvals');
+  });
+
+  it('does not offer the queue to anybody else', () => {
+    expect(pathsFor('Organizer')).not.toContain('/admin/approvals');
+    expect(pathsFor('Staff')).not.toContain('/admin/approvals');
+    expect(pathsFor('Participant')).not.toContain('/admin/approvals');
+  });
+
   it('offers everybody the event list and their profile', () => {
     for (const role of ['Admin', 'Organizer', 'Staff', 'Participant'] as UserRole[]) {
       expect(pathsFor(role)).toContain('/events');

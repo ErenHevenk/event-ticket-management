@@ -291,10 +291,9 @@ All four answer `200 OK` with the event, and all four are **its organizer, or an
 | `POST` | `/api/events/{id}/complete` | `Completed` |
 | `POST` | `/api/events/{id}/cancel` | `Cancelled` |
 
-**There is no publish endpoint.** An event reaches `Published` only through an Admin
-approving it - `POST /api/events/{id}/approve`, which is Intern 4's and documented under the
-admin section when it lands. ADR-0016 is the decision; this table is what it looks like from
-the organizer's side.
+**There is no organizer-facing publish endpoint.** An event reaches `Published` only through
+an Admin approving it - `POST /api/events/{id}/approve`, documented under Intern 4 below.
+ADR-0016 is the decision; this table is what it looks like from the organizer's side.
 
 The transitions the lifecycle allows:
 
@@ -680,6 +679,60 @@ trust a number it cannot check. See ADR-0304.
 ---
 
 ## Check-in and dashboard - Intern 4
+
+### The approval queue
+
+**Admin only.** An organizer who submitted the event still cannot let it through themselves -
+that is the whole of ADR-0016. Approving does not take a venue lock and does not re-check
+occupancy: the room was claimed at submit (ADR-0206).
+
+### `GET /api/events/pending-approval`
+
+Every event in `PendingApproval`, soonest first. The **detail** shape, so the queue can show
+who submitted it and what they wrote without a second fetch.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100).
+
+`200 OK` with `PagedResult<EventDetailDto>`. An empty queue is an empty page, not a `404`.
+
+| Status | When |
+| --- | --- |
+| `400` | page below 1, or pageSize outside 1–100 |
+| `401` | no token |
+| `403` | the caller is not an Admin |
+
+### `POST /api/events/{id}/approve`
+
+`PendingApproval → Published`. No body. Answers `200 OK` with the event.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not an Admin, **including the organizer who submitted it** |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventApproved`. Does not touch the venue, and does not clear a room: a published
+event still holds it.
+
+### `POST /api/events/{id}/reject`
+
+`PendingApproval → Draft`. The reason is required, non-empty, and at most 500 characters
+(`events.rejection_reason`). Answers `200 OK` with the event, now a draft carrying
+`rejectionReason`.
+
+```json
+{ "reason": "The room is too small for this." }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | missing, empty, or over-long reason |
+| `403` | the caller is not an Admin |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventRejected`. Landing in Draft gives the room back, the same way cancelling does.
+A later resubmit clears `rejectionReason`.
 
 ### `POST /api/check-ins`
 
