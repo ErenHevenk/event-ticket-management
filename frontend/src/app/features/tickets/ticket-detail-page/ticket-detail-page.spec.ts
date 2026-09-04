@@ -113,7 +113,7 @@ describe('TicketDetailPage', () => {
     expect(text()).toContain(localTime(ACTIVE_TICKET.eventEndDate));
 
     // One day, said once.
-    expect(text().match(/1 October 2026/g) ?? []).toHaveLength(1);
+    expect(text().match(/1 Oct 2026/g) ?? []).toHaveLength(1);
   });
 
   it('repeats the date on an event that runs past midnight', async () => {
@@ -127,8 +127,8 @@ describe('TicketDetailPage', () => {
 
     // Without the second date this reads as ending at 02:00 on the day it started, which is
     // before it began.
-    expect(text()).toContain('1 October 2026');
-    expect(text()).toContain('2 October 2026');
+    expect(text()).toContain('1 Oct 2026');
+    expect(text()).toContain('2 Oct 2026');
   });
 
   it('hides the QR image and the cancel button once the ticket is no longer active', async () => {

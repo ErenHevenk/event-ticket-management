@@ -4,64 +4,87 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
   } @else if (ticket(); as ticket) {
-    <!-- A ticket, laid out like one: what it admits you to on top, the code the door reads
-         below, and a torn edge between them. -->
+    <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
+         the right, and a perforation between them. Text is left-aligned inside a card that is
+         itself centred - a column of labels reads far better ragged-right than centred. -->
     <article class="stub">
-      <header class="stub__head">
-        <p class="stub__eyebrow">Admit one</p>
-        <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
+      <div class="stub__body">
+        <header class="stub__head">
+          <div class="stub__headline">
+            <p class="stub__eyebrow">Admit one</p>
+            <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
+          </div>
 
-        <p class="stub__status stub__status--{{ ticket.status.toLowerCase() }}">
-          {{ ticket.status }}
-        </p>
-      </header>
-
-      <dl class="stub__facts">
-        <div class="stub__fact">
-          <dt>Starts</dt>
-          <dd>{{ ticket.eventStartDate | date: 'EEEE d MMMM y' }}</dd>
-          <dd class="stub__fact-strong">{{ ticket.eventStartDate | date: 'HH:mm' }}</dd>
-        </div>
-
-        <div class="stub__fact">
-          <dt>Ends</dt>
-          <!-- The day is repeated only when it differs, so a same-day event does not say it
-               twice and a multi-day one is not silently truncated to its hours. -->
-          @if (endsOnAnotherDay()) {
-            <dd>{{ ticket.eventEndDate | date: 'EEEE d MMMM y' }}</dd>
+          @if (ticket.status === 'Active') {
+            <img
+              class="stub__qr"
+              [src]="ticket.qrCodeImage"
+              alt="QR code for ticket {{ ticket.ticketNumber }}"
+            />
           }
-          <dd class="stub__fact-strong">{{ ticket.eventEndDate | date: 'HH:mm' }}</dd>
-        </div>
+        </header>
 
-        <div class="stub__fact stub__fact--wide">
-          <dt>Where</dt>
-          <dd class="stub__fact-strong">{{ ticket.venueName }}</dd>
-          <dd>{{ ticket.venueAddress }}</dd>
-          <dd>{{ ticket.venueCity }}</dd>
-        </div>
-
-        <div class="stub__fact stub__fact--wide">
+        <dl class="stub__facts">
           <dt>Attendee</dt>
-          <dd class="stub__fact-strong">{{ ticket.attendeeName }}</dd>
-        </div>
-      </dl>
+          <dd>{{ ticket.attendeeName }}</dd>
 
-      <div class="stub__tear" aria-hidden="true"></div>
+          <dt>Venue</dt>
+          <dd>{{ ticket.venueName }}</dd>
 
-      <div class="stub__code">
-        @if (ticket.status === 'Active') {
-          <img
-            class="stub__qr"
-            [src]="ticket.qrCodeImage"
-            alt="QR code for ticket {{ ticket.ticketNumber }}"
-          />
-          <p class="stub__hint">Show this at the door</p>
-        } @else {
-          <p class="ticket-detail__note">The QR code is shown only while the ticket is active.</p>
-        }
+          <dt>Date</dt>
+          <dd>
+            {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
+            <!-- The end repeats its date only when it differs, so a two-hour talk does not say
+                 the day twice and an event running past midnight is not shown ending before it
+                 began. -->
+            @if (endsOnAnotherDay()) {
+              → {{ ticket.eventEndDate | date: 'EEE d MMM y, HH:mm' }}
+            } @else {
+              → {{ ticket.eventEndDate | date: 'HH:mm' }}
+            }
+          </dd>
 
-        <p class="stub__number">{{ ticket.ticketNumber }}</p>
+          <dt>Ticket no</dt>
+          <dd class="stub__mono">{{ ticket.ticketNumber }}</dd>
+
+          <dt>Location</dt>
+          <dd>{{ ticket.venueAddress }}, {{ ticket.venueCity }}</dd>
+        </dl>
       </div>
+
+      <div class="stub__perforation" aria-hidden="true"></div>
+
+      <aside class="stub__tearoff">
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">Status</span>
+          <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
+            {{ ticket.status }}
+          </span>
+        </div>
+
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">Ticket no</span>
+          <span class="stub__mono">{{ ticket.ticketNumber }}</span>
+        </div>
+
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">Issued</span>
+          <span>{{ ticket.createdDate | date: 'd MMM y' }}</span>
+        </div>
+
+        @if (ticket.status === 'Active') {
+          <p class="stub__tearoff-hint">Show the code at the door.</p>
+        }
+      </aside>
+
+      <p class="stub__footer">
+        @if (ticket.status === 'Active') {
+          This ticket admits one person once. Cancelling it returns the seat to somebody else
+          immediately.
+        } @else {
+          The QR code is shown only while the ticket is active.
+        }
+      </p>
     </article>
 
     @if (ticket.status === 'Active') {
