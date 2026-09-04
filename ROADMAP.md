@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 434 backend tests and 236 Angular tests, every negative suite mutation-checked.
+- 434 backend tests and 246 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -89,6 +89,10 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Venue management, and the guard against shrinking a venue below an event it holds
 - [x] The venue double-booking check
 - [x] Category management
+- [x] **Angular venue and category management screens.** Not previously on this board, which
+      is how it went unnoticed: both APIs have had full CRUD since the founding commit and
+      neither had a screen, so the only way to add a venue was Swagger with a bearer token -
+      and the reason every venue in the database was in one city
 - [x] Event list with search, filter and pagination
 - [x] Angular event form and event list screens
 - [x] Drop `<app-ai-description-assistant>` into the event form and delete
@@ -282,7 +286,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 434 backend, 236 Angular |
+| Basic unit tests | **done** - 434 backend, 246 Angular |
 
 ### Bonus features
 
