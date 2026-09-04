@@ -8,8 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import {
+  AbstractControl,
   FormBuilder,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { KeyValuePipe } from '@angular/common';
@@ -32,6 +34,53 @@ import {
   isEditable,
   overlaps,
 } from '../events.models';
+
+/**
+ * Mirrors `EventRules.HasCoherentSchedule`, which the API enforces in
+ * `CreateEventCommandValidator` and `UpdateEventCommandValidator`.
+ *
+ * These three were the only rules on this form that were not mirrored, so they were the only
+ * ones a save had to reach the server to discover - and the server answers in English on
+ * purpose, since ADR-0012 pins it to the invariant culture so an identical request cannot
+ * answer differently depending on who started the API. That is right for the API and wrong
+ * for the person reading it, which is what checking here fixes: the message never has to
+ * come back from a layer that is deliberately not translated.
+ *
+ * A group validator rather than three computed signals, so `form.invalid` is genuinely true.
+ * The submit guard and the incomplete-form summary then need no special case for these.
+ */
+function coherentSchedule(group: AbstractControl): ValidationErrors | null {
+  const { startDate, endDate, registrationStartDate, registrationEndDate } = group.value as
+    Record<string, string>;
+
+  const at = (value: string): number | null => {
+    const time = new Date(value).getTime();
+    return value && !Number.isNaN(time) ? time : null;
+  };
+
+  const start = at(startDate);
+  const end = at(endDate);
+  const opens = at(registrationStartDate);
+  const closes = at(registrationEndDate);
+
+  const errors: ValidationErrors = {};
+
+  // Each is checked only once both of its dates are there. A half-filled form is incomplete,
+  // not incoherent, and the required-field errors already say so.
+  if (start !== null && end !== null && end <= start) {
+    errors['endsBeforeStart'] = true;
+  }
+
+  if (opens !== null && closes !== null && closes <= opens) {
+    errors['registrationClosesBeforeItOpens'] = true;
+  }
+
+  if (start !== null && closes !== null && closes > start) {
+    errors['registrationClosesAfterStart'] = true;
+  }
+
+  return Object.keys(errors).length > 0 ? errors : null;
+}
 
 /**
  * Create and edit, in one screen, because the two differ only in whether an id was supplied.
@@ -119,7 +168,30 @@ export class EventForm {
     // live on the form as inputs to that and nowhere else.
     targetAudience: [''],
     notes: [''],
+  }, { validators: coherentSchedule });
+
+  /**
+   * The schedule validator's findings, re-read whenever the form changes.
+   *
+   * `form.errors` is a plain property, so reading `formValue()` first is what makes these
+   * appear and clear as dates are typed - the same dependency `exceedsVenue` relies on.
+   */
+  private readonly scheduleErrors = computed<ValidationErrors>(() => {
+    this.formValue();
+    return this.form.errors ?? {};
   });
+
+  protected readonly endsBeforeStart = computed(
+    () => this.scheduleErrors()['endsBeforeStart'] === true,
+  );
+
+  protected readonly registrationClosesBeforeItOpens = computed(
+    () => this.scheduleErrors()['registrationClosesBeforeItOpens'] === true,
+  );
+
+  protected readonly registrationClosesAfterStart = computed(
+    () => this.scheduleErrors()['registrationClosesAfterStart'] === true,
+  );
 
   protected readonly isEditing = computed(() => this.eventId() !== null);
 

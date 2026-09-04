@@ -148,6 +148,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Registration closes',
     'eventForm.registrationClosesHint': 'Must close by the time the event starts.',
     'eventForm.dateRequired': 'A date is required.',
+    'eventForm.endsBeforeStart': 'An event must end after it starts.',
+    'eventForm.registrationClosesBeforeItOpens': 'Registration must close after it opens.',
+    'eventForm.registrationClosesAfterStart':
+      'Registration cannot stay open after the event has started.',
     'eventForm.incomplete': 'Some fields above still need filling in.',
     'eventForm.capacity': 'Capacity',
     'eventForm.capacityError': '{venue} holds {capacity} people. This will be refused.',
@@ -367,6 +371,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Kayıt bitişi',
     'eventForm.registrationClosesHint': 'Etkinlik başlamadan kapanmalıdır.',
     'eventForm.dateRequired': 'Bir tarih girin.',
+    'eventForm.endsBeforeStart': 'Etkinlik, başladığı andan sonra bitmeli.',
+    'eventForm.registrationClosesBeforeItOpens': 'Kayıt, açıldığı andan sonra kapanmalı.',
+    'eventForm.registrationClosesAfterStart':
+      'Etkinlik başladıktan sonra kayıt açık kalamaz.',
     'eventForm.incomplete': 'Yukarıda doldurulması gereken alanlar var.',
     'eventForm.capacity': 'Kapasite',
     'eventForm.capacityError': '{venue} {capacity} kişi alıyor. Bu reddedilecek.',
@@ -587,6 +595,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Anmeldung schließt',
     'eventForm.registrationClosesHint': 'Muss schließen, bevor die Veranstaltung beginnt.',
     'eventForm.dateRequired': 'Ein Datum ist erforderlich.',
+    'eventForm.endsBeforeStart': 'Eine Veranstaltung muss nach ihrem Beginn enden.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Die Anmeldung muss nach ihrer Öffnung schließen.',
+    'eventForm.registrationClosesAfterStart':
+      'Die Anmeldung darf nach Beginn der Veranstaltung nicht offen bleiben.',
     'eventForm.incomplete': 'Oben fehlen noch Angaben.',
     'eventForm.capacity': 'Kapazität',
     'eventForm.capacityError': '{venue} fasst {capacity} Personen. Dies wird abgelehnt.',
@@ -814,6 +827,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Регистрация закрывается',
     'eventForm.registrationClosesHint': 'Должна закрыться к началу мероприятия.',
     'eventForm.dateRequired': 'Укажите дату.',
+    'eventForm.endsBeforeStart': 'Мероприятие должно заканчиваться после его начала.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Регистрация должна закрываться после её открытия.',
+    'eventForm.registrationClosesAfterStart':
+      'Регистрация не может оставаться открытой после начала мероприятия.',
     'eventForm.incomplete': 'Выше остались незаполненные поля.',
     'eventForm.capacity': 'Вместимость',
     'eventForm.capacityError': '{venue} вмещает {capacity} человек. Это будет отклонено.',
@@ -1039,6 +1057,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Chiusura iscrizioni',
     'eventForm.registrationClosesHint': "Deve chiudersi entro l'inizio dell'evento.",
     'eventForm.dateRequired': 'È richiesta una data.',
+    'eventForm.endsBeforeStart': 'Un evento deve finire dopo il suo inizio.',
+    'eventForm.registrationClosesBeforeItOpens':
+      'Le iscrizioni devono chiudersi dopo la loro apertura.',
+    'eventForm.registrationClosesAfterStart':
+      "Le iscrizioni non possono restare aperte dopo l'inizio dell'evento.",
     'eventForm.incomplete': 'Alcuni campi sopra non sono ancora compilati.',
     'eventForm.capacity': 'Capienza',
     'eventForm.capacityError': '{venue} ha una capienza di {capacity} persone. Questo verrà rifiutato.',

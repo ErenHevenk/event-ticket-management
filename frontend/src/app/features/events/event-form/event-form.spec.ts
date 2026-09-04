@@ -301,4 +301,85 @@ describe('EventForm and the description assistant', () => {
       expect(errors()).not.toContain('Some fields above still need filling in.');
     });
   });
+
+  /**
+   * The three schedule rules mirror `EventRules.HasCoherentSchedule`. They were the only
+   * rules on this form that were not mirrored, so a save had to reach the API to discover
+   * them - and the API answers in English on purpose, because ADR-0012 pins it to the
+   * invariant culture. An organizer with the interface in Turkish got an English sentence
+   * prefixed with a C# property name, which is what this stops.
+   *
+   * `http.verify()` in `afterEach` is what proves the request never went out.
+   */
+  describe('the schedule rules, mirrored so they never reach the API', () => {
+    function errors(): string[] {
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.field__error')].map(
+        (element) => element.textContent?.trim() ?? '',
+      );
+    }
+
+    function fillExcept(overrides: Record<string, string>): void {
+      const dates: Record<string, string> = {
+        startDate: '2026-10-15T10:00',
+        endDate: '2026-10-15T14:00',
+        registrationStartDate: '2026-09-15T00:00',
+        registrationEndDate: '2026-10-15T10:00',
+        ...overrides,
+      };
+
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#capacity', '100');
+      for (const [control, value] of Object.entries(dates)) {
+        type(`input#${control}`, value);
+      }
+    }
+
+    it('refuses an event that ends before it starts', () => {
+      fillExcept({ endDate: '2026-10-15T09:00' });
+
+      expect(errors()).toContain('An event must end after it starts.');
+    });
+
+    it('refuses registration that closes before it opens', () => {
+      fillExcept({ registrationStartDate: '2026-10-01T00:00', registrationEndDate: '2026-09-20T00:00' });
+
+      expect(errors()).toContain('Registration must close after it opens.');
+    });
+
+    it('refuses registration that is still open once the event has started', () => {
+      fillExcept({ registrationEndDate: '2026-10-15T12:00' });
+
+      expect(errors()).toContain('Registration cannot stay open after the event has started.');
+    });
+
+    it('sends nothing while the schedule is incoherent', () => {
+      fillExcept({ endDate: '2026-10-15T09:00' });
+
+      element<HTMLButtonElement>('button[type="submit"]').click();
+      fixture.detectChanges();
+
+      // Nothing to expectOne - afterEach's http.verify() fails if anything was sent.
+      expect(errors()).toContain('Some fields above still need filling in.');
+    });
+
+    it('says nothing while only one of the two dates is filled in', () => {
+      // Half a comparison is an incomplete form, not an incoherent one, and the required
+      // errors already cover it. Complaining here would mean shouting at somebody mid-type.
+      type('input#startDate', '2026-10-15T10:00');
+
+      expect(errors()).not.toContain('An event must end after it starts.');
+    });
+
+    it('lets a coherent schedule through', () => {
+      fillExcept({});
+
+      element<HTMLButtonElement>('button[type="submit"]').click();
+
+      http
+        .expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`)
+        .flush({ id: 'event-1', status: 'Draft' });
+    });
+  });
 });
