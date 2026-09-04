@@ -19,6 +19,7 @@ public interface IApplicationDbContext
     DbSet<CheckIn> CheckIns { get; }
     DbSet<Feedback> Feedbacks { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -4,15 +4,118 @@
   padding: 1.5rem 1rem 3rem;
 }
 
+/* --- hero ------------------------------------------------------------------
+   A short line under the title, not a paragraph - this is the one screen an
+   anonymous, browsing customer actually lands on, so it is the one screen
+   worth a line that sells the idea rather than only naming it. */
+
+.events__hero {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.events__hero h1 {
+  margin-bottom: 0.35rem;
+}
+
+.events__slogan {
+  margin: 0;
+  color: var(--colour-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* --- filters -----------------------------------------------------------
+   One pill instead of three stacked labelled fields: search, category and
+   city read as one connected control, centered on the page rather than
+   pinned to its left edge. Each field's purpose is carried by its
+   placeholder or its "all X" default option instead of a visible label,
+   the same convention the header's own search bar uses. */
+
 .events__filters {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 1rem;
+  display: flex;
+  align-items: stretch;
+  max-width: 42rem;
+  margin: 0 auto 2rem;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+  overflow: hidden;
+}
+
+.events__filter {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  border-left: 1px solid var(--colour-border);
+}
+
+.events__filter:first-child {
+  border-left: none;
+}
+
+.events__filter--search {
+  flex: 1 1 auto;
+  min-width: 8rem;
+  align-items: center;
+}
+
+.events__filter-search-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--colour-text-muted);
+  pointer-events: none;
+}
+
+.events__filter-control {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.7rem 1rem;
+  border: none;
+  background: transparent;
+  color: var(--colour-text);
+  cursor: pointer;
+}
+
+.events__filter-control--search {
+  width: 100%;
+  padding-left: 2.3rem;
+  cursor: text;
+}
+
+.events__filter-control::placeholder {
+  color: var(--colour-text-muted);
+}
+
+.events__filter-control:focus-visible {
+  outline: none;
+}
+
+.events__filters:focus-within {
+  box-shadow: 0 0 0 3px rgb(47 111 235 / 25%), 0 4px 16px rgb(0 0 0 / 6%);
 }
 
 @media (max-width: 40rem) {
   .events__filters {
-    grid-template-columns: 1fr;
+    flex-wrap: wrap;
+    max-width: none;
+    border-radius: var(--radius, 8px);
+  }
+
+  .events__filter {
+    border-left: none;
+    border-top: 1px solid var(--colour-border);
+    flex-basis: 100%;
+  }
+
+  .events__filter:first-child {
+    border-top: none;
   }
 }
 

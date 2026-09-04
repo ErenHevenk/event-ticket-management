@@ -130,6 +130,35 @@ so a stolen but still-valid token cannot silently lock the real owner out. `204 
 | `400` | the new password fails validation |
 | `401` | the current password is wrong |
 
+### `POST /api/auth/forgot-password`
+
+```json
+{ "email": "pat@example.com" }
+```
+
+`204 No Content` **whether or not the address is registered** - see ADR-0103. Nothing in the
+response says which; the only difference an unknown address makes is that no row is written
+and no mail is sent. Rate limited to 3 requests per 15 minutes per client IP.
+
+| Status | When |
+| --- | --- |
+| `400` | the field is missing or not a valid email |
+| `429` | the caller has already made 3 requests in the last 15 minutes |
+
+### `POST /api/auth/reset-password`
+
+```json
+{ "token": "9c1f4b2a...", "newPassword": "NewPassw0rd" }
+```
+
+The token from the link the forgot-password email carries. Single-use - see ADR-0103.
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the token is unknown, expired, or was already used |
+
 ---
 
 ## Events, venues, categories - Intern 2
@@ -291,10 +320,9 @@ All four answer `200 OK` with the event, and all four are **its organizer, or an
 | `POST` | `/api/events/{id}/complete` | `Completed` |
 | `POST` | `/api/events/{id}/cancel` | `Cancelled` |
 
-**There is no publish endpoint.** An event reaches `Published` only through an Admin
-approving it - `POST /api/events/{id}/approve`, which is Intern 4's and documented under the
-admin section when it lands. ADR-0016 is the decision; this table is what it looks like from
-the organizer's side.
+**There is no organizer-facing publish endpoint.** An event reaches `Published` only through
+an Admin approving it - `POST /api/events/{id}/approve`, documented under Intern 4 below.
+ADR-0016 is the decision; this table is what it looks like from the organizer's side.
 
 The transitions the lifecycle allows:
 
@@ -477,6 +505,10 @@ another registration racing it - see ADR-0300.
   "eventId": "01a05bd7-0000-7000-8000-000000000001",
   "eventTitle": "Angular and .NET Meetup",
   "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "eventCategory": "Software",
+  "venueName": "Main Auditorium",
+  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+  "venueCity": "Istanbul",
   "ticketNumber": "EVT-2026-482913",
   "attendeeName": "Pat Participant",
   "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
@@ -484,6 +516,14 @@ another registration racing it - see ADR-0300.
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
+
+`eventCategory` is the category's name, not its id - the ticket screen uses it to pick which
+scene plays before the ticket reveals (ADR-0305), and a name is what that needs, not a second
+lookup. `venueName`/`venueAddress`/`venueCity` are where to go - added so the ticket screen
+does not send someone looking up the venue on a second screen while holding this one. Note for
+anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
+ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
+only when the address does not already end with it.
 
 | Status | When |
 | --- | --- |
@@ -668,6 +708,60 @@ trust a number it cannot check. See ADR-0304.
 ---
 
 ## Check-in and dashboard - Intern 4
+
+### The approval queue
+
+**Admin only.** An organizer who submitted the event still cannot let it through themselves -
+that is the whole of ADR-0016. Approving does not take a venue lock and does not re-check
+occupancy: the room was claimed at submit (ADR-0206).
+
+### `GET /api/events/pending-approval`
+
+Every event in `PendingApproval`, soonest first. The **detail** shape, so the queue can show
+who submitted it and what they wrote without a second fetch.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100).
+
+`200 OK` with `PagedResult<EventDetailDto>`. An empty queue is an empty page, not a `404`.
+
+| Status | When |
+| --- | --- |
+| `400` | page below 1, or pageSize outside 1–100 |
+| `401` | no token |
+| `403` | the caller is not an Admin |
+
+### `POST /api/events/{id}/approve`
+
+`PendingApproval → Published`. No body. Answers `200 OK` with the event.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not an Admin, **including the organizer who submitted it** |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventApproved`. Does not touch the venue, and does not clear a room: a published
+event still holds it.
+
+### `POST /api/events/{id}/reject`
+
+`PendingApproval → Draft`. The reason is required, non-empty, and at most 500 characters
+(`events.rejection_reason`). Answers `200 OK` with the event, now a draft carrying
+`rejectionReason`.
+
+```json
+{ "reason": "The room is too small for this." }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | missing, empty, or over-long reason |
+| `403` | the caller is not an Admin |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventRejected`. Landing in Draft gives the room back, the same way cancelling does.
+A later resubmit clears `rejectionReason`.
 
 ### `POST /api/check-ins`
 

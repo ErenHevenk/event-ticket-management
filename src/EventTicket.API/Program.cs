@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using EventTicket.API.Common;
 using EventTicket.Application;
 using EventTicket.Application.Common.Interfaces;
@@ -11,6 +12,7 @@ using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.Persistence.Seed;
 using EventTicket.Infrastructure.RealTime;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -118,6 +120,27 @@ builder.Services.AddCors(options => options.AddPolicy(AngularCorsPolicy, policy 
 
 builder.Services.AddSignalR();
 
+// ---------------------------------------------------------------------------------------
+// Forgot-password is otherwise free: an unauthenticated endpoint that writes a row and
+// sends mail for any address typed at it. Partitioned per client IP rather than one global
+// bucket, so one abusive caller cannot exhaust everybody else's requests along with their
+// own. See ADR-0103.
+// ---------------------------------------------------------------------------------------
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(RateLimiterPolicies.ForgotPassword, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(15),
+                PermitLimit = 3,
+                QueueLimit = 0,
+            }));
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -164,6 +187,7 @@ app.UseCors(AngularCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<EventHub>("/hubs/events");

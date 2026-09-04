@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
@@ -39,7 +39,10 @@ describe('EventForm', () => {
         provideHttpClientTesting(),
         // A saved event navigates to its detail page. Without somewhere for that to land,
         // the navigation rejects and vitest reports an unhandled error beside a green suite.
-        provideRouter([{ path: 'events/:id', children: [] }]),
+        provideRouter([
+          { path: 'events/:id', children: [] },
+          { path: 'organizer/events', children: [] },
+        ]),
       ],
     }).compileComponents();
 
@@ -175,7 +178,8 @@ describe('EventForm', () => {
 
     request.flush({ id: 'event-1' });
   });
-/**
+
+  /**
    * Being refused, and being told so.
    *
    * The form used to take a press it could not act on and return in silence: nothing sent,
@@ -287,6 +291,66 @@ describe('EventForm', () => {
       fixture.detectChanges();
 
       expect(notes().join(' ')).not.toContain('Nothing was saved');
+    });
+  });
+
+  /**
+   * Where each save leaves the organizer. The two differ on purpose, so both are pinned:
+   * a draft is still theirs to work on and its detail page is where Edit lives, while a
+   * submission is the moment it stops being theirs - it is waiting on an Admin, invisible
+   * to participants, and its own page offers no move they are allowed to make.
+   */
+  describe('where a save lands', () => {
+    function fillTheForm(): void {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+    }
+
+    function button(label: RegExp): HTMLButtonElement {
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (candidate) => label.test(candidate.textContent ?? ''),
+      ) as HTMLButtonElement;
+    }
+
+    it('sends a submission back to the organizer list, not to the event page', async () => {
+      fillTheForm();
+
+      button(/submit for approval/i).click();
+
+      http
+        .expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`)
+        .flush({ id: 'event-1', status: 'Draft' });
+
+      http
+        .expectOne(
+          (r) =>
+            r.method === 'POST' && r.url === `${api}/api/events/event-1/submit-for-approval`,
+        )
+        .flush({ id: 'event-1', status: 'PendingApproval' });
+
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/organizer/events');
+    });
+
+    it('still sends a saved draft to its own page, where Edit is', async () => {
+      fillTheForm();
+
+      button(/save as draft/i).click();
+
+      http
+        .expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`)
+        .flush({ id: 'event-1', status: 'Draft' });
+
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/events/event-1');
     });
   });
 });

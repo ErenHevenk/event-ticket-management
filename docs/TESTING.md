@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-434 backend tests and 246 in the browser. xUnit and NSubstitute on one side
+434 backend tests and 273 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -238,6 +238,19 @@ Every negative suite here has been mutation-checked:
   assist answer as empty rather than as a generic failure` went red.
 - The root redirect made unconditional again and the `**` route removed. Two route tests went
   red, one for each.
+- The ticket intro's reveal timer changed from 5 seconds to 50. `reveals the ticket on its own
+  once the scene has played out` went red - advancing the fake clock by 5000ms no longer
+  uncovered the ticket.
+- The `clearTimeout` on a ticket id change removed from `TicketDetailPage`. `shows a fresh
+  intro for the next ticket instead of the old one's leftover timer` went red - the second
+  ticket's scene stayed hidden, revealed by the first ticket's stale timer instead of its own.
+- `TicketIntro.skipClicked` stopped emitting. Its own `emits skip when the skip control is
+  clicked` went red, and so did seven `TicketDetailPage` tests that use the skip button just to
+  get past the intro - a real measure of how much of that suite depends on skip actually
+  working, not a coincidence.
+- `TicketDetailPage.venueLocation`'s "already ends with the city" guard removed, so it always
+  appends the city. `does not repeat the city when the address already ends with it` went red -
+  the exact "Istanbul, Istanbul" bug #65's own review caught, reproduced on purpose.
 
 Each was reverted and the suite went green again.
 

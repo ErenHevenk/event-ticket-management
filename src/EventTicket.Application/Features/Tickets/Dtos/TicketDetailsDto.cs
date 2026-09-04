@@ -8,6 +8,7 @@ public sealed record TicketDetailsDto(
     Guid EventId,
     string EventTitle,
     DateTimeOffset EventStartDate,
+    string EventCategory,
 
     /// <summary>Where to go. The name is what people navigate by; the address is what they paste into a map.</summary>
     string VenueName,
