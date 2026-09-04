@@ -354,6 +354,142 @@ describe('EventForm', () => {
     });
   });
 
+  /**
+   * The three schedule rules, mirrored from `EventRules.HasCoherentSchedule`.
+   *
+   * They were the last rules on this form a save had to reach the API to discover, and the
+   * API answers in English on purpose - ADR-0012 pins it to the invariant culture. So an
+   * organizer with the interface in Turkish was shown the server's own sentence with a C#
+   * property name in front of it. These check the same thing here instead.
+   *
+   * Each lives on the group rather than on a control, because each compares two dates. That
+   * is the same shape as capacity against the venue, and it has the same consequence: no
+   * control is ever `ng-invalid` for them, so `isBad()` cannot see them and the focus move
+   * needs its own fallback.
+   */
+  describe('the schedule rules', () => {
+    function fillWith(overrides: Record<string, string>): void {
+      const values: Record<string, string> = {
+        startDate: '2026-10-15T10:00',
+        endDate: '2026-10-15T14:00',
+        registrationStartDate: '2026-09-15T00:00',
+        registrationEndDate: '2026-10-15T10:00',
+        ...overrides,
+      };
+
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#capacity', '100');
+      for (const [control, value] of Object.entries(values)) {
+        type(`input#${control}`, value);
+      }
+    }
+
+    function errors(): string[] {
+      return Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.field__error'),
+      ).map((error) => error.textContent?.trim() ?? '');
+    }
+
+    it('refuses an event that ends before it starts', () => {
+      fillWith({ endDate: '2026-10-15T09:00' });
+
+      expect(errors()).toContain('An event must end after it starts.');
+    });
+
+    it('refuses registration that closes before it opens', () => {
+      fillWith({
+        registrationStartDate: '2026-10-01T00:00',
+        registrationEndDate: '2026-09-20T00:00',
+      });
+
+      expect(errors()).toContain('Registration must close after it opens.');
+    });
+
+    /**
+     * The boundaries, because the API draws them and a mirror that rounds them differently
+     * is worse than no mirror: the form would wave through exactly what the server refuses.
+     *
+     * Two of the three are strict - `GreaterThan` - and the last is not. Without these,
+     * relaxing `<=` to `<` in the validator passes the whole suite, which is how the first
+     * version of this got written.
+     */
+    it('refuses an event that ends at the very instant it starts', () => {
+      fillWith({ startDate: '2026-10-15T10:00', endDate: '2026-10-15T10:00' });
+
+      expect(errors()).toContain('An event must end after it starts.');
+    });
+
+    it('refuses registration that closes at the very instant it opens', () => {
+      fillWith({
+        registrationStartDate: '2026-10-01T09:00',
+        registrationEndDate: '2026-10-01T09:00',
+      });
+
+      expect(errors()).toContain('Registration must close after it opens.');
+    });
+
+    it('allows registration that closes exactly as the event starts', () => {
+      // LessThanOrEqualTo on the API side: closing on the hour the doors open is fine.
+      fillWith({ startDate: '2026-10-15T10:00', registrationEndDate: '2026-10-15T10:00' });
+
+      expect(errors()).not.toContain(
+        'Registration cannot stay open after the event has started.',
+      );
+    });
+
+    it('refuses registration still open once the event has started', () => {
+      fillWith({ registrationEndDate: '2026-10-15T12:00' });
+
+      expect(errors()).toContain('Registration cannot stay open after the event has started.');
+    });
+
+    it('marks the date the organizer has to change, since no control is ng-invalid', () => {
+      fillWith({ endDate: '2026-10-15T09:00' });
+
+      expect(element('input#endDate').getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('puts the cursor on it too, which the ng-invalid selector alone cannot do', () => {
+      fillWith({ registrationEndDate: '2026-10-15T12:00' });
+
+      element<HTMLButtonElement>('button[type="submit"]').click();
+      fixture.detectChanges();
+
+      expect(document.activeElement?.id).toBe('registrationEndDate');
+    });
+
+    it('sends nothing while the schedule is incoherent', () => {
+      // http.verify() in afterEach is what proves it: nothing to flush means nothing went.
+      fillWith({ endDate: '2026-10-15T09:00' });
+
+      element<HTMLButtonElement>('button[type="submit"]').click();
+      fixture.detectChanges();
+
+      expect(errors()).toContain('An event must end after it starts.');
+    });
+
+    it('says nothing while only one date of a pair is filled in', () => {
+      // Half a comparison is an incomplete form, not an incoherent one. requiredError
+      // already covers that, and complaining here would mean arguing with somebody
+      // halfway through typing.
+      type('input#startDate', '2026-10-15T10:00');
+
+      expect(errors()).not.toContain('An event must end after it starts.');
+    });
+
+    it('lets a coherent schedule through', () => {
+      fillWith({});
+
+      element<HTMLButtonElement>('button[type="submit"]').click();
+
+      http
+        .expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`)
+        .flush({ id: 'event-1', status: 'Draft' });
+    });
+  });
+
   describe('the attendee details the organizer ticks', () => {
     function box(field: string): HTMLInputElement {
       return element<HTMLInputElement>(`input[data-field="${field}"]`);

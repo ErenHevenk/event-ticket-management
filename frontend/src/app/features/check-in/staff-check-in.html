@@ -1,7 +1,7 @@
 <section class="door">
   <header class="door__head">
-    <h1>Check-in</h1>
-    <p class="door__lead">Scan a ticket QR, or type the code if the camera is not available.</p>
+    <h1>{{ i18n.t('checkIn.title') }}</h1>
+    <p class="door__lead">{{ i18n.t('checkIn.lead') }}</p>
   </header>
 
   <div class="door__camera">
@@ -26,23 +26,23 @@
                   stroke-linecap="round"
                   stroke-linejoin="round" />
               </svg>
-              <p class="admission__kicker">Check-in completed</p>
+              <p class="admission__kicker">{{ i18n.t(note.titleKey) }}</p>
             </div>
             <p class="admission__name">{{ admission.participantName }}</p>
             <p class="admission__meta">{{ admission.ticketNumber }}</p>
           } @else {
-            <p class="admission__kicker">{{ note.title }}</p>
-            <p class="admission__detail">{{ note.detail }}</p>
+            <p class="admission__kicker">{{ i18n.t(note.titleKey) }}</p>
+            <p class="admission__detail">{{ i18n.t(note.detail) }}</p>
           }
         </div>
       }
     </div>
     @if (!scanning() && !cameraBlocked() && !flash()) {
-      <p class="note">Starting camera…</p>
+      <p class="note">{{ i18n.t('checkIn.startingCamera') }}</p>
     }
     @if (cameraBlocked() && !flash()) {
-      <p class="note note--warn">{{ cameraMessage() }}</p>
-      <button class="button" type="button" (click)="retryCamera()">Try the camera again</button>
+      <p class="note note--warn">{{ i18n.t(cameraMessage()) }}</p>
+      <button class="button" type="button" (click)="retryCamera()">{{ i18n.t('checkIn.retryCamera') }}</button>
     }
   </div>
 
@@ -51,9 +51,9 @@
     [class.door__manual--focus]="cameraBlocked()"
     (ngSubmit)="submitManual()">
     @if (cameraBlocked()) {
-      <p class="door__manual-lead">Type the ticket number or QR token to admit the holder.</p>
+      <p class="door__manual-lead">{{ i18n.t('checkIn.manualLead') }}</p>
     }
-    <label class="field__label" for="ticket-code">Ticket code</label>
+    <label class="field__label" for="ticket-code">{{ i18n.t('checkIn.codeLabel') }}</label>
     <div class="door__row">
       <input
         id="ticket-code"
@@ -62,20 +62,18 @@
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        placeholder="QR token or ticket number"
+        [placeholder]="i18n.t('checkIn.codePlaceholder')"
         [ngModel]="manualCode()"
         (ngModelChange)="manualCode.set($event)"
         name="ticketCode"
         [disabled]="submitting()" />
       <button class="button button--primary" type="submit" [disabled]="submitting() || !manualCode().trim()">
-        Admit
+        {{ i18n.t('checkIn.admit') }}
       </button>
     </div>
   </form>
 
   @if (lastAdmission(); as admission) {
-    <p class="door__last">
-      Last in: {{ admission.participantName }} at {{ admission.checkedInDate | date: 'HH:mm:ss' }}
-    </p>
+    <p class="door__last">{{ i18n.t('checkIn.lastIn', lastInParams(admission)) }}</p>
   }
 </section>

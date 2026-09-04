@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Html5Qrcode } from 'html5-qrcode';
+import { TranslationService } from '../../core/i18n/translation.service';
 import { CheckInApiService, CheckInProblem } from './check-in-api.service';
 import { CHECK_IN_ERROR_CODES, CheckInResult } from './check-in.models';
 
@@ -18,19 +19,22 @@ type FlashKind = 'success' | 'error';
 
 interface Flash {
   kind: FlashKind;
-  title: string;
+  titleKey: string;
   detail: string;
 }
 
 @Component({
   selector: 'app-staff-check-in',
-  imports: [DatePipe, FormsModule],
+  imports: [FormsModule],
+  providers: [DatePipe],
   styleUrl: './staff-check-in.scss',
   templateUrl: './staff-check-in.html',
 })
 export class StaffCheckIn implements AfterViewInit, OnDestroy {
   private readonly api = inject(CheckInApiService);
   private readonly zone = inject(NgZone);
+  private readonly dates = inject(DatePipe);
+  protected readonly i18n = inject(TranslationService);
 
   private readonly readerHost = viewChild<ElementRef<HTMLElement>>('readerHost');
 
@@ -64,6 +68,13 @@ export class StaffCheckIn implements AfterViewInit, OnDestroy {
 
   retryCamera(): void {
     void this.startCamera();
+  }
+
+  lastInParams(admission: CheckInResult): Record<string, string> {
+    return {
+      name: admission.participantName,
+      time: this.dates.transform(admission.checkedInDate, 'HH:mm:ss') ?? '',
+    };
   }
 
   private async startCamera(): Promise<void> {
@@ -128,7 +139,7 @@ export class StaffCheckIn implements AfterViewInit, OnDestroy {
         this.manualCode.set('');
         this.flash.set({
           kind: 'success',
-          title: 'Check-in completed',
+          titleKey: 'checkIn.completed',
           detail: `${result.participantName} · ${result.ticketNumber}`,
         });
         playTone(880, 0.12);
@@ -137,7 +148,7 @@ export class StaffCheckIn implements AfterViewInit, OnDestroy {
       error: (problem: CheckInProblem) => {
         this.flash.set({
           kind: 'error',
-          title: titleFor(problem),
+          titleKey: titleKeyFor(problem),
           detail: problem.detail,
         });
         playTone(problem.status === 404 ? 220 : 180, 0.22);
@@ -154,16 +165,16 @@ export class StaffCheckIn implements AfterViewInit, OnDestroy {
   }
 }
 
-function titleFor(problem: CheckInProblem): string {
+function titleKeyFor(problem: CheckInProblem): string {
   switch (problem.errorCode) {
     case CHECK_IN_ERROR_CODES.ticketAlreadyCheckedIn:
-      return 'Already checked in';
+      return 'checkIn.error.alreadyCheckedIn';
     case CHECK_IN_ERROR_CODES.ticketCancelled:
-      return 'Ticket cancelled';
+      return 'checkIn.error.cancelled';
     case CHECK_IN_ERROR_CODES.eventNotAdmitting:
-      return 'Event closed';
+      return 'checkIn.error.eventClosed';
     default:
-      return problem.status === 404 ? 'Unknown ticket' : 'Not admitted';
+      return problem.status === 404 ? 'checkIn.error.unknownTicket' : 'checkIn.error.notAdmitted';
   }
 }
 
@@ -171,14 +182,14 @@ function describeCameraError(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   const lowered = text.toLowerCase();
   if (lowered.includes('permission') || lowered.includes('notallowed') || lowered.includes('denied')) {
-    return 'Camera permission was denied. Allow it in the browser, or type the ticket code below.';
+    return 'checkIn.camera.denied';
   }
 
   if (lowered.includes('notfound') || lowered.includes('requested device not found')) {
-    return 'No camera was found on this device. Type the ticket code below.';
+    return 'checkIn.camera.missing';
   }
 
-  return 'The camera could not be started. Type the ticket code below.';
+  return 'checkIn.camera.failed';
 }
 
 function playTone(frequency: number, seconds: number): void {

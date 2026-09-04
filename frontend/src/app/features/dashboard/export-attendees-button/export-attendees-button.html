@@ -1,9 +1,9 @@
 <div class="export-attendees-button">
-  @if (errorMessage()) {
-    <p class="export-attendees-button__error">{{ errorMessage() }}</p>
+  @if (errorMessage(); as message) {
+    <p class="export-attendees-button__error">{{ i18n.t(message) }}</p>
   }
 
   <button type="button" class="button" (click)="download()" [disabled]="downloading()">
-    {{ downloading() ? 'Preparing…' : 'Export attendees (CSV)' }}
+    {{ downloading() ? i18n.t('dashboard.exportPreparing') : i18n.t('dashboard.export') }}
   </button>
 </div>

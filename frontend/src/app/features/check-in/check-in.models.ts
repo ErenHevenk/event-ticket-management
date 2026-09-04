@@ -21,6 +21,26 @@ export interface EventDashboardMetrics {
   recentCheckIns: RecentCheckIn[];
 }
 
+/** Mirrors EventDashboardDistributionsDto. */
+export interface EventDashboardDistributions {
+  eventId: string;
+  charts: DistributionChart[];
+}
+
+export type DistributionMetric = 'Gender' | 'Age' | 'Nationality';
+
+export interface DistributionChart {
+  metric: DistributionMetric;
+  title: string;
+  slices: DistributionSlice[];
+}
+
+export interface DistributionSlice {
+  key: string;
+  label: string;
+  count: number;
+}
+
 /** Mirrors RecentCheckInDto. */
 export interface RecentCheckIn {
   checkInId: string;
