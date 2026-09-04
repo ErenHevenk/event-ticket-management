@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-434 backend tests and 272 in the browser. xUnit and NSubstitute on one side
+434 backend tests and 275 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -250,6 +250,10 @@ Every negative suite here has been mutation-checked:
   animation would not actually replay, which a class-name check alone cannot see.
 - `TicketIntro`'s right-hand burst removed, so both sides fired from the left. `fires particles
   from both sides, not just one` went red, and only it.
+- `TicketIntro`'s big per-scene icon renamed off `ticket-intro__icon` (the class the redesign's
+  human figures were replaced with - see ADR-0305's update log). `renders one large category
+  icon for every scene, and no human figure` went red for every category in its loop, and only
+  it - 274 of 275 stayed green.
 
 Each was reverted and the suite went green again.
 

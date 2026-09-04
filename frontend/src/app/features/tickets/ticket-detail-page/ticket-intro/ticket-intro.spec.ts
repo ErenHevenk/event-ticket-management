@@ -48,4 +48,51 @@ describe('TicketIntro', () => {
       expect(particles().length).toBeGreaterThan(0);
     }
   });
+
+  it('matches camping and touring categories to their own scenes', async () => {
+    await createFor('Camping Weekend');
+    expect(root().className).toContain('ticket-intro--outdoors');
+
+    await createFor('City Tour');
+    expect(root().className).toContain('ticket-intro--travel');
+  });
+
+  it('renders one large category icon for every scene, and no human figure', async () => {
+    for (const category of [
+      'Music',
+      'Theatre',
+      'Sports',
+      'Business',
+      'Software',
+      'Camping',
+      'Tour',
+      'Cooking',
+    ]) {
+      await createFor(category);
+
+      expect(fixture.nativeElement.querySelectorAll('.ticket-intro__icon').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.ticket-intro__figure-slot')).toBeNull();
+    }
+  });
+
+  it('gives each scene its own prop, not a shared placeholder', async () => {
+    const propSelectorFor: Record<string, string> = {
+      Music: '.ticket-intro__spotlight',
+      Theatre: '.ticket-intro__curtain',
+      Sports: '.ticket-intro__track',
+      Business: '.ticket-intro__bars',
+      Software: '.ticket-intro__bracket',
+      Camping: '.ticket-intro__tent',
+      Tour: '.ticket-intro__balloon',
+      Cooking: '.ticket-intro__disco-ball',
+    };
+
+    for (const [category, selector] of Object.entries(propSelectorFor)) {
+      await createFor(category);
+      expect(
+        fixture.nativeElement.querySelector(selector),
+        `${category} is missing ${selector}`,
+      ).not.toBeNull();
+    }
+  });
 });

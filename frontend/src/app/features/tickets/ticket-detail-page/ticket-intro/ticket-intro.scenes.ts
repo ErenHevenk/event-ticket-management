@@ -1,4 +1,12 @@
-export type TicketIntroSceneId = 'music' | 'theatre' | 'sports' | 'business' | 'software' | 'celebration';
+export type TicketIntroSceneId =
+  | 'music'
+  | 'theatre'
+  | 'sports'
+  | 'business'
+  | 'software'
+  | 'outdoors'
+  | 'travel'
+  | 'celebration';
 
 export interface TicketIntroScene {
   id: TicketIntroSceneId;
@@ -28,6 +36,12 @@ export function sceneFor(categoryName: string): TicketIntroScene {
   }
   if (key.includes('software') || key.includes('tech') || key.includes('code') || key.includes('dev')) {
     return { id: 'software', caption: 'Compiling your seat…' };
+  }
+  if (key.includes('camp') || key.includes('hik') || key.includes('outdoor') || key.includes('nature')) {
+    return { id: 'outdoors', caption: 'Pitching the tent…' };
+  }
+  if (key.includes('travel') || key.includes('tour') || key.includes('trip')) {
+    return { id: 'travel', caption: 'Charting the route…' };
   }
 
   return { id: 'celebration', caption: 'Getting your ticket ready…' };

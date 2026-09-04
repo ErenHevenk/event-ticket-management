@@ -12,7 +12,11 @@ import { sceneFor } from './ticket-intro.scenes';
   selector: 'app-ticket-intro',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-intro.html',
-  styleUrl: './ticket-intro.scss',
+  // Two files, one component: the props/environment half alone pushed a single stylesheet
+  // past Angular's anyComponentStyle budget (8kB) - see ADR-0305's update log. The split is by
+  // size, not by meaning; both are compiled and scoped to this component exactly as one file
+  // would be.
+  styleUrls: ['./ticket-intro.scss', './ticket-intro-scene.scss'],
 })
 export class TicketIntro {
   readonly category = input.required<string>();

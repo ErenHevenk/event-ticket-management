@@ -1047,6 +1047,78 @@ where `TicketIntro` sits in the template today. What no longer applies, because 
 it described is gone: the five-second timer's staleness guard, and the skip button's behaviour.
 Both are removed from the code along with the paragraphs that only made sense next to them.
 
+### Update: the scene now covers the page, gained atmosphere, and lost its human figures
+
+The burst alone still read as thin once it was live - the request that followed asked for
+something closer to a scene, across the *page*, not confined to the narrow box the ticket card
+itself occupies. The ticket stays exactly as untouched as the first redesign left it - this is
+still an overlay, never a curtain - but the overlay itself changed shape, twice, over several
+rounds of live feedback against real screenshots. What follows is the final shape, and a short
+account of the one part that was tried and deliberately taken back out.
+
+**`.ticket-intro` moved from `position: absolute` (scoped to `.ticket-detail__stage`, i.e. the
+ticket's own width) to `position: fixed; inset: 0; z-index: -1`.** It now covers the browser
+viewport, not the card. `z-index: -1` is what keeps the stub on top without the stub needing a
+`z-index` of its own - a plain, non-positioned element in the same stacking context paints over
+a negative-`z-index` one regardless of source order. The burst's origin points (`left/right:
+0.5rem`) are unchanged in the stylesheet, but now read as the edges of the *screen* rather than
+the edges of the card, which is closer to what "bursting from the sides" meant in the first
+place.
+
+**A dark, radial backdrop and a starfield sit behind everything else**, both `color-mix`ed from
+the scene's own `--intro-accent` (backdrop) or a fixed layer of small `radial-gradient` dots
+(stars) rather than any image asset - there is no image or video generation available in this
+pipeline, only CSS and SVG, and every visual decision from here on works inside that limit
+rather than pretending otherwise.
+
+**The fireworks are a real, looping display, not one small corner spark.** Seven origins
+scattered across the sky, each the same shape reused - a rocket trail that rises, a flash, and
+twelve streaks radiating from it at fixed angles (`--angle`, 0 through 330 degrees) - rather than
+seven different drawings. All three pieces share one 2.2s cycle and repeat forever with
+deliberately uneven delays (0s, 0.35s, 0.6s...) so the seven loops drift instead of ever firing
+in lockstep. Both the cycle length and the streak/flash size were tuned twice after live
+review (`faster and bigger`) - shortening the cycle and lengthening the streaks together is
+what "faster, bigger explosions" actually meant, not two independent settings.
+
+**Two scenes were added - `outdoors` and `travel`** - matching on `camp`/`hik`/`outdoor`/`nature`
+and `travel`/`tour`/`trip` in `sceneFor`. Not required by anything already decided; added because
+the request named them specifically (a camping group, a touring group) and the fallback
+(`celebration`) would have underserved a category that specific if an organizer ever creates one.
+
+**Each scene gets one small prop plus, for `outdoors`, a proper environment**: spotlight beams,
+a curtain, a running track, a rising bar chart, the code-bracket glyph the burst already draws
+for `software`, a hot air balloon, a disco ball - and for the campsite specifically, a
+two-faced (light/dark) tent SVG with a real door cut into it and guy-lines, a campfire with a
+fish grilling on a skewer, a row of pine silhouettes, a moon, a warm flickering firelight glow
+pooling on the ground, and two soft smoke wisps drifting up from the flame. The environment
+pieces exist because "make it feel like a real place" and "trees in the back" were both asked
+for directly, once the props alone had been judged too sparse to read as a place rather than a
+handful of floating icons.
+
+**A cast of three reused stick figures was built, then removed again, on direct instruction -
+this is worth writing down honestly rather than editing out.** The figures were one shared SVG
+(a head, a filled torso, four limbs) reused per scene via CSS rotation, the same
+reuse-over-duplication instinct as the burst's own left/right mirror. Feedback over several
+rounds asked for them to be bigger, then solid rather than wireframe, then posed more legibly,
+and finally for something closer to the visual quality of a real photo or video reference. That
+last bar is not one flat SVG shapes can clear, and the honest answer was given rather than
+another round of re-skinning the same figure: this pipeline has no image or video generation,
+only hand-written CSS and SVG, and no amount of tuning closes that gap. The instruction that
+followed was direct - remove the human figures - and a large, single category icon (the same
+icon register the small burst particles already use, just big enough to be the scene's own
+focal point) took their place instead. The per-scene props were never in question and are
+unchanged by this.
+
+**A real bug, caught only by looking at it, not by the suite**: the hot air balloon's envelope
+and basket are plain `<span>`s with `width`/`height` set in CSS - and inline elements ignore
+both, so they rendered as nothing until `display: block` was added. Every other prop happened to
+be `position: absolute` or `position: fixed`, which computes as block-level regardless of the
+element's own `display` and hid the same mistake from being visible anywhere else. `jsdom`
+doesn't apply layout, so no unit test could have caught this either way - it only showed up in a
+real browser screenshot. Worth remembering next time a prop is a plain `<span>`: give it a
+`display` explicitly, or position it, and don't assume the other one buys you the first for
+free.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

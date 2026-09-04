@@ -23,17 +23,29 @@
   --intro-accent: #2f6feb;
 }
 
+.ticket-intro--outdoors {
+  --intro-accent: #6b8f4e;
+}
+
+.ticket-intro--travel {
+  --intro-accent: #d97b3f;
+}
+
 .ticket-intro--celebration {
   --intro-accent: #e0a02f;
 }
 
-/* Overlays the stub it sits on top of (see .ticket-detail__stage in the page's own
-   stylesheet) rather than blocking it - the ticket is never hidden behind this. */
+/* Fixed to the viewport, not the stub - the scene plays across the whole page, the way a
+   curtain rising is a room-sized thing even though only one seat matters to the person in it.
+   z-index: -1 sends it behind ordinary, non-positioned content in the same stacking context;
+   the stub has no z-index of its own, so it paints over this without needing one - see
+   ADR-0305 for why the ticket is never the thing that gets covered. */
 .ticket-intro {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .ticket-intro__burst {
@@ -116,6 +128,333 @@
     opacity: 0;
     transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(1.05)
       rotate(var(--burst-rot));
+  }
+}
+
+/* A dark, glowing backdrop behind the cast - the reference the request pointed at was a set of
+   dark, gradient event cards, not a flat page. Radial from where the figures stand, so the
+   glow reads as coming from the scene rather than sitting flat behind it; every scene reuses
+   its own --intro-accent rather than a second colour definition. Fades in with the cast and
+   then stays, matching the figures staying rather than the burst's fade-to-nothing - a
+   backdrop that vanished after a second while the figures kept bobbing on plain page colour
+   would look like a mistake, not a choice. */
+.ticket-intro__backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 100%,
+    color-mix(in srgb, var(--intro-accent) 55%, #0b0b14) 0%,
+    color-mix(in srgb, var(--intro-accent) 18%, #0b0b14) 45%,
+    #0b0b14 85%
+  );
+  opacity: 0;
+  animation: backdrop-in 1s ease-out forwards;
+}
+
+@keyframes backdrop-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A fixed scatter of small dots baked into one `background-image` - twenty radial gradients,
+   not twenty elements - twinkling as one layer via its own opacity keyframe. Cheap, and a
+   night sky's stars are exactly this: too small and too numerous to be worth a DOM node each. */
+.ticket-intro__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    backdrop-in 1.2s ease-out forwards,
+    stars-twinkle 3s ease-in-out 1.2s infinite;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 15%, #fff, transparent),
+    radial-gradient(1px 1px at 18% 32%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 8%, #fff, transparent),
+    radial-gradient(1px 1px at 38% 22%, #fff, transparent),
+    radial-gradient(2px 2px at 49% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 61% 28%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 72% 6%, #fff, transparent),
+    radial-gradient(1px 1px at 83% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 93% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 5% 42%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 15% 55%, #fff, transparent),
+    radial-gradient(1px 1px at 30% 48%, #fff, transparent),
+    radial-gradient(2px 2px at 45% 60%, #fff, transparent),
+    radial-gradient(1px 1px at 58% 45%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 70% 52%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 44%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 96% 58%, #fff, transparent),
+    radial-gradient(1px 1px at 12% 68%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 40% 72%, #fff, transparent),
+    radial-gradient(1px 1px at 65% 68%, #fff, transparent);
+}
+
+@keyframes stars-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --- the fireworks --------------------------------------------------------
+   Seven origins scattered across the sky, each one shape - a rocket trail that rises, then a
+   flash with twelve streaks radiating from it - reused rather than drawn seven times. A
+   streak's own rotation is fixed per streak (`--angle`, twelve of them, shared by every burst),
+   so the only thing that differs between one firework and the next is where it sits and when it
+   goes off.
+
+   All three pieces (rocket, flash, streaks) share one 2.2s cycle and repeat forever rather than
+   firing once - a real display keeps going, not a single flash that leaves the sky dark again.
+   The delays below are deliberately not evenly spaced (0s, 0.35s, 0.85s, 1.2s...) so the seven
+   loops drift in and out of sync with each other instead of ever repeating in lockstep. */
+
+.ticket-intro__fireworks {
+  position: absolute;
+  inset: 0;
+}
+
+.ticket-intro__firework {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ticket-intro__firework--0 {
+  top: 22%;
+  left: 15%;
+  --firework-color: #ffd166;
+}
+
+.ticket-intro__firework--1 {
+  top: 14%;
+  left: 78%;
+  --firework-color: #6ec8ff;
+  animation-delay: 0.35s;
+}
+
+.ticket-intro__firework--2 {
+  top: 30%;
+  left: 46%;
+  --firework-color: #ff8fd6;
+  animation-delay: 0.85s;
+}
+
+.ticket-intro__firework--3 {
+  top: 11%;
+  left: 32%;
+  --firework-color: var(--intro-accent);
+  animation-delay: 1.2s;
+}
+
+.ticket-intro__firework--4 {
+  top: 24%;
+  left: 91%;
+  --firework-color: #ffffff;
+  animation-delay: 1.6s;
+}
+
+.ticket-intro__firework--5 {
+  top: 9%;
+  left: 63%;
+  --firework-color: #8fffb0;
+  animation-delay: 0.6s;
+}
+
+.ticket-intro__firework--6 {
+  top: 33%;
+  left: 8%;
+  --firework-color: #ffb37a;
+  animation-delay: 1.9s;
+}
+
+.ticket-intro__rocket {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  height: 1.6rem;
+  background: linear-gradient(to bottom, transparent, #fff);
+  transform: translate(-50%, 5rem);
+  animation: firework-rocket 2.2s linear infinite;
+  animation-delay: inherit;
+}
+
+.ticket-intro__flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--firework-color) 45%, transparent 75%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: firework-flash 2.2s ease-out infinite;
+  animation-delay: inherit;
+}
+
+.ticket-intro__streak {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 4.6rem;
+  background: linear-gradient(to top, transparent, var(--firework-color));
+  transform-origin: bottom center;
+  animation: firework-streak 2.2s cubic-bezier(0.15, 0.6, 0.3, 1) infinite;
+  animation-delay: inherit;
+}
+
+/* Twelve angles, 30 degrees apart, shared by every burst - the whole difference between one
+   streak and the next is which way it points, not a separate shape. */
+.ticket-intro__streak--0 {
+  --angle: 0deg;
+}
+.ticket-intro__streak--1 {
+  --angle: 30deg;
+}
+.ticket-intro__streak--2 {
+  --angle: 60deg;
+}
+.ticket-intro__streak--3 {
+  --angle: 90deg;
+}
+.ticket-intro__streak--4 {
+  --angle: 120deg;
+}
+.ticket-intro__streak--5 {
+  --angle: 150deg;
+}
+.ticket-intro__streak--6 {
+  --angle: 180deg;
+}
+.ticket-intro__streak--7 {
+  --angle: 210deg;
+}
+.ticket-intro__streak--8 {
+  --angle: 240deg;
+}
+.ticket-intro__streak--9 {
+  --angle: 270deg;
+}
+.ticket-intro__streak--10 {
+  --angle: 300deg;
+}
+.ticket-intro__streak--11 {
+  --angle: 330deg;
+}
+
+/* One 2.2s cycle: the rocket rises for the first ~15%, the flash and streaks take it from
+   there, and the rest of the cycle is a dark pause before the next launch - a real fireworks
+   show has more sky than spark in it, and a burst that never rested would read as noise
+   rather than a display. */
+@keyframes firework-rocket {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 5rem);
+  }
+  3% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes firework-flash {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  19% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  38% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+
+@keyframes firework-streak {
+  0%,
+  15% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(0) scaleY(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-9rem) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-9rem) scaleY(1);
+  }
+}
+
+/* --- the cast --------------------------------------------------------------
+   No human figures - see ADR-0305's update log. What stands in for them is one large icon
+   for the category itself, big enough to be the scene's own focal point, plus the per-scene
+   props below it (tent, campfire, spotlight...) that were never in question. -------------- */
+
+.ticket-intro__cast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.ticket-intro__icon {
+  width: 7rem;
+  height: 7rem;
+  color: var(--intro-accent);
+  opacity: 0;
+  animation:
+    icon-in 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards,
+    icon-bob 2.2s ease-in-out 0.6s infinite;
+}
+
+@keyframes icon-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes icon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.4rem);
   }
 }
 
