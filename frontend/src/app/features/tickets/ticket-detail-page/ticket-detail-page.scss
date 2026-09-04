@@ -28,10 +28,11 @@
 .stub {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr auto 13rem;
+  position: relative;
+  grid-template-columns: 1fr 13rem;
   grid-template-areas:
-    'body perf tearoff'
-    'footer footer footer';
+    'body tearoff'
+    'footer footer';
   background: var(--colour-surface);
   border: 2px solid var(--colour-primary);
   border-radius: var(--radius);
@@ -117,10 +118,19 @@
   letter-spacing: 0.04em;
 }
 
-/* The tear line: a dashed rule with a notch bitten out of the card at each end. */
+/* The tear line: a dashed rule the full height of the card, with a notch bitten out of it at
+   each end.
+
+   It is positioned rather than placed in the grid so that it runs past the footer band to the
+   card's own bottom edge. As a grid cell it stopped where the footer began, which left the
+   lower notch floating as a whole circle in the middle of the ticket instead of being clipped
+   in half by the edge - the upper one looked right only because the top edge happened to cut
+   it. Both are centred on an edge now, and `overflow: hidden` on .stub halves them. */
 .stub__perforation {
-  grid-area: perf;
-  position: relative;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 13rem;
   width: 1px;
   background-image: linear-gradient(
     to bottom,
@@ -140,15 +150,16 @@
   border-radius: 50%;
   background: var(--colour-background);
   border: 2px solid var(--colour-primary);
-  transform: translate(-50%, -50%);
 }
 
 .stub__perforation::before {
   top: 0;
+  transform: translate(-50%, -50%);
 }
 
 .stub__perforation::after {
-  top: 100%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
 }
 
 .stub__tearoff {
@@ -285,7 +296,15 @@
       'footer';
   }
 
+  /* Folded, the tear runs across rather than down, so it goes back into the flow as its own
+     row: there is no fixed offset to position it against once the columns are gone. Its
+     notches move to the card's side edges, where the same clipping halves them. */
   .stub__perforation {
+    position: relative;
+    grid-area: perf;
+    top: auto;
+    right: auto;
+    bottom: auto;
     width: auto;
     height: 1px;
     background-image: linear-gradient(
@@ -299,11 +318,15 @@
   .stub__perforation::before {
     top: 50%;
     left: 0;
+    bottom: auto;
+    transform: translate(-50%, -50%);
   }
 
   .stub__perforation::after {
     top: 50%;
     left: 100%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
   }
 
   .stub__tearoff {
