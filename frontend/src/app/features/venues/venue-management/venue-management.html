@@ -1,0 +1,130 @@
+<section class="venues">
+  <header class="venues__head">
+    <h1>Venues</h1>
+    <p class="venues__lead">
+      The rooms an event can be held in. Capacity is the ceiling an event may not be published
+      above, so it is the physical seat count rather than an ambition.
+    </p>
+  </header>
+
+  <form class="venues__form card" [formGroup]="form" (ngSubmit)="save()">
+    <h2 class="venues__form-title">
+      {{ isEditing() ? 'Edit venue' : 'Add a venue' }}
+    </h2>
+
+    <div class="venues__fields">
+      <div class="field">
+        <label class="field__label" for="venue-name">Name</label>
+        <input id="venue-name" class="field__control" type="text" formControlName="name" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="field__error">A name is required, up to 200 characters.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="venue-city">City</label>
+        <!-- A datalist rather than a select: the API takes free text, and a fixed list here
+             would quietly stop somebody adding the first venue in a new city. The suggestions
+             are the cities that already exist, so the second room in Ankara is spelled like
+             the first. -->
+        <input
+          id="venue-city"
+          class="field__control"
+          type="text"
+          list="venue-known-cities"
+          formControlName="city"
+        />
+        <datalist id="venue-known-cities">
+          @for (city of knownCities(); track city) {
+            <option [value]="city"></option>
+          }
+        </datalist>
+        @if (form.controls.city.touched && form.controls.city.invalid) {
+          <p class="field__error">A city is required.</p>
+        }
+      </div>
+
+      <div class="field venues__field--wide">
+        <label class="field__label" for="venue-address">Address</label>
+        <input id="venue-address" class="field__control" type="text" formControlName="address" />
+        @if (form.controls.address.touched && form.controls.address.invalid) {
+          <p class="field__error">An address is required.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="venue-capacity">Capacity</label>
+        <input
+          id="venue-capacity"
+          class="field__control"
+          type="number"
+          min="1"
+          formControlName="capacity"
+        />
+        @if (form.controls.capacity.touched && form.controls.capacity.invalid) {
+          <p class="field__error">Capacity is a whole number of seats, at least 1.</p>
+        }
+      </div>
+    </div>
+
+    @if (errorDetail(); as message) {
+      <p class="note note--error">{{ message }}</p>
+    }
+
+    <div class="venues__form-actions">
+      <button class="button button--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEditing() ? 'Save changes' : 'Add venue' }}
+      </button>
+
+      @if (isEditing()) {
+        <button class="button" type="button" [disabled]="saving()" (click)="startNew()">
+          Cancel
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (loadFailed()) {
+    <p class="note note--error">The venues could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @if (!loading() && !loadFailed() && venues().length === 0) {
+    <p class="note">No venues yet. The first one goes in the form above.</p>
+  }
+
+  @if (venues().length > 0) {
+    <div class="venues__scroll">
+      <table class="venues__table">
+        <caption class="venues__caption">
+          {{ venues().length }} {{ venues().length === 1 ? 'venue' : 'venues' }}, alphabetical.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">City</th>
+            <th scope="col">Address</th>
+            <th scope="col" class="venues__num">Capacity</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (venue of venues(); track venue.id) {
+            <tr [class.venues__row--editing]="editing()?.id === venue.id">
+              <th scope="row">{{ venue.name }}</th>
+              <td>{{ venue.city }}</td>
+              <td>{{ venue.address }}</td>
+              <td class="venues__num">{{ venue.capacity }}</td>
+              <td>
+                <button class="button" type="button" (click)="startEditing(venue)">Edit</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

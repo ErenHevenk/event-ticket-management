@@ -6,3 +6,11 @@ export interface Venue {
   city: string;
   capacity: number;
 }
+
+/** Mirrors CreateVenueRequest and UpdateVenueRequest, which have the same shape. */
+export interface VenueWriteRequest {
+  name: string;
+  address: string;
+  city: string;
+  capacity: number;
+}

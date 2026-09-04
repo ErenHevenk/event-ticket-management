@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PagedResult } from '../../core/api/paged-result';
 import { environment } from '../../../environments/environment';
-import { Venue } from './venues.models';
+import { Venue, VenueWriteRequest } from './venues.models';
 
 @Injectable({ providedIn: 'root' })
 export class VenuesApiService {
@@ -21,5 +21,17 @@ export class VenuesApiService {
     }
 
     return this.http.get<PagedResult<Venue>>(`${environment.apiBaseUrl}/api/venues`, { params });
+  }
+
+  /**
+   * Admin only — enforced by the API, not by this. The management screen hides the form from
+   * everybody else as a courtesy; the refusal that matters is the server's.
+   */
+  create(body: VenueWriteRequest): Observable<Venue> {
+    return this.http.post<Venue>(`${environment.apiBaseUrl}/api/venues`, body);
+  }
+
+  update(id: string, body: VenueWriteRequest): Observable<Venue> {
+    return this.http.put<Venue>(`${environment.apiBaseUrl}/api/venues/${id}`, body);
   }
 }

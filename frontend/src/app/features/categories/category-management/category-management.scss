@@ -1,0 +1,68 @@
+.categories {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.categories__head h1 {
+  margin: 0 0 0.4rem;
+}
+
+.categories__lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--colour-text-muted);
+  font-size: 0.92rem;
+}
+
+.categories__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.categories__form-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.categories__form-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.categories__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.categories__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--colour-border);
+}
+
+.categories__item:last-child {
+  border-bottom: none;
+}
+
+/* The row the form is bound to, so it is obvious which name is being changed. */
+.categories__item--editing {
+  background: var(--colour-info-surface);
+  border-radius: var(--radius);
+}
+
+.categories__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
