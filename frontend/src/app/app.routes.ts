@@ -75,6 +75,15 @@ export const routes: Routes = [
       ),
   },
 
+  // --- Approval queue (Intern 4) -----------------------------------------------------
+  {
+    path: 'admin/approvals',
+    title: 'Approvals',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () =>
+      import('./features/approvals/admin-approvals').then((m) => m.AdminApprovals),
+  },
+
   // --- Tickets and QR (Intern 3) ------------------------------------------------------
   {
     path: 'tickets/mine',

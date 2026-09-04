@@ -1,0 +1,94 @@
+<section class="queue">
+  <header class="queue__head">
+    <h1>{{ i18n.t('adminApprovals.title') }}</h1>
+    <p class="queue__lead">{{ i18n.t('adminApprovals.lead') }}</p>
+  </header>
+
+  @if (actionError(); as message) {
+    <p class="note note--error">{{ message }}</p>
+  }
+
+  @if (failed()) {
+    <p class="note note--error">{{ i18n.t('adminApprovals.loadFailed') }}</p>
+  }
+
+  @if (loading()) {
+    <p class="note">{{ i18n.t('adminApprovals.loading') }}</p>
+  }
+
+  @if (isEmpty()) {
+    <p class="note">{{ i18n.t('adminApprovals.empty') }}</p>
+  }
+
+  @for (event of items(); track event.id) {
+    <article class="card queue__row">
+      <div class="queue__row-main">
+        <div class="queue__row-head">
+          <a class="card__title queue__title" [routerLink]="['/events', event.id]">
+            {{ event.title }}
+          </a>
+          <app-event-status-badge [status]="event.status" />
+        </div>
+
+        <p class="queue__meta">
+          {{ i18n.t('adminApprovals.submittedBy', { name: event.organizerName }) }} ·
+          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} ·
+          {{ i18n.t('adminApprovals.venueCapacity', { venue: event.venueName, capacity: event.capacity }) }}
+        </p>
+
+        @if (event.description; as description) {
+          <p class="queue__description">{{ description }}</p>
+        }
+      </div>
+
+      <div class="queue__decide">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="busyId() === event.id"
+          (click)="approve(event)">
+          {{ i18n.t('adminApprovals.approve') }}
+        </button>
+
+        <label class="queue__reason-label" [attr.for]="'reason-' + event.id">
+          {{ i18n.t('adminApprovals.reason') }}
+        </label>
+        <textarea
+          class="field__control queue__reason"
+          [id]="'reason-' + event.id"
+          rows="3"
+          [attr.maxlength]="maxReasonLength"
+          [placeholder]="i18n.t('adminApprovals.reasonPlaceholder')"
+          [value]="reasonFor(event.id)"
+          [disabled]="busyId() === event.id"
+          (input)="onReasonInput(event.id, $any($event.target).value)">
+        </textarea>
+        <p class="queue__reason-hint">
+          {{ i18n.t('adminApprovals.reasonHint', { max: maxReasonLength }) }}
+        </p>
+
+        <button
+          class="button"
+          type="button"
+          [disabled]="!canReject(event.id)"
+          (click)="reject(event)">
+          {{ i18n.t('adminApprovals.reject') }}
+        </button>
+      </div>
+    </article>
+  }
+
+  @if (totalCount() > 0) {
+    <nav class="queue__paging">
+      <button class="button" type="button" [disabled]="!hasPrevious()" (click)="goTo(page() - 1)">
+        {{ i18n.t('adminApprovals.previous') }}
+      </button>
+      <span class="queue__count">
+        {{ i18n.t('adminApprovals.pageOf', { page: page(), total: totalCount() }) }}
+      </span>
+      <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
+        {{ i18n.t('adminApprovals.next') }}
+      </button>
+    </nav>
+  }
+</section>

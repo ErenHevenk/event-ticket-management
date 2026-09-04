@@ -179,6 +179,8 @@ read it, so this is the list. Add your row in the same pull request as the `Reco
 | `UserRegistered` | `User` | a new account is created | Intern 1 |
 | `UserProfileUpdated` | `User` | an account changes its own name or email | Intern 1 |
 | `EventSubmittedForApproval` | `Event` | an organizer sends a draft to an Admin, claiming its room | Intern 2 |
+| `EventApproved` | `Event` | an Admin lets a submitted event through | Intern 4 |
+| `EventRejected` | `Event` | an Admin sends a submitted event back to Draft | Intern 4 |
 | `EventRegistrationClosed` | `Event` | an organizer closes registration early | Intern 2 |
 | `EventCompleted` | `Event` | an organizer marks the event as having happened | Intern 2 |
 | `EventCancelled` | `Event` | an organizer calls the event off | Intern 2 |

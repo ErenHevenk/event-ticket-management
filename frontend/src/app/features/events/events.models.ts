@@ -69,6 +69,8 @@ export interface PublicEventFilters {
 
 export const MAX_TITLE_LENGTH = 250;
 export const MAX_DESCRIPTION_LENGTH = 8000;
+/** Mirrors EventRules.MaxRejectionReasonLength. */
+export const MAX_REJECTION_REASON_LENGTH = 500;
 
 /**
  * The lifecycle, as the API allows it. Kept beside the models so a screen can ask what a

@@ -107,6 +107,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Start a new event as a draft. Nobody sees it until you publish it.',
     'nav.checkIn.label': 'Check in',
     'nav.checkIn.description': 'Scan a QR code, or type a ticket number, and admit the holder.',
+    'nav.approvals.label': 'Approvals',
+    'nav.approvals.description':
+      'Events waiting for a decision: approve them, or send them back with a reason.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
 
@@ -164,6 +167,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nothing is saved until you use the text and save the event yourself.',
 
     'eventStatus.Draft': 'Draft',
+    'eventStatus.PendingApproval': 'Pending approval',
     'eventStatus.Published': 'Published',
     'eventStatus.RegistrationClosed': 'Registration Closed',
     'eventStatus.Completed': 'Completed',
@@ -193,6 +197,24 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.action.RegistrationClosed': 'Close registration',
     'organizerEvents.action.Completed': 'Mark completed',
     'organizerEvents.action.Cancelled': 'Cancel',
+
+    'adminApprovals.title': 'Approvals',
+    'adminApprovals.lead':
+      'These events are waiting for a decision. Approving publishes them; sending one back returns it to its organizer as a draft.',
+    'adminApprovals.loading': 'Loading…',
+    'adminApprovals.loadFailed': 'The queue could not be loaded. Try again in a moment.',
+    'adminApprovals.empty': 'Nothing is waiting for a decision.',
+    'adminApprovals.submittedBy': 'Submitted by {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} seats',
+    'adminApprovals.approve': 'Approve',
+    'adminApprovals.reject': 'Send back',
+    'adminApprovals.reason': 'Reason',
+    'adminApprovals.reasonPlaceholder': 'What should the organizer fix?',
+    'adminApprovals.reasonHint': 'Required, and at most {max} characters.',
+    'adminApprovals.previous': 'Previous',
+    'adminApprovals.next': 'Next',
+    'adminApprovals.pageOf': 'Page {page} of {total} events',
+    'adminApprovals.actionFailedGeneric': 'That did not work. Reload the page and try again.',
 
     'eventList.title': 'Events',
     'eventList.search': 'Search',
@@ -299,6 +321,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.newEvent.description': 'Yeni bir etkinliği taslak olarak başlatın. Siz yayınlayana kadar kimse görmez.',
     'nav.checkIn.label': 'Giriş kontrolü',
     'nav.checkIn.description': 'Bir QR kodu tarayın veya bilet numarası girin, sahibini içeri alın.',
+    'nav.approvals.label': 'Onaylar',
+    'nav.approvals.description':
+      'Karar bekleyen etkinlikler: onaylayın, veya bir gerekçeyle geri gönderin.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
 
@@ -353,6 +378,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.disclaimer': 'Siz metni kullanıp etkinliği kaydetmeden hiçbir şey kaydedilmez.',
 
     'eventStatus.Draft': 'Taslak',
+    'eventStatus.PendingApproval': 'Onay bekliyor',
     'eventStatus.Published': 'Yayınlandı',
     'eventStatus.RegistrationClosed': 'Kayıt Kapalı',
     'eventStatus.Completed': 'Tamamlandı',
@@ -380,6 +406,24 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.action.RegistrationClosed': 'Kaydı kapat',
     'organizerEvents.action.Completed': 'Tamamlandı olarak işaretle',
     'organizerEvents.action.Cancelled': 'İptal et',
+
+    'adminApprovals.title': 'Onaylar',
+    'adminApprovals.lead':
+      'Bu etkinlikler bir karar bekliyor. Onaylamak onları yayınlar; geri göndermek organizatöre taslak olarak iade eder.',
+    'adminApprovals.loading': 'Yükleniyor…',
+    'adminApprovals.loadFailed': 'Kuyruk yüklenemedi. Biraz sonra tekrar deneyin.',
+    'adminApprovals.empty': 'Karar bekleyen bir etkinlik yok.',
+    'adminApprovals.submittedBy': 'Gönderen: {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} kişi',
+    'adminApprovals.approve': 'Onayla',
+    'adminApprovals.reject': 'Geri gönder',
+    'adminApprovals.reason': 'Gerekçe',
+    'adminApprovals.reasonPlaceholder': 'Organizatör neyi düzeltmeli?',
+    'adminApprovals.reasonHint': 'Zorunlu, en fazla {max} karakter.',
+    'adminApprovals.previous': 'Önceki',
+    'adminApprovals.next': 'Sonraki',
+    'adminApprovals.pageOf': 'Sayfa {page} / {total} etkinlik',
+    'adminApprovals.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
 
     'eventList.title': 'Etkinlikler',
     'eventList.search': 'Ara',
@@ -490,6 +534,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scannen Sie einen QR-Code oder geben Sie eine Ticketnummer ein und lassen Sie den Inhaber ein.',
+    'nav.approvals.label': 'Freigaben',
+    'nav.approvals.description':
+      'Veranstaltungen, die auf eine Entscheidung warten: freigeben oder mit Begründung zurücksenden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
 
@@ -548,6 +595,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nichts wird gespeichert, bis Sie den Text verwenden und die Veranstaltung selbst speichern.',
 
     'eventStatus.Draft': 'Entwurf',
+    'eventStatus.PendingApproval': 'Wartet auf Freigabe',
     'eventStatus.Published': 'Veröffentlicht',
     'eventStatus.RegistrationClosed': 'Anmeldung Geschlossen',
     'eventStatus.Completed': 'Abgeschlossen',
@@ -577,6 +625,26 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.action.RegistrationClosed': 'Anmeldung schließen',
     'organizerEvents.action.Completed': 'Als abgeschlossen markieren',
     'organizerEvents.action.Cancelled': 'Stornieren',
+
+    'adminApprovals.title': 'Freigaben',
+    'adminApprovals.lead':
+      'Diese Veranstaltungen warten auf eine Entscheidung. Freigeben veröffentlicht sie; Zurücksenden gibt sie dem Veranstalter als Entwurf zurück.',
+    'adminApprovals.loading': 'Wird geladen…',
+    'adminApprovals.loadFailed':
+      'Die Warteschlange konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.',
+    'adminApprovals.empty': 'Nichts wartet auf eine Entscheidung.',
+    'adminApprovals.submittedBy': 'Eingereicht von {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} Plätze',
+    'adminApprovals.approve': 'Freigeben',
+    'adminApprovals.reject': 'Zurücksenden',
+    'adminApprovals.reason': 'Begründung',
+    'adminApprovals.reasonPlaceholder': 'Was soll der Veranstalter ändern?',
+    'adminApprovals.reasonHint': 'Erforderlich, höchstens {max} Zeichen.',
+    'adminApprovals.previous': 'Zurück',
+    'adminApprovals.next': 'Weiter',
+    'adminApprovals.pageOf': 'Seite {page} von {total} Veranstaltungen',
+    'adminApprovals.actionFailedGeneric':
+      'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
 
     'eventList.title': 'Veranstaltungen',
     'eventList.search': 'Suchen',
@@ -687,6 +755,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Начните новое мероприятие как черновик. Никто его не увидит, пока вы его не опубликуете.',
     'nav.checkIn.label': 'Регистрация',
     'nav.checkIn.description': 'Отсканируйте QR-код или введите номер билета и впустите владельца.',
+    'nav.approvals.label': 'Утверждения',
+    'nav.approvals.description':
+      'Мероприятия, ожидающие решения: утвердите или верните с причиной.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
 
@@ -745,6 +816,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ничего не сохраняется, пока вы не используете текст и не сохраните мероприятие сами.',
 
     'eventStatus.Draft': 'Черновик',
+    'eventStatus.PendingApproval': 'Ожидает утверждения',
     'eventStatus.Published': 'Опубликовано',
     'eventStatus.RegistrationClosed': 'Регистрация Закрыта',
     'eventStatus.Completed': 'Завершено',
@@ -774,6 +846,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.action.RegistrationClosed': 'Закрыть регистрацию',
     'organizerEvents.action.Completed': 'Отметить как завершённое',
     'organizerEvents.action.Cancelled': 'Отменить',
+
+    'adminApprovals.title': 'Утверждения',
+    'adminApprovals.lead':
+      'Эти мероприятия ждут решения. Утверждение публикует их; возврат отправляет организатору как черновик.',
+    'adminApprovals.loading': 'Загрузка…',
+    'adminApprovals.loadFailed': 'Не удалось загрузить очередь. Повторите попытку через некоторое время.',
+    'adminApprovals.empty': 'Нет мероприятий, ожидающих решения.',
+    'adminApprovals.submittedBy': 'Отправил(а): {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} мест',
+    'adminApprovals.approve': 'Утвердить',
+    'adminApprovals.reject': 'Вернуть',
+    'adminApprovals.reason': 'Причина',
+    'adminApprovals.reasonPlaceholder': 'Что должен исправить организатор?',
+    'adminApprovals.reasonHint': 'Обязательно, не более {max} символов.',
+    'adminApprovals.previous': 'Назад',
+    'adminApprovals.next': 'Вперёд',
+    'adminApprovals.pageOf': 'Страница {page} из {total} мероприятий',
+    'adminApprovals.actionFailedGeneric':
+      'Это не сработало. Обновите страницу и попробуйте снова.',
 
     'eventList.title': 'Мероприятия',
     'eventList.search': 'Поиск',
@@ -883,6 +974,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scansiona un codice QR o digita un numero di biglietto e ammetti il titolare.',
+    'nav.approvals.label': 'Approvazioni',
+    'nav.approvals.description':
+      'Eventi in attesa di una decisione: approvali o rimandali indietro con un motivo.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
 
@@ -941,6 +1035,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Nulla viene salvato finché non usi il testo e salvi tu stesso l'evento.",
 
     'eventStatus.Draft': 'Bozza',
+    'eventStatus.PendingApproval': 'In attesa di approvazione',
     'eventStatus.Published': 'Pubblicato',
     'eventStatus.RegistrationClosed': 'Iscrizioni Chiuse',
     'eventStatus.Completed': 'Completato',
@@ -968,6 +1063,24 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.action.RegistrationClosed': 'Chiudi iscrizioni',
     'organizerEvents.action.Completed': 'Segna come completato',
     'organizerEvents.action.Cancelled': 'Annulla',
+
+    'adminApprovals.title': 'Approvazioni',
+    'adminApprovals.lead':
+      'Questi eventi aspettano una decisione. Approvare li pubblica; rimandare indietro li restituisce all\'organizzatore come bozza.',
+    'adminApprovals.loading': 'Caricamento…',
+    'adminApprovals.loadFailed': 'Impossibile caricare la coda. Riprova tra poco.',
+    'adminApprovals.empty': 'Nessun evento in attesa di una decisione.',
+    'adminApprovals.submittedBy': 'Inviato da {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} posti',
+    'adminApprovals.approve': 'Approva',
+    'adminApprovals.reject': 'Rimanda indietro',
+    'adminApprovals.reason': 'Motivo',
+    'adminApprovals.reasonPlaceholder': 'Cosa deve correggere l\'organizzatore?',
+    'adminApprovals.reasonHint': 'Obbligatorio, al massimo {max} caratteri.',
+    'adminApprovals.previous': 'Precedente',
+    'adminApprovals.next': 'Successivo',
+    'adminApprovals.pageOf': 'Pagina {page} di {total} eventi',
+    'adminApprovals.actionFailedGeneric': 'Non ha funzionato. Ricarica la pagina e riprova.',
 
     'eventList.title': 'Eventi',
     'eventList.search': 'Cerca',
