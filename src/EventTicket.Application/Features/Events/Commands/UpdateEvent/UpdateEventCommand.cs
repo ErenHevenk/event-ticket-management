@@ -1,4 +1,5 @@
 using EventTicket.Application.Features.Events.Dtos;
+using EventTicket.Domain.Enums;
 using MediatR;
 
 namespace EventTicket.Application.Features.Events.Commands.UpdateEvent;
@@ -19,4 +20,11 @@ public sealed record UpdateEventCommand(
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
-    int Capacity) : IRequest<EventDetailDto>;
+    int Capacity,
+
+    /// <summary>
+    /// The attendee details registration must collect. FirstName and Surname are added if
+    /// they are not in it, so an empty or absent set means "the two names only" rather than
+    /// nothing at all - see AttendeeFieldRules.Normalize.
+    /// </summary>
+    IReadOnlyList<AttendeeField>? RequiredAttendeeFields) : IRequest<EventDetailDto>;

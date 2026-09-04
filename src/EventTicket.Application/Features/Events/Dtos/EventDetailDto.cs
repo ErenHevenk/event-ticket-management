@@ -33,4 +33,14 @@ public sealed record EventDetailDto(
     /// </summary>
     string? RejectionReason,
 
+    /// <summary>
+    /// The attendee details registration collects for this event.
+    ///
+    /// A set, in a stable order rather than a meaningful one - it is sorted by the stored
+    /// name so the same event always answers the same way, and a caller should ask whether a
+    /// field is in it rather than where. Always contains <c>FirstName</c> and
+    /// <c>Surname</c>, so it is never empty.
+    /// </summary>
+    IReadOnlyList<AttendeeField> RequiredAttendeeFields,
+
     DateTimeOffset CreatedDate);

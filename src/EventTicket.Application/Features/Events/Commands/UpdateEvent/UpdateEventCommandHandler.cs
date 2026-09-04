@@ -21,6 +21,7 @@ public sealed class UpdateEventCommandHandler(
         var userId = currentUser.RequireUserId();
 
         var @event = await context.Events
+            .Include(e => e.RequiredFields)
             .SingleOrDefaultAsync(e => e.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.Id);
 
@@ -33,6 +34,23 @@ public sealed class UpdateEventCommandHandler(
         if (!EventRules.IsEditable(@event.Status))
         {
             throw new ConflictException($"A {@event.Status} event cannot be edited.");
+        }
+
+        // The set of attendee details is fixed once the event is submitted (ADR-0207).
+        //
+        // Compared as a set, against the normalized request rather than against what arrived:
+        // the form re-sends every field on every save, so a Published event being edited for
+        // its title must not be refused for "changing" a set it did not touch.
+        var requestedFields = AttendeeFieldRules.Normalize(request.RequiredAttendeeFields);
+        var storedFields = @event.RequiredFields.Select(required => required.Field).ToHashSet();
+        var fieldsChanged = !AttendeeFieldRules.SameSet(requestedFields, storedFields);
+
+        if (fieldsChanged && !EventRules.RequiredFieldsAreMutable(@event.Status))
+        {
+            throw new ConflictException(
+                "The attendee details this event collects were fixed when it was submitted, so " +
+                $"they cannot be changed while it is {@event.Status}. Tickets have already been " +
+                "issued against them.");
         }
 
         // An event that holds its room can move within it or into another one, and that move
@@ -101,6 +119,24 @@ public sealed class UpdateEventCommandHandler(
         @event.RegistrationStartDate = request.RegistrationStartDate;
         @event.RegistrationEndDate = request.RegistrationEndDate;
         @event.Capacity = request.Capacity;
+
+        // A delta, not a clear-and-refill. The key is (event_id, field), so deleting and
+        // re-inserting a field that is in both sets is the same row twice in one
+        // SaveChanges - EF refuses to track it, and the two names are in every set.
+        if (fieldsChanged)
+        {
+            foreach (var dropped in @event.RequiredFields
+                .Where(required => !requestedFields.Contains(required.Field))
+                .ToList())
+            {
+                @event.RequiredFields.Remove(dropped);
+            }
+
+            foreach (var added in requestedFields.Where(field => !storedFields.Contains(field)))
+            {
+                @event.RequiredFields.Add(new EventRequiredField { EventId = @event.Id, Field = added });
+            }
+        }
 
         await context.SaveChangesAsync(cancellationToken);
 

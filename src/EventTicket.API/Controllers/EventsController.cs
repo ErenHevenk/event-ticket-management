@@ -131,7 +131,8 @@ public sealed class EventsController : ApiControllerBase
                 request.EndDate,
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
-                request.Capacity),
+                request.Capacity,
+                request.RequiredAttendeeFields),
             cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
@@ -165,7 +166,8 @@ public sealed class EventsController : ApiControllerBase
                 request.EndDate,
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
-                request.Capacity),
+                request.Capacity,
+                request.RequiredAttendeeFields),
             cancellationToken);
 
         return Ok(result);
@@ -270,7 +272,13 @@ public sealed record CreateEventRequest(
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
-    int Capacity);
+    int Capacity,
+
+    /// <summary>
+    /// The attendee details registration must collect. Absent or empty means the two names
+    /// only - they are always collected, and are added to whatever is sent.
+    /// </summary>
+    IReadOnlyList<AttendeeField>? RequiredAttendeeFields);
 
 /// <summary>The update body. The event comes from the route, so there is no id in here.</summary>
 public sealed record UpdateEventRequest(
@@ -283,7 +291,13 @@ public sealed record UpdateEventRequest(
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
-    int Capacity);
+    int Capacity,
+
+    /// <summary>
+    /// The attendee details registration must collect. Absent or empty means the two names
+    /// only - they are always collected, and are added to whatever is sent.
+    /// </summary>
+    IReadOnlyList<AttendeeField>? RequiredAttendeeFields);
 
 /// <summary>Why the submission is coming back. Required, and at most 500 characters.</summary>
 public sealed record RejectEventRequest(string Reason);

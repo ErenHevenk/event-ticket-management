@@ -224,6 +224,79 @@ public class UpdateEventCommandHandlerTests
             Command() with { Id = Guid.CreateVersion7() }, CancellationToken.None));
     }
 
+
+    [Fact]
+    public async Task Changes_the_attendee_details_while_the_event_is_still_a_draft()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, requiredFields: [AttendeeField.Gender]));
+
+        var result = await HandlerFor(context).Handle(
+            Command(requiredFields: [AttendeeField.Nationality]),
+            CancellationToken.None);
+
+        Assert.Contains(AttendeeField.Nationality, result.RequiredAttendeeFields);
+        Assert.DoesNotContain(AttendeeField.Gender, result.RequiredAttendeeFields);
+    }
+
+    [Fact]
+    public async Task Keeps_the_two_names_across_a_change_that_drops_everything_else()
+    {
+        // The delta is what makes this work. Clearing the collection and refilling it would
+        // delete and re-insert (event_id, FirstName) in one SaveChanges, which is the same
+        // key twice and something EF refuses to track.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(
+            id: EventId,
+            requiredFields: [AttendeeField.Gender, AttendeeField.IdNumber]));
+
+        var result = await HandlerFor(context).Handle(
+            Command(requiredFields: []),
+            CancellationToken.None);
+
+        Assert.Equal(
+            [AttendeeField.FirstName, AttendeeField.Surname],
+            result.RequiredAttendeeFields.OrderBy(field => field.ToString()));
+    }
+
+    [Fact]
+    public async Task Refuses_to_change_the_attendee_details_once_the_event_has_been_submitted()
+    {
+        // Submission is the seam (ADR-0207). Tickets are issued against the set, and a field
+        // added afterwards is one that forty existing tickets have no answer for.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(
+            id: EventId,
+            status: EventStatus.Published,
+            requiredFields: [AttendeeField.Gender]));
+
+        await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context).Handle(
+            Command(requiredFields: [AttendeeField.Gender, AttendeeField.Nationality]),
+            CancellationToken.None));
+
+        var stored = context.EventRequiredFields.Where(row => row.EventId == EventId).ToList();
+        Assert.DoesNotContain(AttendeeField.Nationality, stored.Select(row => row.Field));
+    }
+
+    [Fact]
+    public async Task Lets_a_published_event_be_edited_when_it_re_sends_the_same_details()
+    {
+        // The form posts every field on every save, so an unchanged set must not be read as
+        // an attempt to change one. Without the set comparison this is a 409 on a rename.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(
+            id: EventId,
+            status: EventStatus.Published,
+            requiredFields: [AttendeeField.Gender]));
+
+        var result = await HandlerFor(context).Handle(
+            Command(requiredFields: [AttendeeField.Surname, AttendeeField.Gender, AttendeeField.FirstName])
+                with { Title = "Renamed" },
+            CancellationToken.None);
+
+        Assert.Equal("Renamed", result.Title);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static UpdateEventCommandHandler HandlerFor(
@@ -235,7 +308,10 @@ public class UpdateEventCommandHandlerTests
             new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
             venueLock ?? new FakeRowLock());
 
-    private static UpdateEventCommand Command(int startHour = 10, int endHour = 14) =>
+    private static UpdateEventCommand Command(
+        int startHour = 10,
+        int endHour = 14,
+        IReadOnlyList<AttendeeField>? requiredFields = null) =>
         new(
             Id: EventId,
             VenueId: EventWorld.MainHallId,
@@ -247,7 +323,8 @@ public class UpdateEventCommandHandlerTests
             EndDate: EventWorld.At(endHour),
             RegistrationStartDate: EventWorld.Now,
             RegistrationEndDate: EventWorld.At(startHour),
-            Capacity: 100);
+            Capacity: 100,
+            RequiredAttendeeFields: requiredFields);
 
     private static void AddTickets(
         ApplicationDbContext context,

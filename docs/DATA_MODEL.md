@@ -1,6 +1,7 @@
 # Data model
 
-PostgreSQL 18. Three migrations: `InitialSchema`, `AddWaitlistEntries`, `AddEventRejectionReason`.
+PostgreSQL 18. Five migrations: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`,
+`AddEventRejectionReason`, `AddEventRequiredFields`.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -70,6 +71,43 @@ Check constraints: `ck_events_capacity_positive`, `ck_events_end_after_start`,
 
 Indexes: `(status, start_date)` for the participant list, `(organizer_id)` for the organizer
 screen, `(venue_id, start_date)` for the double-booking check.
+
+### event_required_fields
+
+The attendee details registration must collect for an event - the organizer's selection.
+Read by three modules: written here, collected onto the ticket by Intern 3, and used by
+Intern 4 to decide which distribution charts an event has any data for.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `event_id` | uuid | FK events, `Cascade` |
+| `field` | varchar(30) | `FirstName` `Surname` `DateOfBirth` `Gender` `Nationality` `IdNumber` |
+
+```sql
+ALTER TABLE event_required_fields
+  ADD CONSTRAINT pk_event_required_fields PRIMARY KEY (event_id, field);
+```
+
+**The only table here without a surrogate key,** and deliberately: the natural key is the
+whole row, and making it the primary key is what stops an event asking for nationality
+twice. A `uuid id` would buy nothing and would still need a unique index over the same two
+columns to say what the key already says.
+
+`DateOfBirth` rather than an age: an age stored as a number is wrong the following year and
+nothing in the row says whether a `24` is stale. The age is derived where it is shown, and
+the dashboard charts age *bands* (ADR-0019, decision 3).
+
+**`FirstName` and `Surname` are in every set.** `AttendeeFieldRules.Normalize` adds them to
+whatever the organizer sent, so the set is never empty - a ticket bought for a friend has no
+profile to take a name from, and a ticket with nobody's name on it is of no use at the door.
+The migration backfills those two rows for every event that already existed, so no event
+answers with an empty set.
+
+**The set is fixed once the event leaves `Draft`** (ADR-0207). That is a handler rule, not a
+constraint: "may these rows change" depends on a column in another table, which is a trigger's
+job rather than a check constraint's, and the row lock the venue claim already takes covers
+the only race that matters - the event has to be a `Draft`, and only its own organizer can
+move it out of one.
 
 ### tickets
 

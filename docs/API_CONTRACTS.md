@@ -217,6 +217,7 @@ One event in full. **Any signed-in user**, with one exception.
   "capacity": 100,
   "status": "Draft",
   "rejectionReason": null,
+  "requiredAttendeeFields": ["FirstName", "Gender", "Surname"],
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
@@ -244,7 +245,8 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "endDate": "2026-10-15T14:00:00+00:00",
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
-  "capacity": 100
+  "capacity": 100,
+  "requiredAttendeeFields": ["Gender", "Nationality"]
 }
 ```
 
@@ -252,7 +254,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, or registration still open after the start |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -265,20 +267,84 @@ so an organizer is told now rather than after filling in a draft that can never 
 
 Rewrites the details. **Its organizer, or an Admin.** The status is not changed here.
 
-Same body as the create, without the id.
+Same body as the create, without the id. `requiredAttendeeFields` must match what the event
+already collects unless it is still a `Draft` - see below.
 
 | Status | When |
 | --- | --- |
 | `400` | the same field rules as the create |
 | `403` | the caller does not run this event |
 | `404` | no such event, venue or category |
-| `409` | not editable, the capacity exceeds the venue, the capacity is below the tickets already held, or the venue is taken |
+| `409` | not editable, the capacity exceeds the venue, the capacity is below the tickets already held, the venue is taken, or the attendee details would change on an event that is no longer a `Draft` |
 
 A `Completed` or `Cancelled` event is not rewritten: one is a record of what happened and
 the other is closed.
 
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
+
+
+### The attendee details an event collects
+
+**This is the shape #78 and #79 read.** Every event carries a set of attendee details that
+registration must collect. The organizer chooses it on the event form; it is the only thing
+that causes a participant to be asked for any of them.
+
+The vocabulary is fixed and closed:
+
+| Value | Collected as | Notes |
+| --- | --- | --- |
+| `FirstName` | text | always collected |
+| `Surname` | text | always collected |
+| `DateOfBirth` | a date | **not an age.** The age is derived where it is shown, and the dashboard's age-band chart is gated on this member |
+| `Gender` | a small enum, including a "prefer not to say" | |
+| `Nationality` | a fixed list of five plus `Other` | |
+| `IdNumber` | text, **write-only** | a TC kimlik or passport number; see below |
+
+`requiredAttendeeFields` appears on `GET /api/events/{id}` and on the body of `POST` and
+`PUT /api/events`. It is **not** on the list shapes - `GET /api/events` and
+`GET /api/events/mine` - because a list row has no use for it and it costs a join per row.
+Ask for the event.
+
+**Reading it.** Treat it as a set: ask whether a field is in it, not where. The order is
+stable but is the stored name's, not the vocabulary's, so it comes back alphabetically:
+`["FirstName", "Gender", "IdNumber", "Nationality", "Surname"]`.
+
+**Writing it.** Send the fields you want. Anything outside the vocabulary is `400`, whether
+it arrives as an unknown number or an unknown string.
+
+`FirstName` and `Surname` are **always collected**, and are added to whatever you send, so:
+
+- an absent or empty `requiredAttendeeFields` stores `["FirstName", "Surname"]`, never nothing;
+- the set is never empty, and both names are always in it;
+- sending them explicitly changes nothing, and sending one twice stores it once.
+
+They are not optional because a ticket bought for a friend has no profile to take a name
+from, and a ticket with nobody's name on it is of no use at the door. The form shows them
+ticked and locked.
+
+**The set is fixed once the event leaves `Draft`** - see ADR-0207. Submission is the seam,
+the same one that claims the venue (ADR-0206), because it is the last moment the organizer
+is the only person affected. A `PUT` that would change the set on anything but a `Draft` is
+`409`:
+
+| Status | When |
+| --- | --- |
+| `409` | the `PUT` changes the set and the event is no longer a `Draft` |
+
+Re-sending the **same** set is not a change, so an organizer renaming a published event is
+not refused - order and duplicates are ignored in that comparison. A rejected event returns
+to `Draft` and its set becomes editable again, which is what makes "collect an ID number
+too" something an Admin can ask for and an organizer can act on.
+
+**The ID number is the sensitive one**, and three things about it are settled (ADR-0019):
+
+- **Never collected unless the event asked for it.** Not collected-and-hidden - never sent,
+  never stored. Ticking this box is the only thing in the system that causes anyone to be
+  asked for one.
+- **Masked in responses**, last four digits only, and never read back unmasked by the API.
+- **Never charted, never logged or in the audit trail, and not in the CSV export**
+  (ADR-0303).
 
 ### The four lifecycle actions an organizer has
 

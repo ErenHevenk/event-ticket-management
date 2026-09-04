@@ -164,6 +164,28 @@ public static class EventRules
         IsCapacityValid(newCapacity) && newCapacity >= seatsAlreadyHeld;
 
     /// <summary>
+    /// Whether the set of attendee details this event requires may still be changed.
+    ///
+    /// Only while it is a Draft. The set is fixed from the moment the event is submitted,
+    /// which is the same seam that claims the venue (ADR-0206) and for the same reason: it is
+    /// the last point at which the organizer is still the only person affected by a change.
+    ///
+    /// Adding a field to an event that already has forty registrations means forty tickets
+    /// that do not carry it, and no honest way to fill them in - a detail nobody was asked
+    /// for cannot be recovered afterwards. Dropping one is no better: the tickets already
+    /// hold the answers, so taking the field off the event does not take back what it
+    /// collected. A rejection returns the event to Draft and with it the ability to change
+    /// the set, which is what makes "the Admin wants an ID number collected" something the
+    /// organizer can actually act on. See ADR-0207.
+    ///
+    /// Narrower than <see cref="IsEditable"/> on purpose: a Published event may still have
+    /// its title fixed and its capacity raised, and neither of those strands a ticket that
+    /// has already been issued.
+    /// </summary>
+    public static bool RequiredFieldsAreMutable(EventStatus status) =>
+        status is EventStatus.Draft;
+
+    /// <summary>
     /// A door will only open for an event that is actually on. Drafts are not public yet;
     /// a cancelled event has been called off. Completed still admits late arrivals.
     /// </summary>

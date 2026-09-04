@@ -782,6 +782,64 @@ reading it in order to decide, and an organizer moving the date or the venue und
 would leave the Admin approving something that no longer exists. The way out is to cancel, or
 to wait.
 
+## ADR-0207 - The attendee details an event collects are fixed when it is submitted
+
+**Status:** accepted
+
+The set of attendee details an event requires may be changed while it is a `Draft`, and not
+afterwards. `EventRules.RequiredFieldsAreMutable` is the predicate; `UpdateEventCommandHandler`
+answers `409` when a `PUT` would change the set on anything else.
+
+**Decision 1 on #75 settled the storage** - a child table, `event_required_fields (event_id,
+field)`. It did not settle when the set may change, which was left to this module. This is
+that answer.
+
+**Submission is the seam, not approval and not publication.** It is the same seam that claims
+the venue (ADR-0206), and for the same reason: it is the last moment at which the organizer is
+the only person affected by a change. After it, an Admin is reading the event in order to
+decide about it, and shortly after that participants are registering against it.
+
+**Why the set cannot move once tickets exist.** Attendee details are copied onto the ticket
+when it is issued, so the set is effectively a schema for every ticket the event will produce:
+
+- **Adding** a field to an event with forty registrations means forty tickets that do not
+  carry it, and no honest way to fill them in. A detail nobody was asked for cannot be
+  recovered later, and a door or a chart reading those tickets gets forty blanks that look
+  like data.
+- **Dropping** one is no better and is worse in a specific way: the tickets already hold the
+  answers, so removing the field from the event does not remove what it collected. It would
+  read as a retraction and would not be one - which matters most for the field it matters
+  most for, the ID number.
+
+**The alternatives, and why not.**
+
+*Fixed at approval.* One status later, and it hands an organizer a window in which they can
+change the set underneath an Admin who has already read it - the same problem ADR-0206 solved
+for the venue, reintroduced for a different field.
+
+*Fixed at the first ticket.* It is the most permissive rule that is still safe, and it was
+tempting. It is rejected because it makes the form's behaviour depend on something the
+organizer cannot see: the same event, the same screen, refuses today what it allowed
+yesterday, because somebody registered overnight. A rule an organizer can predict is worth
+more than the extra freedom.
+
+*Never fixed, and rewrite the tickets.* There is nothing to rewrite them from.
+
+**A rejection gives the set back,** because rejection returns the event to `Draft`. That is
+what makes "this ought to collect an ID number too" something an Admin can ask for and an
+organizer can act on, rather than a reason to cancel the event and write it again.
+
+**Re-sending the same set is not a change.** The form posts every field on every save, so the
+comparison is between sets - order and duplicates ignored - and against the *normalized*
+request rather than the raw one. Without that, renaming a published event would be a `409`,
+and eight existing update tests said so when the comparison was mutated out.
+
+**Guaranteed in the handler, not in the database.** Unlike most of our rules (ADR-0011) this
+one has no constraint behind it. Whether these rows may change depends on a column in another
+table, which is a trigger's job rather than a check constraint's, and the race it would guard
+is not reachable: the event has to be a `Draft`, and only its own organizer - or an Admin -
+can move it out of one. If a second way out of `Draft` ever appears, this needs revisiting.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
