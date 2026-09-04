@@ -1,6 +1,7 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Infrastructure.Ai;
 using EventTicket.Infrastructure.Auth;
+using EventTicket.Infrastructure.Email;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.RealTime;
 using EventTicket.Infrastructure.Services;
@@ -49,6 +50,11 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         services.AddAiIntegration(configuration);
+
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddSingleton<IEmailSender, FileEmailSender>();
+        services.AddSingleton<IAppUrlProvider, AppUrlProvider>();
 
         return services;
     }
