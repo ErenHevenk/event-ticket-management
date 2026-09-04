@@ -28,11 +28,10 @@
 .stub {
   width: 100%;
   display: grid;
-  position: relative;
-  grid-template-columns: 1fr 13rem;
+  grid-template-columns: 1fr auto 13rem;
   grid-template-areas:
-    'body tearoff'
-    'footer footer';
+    'body perf tearoff'
+    'footer footer footer';
   background: var(--colour-surface);
   border: 2px solid var(--colour-primary);
   border-radius: var(--radius);
@@ -118,19 +117,18 @@
   letter-spacing: 0.04em;
 }
 
-/* The tear line: a dashed rule the full height of the card, with a notch bitten out of it at
-   each end.
-
-   It is positioned rather than placed in the grid so that it runs past the footer band to the
-   card's own bottom edge. As a grid cell it stopped where the footer began, which left the
-   lower notch floating as a whole circle in the middle of the ticket instead of being clipped
-   in half by the edge - the upper one looked right only because the top edge happened to cut
-   it. Both are centred on an edge now, and `overflow: hidden` on .stub halves them. */
+/* The tear line, from the card's top edge down to the footer band, and no further.
+ *
+ * It has one notch, at the top, and that asymmetry is deliberate. A notch is a bite taken out
+ * of the card, so it only makes sense where there is an outside to bite in from - the top edge
+ * has one, the footer boundary does not. Two earlier attempts got this wrong in opposite
+ * directions: the first drew a whole circle floating mid-card because nothing clipped it, and
+ * the second ran the line to the bottom edge to get it clipped, which put dashes straight
+ * through the footer text.
+ */
 .stub__perforation {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 13rem;
+  grid-area: perf;
+  position: relative;
   width: 1px;
   background-image: linear-gradient(
     to bottom,
@@ -140,26 +138,17 @@
   background-size: 1px 12px;
 }
 
-.stub__perforation::before,
-.stub__perforation::after {
+.stub__perforation::before {
   content: '';
   position: absolute;
+  top: 0;
   left: 50%;
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
   background: var(--colour-background);
   border: 2px solid var(--colour-primary);
-}
-
-.stub__perforation::before {
-  top: 0;
   transform: translate(-50%, -50%);
-}
-
-.stub__perforation::after {
-  bottom: 0;
-  transform: translate(-50%, 50%);
 }
 
 .stub__tearoff {
@@ -296,15 +285,9 @@
       'footer';
   }
 
-  /* Folded, the tear runs across rather than down, so it goes back into the flow as its own
-     row: there is no fixed offset to position it against once the columns are gone. Its
-     notches move to the card's side edges, where the same clipping halves them. */
+  /* Folded, the tear runs across rather than down. Both of its ends are card edges here, so
+     this is the one layout where a notch at each end is right. */
   .stub__perforation {
-    position: relative;
-    grid-area: perf;
-    top: auto;
-    right: auto;
-    bottom: auto;
     width: auto;
     height: 1px;
     background-image: linear-gradient(
@@ -318,7 +301,18 @@
   .stub__perforation::before {
     top: 50%;
     left: 0;
-    bottom: auto;
+  }
+
+  .stub__perforation::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--colour-background);
+    border: 2px solid var(--colour-primary);
     transform: translate(-50%, -50%);
   }
 
