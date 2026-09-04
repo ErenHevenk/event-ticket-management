@@ -14,6 +14,13 @@ public static class EventRules
     public const int MaxDescriptionLength = 8000;
     public const int MaxImageUrlLength = 1000;
 
+    /// <summary>
+    /// Long enough for an Admin to say what is wrong, short enough that the column is not a
+    /// second description field. The reject validator and <c>events.rejection_reason</c>
+    /// share this number.
+    /// </summary>
+    public const int MaxRejectionReasonLength = 500;
+
     /// <summary>Rule 2: capacity is a positive seat count.</summary>
     public static bool IsCapacityValid(int capacity) => capacity > 0;
 

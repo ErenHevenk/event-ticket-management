@@ -30,6 +30,7 @@ import { AuthService } from './core/auth/auth.service';
     :host {
       display: block;
       max-width: 40rem;
+      margin: 0 auto;
     }
   `,
 })
