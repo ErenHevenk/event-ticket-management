@@ -64,14 +64,12 @@ Every item is one branch and one pull request. Tick them as they merge.
       list based on auth state either way
 - [x] **Signing in lands on `/profile`.** Fixed — `sign-in-page.ts` now defaults `returnUrl`
       to `'/'` instead. An explicit `returnUrl` still wins
-- [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
-      a reset screen. Two things not to get wrong: the response must be identical whether or
-      not the address exists, or it becomes an account-enumeration oracle, and the request
-      endpoint needs a rate limit. **Delivery is decided — ADR-0017.** It goes through
-      `IEmailSender`, which you build because you need it first: an interface in Application
-      and one implementation in Infrastructure that writes each message to disk as a `.eml`
-      rather than sending it. Two later callers depend on the shape, so keep the interface
-      about *what* is being sent, never about how
+- [x] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
+      a reset screen. The response is identical whether or not the address exists, so it is
+      not an account-enumeration oracle, and the request endpoint carries a rate limit.
+      Delivery goes through `IEmailSender` (ADR-0017): an interface in Application, and an
+      Infrastructure implementation that writes each message to disk as a `.eml` rather than
+      sending it. See ADR-0103 for the token design
 - [x] **The auth screens speak Turkish.** Swept — sign-in, sign-up and access-denied are
       English by default; a language switcher covers five languages for the screens this
       module owns (#48, #61)
