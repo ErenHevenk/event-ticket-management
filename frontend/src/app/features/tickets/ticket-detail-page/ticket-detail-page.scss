@@ -1,66 +1,235 @@
 .ticket-detail {
-  max-width: 28rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  text-align: center;
 }
 
 .ticket-detail__back {
-  display: inline-block;
-  margin-bottom: 1rem;
+  align-self: flex-start;
   color: var(--colour-text-muted);
   text-decoration: none;
+  font-size: 0.9rem;
 }
 
-.ticket-detail__back:hover {
+.ticket-detail__back:hover,
+.ticket-detail__back:focus-visible {
   text-decoration: underline;
 }
 
-.ticket-detail__date {
-  color: var(--colour-text-muted);
-  margin-top: -0.5rem;
+/* --- the stub itself ------------------------------------------------------ */
+
+.stub {
+  width: 100%;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-align: center;
 }
 
-.ticket-detail__status {
-  display: inline-block;
-  font-size: 0.8rem;
+.stub__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1.5rem 1.25rem;
+}
+
+.stub__eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--colour-text-muted);
 }
 
-.ticket-detail__status--active {
+.stub__title {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.stub__status {
+  margin: 0;
+  align-self: center;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--colour-text-muted);
+}
+
+.stub__status--active {
+  border-color: var(--colour-success);
   background: var(--colour-success-surface);
   color: var(--colour-success);
 }
 
-.ticket-detail__status--cancelled {
-  background: var(--colour-neutral-surface);
-  color: var(--colour-neutral);
+.stub__status--cancelled {
+  border-color: var(--colour-danger);
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
 }
 
-.ticket-detail__status--checkedin {
+.stub__status--checkedin {
+  border-color: var(--colour-info);
   background: var(--colour-info-surface);
   color: var(--colour-info);
 }
 
-.ticket-detail__number,
-.ticket-detail__attendee {
+/* --- the facts ------------------------------------------------------------ */
+
+.stub__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 1rem;
+  margin: 0;
+  padding: 0 1.5rem 1.5rem;
+  border-bottom: 1px solid var(--colour-border);
+}
+
+.stub__fact--wide {
+  grid-column: 1 / -1;
+}
+
+.stub__fact dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--colour-text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.stub__fact dd {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--colour-text-muted);
+  line-height: 1.45;
+}
+
+.stub__fact-strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--colour-text);
+}
+
+/* The torn edge, drawn rather than imaged: two notches biting into the card and a dashed
+   line between them, which is what a real stub looks like where it is meant to come apart. */
+.stub__tear {
+  position: relative;
+  height: 1.5rem;
+  border-bottom: 2px dashed var(--colour-border-strong);
+}
+
+.stub__tear::before,
+.stub__tear::after {
+  content: '';
+  position: absolute;
+  bottom: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--colour-background);
+  border: 1px solid var(--colour-border);
+}
+
+.stub__tear::before {
+  left: -0.85rem;
+}
+
+.stub__tear::after {
+  right: -0.85rem;
+}
+
+/* --- the code ------------------------------------------------------------- */
+
+.stub__code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+}
+
+.stub__qr {
+  width: min(15rem, 60vw);
+  height: auto;
+  /* The scanner reads dark-on-light. A dark-mode surface behind a transparent PNG is how a
+     QR code stops scanning, so this one keeps its own white card in both themes. */
+  background: #ffffff;
+  padding: 0.75rem;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.stub__hint {
+  margin: 0;
+  font-size: 0.85rem;
   color: var(--colour-text-muted);
 }
 
-.ticket-detail__qr {
-  display: block;
-  width: 12rem;
-  height: 12rem;
-  margin: 1.5rem 0;
-  border: 1px solid var(--colour-border);
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  // No background token here on purpose: the QR image itself carries a white ground,
-  // and a scanner needs that real contrast - inverting it for dark mode would just make
-  // it harder to scan for no benefit.
-  background: #ffffff;
+.stub__number {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: var(--colour-text);
+}
+
+/* --- actions and notes ---------------------------------------------------- */
+
+.ticket-detail__actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ticket-detail__cancel {
+  color: var(--colour-danger);
+  background: none;
+  border: 1px solid var(--colour-danger);
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.ticket-detail__confirm {
+  width: 100%;
+  border: 1px solid var(--colour-danger);
+  border-radius: var(--radius);
+  background: var(--colour-danger-surface);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ticket-detail__confirm p {
+  margin: 0;
+}
+
+.ticket-detail__confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
 .ticket-detail__note {
+  margin: 0;
   color: var(--colour-text-muted);
 }
 
@@ -68,19 +237,8 @@
   color: var(--colour-danger);
 }
 
-.ticket-detail__cancel {
-  margin-top: 1rem;
-}
-
-.ticket-detail__confirm {
-  margin-top: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--colour-border);
-  border-radius: 0.5rem;
-}
-
-.ticket-detail__confirm-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+@media (max-width: 26rem) {
+  .stub__facts {
+    grid-template-columns: 1fr;
+  }
 }

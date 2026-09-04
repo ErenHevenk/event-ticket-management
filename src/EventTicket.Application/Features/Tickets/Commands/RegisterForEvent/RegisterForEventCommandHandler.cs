@@ -30,6 +30,10 @@ public sealed class RegisterForEventCommandHandler(
 
         var @event = await context.Events
             .AsNoTracking()
+            // The venue comes back with it because the ticket this returns carries where to go,
+            // and a participant who has just registered should not have to open a second screen
+            // to find out.
+            .Include(e => e.Venue)
             .SingleOrDefaultAsync(e => e.Id == request.EventId, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.EventId);
 
@@ -86,6 +90,10 @@ public sealed class RegisterForEventCommandHandler(
             ticket.EventId,
             @event.Title,
             @event.StartDate,
+            @event.EndDate,
+            @event.Venue!.Name,
+            @event.Venue!.Address,
+            @event.Venue!.City,
             ticket.TicketNumber,
             attendeeName,
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),

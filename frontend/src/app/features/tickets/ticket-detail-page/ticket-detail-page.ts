@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
@@ -26,6 +26,26 @@ export class TicketDetailPage {
   protected readonly confirmingCancel = signal(false);
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
+
+  /**
+   * Whether the ticket's event finishes on a different day from the one it starts on.
+   *
+   * The end date is printed with its day only when it differs, so a two-hour talk does not
+   * repeat the date twice and a festival that runs past midnight is not silently shown as
+   * ending before it began.
+   */
+  protected readonly endsOnAnotherDay = computed(() => {
+    const current = this.ticket();
+
+    if (current === null) {
+      return false;
+    }
+
+    const start = new Date(current.eventStartDate);
+    const end = new Date(current.eventEndDate);
+
+    return start.toDateString() !== end.toDateString();
+  });
 
   constructor() {
     // Reacts to the route param changing (e.g. one ticket link to another) without a stale

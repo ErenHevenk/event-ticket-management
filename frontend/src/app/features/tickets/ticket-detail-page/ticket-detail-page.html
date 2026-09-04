@@ -4,49 +4,91 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
   } @else if (ticket(); as ticket) {
-    <h1>{{ ticket.eventTitle }}</h1>
-    <p class="ticket-detail__date">{{ ticket.eventStartDate | date: 'full' }}</p>
+    <!-- A ticket, laid out like one: what it admits you to on top, the code the door reads
+         below, and a torn edge between them. -->
+    <article class="stub">
+      <header class="stub__head">
+        <p class="stub__eyebrow">Admit one</p>
+        <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
 
-    <p class="ticket-detail__status ticket-detail__status--{{ ticket.status.toLowerCase() }}">
-      {{ ticket.status }}
-    </p>
+        <p class="stub__status stub__status--{{ ticket.status.toLowerCase() }}">
+          {{ ticket.status }}
+        </p>
+      </header>
 
-    <p class="ticket-detail__number">Ticket {{ ticket.ticketNumber }}</p>
-    <p class="ticket-detail__attendee">Issued to {{ ticket.attendeeName }}</p>
-
-    @if (ticket.status === 'Active') {
-      <img
-        class="ticket-detail__qr"
-        [src]="ticket.qrCodeImage"
-        alt="QR code for ticket {{ ticket.ticketNumber }}"
-      />
-    } @else {
-      <p class="ticket-detail__note">The QR code is shown only while the ticket is active.</p>
-    }
-
-    @if (ticket.status === 'Active') {
-      @if (confirmingCancel()) {
-        <div class="ticket-detail__confirm">
-          <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
-
-          @if (cancelError()) {
-            <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
-          }
-
-          <div class="ticket-detail__confirm-actions">
-            <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
-              {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
-            </button>
-            <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
-              Keep my ticket
-            </button>
-          </div>
+      <dl class="stub__facts">
+        <div class="stub__fact">
+          <dt>Starts</dt>
+          <dd>{{ ticket.eventStartDate | date: 'EEEE d MMMM y' }}</dd>
+          <dd class="stub__fact-strong">{{ ticket.eventStartDate | date: 'HH:mm' }}</dd>
         </div>
-      } @else {
-        <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
-          Cancel ticket
-        </button>
-      }
+
+        <div class="stub__fact">
+          <dt>Ends</dt>
+          <!-- The day is repeated only when it differs, so a same-day event does not say it
+               twice and a multi-day one is not silently truncated to its hours. -->
+          @if (endsOnAnotherDay()) {
+            <dd>{{ ticket.eventEndDate | date: 'EEEE d MMMM y' }}</dd>
+          }
+          <dd class="stub__fact-strong">{{ ticket.eventEndDate | date: 'HH:mm' }}</dd>
+        </div>
+
+        <div class="stub__fact stub__fact--wide">
+          <dt>Where</dt>
+          <dd class="stub__fact-strong">{{ ticket.venueName }}</dd>
+          <dd>{{ ticket.venueAddress }}</dd>
+          <dd>{{ ticket.venueCity }}</dd>
+        </div>
+
+        <div class="stub__fact stub__fact--wide">
+          <dt>Attendee</dt>
+          <dd class="stub__fact-strong">{{ ticket.attendeeName }}</dd>
+        </div>
+      </dl>
+
+      <div class="stub__tear" aria-hidden="true"></div>
+
+      <div class="stub__code">
+        @if (ticket.status === 'Active') {
+          <img
+            class="stub__qr"
+            [src]="ticket.qrCodeImage"
+            alt="QR code for ticket {{ ticket.ticketNumber }}"
+          />
+          <p class="stub__hint">Show this at the door</p>
+        } @else {
+          <p class="ticket-detail__note">The QR code is shown only while the ticket is active.</p>
+        }
+
+        <p class="stub__number">{{ ticket.ticketNumber }}</p>
+      </div>
+    </article>
+
+    @if (ticket.status === 'Active') {
+      <div class="ticket-detail__actions">
+        @if (confirmingCancel()) {
+          <div class="ticket-detail__confirm">
+            <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
+
+            @if (cancelError()) {
+              <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
+            }
+
+            <div class="ticket-detail__confirm-actions">
+              <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
+                {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
+              </button>
+              <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
+                Keep my ticket
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
+            Cancel ticket
+          </button>
+        }
+      </div>
     }
   } @else {
     <p class="ticket-detail__note">Loading…</p>
