@@ -174,6 +174,13 @@ describe('the feedback and assist routes', () => {
       expect(element.querySelector('a[href="/check-in"]')).toBeNull();
     });
 
+    it('offers an admin the approval queue', async () => {
+      const harness = await navigateAs('Admin', '/');
+      const element = harness.routeNativeElement!;
+
+      expect(element.querySelector('a[href="/admin/approvals"]')).not.toBeNull();
+    });
+
     it('says so for a URL that matches nothing', async () => {
       const harness = await navigateAs('Participant', '/no-such-screen');
 
@@ -288,6 +295,16 @@ describe('the event routes', () => {
     expect(text()).toContain('not created an event yet');
   });
 
+  it('/admin/approvals draws the queue', async () => {
+    signInAs('Admin');
+    await harness.navigateByUrl('/admin/approvals');
+
+    flushList(`${api}/api/events/pending-approval`, emptyPage());
+
+    expect(text()).toContain('Approvals');
+    expect(text()).toContain('Nothing is waiting');
+  });
+
   // --- the two that ADR-0500 is about --------------------------------------------------
 
   it('/organizer/events/new draws an empty form that knows it is creating', async () => {
@@ -333,6 +350,15 @@ describe('the event routes', () => {
     expect(text()).not.toContain('My events');
     expect(text()).toContain('Access denied');
     http.expectNone((r) => r.url === `${api}/api/categories`);
+  });
+
+  it('keeps an organizer out of the approval queue', async () => {
+    signInAs('Organizer');
+    await harness.navigateByUrl('/admin/approvals');
+
+    expect(text()).not.toContain('Nothing is waiting');
+    expect(text()).toContain('Access denied');
+    http.expectNone((r) => r.url === `${api}/api/events/pending-approval`);
   });
 });
 

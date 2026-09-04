@@ -203,6 +203,13 @@ describe('App', () => {
     expect(element.querySelector('a[href="/organizer/events/new"]')).not.toBeNull();
   });
 
+  it('offers an admin the approval queue', async () => {
+    signIn('Admin');
+    const element = await render();
+
+    expect(element.querySelector('a[href="/admin/approvals"]')).not.toBeNull();
+  });
+
   it('offers nobody anything before they sign in', async () => {
     const element = await render();
 

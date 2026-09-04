@@ -1,6 +1,6 @@
 # Data model
 
-PostgreSQL 18. One migration so far: `InitialSchema`.
+PostgreSQL 18. Three migrations: `InitialSchema`, `AddWaitlistEntries`, `AddEventRejectionReason`.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -61,7 +61,8 @@ accounts differ by a dotted capital I and both slip past the unique index.
 | `start_date` `end_date` | timestamptz | |
 | `registration_start_date` `registration_end_date` | timestamptz | |
 | `capacity` | int | |
-| `status` | varchar(30) | `Draft` `Published` `RegistrationClosed` `Completed` `Cancelled` |
+| `status` | varchar(30) | `Draft` `PendingApproval` `Published` `RegistrationClosed` `Completed` `Cancelled` |
+| `rejection_reason` | varchar(500) | nullable - why an Admin sent the event back; cleared on resubmission |
 | `created_date` | timestamptz | |
 
 Check constraints: `ck_events_capacity_positive`, `ck_events_end_after_start`,
@@ -177,7 +178,9 @@ read it, so this is the list. Add your row in the same pull request as the `Reco
 | --- | --- | --- | --- |
 | `UserRegistered` | `User` | a new account is created | Intern 1 |
 | `UserProfileUpdated` | `User` | an account changes its own name or email | Intern 1 |
-| `EventPublished` | `Event` | an organizer publishes a draft, claiming its room | Intern 2 |
+| `EventSubmittedForApproval` | `Event` | an organizer sends a draft to an Admin, claiming its room | Intern 2 |
+| `EventApproved` | `Event` | an Admin lets a submitted event through | Intern 4 |
+| `EventRejected` | `Event` | an Admin sends a submitted event back to Draft | Intern 4 |
 | `EventRegistrationClosed` | `Event` | an organizer closes registration early | Intern 2 |
 | `EventCompleted` | `Event` | an organizer marks the event as having happened | Intern 2 |
 | `EventCancelled` | `Event` | an organizer calls the event off | Intern 2 |

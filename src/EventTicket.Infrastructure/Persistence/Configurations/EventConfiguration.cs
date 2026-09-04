@@ -1,4 +1,5 @@
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,6 +25,11 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(30);
+
+        // Long enough for an Admin to say what is wrong, short enough that the column is not
+        // a second description field. Written only by the reject endpoint (Intern 4).
+        builder.Property(e => e.RejectionReason)
+            .HasMaxLength(EventRules.MaxRejectionReasonLength);
 
         builder.HasOne(e => e.Organizer)
             .WithMany(user => user.OrganizedEvents)

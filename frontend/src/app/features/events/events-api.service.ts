@@ -66,8 +66,26 @@ export class EventsApiService {
     return this.http.put<EventDetail>(`${this.base}/${id}`, body);
   }
 
-  publish(id: string): Observable<EventDetail> {
-    return this.action(id, 'publish');
+  /** Sends a draft to an Admin, and claims its venue. Approving is the Admin's call. */
+  submitForApproval(id: string): Observable<EventDetail> {
+    return this.action(id, 'submit-for-approval');
+  }
+
+  /** Events waiting for a decision. Admin only. The detail shape, so the queue can decide. */
+  pendingApproval(page = 1, pageSize = 12): Observable<PagedResult<EventDetail>> {
+    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+
+    return this.http.get<PagedResult<EventDetail>>(`${this.base}/pending-approval`, { params });
+  }
+
+  /** Lets a submitted event through. Admin only. No body: the route is the decision. */
+  approve(id: string): Observable<EventDetail> {
+    return this.action(id, 'approve');
+  }
+
+  /** Sends a submitted event back to Draft. The reason is what the organizer acts on. */
+  reject(id: string, reason: string): Observable<EventDetail> {
+    return this.http.post<EventDetail>(`${this.base}/${id}/reject`, { reason });
   }
 
   closeRegistration(id: string): Observable<EventDetail> {

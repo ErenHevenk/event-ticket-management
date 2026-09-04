@@ -66,6 +66,15 @@
           {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} ·
           {{ i18n.t('organizerEvents.venueCapacity', { venue: event.venueName, capacity: event.capacity }) }}
         </p>
+
+        @if (event.rejectionReason; as reason) {
+          <!-- An event sent back is a draft again, so without this the organizer sees only
+               that it moved and has nothing to act on. -->
+          <p class="mine__rejection">
+            <strong>Sent back:</strong>
+            {{ reason }}
+          </p>
+        }
       </div>
 
       <div class="mine__actions">
@@ -82,7 +91,7 @@
         @for (target of actionsFor(event.status); track target) {
           <button
             class="button"
-            [class.button--primary]="target === 'Published'"
+            [class.button--primary]="target === 'PendingApproval'"
             type="button"
             [disabled]="busyId() === event.id"
             (click)="run(event, target)">

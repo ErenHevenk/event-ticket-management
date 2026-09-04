@@ -8,16 +8,16 @@ using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace EventTicket.Application.Features.Events.Commands.PublishEvent;
+namespace EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 
-public sealed class PublishEventCommandHandler(
+public sealed class SubmitForApprovalCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
     IRowLock rowLock,
     IAuditTrail auditTrail)
-    : IRequestHandler<PublishEventCommand, EventDetailDto>
+    : IRequestHandler<SubmitForApprovalCommand, EventDetailDto>
 {
-    public async Task<EventDetailDto> Handle(PublishEventCommand request, CancellationToken cancellationToken)
+    public async Task<EventDetailDto> Handle(SubmitForApprovalCommand request, CancellationToken cancellationToken)
     {
         var userId = currentUser.RequireUserId();
 
@@ -30,10 +30,10 @@ public sealed class PublishEventCommandHandler(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.Id);
 
-        // Publishing is the moment the room is claimed, so the check and the claim have to be
-        // one atomic act. Without this, two organizers publishing overlapping drafts into the
-        // same room at the same instant both read "no conflict" and both write Published.
-        // See ADR-0203.
+        // Submitting is the moment the room is claimed, so the check and the claim have to be
+        // one atomic act. Without this, two organizers submitting overlapping drafts into the
+        // same room at the same instant both read "no conflict" and both take the room.
+        // See ADR-0203, and ADR-0206 for why this is here rather than in the approval.
         await using var claim = await rowLock.OnVenueAsync(venueId, cancellationToken);
 
         var @event = await context.Events
@@ -45,7 +45,7 @@ public sealed class PublishEventCommandHandler(
             // The event was moved to another room between the two reads, so the lock is on
             // the wrong one. Refusing is safe and retrying immediately succeeds.
             throw new ConflictException(
-                "This event was moved to another venue while it was being published. Try again.");
+                "This event was moved to another venue while it was being submitted. Try again.");
         }
 
         // Rule 11.
@@ -54,9 +54,9 @@ public sealed class PublishEventCommandHandler(
             throw new ForbiddenAccessException("You can only manage your own events.");
         }
 
-        if (!EventRules.CanTransitionTo(@event.Status, EventStatus.Published))
+        if (!EventRules.CanTransitionTo(@event.Status, EventStatus.PendingApproval))
         {
-            throw new ConflictException($"A {@event.Status} event cannot be published.");
+            throw new ConflictException($"A {@event.Status} event cannot be submitted for approval.");
         }
 
         // The create and update validators already refuse an incoherent schedule, so this is
@@ -80,7 +80,7 @@ public sealed class PublishEventCommandHandler(
         }
 
         // A draft does not reserve the room, so two drafts for the same evening are allowed
-        // to exist. Whoever publishes first takes it, and the second one is refused here -
+        // to exist. Whoever submits first takes it, and the second one is refused here -
         // even if the two arrive at the same instant, because of the lock above.
         var conflict = await VenueAvailability.FindConflictAsync(
             context, @event.VenueId, @event.StartDate, @event.EndDate,
@@ -93,12 +93,16 @@ public sealed class PublishEventCommandHandler(
                 $"{conflict.StartDate:u} to {conflict.EndDate:u}.");
         }
 
-        @event.Status = EventStatus.Published;
+        @event.Status = EventStatus.PendingApproval;
+
+        // A resubmission is a fresh request, so the reason the last one came back stops
+        // describing the event. The audit trail is where the history of that lives.
+        @event.RejectionReason = null;
 
         // The moment the room is actually claimed, and the one worth being able to explain
         // afterwards: it is what turns "two organizers both wanted Saturday" into "this one
         // took it, at this time".
-        auditTrail.Record("EventPublished", nameof(Event), @event.Id);
+        auditTrail.Record("EventSubmittedForApproval", nameof(Event), @event.Id);
 
         await context.SaveChangesAsync(cancellationToken);
         await claim.CommitAsync(cancellationToken);

@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 418 backend tests and 211 Angular tests, every negative suite mutation-checked.
+- 434 backend tests and 273 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -76,6 +76,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       English by default; a language switcher covers five languages for the screens this
       module owns (#48, #61)
 
+- [ ] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
+      nationality picked from fixed lists, ID number masked in responses; nobody registers for
+      anything — themselves or a friend — until the profile is complete
+
 ### Intern 2 - Events, venues, categories
 
 - [x] Event create, update, save as draft, publish
@@ -83,11 +87,15 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Venue management, and the guard against shrinking a venue below an event it holds
 - [x] The venue double-booking check
 - [x] Category management
+- [x] **Angular venue and category management screens.** Not previously on this board, which
+      is how it went unnoticed: both APIs have had full CRUD since the founding commit and
+      neither had a screen, so the only way to add a venue was Swagger with a bearer token -
+      and the reason every venue in the database was in one city
 - [x] Event list with search, filter and pagination
 - [x] Angular event form and event list screens
 - [x] Drop `<app-ai-description-assistant>` into the event form and delete
       `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
-- [ ] **The approval gate, organizer half.** Nothing reaches the public without an admin
+- [x] **The approval gate, organizer half.** Nothing reaches the public without an admin
       saying so — the lead's decision, ADR-0016. Add `PendingApproval` to `EventStatus`
       (append it; enums are stored as strings per ADR-0006, so the number is free), teach
       `EventRules.CanTransitionTo` the new edges, add *submit for approval*
@@ -98,6 +106,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       `docs/BUSINESS_RULES.md` in the same commits, plus your own ADR for the mechanics.
       **Intern 4 builds the admin half on the statuses and endpoints you define, so agree
       the shape with them before either of you starts**
+
+- [ ] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
+      stored as `event_required_fields`. **On the critical path** — #78 and #79 both build
+      against its contract entry, so that lands before the form does
 
 ### Intern 3 - Tickets and capacity
 
@@ -126,6 +138,11 @@ Every item is one branch and one pull request. Tick them as they merge.
       tokens, never from a hex literal in a component stylesheet. Worth a line in
       `docs/TEAM_SYNC.md` next to the other conventions
 
+- [ ] **Attendee details: on the ticket, friends, and My tickets (#78).** Details snapshotted
+      per ticket rather than read from the profile; several tickets per person per event, capped
+      at ten; **Rule 5 and `ux_tickets_event_user_active` are replaced, not merely dropped**;
+      My tickets groups by event and drills in
+
 ### Intern 4 - Check-in and the live dashboard
 
 - [x] Validate a QR token and admit the holder
@@ -134,17 +151,20 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Dashboard counters endpoint
 - [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
 - [x] Angular check-in screen and the live organizer dashboard
-- [ ] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
-      statuses Intern 2 defines — **agree the shape with them before either of you starts**.
-      A rejection carries a reason, the reason reaches the organizer, and the event goes back
-      to `Draft` so it can be fixed and resubmitted; a rejection with no reason is a dead end
-      for whoever has to act on it. Both decisions get an `AuditLog` row — this is exactly
-      the "critical operation" the shared board item below is about. Then the admin queue
-      screen: what is waiting, who submitted it, and approve or reject without leaving it
+- [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
+      statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
+      organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
+      rejection with no reason is a dead end for whoever has to act on it. Both decisions
+      get an `AuditLog` row. The admin queue screen: what is waiting, who submitted it, and
+      approve or reject without leaving it
 - [ ] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
       (ADR-0017). You are a caller, not a builder — send the decision and its reason through
       the interface and let the transport be somebody else's problem. Blocked until that
       lands, so do the endpoints and the queue screen first
+
+- [ ] **Attendee details: the distribution charts (#79).** A wide area between the counters
+      and Recent check-ins, holding one paging chart region — gender, age bands and
+      nationality, each drawn only if the event asked for that field. Never the ID number
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -174,6 +194,13 @@ Every item is one branch and one pull request. Tick them as they merge.
       the app and looking at it rather than from a failing test
 
 ### Shared
+
+- [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
+      registration collects; a participant fills in a profile once, autofills from it, and may
+      register friends; the live dashboard charts the distributions. **Split four ways, one item
+      in each owner's section above** — #76, #77, #78 and #79. The five cross-cutting rulings
+      the lead made are **ADR-0019**; #77 is the critical path, since two of the others build
+      against its contract entry
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
@@ -229,18 +256,21 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 
 ### The script
 
-Ten steps, from the brief. Rehearse it in this order, on a database at seed state.
+Eleven steps. The brief has ten; the approval gate split publishing into a submission and an
+approval (ADR-0016), so step 3 became two. Rehearse it in this order, on a database at seed
+state.
 
 1. Organizer signs in and starts a new event.
 2. Fills in the fields, asks the assist for a description, edits the text.
-3. Publishes the event.
-4. Several participants register and receive QR tickets.
-5. The capacity limit and a duplicate registration are both shown being refused.
-6. Staff checks a participant in by QR.
-7. The organizer's dashboard count moves live over SignalR.
-8. The same QR is scanned again and the system refuses it.
-9. The event is completed and a participant leaves feedback.
-10. The organizer reads the comments and asks the assist to summarise them.
+3. Submits the event for approval, which is where it claims its room (ADR-0206).
+4. An Admin approves it, and only now is it public (ADR-0016).
+5. Several participants register and receive QR tickets.
+6. The capacity limit and a duplicate registration are both shown being refused.
+7. Staff checks a participant in by QR.
+8. The organizer's dashboard count moves live over SignalR.
+9. The same QR is scanned again and the system refuses it.
+10. The event is completed and a participant leaves feedback.
+11. The organizer reads the comments and asks the assist to summarise them.
 
 ### The failure scenarios
 
@@ -273,7 +303,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 418 backend, 211 Angular |
+| Basic unit tests | **done** - 434 backend, 273 Angular |
 
 ### Bonus features
 

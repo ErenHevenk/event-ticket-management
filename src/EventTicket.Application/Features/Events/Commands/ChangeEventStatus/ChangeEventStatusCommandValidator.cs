@@ -21,6 +21,6 @@ public sealed class ChangeEventStatusCommandValidator : AbstractValidator<Change
             .Must(status => Reachable.Contains(status))
             .WithMessage(
                 "This endpoint moves an event to RegistrationClosed, Completed or Cancelled. " +
-                "Use the publish endpoint to publish one.");
+                "Use the approve endpoint to publish one.");
     }
 }

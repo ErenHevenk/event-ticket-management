@@ -107,6 +107,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Start a new event as a draft. Nobody sees it until you publish it.',
     'nav.checkIn.label': 'Check in',
     'nav.checkIn.description': 'Scan a QR code, or type a ticket number, and admit the holder.',
+    'nav.approvals.label': 'Approvals',
+    'nav.approvals.description':
+      'Events waiting for a decision: approve them, or send them back with a reason.',
+    'nav.venues.label': 'Venues',
+    'nav.venues.description': 'The rooms events are held in, and how many people each holds.',
+    'nav.categories.label': 'Categories',
+    'nav.categories.description': 'What events are filed under, and what participants filter by.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
 
@@ -145,12 +152,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'Image URL',
     'eventForm.save': 'Save',
     'eventForm.saveAsDraft': 'Save as draft',
-    'eventForm.saveAndPublish': 'Save and publish',
+    'eventForm.saveAndSubmitForApproval': 'Save and submit for approval',
     'eventForm.clash': '{venue} is already taken by "{title}" at those hours.',
     'eventForm.readOnly': 'A {status} event cannot be edited. It is shown here read-only.',
-    'eventForm.publishFailed':
-      'Your changes were saved as a draft, but it could not be published: {detail}',
-    'eventForm.publishFailedFallback': 'the venue or the capacity was refused.',
+    'eventForm.submitFailed':
+      'Your changes were saved as a draft, but it could not be sent for approval: {detail}',
+    'eventForm.submitFailedFallback': 'the venue or the capacity was refused.',
     'eventForm.genericSaveError': 'The event could not be saved.',
 
     'assistant.generate': 'Generate description',
@@ -164,6 +171,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nothing is saved until you use the text and save the event yourself.',
 
     'eventStatus.Draft': 'Draft',
+    'eventStatus.PendingApproval': 'Pending approval',
     'eventStatus.Published': 'Published',
     'eventStatus.RegistrationClosed': 'Registration Closed',
     'eventStatus.Completed': 'Completed',
@@ -186,10 +194,31 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Next',
     'organizerEvents.pageOf': 'Page {page} of {total} events',
     'organizerEvents.actionFailedGeneric': 'That did not work. Reload the page and try again.',
+    'organizerEvents.action.PendingApproval': 'Submit for approval',
+    // An Admin's move, on the approvals screen. Kept here because it is still a lifecycle
+    // action; the organizer grid no longer offers it.
     'organizerEvents.action.Published': 'Publish',
     'organizerEvents.action.RegistrationClosed': 'Close registration',
     'organizerEvents.action.Completed': 'Mark completed',
     'organizerEvents.action.Cancelled': 'Cancel',
+
+    'adminApprovals.title': 'Approvals',
+    'adminApprovals.lead':
+      'These events are waiting for a decision. Approving publishes them; sending one back returns it to its organizer as a draft.',
+    'adminApprovals.loading': 'Loading…',
+    'adminApprovals.loadFailed': 'The queue could not be loaded. Try again in a moment.',
+    'adminApprovals.empty': 'Nothing is waiting for a decision.',
+    'adminApprovals.submittedBy': 'Submitted by {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} seats',
+    'adminApprovals.approve': 'Approve',
+    'adminApprovals.reject': 'Send back',
+    'adminApprovals.reason': 'Reason',
+    'adminApprovals.reasonPlaceholder': 'What should the organizer fix?',
+    'adminApprovals.reasonHint': 'Required, and at most {max} characters.',
+    'adminApprovals.previous': 'Previous',
+    'adminApprovals.next': 'Next',
+    'adminApprovals.pageOf': 'Page {page} of {total} events',
+    'adminApprovals.actionFailedGeneric': 'That did not work. Reload the page and try again.',
 
     'eventList.title': 'Events',
     'eventList.search': 'Search',
@@ -330,6 +359,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.newEvent.description': 'Yeni bir etkinliği taslak olarak başlatın. Siz yayınlayana kadar kimse görmez.',
     'nav.checkIn.label': 'Giriş kontrolü',
     'nav.checkIn.description': 'Bir QR kodu tarayın veya bilet numarası girin, sahibini içeri alın.',
+    'nav.approvals.label': 'Onaylar',
+    'nav.approvals.description':
+      'Karar bekleyen etkinlikler: onaylayın, veya bir gerekçeyle geri gönderin.',
+    'nav.venues.label': 'Mekanlar',
+    'nav.venues.description': 'Etkinliklerin yapıldığı salonlar ve her birinin kaç kişi aldığı.',
+    'nav.categories.label': 'Kategoriler',
+    'nav.categories.description': 'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
 
@@ -367,11 +403,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': "Görsel URL'si",
     'eventForm.save': 'Kaydet',
     'eventForm.saveAsDraft': 'Taslak olarak kaydet',
-    'eventForm.saveAndPublish': 'Kaydet ve yayınla',
+    'eventForm.saveAndSubmitForApproval': 'Kaydet ve onaya gönder',
     'eventForm.clash': '{venue}, bu saatlerde zaten "{title}" tarafından kullanılıyor.',
     'eventForm.readOnly': '{status} durumundaki bir etkinlik düzenlenemez. Burada salt okunur gösteriliyor.',
-    'eventForm.publishFailed': 'Değişiklikleriniz taslak olarak kaydedildi, ancak yayınlanamadı: {detail}',
-    'eventForm.publishFailedFallback': 'mekan veya kapasite reddedildi.',
+    'eventForm.submitFailed': 'Değişiklikleriniz taslak olarak kaydedildi, ancak onaya gönderilemedi: {detail}',
+    'eventForm.submitFailedFallback': 'mekan veya kapasite reddedildi.',
     'eventForm.genericSaveError': 'Etkinlik kaydedilemedi.',
 
     'assistant.generate': 'Açıklama oluştur',
@@ -384,6 +420,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.disclaimer': 'Siz metni kullanıp etkinliği kaydetmeden hiçbir şey kaydedilmez.',
 
     'eventStatus.Draft': 'Taslak',
+    'eventStatus.PendingApproval': 'Onay bekliyor',
     'eventStatus.Published': 'Yayınlandı',
     'eventStatus.RegistrationClosed': 'Kayıt Kapalı',
     'eventStatus.Completed': 'Tamamlandı',
@@ -406,10 +443,29 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Sonraki',
     'organizerEvents.pageOf': 'Sayfa {page} / {total} etkinlik',
     'organizerEvents.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
+    'organizerEvents.action.PendingApproval': 'Onaya gönder',
     'organizerEvents.action.Published': 'Yayınla',
     'organizerEvents.action.RegistrationClosed': 'Kaydı kapat',
     'organizerEvents.action.Completed': 'Tamamlandı olarak işaretle',
     'organizerEvents.action.Cancelled': 'İptal et',
+
+    'adminApprovals.title': 'Onaylar',
+    'adminApprovals.lead':
+      'Bu etkinlikler bir karar bekliyor. Onaylamak onları yayınlar; geri göndermek organizatöre taslak olarak iade eder.',
+    'adminApprovals.loading': 'Yükleniyor…',
+    'adminApprovals.loadFailed': 'Kuyruk yüklenemedi. Biraz sonra tekrar deneyin.',
+    'adminApprovals.empty': 'Karar bekleyen bir etkinlik yok.',
+    'adminApprovals.submittedBy': 'Gönderen: {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} kişi',
+    'adminApprovals.approve': 'Onayla',
+    'adminApprovals.reject': 'Geri gönder',
+    'adminApprovals.reason': 'Gerekçe',
+    'adminApprovals.reasonPlaceholder': 'Organizatör neyi düzeltmeli?',
+    'adminApprovals.reasonHint': 'Zorunlu, en fazla {max} karakter.',
+    'adminApprovals.previous': 'Önceki',
+    'adminApprovals.next': 'Sonraki',
+    'adminApprovals.pageOf': 'Sayfa {page} / {total} etkinlik',
+    'adminApprovals.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
 
     'eventList.title': 'Etkinlikler',
     'eventList.search': 'Ara',
@@ -554,6 +610,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scannen Sie einen QR-Code oder geben Sie eine Ticketnummer ein und lassen Sie den Inhaber ein.',
+    'nav.approvals.label': 'Freigaben',
+    'nav.approvals.description':
+      'Veranstaltungen, die auf eine Entscheidung warten: freigeben oder mit Begründung zurücksenden.',
+    'nav.venues.label': 'Veranstaltungsorte',
+    'nav.venues.description': 'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
+    'nav.categories.label': 'Kategorien',
+    'nav.categories.description': 'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
 
@@ -592,13 +655,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'Bild-URL',
     'eventForm.save': 'Speichern',
     'eventForm.saveAsDraft': 'Als Entwurf speichern',
-    'eventForm.saveAndPublish': 'Speichern und veröffentlichen',
+    'eventForm.saveAndSubmitForApproval': 'Speichern und zur Freigabe einreichen',
     'eventForm.clash': '{venue} ist zu dieser Zeit bereits durch "{title}" belegt.',
     'eventForm.readOnly':
       'Eine Veranstaltung mit Status {status} kann nicht bearbeitet werden. Sie wird hier schreibgeschützt angezeigt.',
-    'eventForm.publishFailed':
-      'Ihre Änderungen wurden als Entwurf gespeichert, konnten aber nicht veröffentlicht werden: {detail}',
-    'eventForm.publishFailedFallback': 'der Veranstaltungsort oder die Kapazität wurde abgelehnt.',
+    'eventForm.submitFailed':
+      'Ihre Änderungen wurden als Entwurf gespeichert, konnten aber nicht zur Freigabe eingereicht werden: {detail}',
+    'eventForm.submitFailedFallback': 'der Veranstaltungsort oder die Kapazität wurde abgelehnt.',
     'eventForm.genericSaveError': 'Die Veranstaltung konnte nicht gespeichert werden.',
 
     'assistant.generate': 'Beschreibung generieren',
@@ -612,6 +675,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nichts wird gespeichert, bis Sie den Text verwenden und die Veranstaltung selbst speichern.',
 
     'eventStatus.Draft': 'Entwurf',
+    'eventStatus.PendingApproval': 'Wartet auf Freigabe',
     'eventStatus.Published': 'Veröffentlicht',
     'eventStatus.RegistrationClosed': 'Anmeldung Geschlossen',
     'eventStatus.Completed': 'Abgeschlossen',
@@ -636,10 +700,31 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.pageOf': 'Seite {page} von {total} Veranstaltungen',
     'organizerEvents.actionFailedGeneric':
       'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+    'organizerEvents.action.PendingApproval': 'Zur Freigabe einreichen',
     'organizerEvents.action.Published': 'Veröffentlichen',
     'organizerEvents.action.RegistrationClosed': 'Anmeldung schließen',
     'organizerEvents.action.Completed': 'Als abgeschlossen markieren',
     'organizerEvents.action.Cancelled': 'Stornieren',
+
+    'adminApprovals.title': 'Freigaben',
+    'adminApprovals.lead':
+      'Diese Veranstaltungen warten auf eine Entscheidung. Freigeben veröffentlicht sie; Zurücksenden gibt sie dem Veranstalter als Entwurf zurück.',
+    'adminApprovals.loading': 'Wird geladen…',
+    'adminApprovals.loadFailed':
+      'Die Warteschlange konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.',
+    'adminApprovals.empty': 'Nichts wartet auf eine Entscheidung.',
+    'adminApprovals.submittedBy': 'Eingereicht von {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} Plätze',
+    'adminApprovals.approve': 'Freigeben',
+    'adminApprovals.reject': 'Zurücksenden',
+    'adminApprovals.reason': 'Begründung',
+    'adminApprovals.reasonPlaceholder': 'Was soll der Veranstalter ändern?',
+    'adminApprovals.reasonHint': 'Erforderlich, höchstens {max} Zeichen.',
+    'adminApprovals.previous': 'Zurück',
+    'adminApprovals.next': 'Weiter',
+    'adminApprovals.pageOf': 'Seite {page} von {total} Veranstaltungen',
+    'adminApprovals.actionFailedGeneric':
+      'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
 
     'eventList.title': 'Veranstaltungen',
     'eventList.search': 'Suchen',
@@ -784,6 +869,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Начните новое мероприятие как черновик. Никто его не увидит, пока вы его не опубликуете.',
     'nav.checkIn.label': 'Регистрация',
     'nav.checkIn.description': 'Отсканируйте QR-код или введите номер билета и впустите владельца.',
+    'nav.approvals.label': 'Утверждения',
+    'nav.approvals.description':
+      'Мероприятия, ожидающие решения: утвердите или верните с причиной.',
+    'nav.venues.label': 'Площадки',
+    'nav.venues.description': 'Залы, где проходят события, и сколько человек вмещает каждый.',
+    'nav.categories.label': 'Категории',
+    'nav.categories.description': 'К чему относятся события и по чему фильтруют участники.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
 
@@ -822,13 +914,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'URL изображения',
     'eventForm.save': 'Сохранить',
     'eventForm.saveAsDraft': 'Сохранить как черновик',
-    'eventForm.saveAndPublish': 'Сохранить и опубликовать',
+    'eventForm.saveAndSubmitForApproval': 'Сохранить и отправить на утверждение',
     'eventForm.clash': '{venue} уже занято мероприятием "{title}" в это время.',
     'eventForm.readOnly':
       'Мероприятие в статусе {status} нельзя редактировать. Здесь оно показано только для чтения.',
-    'eventForm.publishFailed':
-      'Ваши изменения сохранены как черновик, но не удалось опубликовать: {detail}',
-    'eventForm.publishFailedFallback': 'место проведения или вместимость были отклонены.',
+    'eventForm.submitFailed':
+      'Ваши изменения сохранены как черновик, но не удалось отправить на утверждение: {detail}',
+    'eventForm.submitFailedFallback': 'место проведения или вместимость были отклонены.',
     'eventForm.genericSaveError': 'Не удалось сохранить мероприятие.',
 
     'assistant.generate': 'Сгенерировать описание',
@@ -842,6 +934,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ничего не сохраняется, пока вы не используете текст и не сохраните мероприятие сами.',
 
     'eventStatus.Draft': 'Черновик',
+    'eventStatus.PendingApproval': 'Ожидает утверждения',
     'eventStatus.Published': 'Опубликовано',
     'eventStatus.RegistrationClosed': 'Регистрация Закрыта',
     'eventStatus.Completed': 'Завершено',
@@ -866,10 +959,30 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.pageOf': 'Страница {page} из {total} мероприятий',
     'organizerEvents.actionFailedGeneric':
       'Это не сработало. Обновите страницу и попробуйте снова.',
+    'organizerEvents.action.PendingApproval': 'Отправить на утверждение',
     'organizerEvents.action.Published': 'Опубликовать',
     'organizerEvents.action.RegistrationClosed': 'Закрыть регистрацию',
     'organizerEvents.action.Completed': 'Отметить как завершённое',
     'organizerEvents.action.Cancelled': 'Отменить',
+
+    'adminApprovals.title': 'Утверждения',
+    'adminApprovals.lead':
+      'Эти мероприятия ждут решения. Утверждение публикует их; возврат отправляет организатору как черновик.',
+    'adminApprovals.loading': 'Загрузка…',
+    'adminApprovals.loadFailed': 'Не удалось загрузить очередь. Повторите попытку через некоторое время.',
+    'adminApprovals.empty': 'Нет мероприятий, ожидающих решения.',
+    'adminApprovals.submittedBy': 'Отправил(а): {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} мест',
+    'adminApprovals.approve': 'Утвердить',
+    'adminApprovals.reject': 'Вернуть',
+    'adminApprovals.reason': 'Причина',
+    'adminApprovals.reasonPlaceholder': 'Что должен исправить организатор?',
+    'adminApprovals.reasonHint': 'Обязательно, не более {max} символов.',
+    'adminApprovals.previous': 'Назад',
+    'adminApprovals.next': 'Вперёд',
+    'adminApprovals.pageOf': 'Страница {page} из {total} мероприятий',
+    'adminApprovals.actionFailedGeneric':
+      'Это не сработало. Обновите страницу и попробуйте снова.',
 
     'eventList.title': 'Мероприятия',
     'eventList.search': 'Поиск',
@@ -1012,6 +1125,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scansiona un codice QR o digita un numero di biglietto e ammetti il titolare.',
+    'nav.approvals.label': 'Approvazioni',
+    'nav.approvals.description':
+      'Eventi in attesa di una decisione: approvali o rimandali indietro con un motivo.',
+    'nav.venues.label': 'Sedi',
+    'nav.venues.description': 'Le sale in cui si tengono gli eventi e quante persone ospita ciascuna.',
+    'nav.categories.label': 'Categorie',
+    'nav.categories.description': 'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
 
@@ -1050,13 +1170,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.imageUrl': 'URL immagine',
     'eventForm.save': 'Salva',
     'eventForm.saveAsDraft': 'Salva come bozza',
-    'eventForm.saveAndPublish': 'Salva e pubblica',
+    'eventForm.saveAndSubmitForApproval': 'Salva e invia per approvazione',
     'eventForm.clash': '{venue} è già occupata da "{title}" in quell\'orario.',
     'eventForm.readOnly':
       'Un evento con stato {status} non può essere modificato. Qui è mostrato in sola lettura.',
-    'eventForm.publishFailed':
-      "Le modifiche sono state salvate come bozza, ma non è stato possibile pubblicarle: {detail}",
-    'eventForm.publishFailedFallback': 'la sede o la capienza sono state rifiutate.',
+    'eventForm.submitFailed':
+      "Le modifiche sono state salvate come bozza, ma non è stato possibile inviarle per approvazione: {detail}",
+    'eventForm.submitFailedFallback': 'la sede o la capienza sono state rifiutate.',
     'eventForm.genericSaveError': "Impossibile salvare l'evento.",
 
     'assistant.generate': 'Genera descrizione',
@@ -1070,6 +1190,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Nulla viene salvato finché non usi il testo e salvi tu stesso l'evento.",
 
     'eventStatus.Draft': 'Bozza',
+    'eventStatus.PendingApproval': 'In attesa di approvazione',
     'eventStatus.Published': 'Pubblicato',
     'eventStatus.RegistrationClosed': 'Iscrizioni Chiuse',
     'eventStatus.Completed': 'Completato',
@@ -1092,10 +1213,29 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Successivo',
     'organizerEvents.pageOf': 'Pagina {page} di {total} eventi',
     'organizerEvents.actionFailedGeneric': 'Non ha funzionato. Ricarica la pagina e riprova.',
+    'organizerEvents.action.PendingApproval': 'Invia per approvazione',
     'organizerEvents.action.Published': 'Pubblica',
     'organizerEvents.action.RegistrationClosed': 'Chiudi iscrizioni',
     'organizerEvents.action.Completed': 'Segna come completato',
     'organizerEvents.action.Cancelled': 'Annulla',
+
+    'adminApprovals.title': 'Approvazioni',
+    'adminApprovals.lead':
+      'Questi eventi aspettano una decisione. Approvare li pubblica; rimandare indietro li restituisce all\'organizzatore come bozza.',
+    'adminApprovals.loading': 'Caricamento…',
+    'adminApprovals.loadFailed': 'Impossibile caricare la coda. Riprova tra poco.',
+    'adminApprovals.empty': 'Nessun evento in attesa di una decisione.',
+    'adminApprovals.submittedBy': 'Inviato da {name}',
+    'adminApprovals.venueCapacity': '{venue} · {capacity} posti',
+    'adminApprovals.approve': 'Approva',
+    'adminApprovals.reject': 'Rimanda indietro',
+    'adminApprovals.reason': 'Motivo',
+    'adminApprovals.reasonPlaceholder': 'Cosa deve correggere l\'organizzatore?',
+    'adminApprovals.reasonHint': 'Obbligatorio, al massimo {max} caratteri.',
+    'adminApprovals.previous': 'Precedente',
+    'adminApprovals.next': 'Successivo',
+    'adminApprovals.pageOf': 'Pagina {page} di {total} eventi',
+    'adminApprovals.actionFailedGeneric': 'Non ha funzionato. Ricarica la pagina e riprova.',
 
     'eventList.title': 'Eventi',
     'eventList.search': 'Cerca',

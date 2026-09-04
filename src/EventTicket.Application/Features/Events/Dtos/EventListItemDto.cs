@@ -19,4 +19,12 @@ public sealed record EventListItemDto(
     DateTimeOffset RegistrationEndDate,
     int Capacity,
     EventStatus Status,
+
+    /// <summary>
+    /// Why an Admin sent it back, or null. On the list as well as the detail because the
+    /// organizer grid is where they decide what to do next, and "fix this and resubmit" is
+    /// not an instruction they can act on without it.
+    /// </summary>
+    string? RejectionReason,
+
     string? ImageUrl);

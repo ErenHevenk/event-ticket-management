@@ -190,6 +190,7 @@ Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `st
       "registrationEndDate": "2026-10-15T10:00:00+00:00",
       "capacity": 100,
       "status": "Published",
+      "rejectionReason": null,
       "imageUrl": null
     }
   ],
@@ -244,6 +245,7 @@ One event in full. **Any signed-in user**, with one exception.
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
   "status": "Draft",
+  "rejectionReason": null,
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
@@ -284,7 +286,8 @@ token, so there is no organizer id in the body, and the status is not accepted e
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
 
-Rule 3 is written as a bar on publishing and is checked again there. It is checked here too,
+Rule 3 is written as a bar on publishing and is checked at submission, where the room is
+claimed. It is checked here too,
 so an organizer is told now rather than after filling in a draft that can never leave Draft.
 
 ### `PUT /api/events/{id}`
@@ -306,39 +309,53 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
-### The four lifecycle actions
+### The four lifecycle actions an organizer has
 
 All four answer `200 OK` with the event, and all four are **its organizer, or an Admin**.
 
 | Method | Path | Moves it to |
 | --- | --- | --- |
-| `POST` | `/api/events/{id}/publish` | `Published` |
+| `POST` | `/api/events/{id}/submit-for-approval` | `PendingApproval` |
 | `POST` | `/api/events/{id}/close-registration` | `RegistrationClosed` |
 | `POST` | `/api/events/{id}/complete` | `Completed` |
 | `POST` | `/api/events/{id}/cancel` | `Cancelled` |
 
+**There is no organizer-facing publish endpoint.** An event reaches `Published` only through
+an Admin approving it - `POST /api/events/{id}/approve`, documented under Intern 4 below.
+ADR-0016 is the decision; this table is what it looks like from the organizer's side.
+
 The transitions the lifecycle allows:
 
 ```
-Draft               -> Published, Cancelled
+Draft               -> PendingApproval, Cancelled
+PendingApproval     -> Published, Draft, Cancelled     (the first two are an Admin's)
 Published           -> RegistrationClosed, Completed, Cancelled
 RegistrationClosed  -> Completed, Cancelled
 Completed           -> nothing
 Cancelled           -> nothing
 ```
 
-Anything else is `409`, including a transition to the status the event is already in. There
-is no way back to `Draft`: participants have already seen it.
+Anything else is `409`, including a transition to the status the event is already in, and
+including `Draft -> Published` for **everyone, an Admin included** - an Admin who wrote an
+event submits it and then approves it.
+
+There is exactly one way back to `Draft`, and it is an Admin rejecting a submission. A
+published event has been seen by participants and still cannot return.
 
 | Status | When |
 | --- | --- |
 | `403` | the caller does not run this event |
 | `404` | no such event |
-| `409` | the transition is not allowed, or - for publish - the event exceeds its venue or the venue is taken |
+| `409` | the transition is not allowed, or - for submit - the event exceeds its venue or the venue is taken |
 
-**Publishing is the moment an event claims its venue.** A draft holds nothing, so two
-organizers may both be sketching the same evening; whichever publishes first takes the room
-and the second is refused. A cancelled event gives the room back.
+**Submitting is the moment an event claims its venue**, not approving - see ADR-0206. A draft
+holds nothing, so two organizers may both be sketching the same evening; whichever submits
+first takes the room and the second is refused, to the organizer who can still move it rather
+than later to an Admin who cannot. Cancelling gives the room back, and so does a rejection,
+because the event lands in `Draft`.
+
+A rejected event carries `rejectionReason` on both the detail and the list shapes until it is
+submitted again, which clears it.
 
 Venue occupancy treats each event as `[start, end)`, so a workshop ending at 12:00 and a
 talk starting at 12:00 do not collide. That is how a room is actually used.
@@ -416,7 +433,7 @@ Corrects a venue. **Admin only.** The venue comes from the route, so the body ca
 | `409` | the new capacity is below an event already standing at this venue |
 
 That `409` is business rule 3 held from the other side. The rule stops an event exceeding
-its venue at publish time; the same pair of numbers can also be broken afterwards by
+its venue at submission time; the same pair of numbers can also be broken afterwards by
 shrinking the venue, which would strand an event that was legal when it was published. A
 `Cancelled` event is not standing there any more and does not pin the capacity; every other
 status does.
@@ -488,6 +505,10 @@ another registration racing it - see ADR-0300.
   "eventId": "01a05bd7-0000-7000-8000-000000000001",
   "eventTitle": "Angular and .NET Meetup",
   "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "eventCategory": "Software",
+  "venueName": "Main Auditorium",
+  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+  "venueCity": "Istanbul",
   "ticketNumber": "EVT-2026-482913",
   "attendeeName": "Pat Participant",
   "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
@@ -495,6 +516,14 @@ another registration racing it - see ADR-0300.
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
+
+`eventCategory` is the category's name, not its id - the ticket screen uses it to pick which
+scene plays before the ticket reveals (ADR-0305), and a name is what that needs, not a second
+lookup. `venueName`/`venueAddress`/`venueCity` are where to go - added so the ticket screen
+does not send someone looking up the venue on a second screen while holding this one. Note for
+anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
+ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
+only when the address does not already end with it.
 
 | Status | When |
 | --- | --- |
@@ -679,6 +708,60 @@ trust a number it cannot check. See ADR-0304.
 ---
 
 ## Check-in and dashboard - Intern 4
+
+### The approval queue
+
+**Admin only.** An organizer who submitted the event still cannot let it through themselves -
+that is the whole of ADR-0016. Approving does not take a venue lock and does not re-check
+occupancy: the room was claimed at submit (ADR-0206).
+
+### `GET /api/events/pending-approval`
+
+Every event in `PendingApproval`, soonest first. The **detail** shape, so the queue can show
+who submitted it and what they wrote without a second fetch.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100).
+
+`200 OK` with `PagedResult<EventDetailDto>`. An empty queue is an empty page, not a `404`.
+
+| Status | When |
+| --- | --- |
+| `400` | page below 1, or pageSize outside 1–100 |
+| `401` | no token |
+| `403` | the caller is not an Admin |
+
+### `POST /api/events/{id}/approve`
+
+`PendingApproval → Published`. No body. Answers `200 OK` with the event.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not an Admin, **including the organizer who submitted it** |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventApproved`. Does not touch the venue, and does not clear a room: a published
+event still holds it.
+
+### `POST /api/events/{id}/reject`
+
+`PendingApproval → Draft`. The reason is required, non-empty, and at most 500 characters
+(`events.rejection_reason`). Answers `200 OK` with the event, now a draft carrying
+`rejectionReason`.
+
+```json
+{ "reason": "The room is too small for this." }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | missing, empty, or over-long reason |
+| `403` | the caller is not an Admin |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventRejected`. Landing in Draft gives the room back, the same way cancelling does.
+A later resubmit clears `rejectionReason`.
 
 ### `POST /api/check-ins`
 

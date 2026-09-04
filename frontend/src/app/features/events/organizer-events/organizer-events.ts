@@ -17,16 +17,19 @@ import { EventsApiService } from '../events-api.service';
 import {
   EventListItem,
   EventStatus,
-  allowedTransitions,
   isEditable,
+  organizerActions,
 } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 
 /**
- * The statuses an event can be moved *to*. Draft is not among them: the lifecycle has no way
- * back, because participants have already seen a published event.
+ * The statuses an **organizer** can move an event to from this grid.
+ *
+ * `Published` and `Draft` are not here even though the lifecycle allows both: approving a
+ * submission and sending one back are an Admin's, and they happen on the approvals screen.
+ * This list is `organizerActions`, not `allowedTransitions`.
  */
-type ActionTarget = Exclude<EventStatus, 'Draft'>;
+type ActionTarget = 'PendingApproval' | 'RegistrationClosed' | 'Completed' | 'Cancelled';
 
 @Component({
   selector: 'app-organizer-events',
@@ -100,7 +103,7 @@ export class OrganizerEvents {
    * button that would answer 409 is never drawn in the first place.
    */
   protected actionsFor(status: EventStatus): ActionTarget[] {
-    return allowedTransitions(status) as ActionTarget[];
+    return organizerActions(status) as ActionTarget[];
   }
 
   protected labelFor(target: ActionTarget): string {
@@ -112,7 +115,7 @@ export class OrganizerEvents {
     this.actionError.set(null);
 
     const call = {
-      Published: () => this.api.publish(event.id),
+      PendingApproval: () => this.api.submitForApproval(event.id),
       RegistrationClosed: () => this.api.closeRegistration(event.id),
       Completed: () => this.api.complete(event.id),
       Cancelled: () => this.api.cancel(event.id),

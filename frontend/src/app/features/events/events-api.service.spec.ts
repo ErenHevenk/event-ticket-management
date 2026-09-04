@@ -123,10 +123,11 @@ describe('EventsApiService', () => {
 
   describe('the lifecycle actions', () => {
     it.each([
-      ['publish', () => service.publish('event-1')],
+      ['submit-for-approval', () => service.submitForApproval('event-1')],
       ['close-registration', () => service.closeRegistration('event-1')],
       ['complete', () => service.complete('event-1')],
       ['cancel', () => service.cancel('event-1')],
+      ['approve', () => service.approve('event-1')],
     ])('%s posts to its own route', (suffix, call) => {
       call().subscribe();
 
@@ -136,6 +137,28 @@ describe('EventsApiService', () => {
       // The route says everything; the body carries nothing to disagree with it.
       expect(request.request.body).toEqual({});
       request.flush({});
+    });
+
+    it('sends the reason with a rejection, and nothing else', () => {
+      service.reject('event-1', 'The room is too small for this.').subscribe();
+
+      const request = http.expectOne(`${base}/event-1/reject`);
+
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ reason: 'The room is too small for this.' });
+      request.flush({});
+    });
+  });
+
+  describe('pendingApproval', () => {
+    it('asks the queue route and always sends a page', () => {
+      service.pendingApproval().subscribe();
+
+      const request = http.expectOne((r) => r.url === `${base}/pending-approval`);
+
+      expect(request.request.params.get('page')).toBe('1');
+      expect(request.request.params.get('pageSize')).toBe('12');
+      request.flush(emptyPage());
     });
   });
 

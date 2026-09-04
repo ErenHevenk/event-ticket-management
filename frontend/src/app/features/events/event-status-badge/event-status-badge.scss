@@ -15,6 +15,13 @@
   border-style: dashed;
 }
 
+/* Waiting on somebody else, so it reads as in-flight rather than as good or bad news. */
+.badge--pendingapproval {
+  border-color: var(--colour-info, #2255ab);
+  background: var(--colour-info-surface, #e6eefc);
+  color: var(--colour-info, #2255ab);
+}
+
 .badge--published {
   border-color: var(--colour-success, #1f8a4c);
   background: var(--colour-success-surface, #eaf6ef);

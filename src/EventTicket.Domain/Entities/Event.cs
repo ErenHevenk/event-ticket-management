@@ -31,6 +31,17 @@ public class Event : BaseEntity
 
     public EventStatus Status { get; set; } = EventStatus.Draft;
 
+    /// <summary>
+    /// Why an Admin sent this event back, set when they reject a submission and shown to the
+    /// organizer so they can fix it and resubmit. Cleared on the next submission: it explains
+    /// the state the event is in now, not every state it has ever been in - the audit trail is
+    /// where the history lives.
+    ///
+    /// Null whenever the event has not been rejected, which includes every event that has
+    /// been rejected once and submitted again.
+    /// </summary>
+    public string? RejectionReason { get; set; }
+
     public DateTimeOffset CreatedDate { get; set; }
 
     public User? Organizer { get; set; }
