@@ -186,6 +186,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Next',
     'organizerEvents.pageOf': 'Page {page} of {total} events',
     'organizerEvents.actionFailedGeneric': 'That did not work. Reload the page and try again.',
+    'organizerEvents.action.PendingApproval': 'Submit for approval',
+    // An Admin's move, on the approvals screen. Kept here because it is still a lifecycle
+    // action; the organizer grid no longer offers it.
     'organizerEvents.action.Published': 'Publish',
     'organizerEvents.action.RegistrationClosed': 'Close registration',
     'organizerEvents.action.Completed': 'Mark completed',
@@ -372,6 +375,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Sonraki',
     'organizerEvents.pageOf': 'Sayfa {page} / {total} etkinlik',
     'organizerEvents.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
+    'organizerEvents.action.PendingApproval': 'Onaya gönder',
     'organizerEvents.action.Published': 'Yayınla',
     'organizerEvents.action.RegistrationClosed': 'Kaydı kapat',
     'organizerEvents.action.Completed': 'Tamamlandı olarak işaretle',
@@ -568,6 +572,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.pageOf': 'Seite {page} von {total} Veranstaltungen',
     'organizerEvents.actionFailedGeneric':
       'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+    'organizerEvents.action.PendingApproval': 'Zur Freigabe einreichen',
     'organizerEvents.action.Published': 'Veröffentlichen',
     'organizerEvents.action.RegistrationClosed': 'Anmeldung schließen',
     'organizerEvents.action.Completed': 'Als abgeschlossen markieren',
@@ -764,6 +769,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.pageOf': 'Страница {page} из {total} мероприятий',
     'organizerEvents.actionFailedGeneric':
       'Это не сработало. Обновите страницу и попробуйте снова.',
+    'organizerEvents.action.PendingApproval': 'Отправить на утверждение',
     'organizerEvents.action.Published': 'Опубликовать',
     'organizerEvents.action.RegistrationClosed': 'Закрыть регистрацию',
     'organizerEvents.action.Completed': 'Отметить как завершённое',
@@ -957,6 +963,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'organizerEvents.next': 'Successivo',
     'organizerEvents.pageOf': 'Pagina {page} di {total} eventi',
     'organizerEvents.actionFailedGeneric': 'Non ha funzionato. Ricarica la pagina e riprova.',
+    'organizerEvents.action.PendingApproval': 'Invia per approvazione',
     'organizerEvents.action.Published': 'Pubblica',
     'organizerEvents.action.RegistrationClosed': 'Chiudi iscrizioni',
     'organizerEvents.action.Completed': 'Segna come completato',
