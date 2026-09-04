@@ -32,19 +32,9 @@
           <dd>{{ ticket.venueName }}</dd>
 
           <dt>Date</dt>
-          <dd>
-            {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
-            <!-- The end repeats its date only when it differs, so a two-hour talk does not say
-                 the day twice and an event running past midnight is not shown ending before it
-                 began. -->
-            @if (endsOnAnotherDay()) {
-              → {{ ticket.eventEndDate | date: 'EEE d MMM y, HH:mm' }}
-            } @else {
-              → {{ ticket.eventEndDate | date: 'HH:mm' }}
-            }
-          </dd>
+          <dd>{{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}</dd>
 
-          <dt>Ticket no</dt>
+          <dt>PNR</dt>
           <dd class="stub__mono">{{ ticket.ticketNumber }}</dd>
 
           <dt>Location</dt>
@@ -63,7 +53,7 @@
         </div>
 
         <div class="stub__tearoff-row">
-          <span class="stub__tearoff-label">Ticket no</span>
+          <span class="stub__tearoff-label">PNR</span>
           <span class="stub__mono">{{ ticket.ticketNumber }}</span>
         </div>
 

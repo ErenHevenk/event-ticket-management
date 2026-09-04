@@ -18,7 +18,6 @@ const ACTIVE_TICKET: TicketDetails = {
   eventId: '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
-  eventEndDate: '2026-10-01T13:00:00+00:00',
   venueName: 'Main Auditorium',
   venueAddress: 'Teknopark Istanbul, Pendik',
   venueCity: 'Istanbul',
@@ -100,35 +99,17 @@ describe('TicketDetailPage', () => {
     expect(text()).toContain('Istanbul');
   });
 
-  it('shows both ends of a same-day event, and the day only once', async () => {
+  it('shows when the event starts, once', async () => {
     await createFor(TICKET_ID);
 
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
 
-    // The times are rendered in the reader's own zone, so they are computed the same way
-    // rather than written as literals - a hard-coded '09:00' passes in UTC and fails in
-    // Istanbul, which is where this is being written.
+    // The time is rendered in the reader's own zone, so the expected string is computed the
+    // same way rather than written as a literal - a hard-coded '09:00' passes in UTC and
+    // fails in Istanbul, which is where this is being written.
     expect(text()).toContain(localTime(ACTIVE_TICKET.eventStartDate));
-    expect(text()).toContain(localTime(ACTIVE_TICKET.eventEndDate));
-
-    // One day, said once.
     expect(text().match(/1 Oct 2026/g) ?? []).toHaveLength(1);
-  });
-
-  it('repeats the date on an event that runs past midnight', async () => {
-    await createFor(TICKET_ID);
-
-    http.expectOne(TICKET_URL).flush({
-      ...ACTIVE_TICKET,
-      eventEndDate: '2026-10-02T02:00:00+00:00',
-    });
-    await fixture.whenStable();
-
-    // Without the second date this reads as ending at 02:00 on the day it started, which is
-    // before it began.
-    expect(text()).toContain('1 Oct 2026');
-    expect(text()).toContain('2 Oct 2026');
   });
 
   it('hides the QR image and the cancel button once the ticket is no longer active', async () => {

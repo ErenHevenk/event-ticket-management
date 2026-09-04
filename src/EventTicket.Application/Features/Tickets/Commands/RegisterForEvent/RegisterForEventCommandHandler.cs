@@ -90,7 +90,6 @@ public sealed class RegisterForEventCommandHandler(
             ticket.EventId,
             @event.Title,
             @event.StartDate,
-            @event.EndDate,
             @event.Venue!.Name,
             @event.Venue!.Address,
             @event.Venue!.City,
