@@ -9,6 +9,7 @@ import { LiveDashboard } from './live-dashboard';
 
 const EVENT_ID = '01a06218-b928-7bc2-8018-50511965e057';
 const DASHBOARD_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/dashboard`;
+const DISTRIBUTIONS_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/dashboard/distributions`;
 
 describe('LiveDashboard', () => {
   let fixture: ComponentFixture<LiveDashboard>;
@@ -54,11 +55,66 @@ describe('LiveDashboard', () => {
       occupancyRatePercentage: 10,
       recentCheckIns: [],
     });
+    http.expectOne(DISTRIBUTIONS_URL).flush({ eventId: EVENT_ID, charts: [] });
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(text()).toContain('Occupancy');
     expect(text()).toContain('10%');
     expect(text()).toContain('checked in over capacity');
+    expect(fixture.nativeElement.querySelector('app-distribution-charts')).toBeNull();
+  });
+
+  it('puts the pies between the counters and recent check-ins when the event collected some', async () => {
+    http.expectOne(DASHBOARD_URL).flush({
+      eventId: EVENT_ID,
+      eventTitle: 'Demo Check-in Event',
+      totalCapacity: 50,
+      totalTicketsIssued: 20,
+      checkedInCount: 5,
+      remainingAttendees: 15,
+      occupancyRatePercentage: 10,
+      recentCheckIns: [],
+    });
+    http.expectOne(DISTRIBUTIONS_URL).flush({
+      eventId: EVENT_ID,
+      charts: [
+        {
+          metric: 'Gender',
+          title: 'Gender',
+          slices: [{ key: 'Female', label: 'Female', count: 4 }],
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const html = fixture.nativeElement.innerHTML as string;
+    const cardsAt = html.indexOf('dash__cards');
+    const distAt = html.indexOf('app-distribution-charts');
+    const feedAt = html.indexOf('feed');
+    expect(distAt).toBeGreaterThan(cardsAt);
+    expect(feedAt).toBeGreaterThan(distAt);
+    expect(text()).toContain('Gender');
+    expect(text()).toContain('As of this page load');
+  });
+
+  it('keeps the counters when distributions fail to load', async () => {
+    http.expectOne(DASHBOARD_URL).flush({
+      eventId: EVENT_ID,
+      eventTitle: 'Demo Check-in Event',
+      totalCapacity: 50,
+      totalTicketsIssued: 20,
+      checkedInCount: 5,
+      remainingAttendees: 15,
+      occupancyRatePercentage: 10,
+      recentCheckIns: [],
+    });
+    http.expectOne(DISTRIBUTIONS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text()).toContain('Occupancy');
+    expect(fixture.nativeElement.querySelector('app-distribution-charts')).toBeNull();
   });
 });

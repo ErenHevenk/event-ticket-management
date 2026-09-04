@@ -144,6 +144,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Dashboard counters endpoint
 - [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
 - [x] Angular check-in screen and the live organizer dashboard
+- [x] **Attendee distribution charts on the live dashboard** (#79). One paging area
+      between the counters and Recent check-ins; a chart exists only when that event
+      asked for the metric. Counts come from a documented endpoint; live updates wait
+      on Intern 3 broadcasting registration. Until ticket snapshots exist the endpoint
+      returns no charts, which is the correct empty state rather than a fake pie
 - [ ] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines — **agree the shape with them before either of you starts**.
       A rejection carries a reason, the reason reaches the organizer, and the event goes back

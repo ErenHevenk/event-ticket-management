@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.CheckIn.Common;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,10 @@ public static class DependencyInjection
         // in Turkish from another, and no client can rely on what comes back. Pinning the
         // culture makes the API answer the same way everywhere it is run.
         ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.InvariantCulture;
+
+        // Intern 3 replaces this with a reader over ticket snapshots and the event's field
+        // set. Last AddScoped in Infrastructure wins when that lands.
+        services.AddScoped<IAttendeeDistributionSource, EmptyAttendeeDistributionSource>();
 
         return services;
     }

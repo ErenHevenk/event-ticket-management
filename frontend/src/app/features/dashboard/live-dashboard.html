@@ -35,6 +35,10 @@
       </li>
     </ul>
 
+    @if (charts().length > 0) {
+      <app-distribution-charts [charts]="charts()" />
+    }
+
     <section class="feed">
       <h2>Recent check-ins</h2>
       @if (data.recentCheckIns.length === 0) {

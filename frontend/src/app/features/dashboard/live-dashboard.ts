@@ -1,13 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, effect, inject, input, signal } from '@angular/core';
 import { EventHubService, HUB_EVENTS } from '../../core/realtime/event-hub.service';
-import { CheckInRecorded, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
+import { CheckInRecorded, DistributionChart, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
 import { DashboardApiService } from './dashboard-api.service';
+import { DistributionCharts } from './distribution-charts/distribution-charts';
 import { ExportAttendeesButton } from './export-attendees-button/export-attendees-button';
 
 @Component({
   selector: 'app-live-dashboard',
-  imports: [DatePipe, ExportAttendeesButton],
+  imports: [DatePipe, ExportAttendeesButton, DistributionCharts],
   styleUrl: './live-dashboard.scss',
   templateUrl: './live-dashboard.html',
 })
@@ -21,6 +22,7 @@ export class LiveDashboard implements OnDestroy {
   readonly loading = signal(true);
   readonly failed = signal<string | null>(null);
   readonly metrics = signal<EventDashboardMetrics | null>(null);
+  readonly charts = signal<DistributionChart[]>([]);
 
   private unsubscribers: Array<() => void> = [];
 
@@ -49,6 +51,7 @@ export class LiveDashboard implements OnDestroy {
         this.loading.set(false);
       },
     });
+    this.loadCharts(this.eventId());
   }
 
   private attach(eventId: string): void {
@@ -65,6 +68,7 @@ export class LiveDashboard implements OnDestroy {
         this.loading.set(false);
       },
     });
+    this.loadCharts(eventId);
 
     void this.hub.joinEvent(eventId);
 
@@ -108,5 +112,16 @@ export class LiveDashboard implements OnDestroy {
     }
     this.unsubscribers = [];
     void this.hub.leaveEvent(eventId);
+  }
+
+  /**
+   * A failed distributions load must not take the door counters with it — Situation 101
+   * with an empty area is the same as an event that asked for nothing.
+   */
+  private loadCharts(eventId: string): void {
+    this.api.loadDistributions(eventId).subscribe({
+      next: (payload) => this.charts.set(payload.charts),
+      error: () => this.charts.set([]),
+    });
   }
 }
