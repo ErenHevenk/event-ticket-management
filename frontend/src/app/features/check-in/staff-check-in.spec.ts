@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
+import { TranslationService } from '../../core/i18n/translation.service';
 import { StaffCheckIn } from './staff-check-in';
 
 vi.mock('html5-qrcode', () => ({
@@ -52,6 +53,7 @@ describe('StaffCheckIn', () => {
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StaffCheckIn);
+    TestBed.inject(TranslationService).setLanguage('en');
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -87,6 +89,14 @@ describe('StaffCheckIn', () => {
     // that covers the reader, or staff looking at the QR box still miss it.
     expect(fixture.nativeElement.querySelector('.flash')).toBeNull();
     expect(panel?.closest('.door__stage')).not.toBeNull();
+  });
+
+  it('renders the door copy in the chosen language', async () => {
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Giriş kontrolü');
+    expect(text()).toContain('Bilet QR kodunu tarayın');
   });
 
   it('puts the typed-code form forward when the camera is missing', async () => {
