@@ -248,6 +248,9 @@ Every negative suite here has been mutation-checked:
   clicked` went red, and so did seven `TicketDetailPage` tests that use the skip button just to
   get past the intro - a real measure of how much of that suite depends on skip actually
   working, not a coincidence.
+- `TicketDetailPage.venueLocation`'s "already ends with the city" guard removed, so it always
+  appends the city. `does not repeat the city when the address already ends with it` went red -
+  the exact "Istanbul, Istanbul" bug #65's own review caught, reproduced on purpose.
 
 Each was reverted and the suite went green again.
 
