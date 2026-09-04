@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 434 backend tests and 273 Angular tests, every negative suite mutation-checked.
+- 492 backend tests and 339 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -188,9 +188,15 @@ Every item is one branch and one pull request. Tick them as they merge.
       waiting for approval so the admin queue is not empty on a first run, and keep the
       "no events, no tickets" rule for everything else — a demo should still show the real
       flow rather than rows somebody inserted
-- [ ] **Run the whole thing end to end before the demo** — every screen, both themes, all
+- [x] **Run the whole thing end to end before the demo** — every screen, both themes, all
       four roles, on the current `develop`. Half the items on this board came from opening
-      the app and looking at it rather than from a failing test
+      the app and looking at it rather than from a failing test. **Done 2026-09-04**: 4 roles ×
+      15 routes × 2 themes, plus the ten-step script and four failure scenarios against the
+      real API. Guards correct in all 60 combinations, no console errors and no blank renders.
+      It produced five findings — the assist envelope (ADR-0504), `Ai:MaxRetryAttempts: 0`
+      taking the API down at startup, #71, #72 and #83 — and a second pass with the lead
+      watching produced five more. **Worth repeating before the demo itself**, since none of
+      the ten came from a failing test and two of them could not have
 
 ### Shared
 
@@ -302,7 +308,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 434 backend, 273 Angular |
+| Basic unit tests | **done** - 492 backend, 339 Angular |
 
 ### Bonus features
 
