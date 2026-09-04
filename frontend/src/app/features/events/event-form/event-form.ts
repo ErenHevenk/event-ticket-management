@@ -280,7 +280,16 @@ export class EventForm {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          void this.router.navigate(['/events', saved.id]);
+
+          // Back to the list rather than to the event's own page. A submission is the point
+          // where the organizer stops being able to do anything with it - it is waiting on
+          // an Admin, it is invisible to participants (rule 1), and its detail page offers
+          // no move they are allowed to make. The list at least shows it sitting in the
+          // queue among the rest of their work, which is the question they now have.
+          //
+          // Saving a draft still goes to the detail page, and deliberately: a draft is
+          // something they are still working on, and that page is where Edit is.
+          void this.router.navigate(['/organizer/events']);
         },
         error: (error: { error?: { detail?: string } }) => {
           this.saving.set(false);
