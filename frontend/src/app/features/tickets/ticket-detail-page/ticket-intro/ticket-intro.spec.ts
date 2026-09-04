@@ -7,10 +7,8 @@ describe('TicketIntro', () => {
   let fixture: ComponentFixture<TicketIntro>;
 
   const root = (): HTMLElement => fixture.nativeElement.querySelector('.ticket-intro');
-  const caption = (): string =>
-    fixture.nativeElement.querySelector('.ticket-intro__caption')?.textContent ?? '';
-  const skipButton = (): HTMLButtonElement =>
-    fixture.nativeElement.querySelector('.ticket-intro__skip');
+  const particles = (): NodeListOf<HTMLElement> =>
+    fixture.nativeElement.querySelectorAll('.ticket-intro__particle, .ticket-intro__confetti-piece');
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
@@ -26,7 +24,6 @@ describe('TicketIntro', () => {
     await createFor('Music');
 
     expect(root().className).toContain('ticket-intro--music');
-    expect(caption()).toContain('Warming up for the show');
   });
 
   it('renders the fallback scene for an unrecognised category', async () => {
@@ -35,16 +32,20 @@ describe('TicketIntro', () => {
     expect(root().className).toContain('ticket-intro--celebration');
   });
 
-  it('emits skip when the skip control is clicked', async () => {
-    await createFor('Sports');
+  it('fires particles from both sides, not just one', async () => {
+    await createFor('Theatre');
 
-    let skipped = false;
-    fixture.componentInstance.skip.subscribe(() => {
-      skipped = true;
-    });
+    const left = fixture.nativeElement.querySelectorAll('.ticket-intro__burst--left .ticket-intro__particle');
+    const right = fixture.nativeElement.querySelectorAll('.ticket-intro__burst--right .ticket-intro__particle');
 
-    skipButton().click();
+    expect(left.length).toBeGreaterThan(0);
+    expect(right.length).toBe(left.length);
+  });
 
-    expect(skipped).toBe(true);
+  it('renders something for every scene, including the fallback', async () => {
+    for (const category of ['Music', 'Theatre', 'Sports', 'Business', 'Software', 'Cooking']) {
+      await createFor(category);
+      expect(particles().length).toBeGreaterThan(0);
+    }
   });
 });
