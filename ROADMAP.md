@@ -82,6 +82,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       one pass rather than one at a time, and do it in the same branch as the forgot-password
       work if it touches the same files
 
+- [ ] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
+      nationality picked from fixed lists, ID number masked in responses; nobody registers for
+      anything — themselves or a friend — until the profile is complete
+
 ### Intern 2 - Events, venues, categories
 
 - [x] Event create, update, save as draft, publish
@@ -108,6 +112,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       `docs/BUSINESS_RULES.md` in the same commits, plus your own ADR for the mechanics.
       **Intern 4 builds the admin half on the statuses and endpoints you define, so agree
       the shape with them before either of you starts**
+
+- [ ] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
+      stored as `event_required_fields`. **On the critical path** — #78 and #79 both build
+      against its contract entry, so that lands before the form does
 
 ### Intern 3 - Tickets and capacity
 
@@ -136,6 +144,11 @@ Every item is one branch and one pull request. Tick them as they merge.
       tokens, never from a hex literal in a component stylesheet. Worth a line in
       `docs/TEAM_SYNC.md` next to the other conventions
 
+- [ ] **Attendee details: on the ticket, friends, and My tickets (#78).** Details snapshotted
+      per ticket rather than read from the profile; several tickets per person per event, capped
+      at ten; **Rule 5 and `ux_tickets_event_user_active` are replaced, not merely dropped**;
+      My tickets groups by event and drills in
+
 ### Intern 4 - Check-in and the live dashboard
 
 - [x] Validate a QR token and admit the holder
@@ -155,6 +168,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       (ADR-0017). You are a caller, not a builder — send the decision and its reason through
       the interface and let the transport be somebody else's problem. Blocked until that
       lands, so do the endpoints and the queue screen first
+
+- [ ] **Attendee details: the distribution charts (#79).** A wide area between the counters
+      and Recent check-ins, holding one paging chart region — gender, age bands and
+      nationality, each drawn only if the event asked for that field. Never the ID number
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -184,6 +201,13 @@ Every item is one branch and one pull request. Tick them as they merge.
       the app and looking at it rather than from a failing test
 
 ### Shared
+
+- [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
+      registration collects; a participant fills in a profile once, autofills from it, and may
+      register friends; the live dashboard charts the distributions. **Split four ways, one item
+      in each owner's section above** — #76, #77, #78 and #79. The five cross-cutting rulings
+      the lead made are **ADR-0019**; #77 is the critical path, since two of the others build
+      against its contract entry
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`

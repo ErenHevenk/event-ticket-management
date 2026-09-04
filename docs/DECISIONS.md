@@ -358,6 +358,108 @@ is also unavailable, merging `develop` into your branch and letting CI run again
 for a merge is a manual step nobody can skip for you. The #48 breakage is the case it catches:
 a semantic conflict between two branches that never touch the same line.
 
+## ADR-0019 - What registration collects, and the five rulings that shape it
+
+**Status:** accepted
+
+The project lead's rulings on the attendee-details feature (#75). One entry rather than five,
+because the five are not independent - three of them exist to make the pie charts on the live
+dashboard mean something, and the other two exist because the same feature asks us to hold a
+national identity number.
+
+The feature itself: an organizer chooses, while creating an event, which attendee details
+registration must collect from a fixed vocabulary - **first name, surname, date of birth,
+gender, nationality, national ID or passport number**. A participant fills in their own profile
+once and may then autofill from it, or register friends by entering theirs. The live dashboard
+charts the distributions of what was collected.
+
+### 1. The required-field set is a child table
+
+`event_required_fields (event_id, field)`, `field` stored as a string.
+
+Readable in `psql`, which is the whole reason ADR-0006 stores enums as strings, and cheap to
+answer the question two other modules ask constantly: *did this event ask for nationality?*
+
+The alternative worth naming, because it will look like an obvious simplification later: a
+`[Flags]` enum in one column. It stores as an integer, which is unreadable in `psql` and
+silently reinterprets every existing row if anybody reorders the enum - the two failures
+ADR-0006 exists to prevent. Six boolean columns would have been defensible; the child table
+wins because adding a seventh field is then a row rather than a migration on a wide table.
+
+### 2. Ten tickets per person per event
+
+Rule 5 was *"no second registration for the same event"*. Registering friends makes that rule
+impossible, so it is **replaced rather than removed**: one account may hold at most **ten**
+tickets for one event, counting only tickets that still occupy a seat. Handing one back frees
+the right to register again, exactly as Rule 5 behaved.
+
+**The guarantee changes shape, and that is the part worth knowing.** Rule 5 was enforced by a
+partial unique index, `ux_tickets_event_user_active` - the database made a second row
+impossible, so no race could get past it. **A unique index cannot express "at most ten."** The
+cap therefore has to be a count read and then written against, which is a
+time-of-check-to-time-of-use race by construction, and ADR-0011 is explicit that a rule which
+can be raced is enforced twice.
+
+The row lock that already guards capacity (ADR-0300) is on the same row, taken for the same
+reason, at the same moment. Counting inside it is almost certainly the answer rather than
+inventing a second mechanism beside it - but the point of recording this is that **dropping the
+index removes a guarantee, and something has to take its place**, not merely a handler check.
+
+### 3. Date of birth, not age
+
+An age stored as an integer is wrong the following year, and nothing about the stored value
+says whether it is stale. There is no repair either: a 24 written eighteen months ago and a 24
+written yesterday are the same row.
+
+So the profile and the ticket both carry a **date of birth**, and every age - the chart bands
+included - is derived where it is shown. The cost is that we hold a birth date rather than a
+rounder number; the benefit is that the data is still true in a year without anybody
+maintaining it.
+
+### 4. Gender and nationality are picked, never typed
+
+Free text does not chart. *"Erkek"*, *"erkek"*, *"M"* and *"Male"* are four slices of a pie
+that should have had two, and no amount of tidying afterwards recovers what the person meant.
+
+**Gender** is a small enum selected from a control, and it includes **"prefer not to say"**.
+That is a real answer rather than an absent one, it charts as its own slice, and it means
+declining is not the same as an event failing to collect the field.
+
+**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+
+`Other` is not padding. Without it a French participant cannot select a nationality at all, so
+an event that requires the field becomes an event they cannot register for - which turns a
+presentation choice into a wall in front of a paying attendee. It charts as one slice.
+
+### 5. The identity number is collected only when asked for, and masked when returned
+
+A TC kimlik or passport number is a different class of data from everything else on the list,
+and the two rulings on it are both about holding less of it rather than holding it more
+carefully.
+
+**It is not collected unless the event asked for it.** Not collected and hidden, not collected
+and ignored - never sent and never stored. The organizer's field selection is the only thing
+that causes any participant to be asked for one.
+
+**It is masked in API responses**, last four only. Written, never read back. Masking belongs at
+the DTO boundary rather than at each screen: if the unmasked value cannot leave the handler,
+nothing downstream can leak it by forgetting, and there are already three consumers of ticket
+data - my tickets, check-in, the attendee export - that would each have to remember.
+
+Three things follow and are not open for revisiting: it is **never charted**, **never written
+to a log or the audit trail**, and **never in the CSV export** (ADR-0303). The dashboard's
+Situation 101 gating covers gender, age and nationality only; there is no distribution of
+passport numbers worth seeing, and a chart of one would be the worst version of this feature.
+
+### What this does not settle
+
+Two questions belong to the module that owns them and are deliberately not decided here:
+whether an event's field set may change after tickets exist (Intern 2, #77 - submission is the
+consistent seam, since that is already where the room is claimed), and whether registration
+starts broadcasting over SignalR so the charts move live, or the charts are accurate as of page
+load and say so (Interns 3 and 4, #78 and #79).
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
