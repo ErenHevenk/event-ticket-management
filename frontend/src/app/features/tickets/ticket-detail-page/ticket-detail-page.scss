@@ -119,12 +119,14 @@
 
 /* The tear line, from the card's top edge down to the footer band, and no further.
  *
- * It has one notch, at the top, and that asymmetry is deliberate. A notch is a bite taken out
- * of the card, so it only makes sense where there is an outside to bite in from - the top edge
- * has one, the footer boundary does not. Two earlier attempts got this wrong in opposite
- * directions: the first drew a whole circle floating mid-card because nothing clipped it, and
- * the second ran the line to the bottom edge to get it clipped, which put dashes straight
- * through the footer text.
+ * A notch at each end, and they are built differently because only one of them has a card edge
+ * to be cut by. The top one is a whole circle that `overflow: hidden` halves. The bottom one
+ * has nothing to clip it - the footer boundary is interior - so it is drawn as a half already:
+ * a dome sitting on the footer's border, the mirror of what the top edge cuts.
+ *
+ * Two earlier attempts got this wrong in opposite directions. The first put a whole circle
+ * there and it floated, uncut, in the middle of the ticket. The second ran the line down to the
+ * bottom edge so that the circle would be clipped, which dragged dashes through the footer text.
  */
 .stub__perforation {
   grid-area: perf;
@@ -138,17 +140,32 @@
   background-size: 1px 12px;
 }
 
-.stub__perforation::before {
+.stub__perforation::before,
+.stub__perforation::after {
   content: '';
   position: absolute;
-  top: 0;
   left: 50%;
   width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
   background: var(--colour-background);
   border: 2px solid var(--colour-primary);
+}
+
+/* A whole circle straddling the card's top edge; the edge cuts it in half. */
+.stub__perforation::before {
+  top: 0;
+  height: 1.4rem;
+  border-radius: 50%;
   transform: translate(-50%, -50%);
+}
+
+/* Already a half: a dome resting on the footer's border, with no bottom stroke because that
+   edge is the border it sits on. */
+.stub__perforation::after {
+  bottom: 0;
+  height: 0.7rem;
+  border-radius: 0.7rem 0.7rem 0 0;
+  border-bottom: none;
+  transform: translateX(-50%);
 }
 
 .stub__tearoff {
@@ -303,23 +320,15 @@
     left: 0;
   }
 
-  .stub__perforation::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 100%;
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: 50%;
-    background: var(--colour-background);
-    border: 2px solid var(--colour-primary);
-    transform: translate(-50%, -50%);
-  }
-
+  /* Both ends are card edges now, so the dome goes back to being a whole circle and lets the
+     right-hand edge cut it, exactly as the left-hand one does. */
   .stub__perforation::after {
     top: 50%;
     left: 100%;
     bottom: auto;
+    height: 1.4rem;
+    border-radius: 50%;
+    border-bottom: 2px solid var(--colour-primary);
     transform: translate(-50%, -50%);
   }
 
