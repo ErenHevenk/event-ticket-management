@@ -341,10 +341,17 @@ self-merge, no block on merging past a requested change, and no "require branche
 date". Every other project treats these rules as a second line of defence behind the platform.
 Here they are the first and only one.
 
-**Two ways out, if we want the platform to help.** Making the repository public would enable
-protection, and so would GitHub Pro. Neither is this project's call to make casually - the
-first changes who can read the work. Until one of them happens, the rules above are the
-mechanism, not a description of one.
+**The two ways out are both closed, and that is now a decision rather than an omission.**
+Making the repository public would enable branch protection, and so would GitHub Pro. The
+project lead has ruled out both: the repository stays private on the free plan. So this is
+not a gap waiting to be filled in, and it is not worth raising again - **the rules above are
+permanently the only mechanism**, for the life of this project.
+
+That is worth sitting with rather than skimming. On any repository with protection, a
+self-merge is caught by the platform and the convention merely explains why. Here nothing
+catches it. A pull request that goes in without its reviewer is not a shortcut that saved
+twenty minutes; it is a change that **nobody except its author has ever read**, on a branch
+five people build on, with no possibility of anything having noticed.
 
 **The corollary that is not about discipline.** Because "require branches to be up to date"
 is also unavailable, merging `develop` into your branch and letting CI run again before asking
