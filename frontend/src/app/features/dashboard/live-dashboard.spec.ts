@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { EventHubService } from '../../core/realtime/event-hub.service';
+import { TranslationService } from '../../core/i18n/translation.service';
 import { LiveDashboard } from './live-dashboard';
 
 const EVENT_ID = '01a06218-b928-7bc2-8018-50511965e057';
@@ -38,6 +39,7 @@ describe('LiveDashboard', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LiveDashboard);
     fixture.componentRef.setInput('eventId', EVENT_ID);
+    TestBed.inject(TranslationService).setLanguage('en');
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -116,5 +118,25 @@ describe('LiveDashboard', () => {
 
     expect(text()).toContain('Occupancy');
     expect(fixture.nativeElement.querySelector('app-distribution-charts')).toBeNull();
+  });
+
+  it('renders the door counters in the chosen language', async () => {
+    http.expectOne(DASHBOARD_URL).flush({
+      eventId: EVENT_ID,
+      eventTitle: 'Demo Check-in Event',
+      totalCapacity: 50,
+      totalTicketsIssued: 20,
+      checkedInCount: 5,
+      remainingAttendees: 15,
+      occupancyRatePercentage: 10,
+      recentCheckIns: [],
+    });
+    http.expectOne(DISTRIBUTIONS_URL).flush({ eventId: EVENT_ID, charts: [] });
+    await fixture.whenStable();
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Doluluk');
+    expect(text()).toContain('kapasiteye göre giriş yapanlar');
   });
 });

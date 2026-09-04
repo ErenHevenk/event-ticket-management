@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { DistributionChart } from '../../check-in/check-in.models';
 import { DistributionCharts } from './distribution-charts';
 
@@ -35,6 +36,7 @@ describe('DistributionCharts', () => {
       providers: [provideZonelessChangeDetection()],
     });
     fixture = TestBed.createComponent(DistributionCharts);
+    TestBed.inject(TranslationService).setLanguage('en');
   });
 
   it('draws nothing when there are no charts', async () => {
@@ -89,5 +91,16 @@ describe('DistributionCharts', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('As of this page load');
+  });
+
+  it('labels the pie from the chosen language, not the English payload', async () => {
+    fixture.componentRef.setInput('charts', [GENDER]);
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(text()).toContain('Cinsiyet');
+    expect(text()).toContain('Kadın');
+    expect(text()).not.toContain('Gender');
   });
 });

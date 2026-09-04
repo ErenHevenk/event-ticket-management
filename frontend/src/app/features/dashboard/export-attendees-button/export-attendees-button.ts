@@ -1,4 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { AttendeeExportApiService } from '../attendee-export-api.service';
 
 /** Drop this into the organizer's live dashboard. It only needs the event id. */
@@ -11,6 +12,7 @@ export class ExportAttendeesButton {
   readonly eventId = input.required<string>();
 
   private readonly exportApi = inject(AttendeeExportApiService);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly downloading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

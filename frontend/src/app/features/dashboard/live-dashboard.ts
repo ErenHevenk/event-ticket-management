@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, effect, inject, input, signal } from '@angular/core';
+import { TranslationService } from '../../core/i18n/translation.service';
 import { EventHubService, HUB_EVENTS } from '../../core/realtime/event-hub.service';
 import { CheckInRecorded, DistributionChart, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
 import { DashboardApiService } from './dashboard-api.service';
@@ -17,6 +18,7 @@ export class LiveDashboard implements OnDestroy {
 
   private readonly api = inject(DashboardApiService);
   private readonly hub = inject(EventHubService);
+  protected readonly i18n = inject(TranslationService);
 
   readonly connected = this.hub.connected;
   readonly loading = signal(true);

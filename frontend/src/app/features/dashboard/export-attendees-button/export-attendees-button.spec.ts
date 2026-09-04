@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { ExportAttendeesButton } from './export-attendees-button';
 
 const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
@@ -32,6 +33,7 @@ describe('ExportAttendeesButton', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ExportAttendeesButton);
     fixture.componentRef.setInput('eventId', EVENT_ID);
+    TestBed.inject(TranslationService).setLanguage('en');
     await fixture.whenStable();
   });
 
