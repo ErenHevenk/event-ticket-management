@@ -20,6 +20,13 @@
   text-decoration: underline;
 }
 
+/* Positions `app-ticket-intro` (absolutely positioned, see its own :host) against the stub
+   it plays over, rather than the whole page. */
+.ticket-detail__stage {
+  position: relative;
+  width: 100%;
+}
+
 /* --- the stub -------------------------------------------------------------
    Body on the left, tear-off on the right, a perforation between them, and a
    footer band across the bottom. The accent frame is the product's own primary,

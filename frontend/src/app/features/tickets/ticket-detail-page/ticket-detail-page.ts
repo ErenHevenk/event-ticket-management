@@ -1,12 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
 import { TicketIntro } from './ticket-intro/ticket-intro';
-
-/** How long the category scene plays before the ticket underneath it reveals on its own. */
-const INTRO_DURATION_MS = 5000;
 
 /**
  * One ticket with its QR code and, while it is still Active, the cancel flow.
@@ -14,8 +11,9 @@ const INTRO_DURATION_MS = 5000;
  * The QR image is only ever shown for an Active ticket - a cancelled or already checked-in
  * one has nothing left worth scanning, and hiding it says so without a separate message.
  *
- * The ticket itself sits behind a five-second category scene (`TicketIntro`) before it
- * reveals - see ADR-0305 for why, and why it can be skipped.
+ * The ticket is never hidden behind anything - `TicketIntro` plays a one-off, category-themed
+ * burst over it the moment it appears and then gets out of the way. See ADR-0305 for why it
+ * is not a curtain in front of the ticket the way an earlier version of this was.
  */
 @Component({
   selector: 'app-ticket-detail-page',
@@ -27,16 +25,12 @@ export class TicketDetailPage {
   readonly id = input.required<string>();
 
   private readonly ticketApi = inject(TicketApiService);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly ticket = signal<TicketDetails | null>(null);
   protected readonly loadError = signal(false);
   protected readonly confirmingCancel = signal(false);
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
-  protected readonly showIntro = signal(true);
-
-  private introTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     // Reacts to the route param changing (e.g. one ticket link to another) without a stale
@@ -48,14 +42,11 @@ export class TicketDetailPage {
       this.loadError.set(false);
       this.confirmingCancel.set(false);
       this.cancelError.set(null);
-      this.showIntro.set(true);
-      clearTimeout(this.introTimeoutId);
 
       this.ticketApi.byId(requestedId).subscribe({
         next: (ticket) => {
           if (this.id() === requestedId) {
             this.ticket.set(ticket);
-            this.introTimeoutId = setTimeout(() => this.showIntro.set(false), INTRO_DURATION_MS);
           }
         },
         error: () => {
@@ -65,13 +56,6 @@ export class TicketDetailPage {
         },
       });
     });
-
-    this.destroyRef.onDestroy(() => clearTimeout(this.introTimeoutId));
-  }
-
-  protected skipIntro(): void {
-    clearTimeout(this.introTimeoutId);
-    this.showIntro.set(false);
   }
 
   /**

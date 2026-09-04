@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { sceneFor } from './ticket-intro.scenes';
 
 /**
- * A five-second, category-themed curtain in front of the ticket - three small figures and a
- * floating prop that read as "music", "theatre", "sports" and so on. `TicketDetailPage` owns
- * the timer and the QR code stays behind this until it fires or the viewer skips; this
- * component only knows how to draw one scene and say when it was skipped.
+ * A one-off, category-themed burst over the ticket - sparks firing in from both sides and one
+ * larger prop popping in the middle, themed to read as "music", "theatre", "sports" and so on.
+ * It never hides the ticket: it plays on top of it the instant this component mounts, and a
+ * CSS animation with nothing looping is the whole lifecycle - no timer, nothing to skip, and
+ * nothing for `TicketDetailPage` to own. See ADR-0305.
  */
 @Component({
   selector: 'app-ticket-intro',
@@ -15,11 +16,6 @@ import { sceneFor } from './ticket-intro.scenes';
 })
 export class TicketIntro {
   readonly category = input.required<string>();
-  readonly skip = output<void>();
 
   protected readonly scene = computed(() => sceneFor(this.category()));
-
-  protected skipClicked(): void {
-    this.skip.emit();
-  }
 }
