@@ -1065,3 +1065,123 @@ None of this changes the shape of the integration. `IAiService` is unchanged, th
 reasons are unchanged, and ADR-0009 and ADR-0010 still hold: the prompt is built in the
 backend, and no key still means a registered "off" implementation. What changed is that the
 numbers now come from the provider we actually call.
+
+## ADR-0504 - The assist envelope is re-measured, and a legal setting has to start
+
+**Status:** accepted
+
+ADR-0502 set the assist deadlines by measuring the provider instead of guessing, and said so
+about itself: *"They are the shape of the envelope, not constants: re-run the table rather
+than trusting it."* This is that re-run. Walking the ten-step demo script end to end on
+`develop` is what forced it - **step 10 failed**, four times out of four.
+
+### What the numbers are now
+
+Eighteen live calls across three envelopes, `gemini-3.6-flash`, unchanged prompts and
+unchanged `ThinkingBudget`.
+
+| | ADR-0502 | 2026-09-04 |
+| --- | --- | --- |
+| An answer that arrives | 13-14s | **5, 6, 6, 6, 6, 20, 24, 27, 41, 48s** |
+| An answer that does not | not seen | the call **stalls** and returns nothing inside either attempt budget tried - 30s or 60s |
+
+Two separate findings sit in that table, and they want opposite fixes. Reading only one of
+them is how this gets tuned in the wrong direction.
+
+**Answers that arrive are slower and far more spread than 13-14s.** At
+`AttemptTimeoutSeconds: 30` every answer past thirty seconds - and 41s and 48s were both
+observed - was cut off **while the provider was still writing it**. That argues for a wider
+attempt budget.
+
+**Some calls do not answer at all.** Three attempts sat for the full sixty seconds and
+returned nothing; the same behaviour is in the 30s runs. A stall is not slowness and a wider
+budget does not rescue it - only abandoning the attempt and asking again does. That argues
+for keeping the budget tight.
+
+Both are true, so the envelope has to do both: an attempt long enough for a real answer, and
+a total with room left to ask again when nothing comes back.
+
+### Why that failed the whole call rather than costing one attempt
+
+Every failure had the same shape in the log:
+
+1. attempt 0 runs to the full 30s attempt deadline and is cut - `Handled: True`, so it retries
+2. the retry starts with the 15s left of the 45s total budget
+3. the retry is cancelled by `TotalRequestTimeout` at ~13-14s
+4. the caller is told `Timeout`
+
+Measured against the endpoints: the summary assist failed **4 of 4** and the description assist
+**1 of 3**.
+
+### What the change bought, and what it did not
+
+Re-measured on the settings this ADR ships, against the live provider:
+
+| | Before (30/45) | After (60/75) |
+| --- | --- | --- |
+| Description assist | 2 of 3 | **5 of 6** |
+| Feedback summary | **0 of 4** | **4 of 6** |
+
+**This is an improvement, not a cure, and the difference matters for the demo.** Every
+remaining failure is a stall, not a slow answer: attempt 0 sits for the full sixty seconds,
+the retry inherits fifteen, and neither comes back. Nothing in this repository can fix that -
+the provider is simply not answering.
+
+What the retry does buy is real and worth keeping. One summary succeeded on **attempt 1, in
+6.5 seconds, after attempt 0 had stalled for the full sixty** - that call is a failure under
+any single-attempt configuration and a success under this one. That is the retry doing exactly
+the job ADR-0502 kept it for.
+
+So the demo should not be built on a single assist call landing. Both screens already offer a
+**Try again** the organizer controls, and against a provider that either answers in six seconds
+or not at all, clicking it is the mitigation - which is the behaviour ADR-0010 and ADR-0502
+designed for, now with a measurement saying why it is needed rather than a hypothetical.
+
+Step 4 is worth keeping separately in mind. One of those calls had attempt 0 answer **`503` in
+2.5 seconds** - a fast, genuine provider error, exactly the case the retry exists for. The
+retry then ran the full attempt deadline and the total budget cancelled it, so the reported
+reason was `Timeout` and the `503` survived only in the log. **A reported `Timeout` is not
+evidence that the provider was slow.** Read the log line above it before tuning anything.
+
+| Setting | Was | Is | Why |
+| --- | --- | --- | --- |
+| `AttemptTimeoutSeconds` | 30 | 60 | covers the slowest answer observed, 48s; 60 is this range's ceiling |
+| `TotalTimeoutSeconds` | 45 | 75 | keeps ADR-0502's shape: more than one attempt, less than two |
+
+The retry's semantics do not change and neither does the shape of the envelope. Only the
+numbers moved, and they moved because the provider did.
+
+**This is a re-measurement, not a constant.** It was taken in one afternoon and the provider
+was visibly under load in it, returning `503`s and stalling. The right response to the assists
+failing again is to re-run the measurement, not to widen the envelope by reflex - and there is
+little room left to widen anyway, since `AttemptTimeoutSeconds` is capped at 60 by its own
+range and raising that cap would mean an organizer watching a spinner for over a minute.
+
+If the stalls become the normal case rather than a third of it, the answer is not a longer
+budget. It is a shorter attempt with more retries - abandon a stalled call in ten seconds and
+ask twice more inside the same 75s - and that is a different measurement, on a different day,
+against a provider behaving differently from this one.
+
+### `MaxRetryAttempts: 0` took the whole API down
+
+Found in the same session, and it is a bug rather than a deadline. `AiOptions` declared
+`[Range(0, 5)]`; the resilience handler underneath requires at least 1. So the value this
+codebase called legal passed its own `ValidateDataAnnotations` and then failed the handler's
+validation during `ValidateOnStart` - and the process exited before Kestrel bound a port, in
+the handler's own vocabulary:
+
+```
+MaxRetryAttempts: The field IAiService-standard.Retry.MaxRetryAttempts
+must be between 1 and 2147483647
+```
+
+which names no setting anybody can edit and no file it lives in. **ADR-0010 promises that a
+misconfigured assist costs the assists and nothing else.** A value `AiOptions` accepts has to
+start, so the range is now `[Range(1, 5)]` and zero is refused by name, in the section it was
+written in, with the range it is allowed.
+
+`AiOptionsStartupTests` pins this by running `IStartupValidator` - the same validator that
+runs during host startup, rather than an approximation of it - over every retry count the
+range accepts. The mutations: putting `[Range(0, 5)]` back turns exactly the zero test red;
+setting the total budget equal to the attempt budget, and again to twice it, turns exactly the
+budget-shape test red.
