@@ -76,6 +76,27 @@ export class EventForm {
   protected readonly errorDetail = signal<string | null>(null);
   protected readonly fieldErrors = signal<Record<string, string[]>>({});
 
+  /**
+   * Whether Save has been pressed at least once.
+   *
+   * The summary under the buttons hangs off this rather than off `form.touched`, which goes
+   * true the moment somebody tabs out of the title - so a form nobody has tried to save yet
+   * would sit there telling them it is incomplete before they had a chance.
+   */
+  protected readonly attemptedSave = signal(false);
+
+  /**
+   * What the summary line asks about: pressed Save, and it went nowhere.
+   *
+   * `form.invalid` is a plain property rather than a signal, so reading `formValue()` first
+   * is what makes this recompute as the organizer fixes things - the same way `exceedsVenue`
+   * below depends on it. Without that the message would appear once and never clear.
+   */
+  protected readonly blockedByOwnFields = computed(() => {
+    this.formValue();
+    return this.attemptedSave() && this.form.invalid;
+  });
+
   /** The event being edited, or null while creating. */
   protected readonly existing = signal<EventDetail | null>(null);
 
@@ -213,10 +234,14 @@ export class EventForm {
 
   private submit(forApproval: boolean): void {
     this.form.markAllAsTouched();
+    this.attemptedSave.set(true);
     this.errorDetail.set(null);
     this.fieldErrors.set({});
 
     if (this.form.invalid || this.exceedsVenue()) {
+      // Nothing is sent, and until this was reported twice nothing was said either: the
+      // button stays enabled, so pressing it looked exactly like a broken button. The
+      // per-field errors and the summary under the buttons are what answer "why".
       return;
     }
 

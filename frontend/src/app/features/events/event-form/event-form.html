@@ -117,11 +117,17 @@
       <div class="field">
         <label class="field__label" for="startDate">{{ i18n.t('eventForm.starts') }}</label>
         <input id="startDate" class="field__control" type="datetime-local" formControlName="startDate" />
+        @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
+          <p class="field__error">{{ i18n.t('eventForm.dateRequired') }}</p>
+        }
       </div>
 
       <div class="field">
         <label class="field__label" for="endDate">{{ i18n.t('eventForm.ends') }}</label>
         <input id="endDate" class="field__control" type="datetime-local" formControlName="endDate" />
+        @if (form.controls.endDate.touched && form.controls.endDate.invalid) {
+          <p class="field__error">{{ i18n.t('eventForm.dateRequired') }}</p>
+        }
       </div>
     </div>
 
@@ -135,6 +141,12 @@
           class="field__control"
           type="datetime-local"
           formControlName="registrationStartDate" />
+        @if (
+          form.controls.registrationStartDate.touched &&
+          form.controls.registrationStartDate.invalid
+        ) {
+          <p class="field__error">{{ i18n.t('eventForm.dateRequired') }}</p>
+        }
       </div>
 
       <div class="field">
@@ -146,6 +158,11 @@
           class="field__control"
           type="datetime-local"
           formControlName="registrationEndDate" />
+        @if (
+          form.controls.registrationEndDate.touched && form.controls.registrationEndDate.invalid
+        ) {
+          <p class="field__error">{{ i18n.t('eventForm.dateRequired') }}</p>
+        }
         <p class="field__hint">{{ i18n.t('eventForm.registrationClosesHint') }}</p>
       </div>
     </div>
@@ -172,6 +189,15 @@
 
     @for (entry of fieldErrors() | keyvalue; track entry.key) {
       <p class="field__error">{{ entry.key }}: {{ entry.value.join(' ') }}</p>
+    }
+
+    <!--
+      Pressing Save on an incomplete form sends nothing, and the per-field errors above can
+      easily be off screen on a form this long. This says so where the button is, so the
+      answer to "nothing happened" is next to the thing that appeared to do nothing.
+    -->
+    @if (blockedByOwnFields()) {
+      <p class="field__error" role="alert">{{ i18n.t('eventForm.incomplete') }}</p>
     }
 
     <div class="form__actions">

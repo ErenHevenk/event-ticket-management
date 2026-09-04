@@ -172,4 +172,70 @@ describe('EventForm and the description assistant', () => {
 
     request.flush({ id: 'event-1' });
   });
+
+  /**
+   * Pressing Save on an incomplete form sends nothing. It always did; what it did not do was
+   * say so, and the button stays enabled either way - so it looked exactly like a broken
+   * button and was reported as one twice.
+   *
+   * The four date controls were the ones with nothing to show: title, category and venue all
+   * had their error markup from the start, which is why the gap survived. That
+   * `http.verify()` in `afterEach` passes is what proves nothing was sent.
+   */
+  describe('when a required field is missing', () => {
+    function errors(): string[] {
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.field__error')].map(
+        (element) => element.textContent?.trim() ?? '',
+      );
+    }
+
+    function saveAsDraft(): void {
+      element<HTMLButtonElement>('button[type="submit"]').click();
+      fixture.detectChanges();
+    }
+
+    it('names every date that is missing, not just the fields that always had errors', () => {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+
+      saveAsDraft();
+
+      // One per empty date control. Before this they were the only required fields on the
+      // form that could be empty, touched and completely silent.
+      expect(errors().filter((text) => text === 'A date is required.')).toHaveLength(4);
+    });
+
+    it('says so next to the button, since the fields can be off screen', () => {
+      type('input#title', 'Istanbul Angular Summit');
+
+      saveAsDraft();
+
+      expect(errors()).toContain('Some fields above still need filling in.');
+    });
+
+    it('says nothing until Save has actually been pressed', () => {
+      // form.touched goes true the moment somebody tabs out of the title, so hanging the
+      // summary off it would nag before anybody had tried anything.
+      type('input#title', 'Istanbul Angular Summit');
+
+      expect(errors()).not.toContain('Some fields above still need filling in.');
+    });
+
+    it('clears the summary once the form is complete again', () => {
+      type('input#title', 'Istanbul Angular Summit');
+      saveAsDraft();
+      expect(errors()).toContain('Some fields above still need filling in.');
+
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+
+      expect(errors()).not.toContain('Some fields above still need filling in.');
+    });
+  });
 });
