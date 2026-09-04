@@ -168,6 +168,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nothing is saved until you use the text and save the event yourself.',
 
     'eventStatus.Draft': 'Draft',
+    'eventStatus.PendingApproval': 'Pending Approval',
     'eventStatus.Published': 'Published',
     'eventStatus.RegistrationClosed': 'Registration Closed',
     'eventStatus.Completed': 'Completed',
@@ -361,6 +362,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.disclaimer': 'Siz metni kullanıp etkinliği kaydetmeden hiçbir şey kaydedilmez.',
 
     'eventStatus.Draft': 'Taslak',
+    'eventStatus.PendingApproval': 'Onay Bekliyor',
     'eventStatus.Published': 'Yayınlandı',
     'eventStatus.RegistrationClosed': 'Kayıt Kapalı',
     'eventStatus.Completed': 'Tamamlandı',
@@ -560,6 +562,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Nichts wird gespeichert, bis Sie den Text verwenden und die Veranstaltung selbst speichern.',
 
     'eventStatus.Draft': 'Entwurf',
+    'eventStatus.PendingApproval': 'Genehmigung Ausstehend',
     'eventStatus.Published': 'Veröffentlicht',
     'eventStatus.RegistrationClosed': 'Anmeldung Geschlossen',
     'eventStatus.Completed': 'Abgeschlossen',
@@ -761,6 +764,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ничего не сохраняется, пока вы не используете текст и не сохраните мероприятие сами.',
 
     'eventStatus.Draft': 'Черновик',
+    'eventStatus.PendingApproval': 'Ожидает Утверждения',
     'eventStatus.Published': 'Опубликовано',
     'eventStatus.RegistrationClosed': 'Регистрация Закрыта',
     'eventStatus.Completed': 'Завершено',
@@ -961,6 +965,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Nulla viene salvato finché non usi il testo e salvi tu stesso l'evento.",
 
     'eventStatus.Draft': 'Bozza',
+    'eventStatus.PendingApproval': 'In Attesa di Approvazione',
     'eventStatus.Published': 'Pubblicato',
     'eventStatus.RegistrationClosed': 'Iscrizioni Chiuse',
     'eventStatus.Completed': 'Completato',
