@@ -18,11 +18,27 @@ const ACTIVE_TICKET: TicketDetails = {
   eventId: '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
+  venueName: 'Main Auditorium',
+  venueAddress: 'Teknopark Istanbul, Pendik',
+  venueCity: 'Istanbul',
   ticketNumber: 'EVT-2026-482913',
   attendeeName: 'Pat Participant',
   qrCodeImage: 'data:image/png;base64,fake-image-bytes',
   status: 'Active',
   createdDate: '2026-09-01T07:30:00+00:00',
+};
+
+/**
+ * `date: 'HH:mm'` renders in the reader's own zone, so the expected string is computed the
+ * same way rather than written as a literal: a hard-coded '09:00' passes in UTC and fails on
+ * the machine this was written on, which is three hours ahead of it.
+ */
+const localTime = (iso: string): string => {
+  const at = new Date(iso);
+  const hours = String(at.getHours()).padStart(2, '0');
+  const minutes = String(at.getMinutes()).padStart(2, '0');
+
+  return `${hours}:${minutes}`;
 };
 
 describe('TicketDetailPage', () => {
@@ -31,7 +47,7 @@ describe('TicketDetailPage', () => {
 
   const text = (): string => fixture.nativeElement.textContent ?? '';
   const qrImage = (): HTMLImageElement | null =>
-    fixture.nativeElement.querySelector('.ticket-detail__qr');
+    fixture.nativeElement.querySelector('.stub__qr');
   const cancelButton = (): HTMLButtonElement | null =>
     fixture.nativeElement.querySelector('.ticket-detail__cancel');
   const confirmButton = (): HTMLButtonElement =>
@@ -68,6 +84,32 @@ describe('TicketDetailPage', () => {
     expect(text()).toContain('EVT-2026-482913');
     expect(text()).toContain('Pat Participant');
     expect(qrImage()?.getAttribute('src')).toBe(ACTIVE_TICKET.qrCodeImage);
+  });
+
+  it('says where to go, not only what and when', async () => {
+    // A ticket whose venue is only on another screen is a ticket somebody has to hold in one
+    // hand while navigating with the other.
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
+    await fixture.whenStable();
+
+    expect(text()).toContain('Main Auditorium');
+    expect(text()).toContain('Teknopark Istanbul, Pendik');
+    expect(text()).toContain('Istanbul');
+  });
+
+  it('shows when the event starts, once', async () => {
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
+    await fixture.whenStable();
+
+    // The time is rendered in the reader's own zone, so the expected string is computed the
+    // same way rather than written as a literal - a hard-coded '09:00' passes in UTC and
+    // fails in Istanbul, which is where this is being written.
+    expect(text()).toContain(localTime(ACTIVE_TICKET.eventStartDate));
+    expect(text().match(/1 Oct 2026/g) ?? []).toHaveLength(1);
   });
 
   it('hides the QR image and the cancel button once the ticket is no longer active', async () => {

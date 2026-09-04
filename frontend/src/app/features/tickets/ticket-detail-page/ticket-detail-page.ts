@@ -27,6 +27,7 @@ export class TicketDetailPage {
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
 
+
   constructor() {
     // Reacts to the route param changing (e.g. one ticket link to another) without a stale
     // response from the previous id landing after the new one has already resolved.

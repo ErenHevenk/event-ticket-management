@@ -4,49 +4,104 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
   } @else if (ticket(); as ticket) {
-    <h1>{{ ticket.eventTitle }}</h1>
-    <p class="ticket-detail__date">{{ ticket.eventStartDate | date: 'full' }}</p>
-
-    <p class="ticket-detail__status ticket-detail__status--{{ ticket.status.toLowerCase() }}">
-      {{ ticket.status }}
-    </p>
-
-    <p class="ticket-detail__number">Ticket {{ ticket.ticketNumber }}</p>
-    <p class="ticket-detail__attendee">Issued to {{ ticket.attendeeName }}</p>
-
-    @if (ticket.status === 'Active') {
-      <img
-        class="ticket-detail__qr"
-        [src]="ticket.qrCodeImage"
-        alt="QR code for ticket {{ ticket.ticketNumber }}"
-      />
-    } @else {
-      <p class="ticket-detail__note">The QR code is shown only while the ticket is active.</p>
-    }
-
-    @if (ticket.status === 'Active') {
-      @if (confirmingCancel()) {
-        <div class="ticket-detail__confirm">
-          <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
-
-          @if (cancelError()) {
-            <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
-          }
-
-          <div class="ticket-detail__confirm-actions">
-            <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
-              {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
-            </button>
-            <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
-              Keep my ticket
-            </button>
+    <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
+         the right, and a perforation between them. Text is left-aligned inside a card that is
+         itself centred - a column of labels reads far better ragged-right than centred. -->
+    <article class="stub">
+      <div class="stub__body">
+        <header class="stub__head">
+          <div class="stub__headline">
+            <p class="stub__eyebrow">Admit one</p>
+            <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
           </div>
+
+          @if (ticket.status === 'Active') {
+            <img
+              class="stub__qr"
+              [src]="ticket.qrCodeImage"
+              alt="QR code for ticket {{ ticket.ticketNumber }}"
+            />
+          }
+        </header>
+
+        <dl class="stub__facts">
+          <dt>Attendee</dt>
+          <dd>{{ ticket.attendeeName }}</dd>
+
+          <dt>Venue</dt>
+          <dd>{{ ticket.venueName }}</dd>
+
+          <dt>Date</dt>
+          <dd>{{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}</dd>
+
+          <dt>PNR</dt>
+          <dd class="stub__mono">{{ ticket.ticketNumber }}</dd>
+
+          <dt>Location</dt>
+          <dd>{{ ticket.venueAddress }}, {{ ticket.venueCity }}</dd>
+        </dl>
+      </div>
+
+      <div class="stub__perforation" aria-hidden="true"></div>
+
+      <aside class="stub__tearoff">
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">Status</span>
+          <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
+            {{ ticket.status }}
+          </span>
         </div>
-      } @else {
-        <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
-          Cancel ticket
-        </button>
-      }
+
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">PNR</span>
+          <span class="stub__mono">{{ ticket.ticketNumber }}</span>
+        </div>
+
+        <div class="stub__tearoff-row">
+          <span class="stub__tearoff-label">Issued</span>
+          <span>{{ ticket.createdDate | date: 'd MMM y' }}</span>
+        </div>
+
+        @if (ticket.status === 'Active') {
+          <p class="stub__tearoff-hint">Show the code at the door.</p>
+        }
+      </aside>
+
+      <p class="stub__footer">
+        @if (ticket.status === 'Active') {
+          This ticket admits one person once. Cancelling it returns the seat to somebody else
+          immediately.
+        } @else {
+          The QR code is shown only while the ticket is active.
+        }
+      </p>
+    </article>
+
+    @if (ticket.status === 'Active') {
+      <div class="ticket-detail__actions">
+        @if (confirmingCancel()) {
+          <div class="ticket-detail__confirm">
+            <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
+
+            @if (cancelError()) {
+              <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
+            }
+
+            <div class="ticket-detail__confirm-actions">
+              <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
+                {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
+              </button>
+              <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
+                Keep my ticket
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
+            Cancel ticket
+          </button>
+        }
+      </div>
     }
   } @else {
     <p class="ticket-detail__note">Loading…</p>
