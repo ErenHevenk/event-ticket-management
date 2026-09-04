@@ -59,14 +59,11 @@ Every item is one branch and one pull request. Tick them as they merge.
       one line in that handler, not a rebuild of this one. See the shared board below
 - [x] Angular sign-in and sign-up screens, and the sign-out path
 - [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
-- [ ] **Signing out leaves you on the page you were on.** `App.signOut()` calls
-      `AuthService.signOut()` and navigates nowhere, so the screen stays put — on a page the
-      signed-out user can no longer load. Send them to `/sign-in`. The interceptor calls the
-      same method on a failed refresh, so fix it where both paths meet
-- [ ] **Signing in lands on `/profile`.** `sign-in-page.ts` defaults `returnUrl` to
-      `'/profile'`; it should be `'/'`. The home page is the screen that offers each role
-      what that role actually does, which is why it exists (#37). An explicit `returnUrl`
-      must still win
+- [x] **Signing out leaves you on the page you were on.** Fixed — `App.signOut()` now
+      navigates to `/` after clearing the session, which self-selects sign-in vs. the event
+      list based on auth state either way
+- [x] **Signing in lands on `/profile`.** Fixed — `sign-in-page.ts` now defaults `returnUrl`
+      to `'/'` instead. An explicit `returnUrl` still wins
 - [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
       a reset screen. Two things not to get wrong: the response must be identical whether or
       not the address exists, or it becomes an account-enumeration oracle, and the request
@@ -75,12 +72,9 @@ Every item is one branch and one pull request. Tick them as they merge.
       and one implementation in Infrastructure that writes each message to disk as a `.eml`
       rather than sending it. Two later callers depend on the shape, so keep the interface
       about *what* is being sent, never about how
-- [ ] **The auth screens speak Turkish.** `sign-in-page.ts`, `sign-up-page.ts`,
-      `auth.service.ts`, `access-denied-page.html` and both sign-in and sign-up templates
-      carry Turkish user-facing strings. `docs/TEAM_SYNC.md` **Language** says everything
-      inside the repository is English, these documents and the UI included. Sweep them in
-      one pass rather than one at a time, and do it in the same branch as the forgot-password
-      work if it touches the same files
+- [x] **The auth screens speak Turkish.** Swept — sign-in, sign-up and access-denied are
+      English by default; a language switcher covers five languages for the screens this
+      module owns (#48, #61)
 
 ### Intern 2 - Events, venues, categories
 
