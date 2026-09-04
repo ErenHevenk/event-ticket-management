@@ -21,6 +21,7 @@ describe('EventStatusBadge', () => {
 
   it.each([
     ['Draft', 'Draft'],
+    ['PendingApproval', 'Pending approval'],
     ['Published', 'Published'],
     ['Completed', 'Completed'],
     ['Cancelled', 'Cancelled'],

@@ -1,0 +1,50 @@
+using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Events.Common;
+using EventTicket.Application.Features.Events.Dtos;
+using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace EventTicket.Application.Features.Events.Commands.RejectEvent;
+
+public sealed class RejectEventCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUser currentUser,
+    IAuditTrail auditTrail)
+    : IRequestHandler<RejectEventCommand, EventDetailDto>
+{
+    public async Task<EventDetailDto> Handle(RejectEventCommand request, CancellationToken cancellationToken)
+    {
+        currentUser.RequireUserId();
+
+        var @event = await context.Events
+            .SingleOrDefaultAsync(e => e.Id == request.Id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Event), request.Id);
+
+        if (currentUser.Role is not UserRole.Admin)
+        {
+            throw new ForbiddenAccessException("Only an Admin can reject an event.");
+        }
+
+        if (!EventRules.CanTransitionTo(@event.Status, EventStatus.Draft))
+        {
+            throw new ConflictException($"A {@event.Status} event cannot be rejected.");
+        }
+
+        @event.Status = EventStatus.Draft;
+        @event.RejectionReason = request.Reason.Trim();
+
+        auditTrail.Record("EventRejected", nameof(Event), @event.Id);
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await context.Events
+            .AsNoTracking()
+            .Where(e => e.Id == @event.Id)
+            .Select(EventProjections.ToDetail)
+            .SingleAsync(cancellationToken);
+    }
+}

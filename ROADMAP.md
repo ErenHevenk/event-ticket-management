@@ -144,13 +144,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Dashboard counters endpoint
 - [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
 - [x] Angular check-in screen and the live organizer dashboard
-- [ ] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
-      statuses Intern 2 defines — **agree the shape with them before either of you starts**.
-      A rejection carries a reason, the reason reaches the organizer, and the event goes back
-      to `Draft` so it can be fixed and resubmitted; a rejection with no reason is a dead end
-      for whoever has to act on it. Both decisions get an `AuditLog` row — this is exactly
-      the "critical operation" the shared board item below is about. Then the admin queue
-      screen: what is waiting, who submitted it, and approve or reject without leaving it
+- [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
+      statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
+      organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
+      rejection with no reason is a dead end for whoever has to act on it. Both decisions
+      get an `AuditLog` row. The admin queue screen: what is waiting, who submitted it, and
+      approve or reject without leaving it
 - [ ] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
       (ADR-0017). You are a caller, not a builder — send the decision and its reason through
       the interface and let the transport be somebody else's problem. Blocked until that

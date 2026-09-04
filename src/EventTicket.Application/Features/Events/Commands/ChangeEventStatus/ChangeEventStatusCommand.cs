@@ -8,9 +8,10 @@ namespace EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 /// The rest of the lifecycle: closing registration by hand, marking an event as happened,
 /// and calling one off.
 ///
-/// Publishing is deliberately not routed through here. It is the only transition with
-/// conditions of its own - the venue must fit and must be free - and folding it in would
-/// mean a handler that behaves completely differently depending on one argument.
+/// Approving and rejecting are not routed through here either. Those are Admin-only, they
+/// write <c>EventApproved</c> / <c>EventRejected</c> rather than a name derived from the
+/// target status, and folding them in would put an organizer through Rule 11 onto a
+/// decision that is not theirs (ADR-0016).
 /// </summary>
 public sealed record ChangeEventStatusCommand(Guid Id, EventStatus TargetStatus)
     : IRequest<EventDetailDto>;

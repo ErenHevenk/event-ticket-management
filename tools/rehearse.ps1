@@ -115,15 +115,9 @@ $participant2 = Token "participant2@eventticket.local"
 # Getting an event in front of participants is two acts now: its organizer submits it, and an
 # Admin approves it (ADR-0016). Submitting is also what claims the room (ADR-0206), so the
 # venue scenarios below still go through the API and are unaffected by any of this.
-#
-# The approve endpoint is Intern 4's and has not landed yet, so the second half is a direct
-# UPDATE. This function is the only place in the script that knows: when
-# POST /api/events/{id}/approve exists, the Sql line becomes a Req line and nothing else here
-# changes. Until it does, the scenarios below are rehearsing against a room whose door was
-# opened by hand, which is worth knowing when reading a green run.
 function Publish($id) {
     Req POST "/api/events/$id/submit-for-approval" $organizer $null | Out-Null
-    Sql "UPDATE events SET status = 'Published' WHERE id = '$id';" | Out-Null
+    Req POST "/api/events/$id/approve" $admin $null | Out-Null
 }
 
 $venueId = (Sql "SELECT id::text FROM venues WHERE name='Main Auditorium';").Trim()
