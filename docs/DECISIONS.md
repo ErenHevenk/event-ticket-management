@@ -977,79 +977,75 @@ pattern near verbatim, but a table already dense with seven columns per event do
 star icon repeated down a column - a number reads faster there, and "No reviews yet" in place
 of a rating is clearer in text than an empty star row would be.
 
-## ADR-0305 - The ticket page plays a five-second category scene before it reveals, and it is always skippable
+## ADR-0305 - The ticket page plays a one-off, category-themed burst as it reveals, not a curtain in front of it
 
 **Status:** accepted
 
 A personal addition to the ticket screen, not a brief requirement or a queued bonus - a
-five-second, category-themed animation (`TicketIntro`) plays in front of the ticket the moment
-it loads, then gives way to the real page: title, status, QR code, cancel. Worth an ADR anyway,
-because two of its choices are easy to get wrong the same way twice.
+category-themed flourish (`TicketIntro`) on the moment a ticket appears. Worth an ADR anyway,
+because it went through two real designs and both are worth understanding, not just the second
+one.
 
-**It is always skippable, and that is not optional polish.** The same QR code this covers is
-what a door scans - a participant standing in a queue is exactly the moment a forced five-second
-wait is least welcome. `TicketIntro` emits `skip` the instant its own button is clicked, and
-`TicketDetailPage` treats that identically to the timer firing early. The five seconds is a
-default, not a floor.
+**The first version blocked the ticket behind a five-second scene, skippable on request. It
+read as a loading screen, and it was replaced on that feedback rather than tuned.** Three
+standing figures, a caption, a progress bar and the ticket itself hidden until the bar finished
+or the viewer clicked past it - every element of that design says "wait," which is exactly the
+wrong message for a screen whose entire job is to get out of the way of a QR code someone may
+be holding up at a door. The fix was not a shorter timer or a louder skip button. It was
+removing the idea that the ticket is ever something to wait for.
+
+**What ships now: the ticket renders immediately, in full, every time - the QR code, the title,
+all of it - and `TicketIntro` plays over it as an overlay, never in front of it.** Two bursts of
+small category-themed particles fire in from the left and right edges of the ticket, scatter
+outward, and fade - about a second, once, with nothing to skip because nothing is blocking
+anything. `TicketDetailPage` has no timer left to own: `TicketIntro` is a template child of
+`ticket()`, so a fresh ticket load - a different id, or this one reloading - tears down and
+recreates it the same way the rest of the page's content already gets recreated, and a freshly
+mounted element is what makes its CSS animation play from the start rather than needing
+anything to be told to.
 
 **Category is free text an organizer types (`docs/API_CONTRACTS.md`), not a closed enum, so the
 scene picker matches on what the name *contains*, case-insensitively, rather than an exact
-list.** `sceneFor` in `ticket-intro.scenes.ts` is a small, directly-tested pure function for
-exactly this reason - "Live Music" and "Music" both need to land on the same scene, and a
+list.** `sceneFor` in `ticket-intro.scenes.ts` is unchanged from the first version and still
+correct for the second: "Live Music" and "Music" both need to land on the same scene, and a
 category nobody wrote a scene for (today: anything that is not music, theatre, sports, business
-or software) still gets one - `celebration` is the fallback, not a blank space where an
-animation should be. Only Business, Music, Software and Sports exist in the seed data today;
-Theatre has a scene ready for the day someone creates that category.
+or software) still gets one - `celebration` is the fallback, not a blank space where a burst
+should be. Only Business, Music, Software and Sports exist in the seed data today; Theatre has
+a scene ready for the day someone creates that category.
 
-**The figures and props are simple geometric SVG shapes, not detailed illustration.** This
-matches the visual register the rest of the app already uses for its own icons - the header
-logo, the star rating, the sign-in password toggle, the sun and moon - rather than reaching for
-a style this codebase draws nothing else in. Three small figures per scene with a staggered
-`animation-delay` read as a little crowd for the cost of one shape repeated three times.
+**The particles are simple geometric SVG shapes, not detailed illustration** - the same
+register the rest of the app already draws its own icons in (the header logo, the star rating,
+the sign-in password toggle, the sun and moon), carried over from the first version because the
+reasoning did not change with the mechanism. Four particles per side, one keyframe with four
+fixed trajectories read via CSS custom properties, and the right-hand burst is the left-hand
+one's container mirrored with `scaleX(-1)` rather than a second set of trajectories typed out -
+a real burst scatters in more than one direction, and this gets that from one definition instead
+of two.
 
-**Per-scene colours are local CSS custom properties on the scene's own class
-(`.ticket-intro--music { --intro-accent: ...; }`), not hex scattered through every rule that
-needs one.** The same reasoning `docs/TEAM_SYNC.md`'s **Theme colours** rule gives for the
-shared palette, applied to a palette that is not shared - these six colours belong to one
+**Per-scene colours are still local CSS custom properties on the scene's own class**
+(`.ticket-intro--music { --intro-accent: ...; }`), for the same reason `docs/TEAM_SYNC.md`'s
+**Theme colours** rule gives the shared palette its own tokens: these colours belong to one
 illustration and are never reused anywhere else, so they get their own scope rather than
-pretending to be tokens or, worse, being typed out six times each.
+pretending to be reusable tokens or being typed out six times each.
 
-**The reveal timer resets on every ticket id change and is cleared on destroy** - the same
-staleness guard the ticket fetch itself already uses (`this.id() === requestedId`), applied to
-a `setTimeout` rather than an HTTP response. Without it, navigating from one ticket to another
-inside the five-second window would carry the first ticket's timer over and reveal the second
-ticket's page on the first one's schedule instead of its own.
+**`prefers-reduced-motion: reduce` still kills every animation under `.ticket-intro`
+unconditionally** - a real bug in the first version's version of this exact kill switch (three
+of six scenes kept animating, caught in review by reading real `getComputedStyle` values,
+because a scene-scoped selector's specificity beat a plain-class list regardless of source
+order) is why this one is `.ticket-intro, .ticket-intro *, .ticket-intro *::before,
+.ticket-intro *::after { animation: none !important; }` rather than an enumerated list, carried
+over unchanged into the redesign along with the lesson it came from. Confirmed again on the new
+markup: all six scenes silent under `reduce`, all six still firing normally with no preference
+set. Losing the animation costs nothing structural now either way - the ticket was never behind
+it.
 
-**`prefers-reduced-motion` turns every animation off**, leaving the caption, the skip control
-and the five-second timer exactly as they are - the scene stops moving, the page still reveals
-on time or on request.
-
-**That claim was wrong for three of six scenes, caught in review before merge.** The kill
-switch listed plain-class selectors (`.ticket-intro__figure`, specificity 0-1-0); the
-scene-scoped animations for music, theatre and sports are declared on selectors like
-`.ticket-intro--music .ticket-intro__mouth` (0-2-0), which win regardless of source order - a
-media query adds no specificity of its own. Confirmed live with real `getComputedStyle` reads
-under `prefers-reduced-motion: reduce`, cycling all six scenes on the same element: three kept
-animating before the fix, zero do after, and all six still animate normally with no preference
-set. Fixed by killing every animation under `.ticket-intro` unconditionally
-(`.ticket-intro, .ticket-intro *, .ticket-intro *::before, .ticket-intro *::after { animation:
-none !important; }`) rather than enumerating selectors a second time - the enumeration was
-already both over-inclusive (listing a prop with no animation at all) and under-inclusive
-(missing three that had one), so the next scene-scoped animation would have escaped it the same
-way. No test in this suite could have caught it: jsdom evaluates neither layout nor media
-queries, so this class of bug is a browser check or nothing.
-
-**Rebased through a genuine, good-faith collision with #65 (the ticket screen's redesign) after
-both landed the same day.** Both added a field to `TicketDetailsDto` in the same place - this
-ADR's `EventCategory` and #65's `VenueName`/`VenueAddress`/`VenueCity` - and #65 restructured
-the exact template this intro wraps, from underneath it. Neither branch could have known about
-the other. Resolved by merging #65 first and rebasing this on top: the DTO keeps both blocks in
-sequence, and the intro now gates #65's `<article class="stub">` rather than the flat layout it
-originally wrapped. Also picked up, in the same pass, the one real bug #65's own review
-surfaced - `venueAddress` concatenated with `venueCity` unconditionally read "Istanbul,
-Istanbul" against the seeded venues, whose address already ends in the city - fixed with
-`venueLocation()` on `TicketDetailPage`, which appends the city only when the address does not
-already end with it.
+**History, kept rather than edited away**: the first version was rebased through a genuine,
+good-faith collision with #65 (the ticket screen's redesign) after both landed the same day,
+each adding a field to `TicketDetailsDto` in the same place and #65 restructuring the exact
+template this sat in front of - full account of that merge stood here and still applies to
+where `TicketIntro` sits in the template today. What no longer applies, because the mechanism
+it described is gone: the five-second timer's staleness guard, and the skip button's behaviour.
+Both are removed from the code along with the paragraphs that only made sense next to them.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
