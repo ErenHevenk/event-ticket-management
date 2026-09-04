@@ -477,6 +477,10 @@ another registration racing it - see ADR-0300.
   "eventId": "01a05bd7-0000-7000-8000-000000000001",
   "eventTitle": "Angular and .NET Meetup",
   "eventStartDate": "2026-10-01T09:00:00+00:00",
+  "eventCategory": "Software",
+  "venueName": "Main Auditorium",
+  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+  "venueCity": "Istanbul",
   "ticketNumber": "EVT-2026-482913",
   "attendeeName": "Pat Participant",
   "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
@@ -484,6 +488,14 @@ another registration racing it - see ADR-0300.
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
+
+`eventCategory` is the category's name, not its id - the ticket screen uses it to pick which
+scene plays before the ticket reveals (ADR-0305), and a name is what that needs, not a second
+lookup. `venueName`/`venueAddress`/`venueCity` are where to go - added so the ticket screen
+does not send someone looking up the venue on a second screen while holding this one. Note for
+anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
+ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
+only when the address does not already end with it.
 
 | Status | When |
 | --- | --- |
