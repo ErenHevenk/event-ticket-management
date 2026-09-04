@@ -413,6 +413,7 @@ function eventDetail() {
     registrationEndDate: '2026-10-15T10:00:00Z',
     capacity: 100,
     status: 'Draft',
+    requiredAttendeeFields: ['FirstName', 'Surname', 'Gender'],
     createdDate: '2026-09-01T00:00:00Z',
   };
 }

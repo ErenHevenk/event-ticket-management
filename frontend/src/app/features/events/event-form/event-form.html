@@ -216,6 +216,42 @@
       </div>
     </div>
 
+    <fieldset class="details" formGroupName="attendeeDetails">
+      <legend class="details__legend">{{ i18n.t('eventForm.attendeeDetails') }}</legend>
+
+      <p class="details__intro">{{ i18n.t('eventForm.attendeeDetailsIntro') }}</p>
+
+      @if (attendeeFieldsLocked()) {
+        <p class="note note--info">{{ i18n.t('eventForm.attendeeDetailsLocked') }}</p>
+      }
+
+      <ul class="details__list">
+        @for (field of attendeeFields; track field) {
+          <li class="details__item" [class.details__item--sensitive]="field === 'IdNumber'">
+            <label class="details__label">
+              <input
+                class="details__checkbox"
+                type="checkbox"
+                [formControlName]="field"
+                [attr.data-field]="field" />
+
+              <span class="details__text">
+                <span class="details__name">{{ i18n.t('attendeeField.' + field) }}</span>
+
+                @if (!isAttendeeFieldOptional(field)) {
+                  <span class="details__note">{{ i18n.t('eventForm.attendeeAlways') }}</span>
+                } @else if (field === 'IdNumber') {
+                  <span class="details__note">{{ i18n.t('eventForm.attendeeIdNumberNote') }}</span>
+                } @else if (field === 'DateOfBirth') {
+                  <span class="details__note">{{ i18n.t('eventForm.attendeeDateOfBirthNote') }}</span>
+                }
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+    </fieldset>
+
     @for (entry of fieldErrors() | keyvalue; track entry.key) {
       <p class="field__error">{{ entry.key }}: {{ entry.value.join(' ') }}</p>
     }

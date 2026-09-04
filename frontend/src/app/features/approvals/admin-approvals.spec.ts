@@ -159,6 +159,7 @@ describe('AdminApprovals', () => {
       status: 'PendingApproval',
       rejectionReason: null,
       imageUrl: null,
+      requiredAttendeeFields: ['FirstName', 'Surname'],
       createdDate: '2026-09-01T00:00:00Z',
     };
   }

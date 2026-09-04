@@ -25,11 +25,15 @@ import { VenuesApiService } from '../../venues/venues-api.service';
 import { Venue } from '../../venues/venues.models';
 import { EventsApiService } from '../events-api.service';
 import {
+  ATTENDEE_FIELDS,
+  AttendeeField,
   EventDetail,
   EventWriteRequest,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
+  attendeeFieldsAreMutable,
   holdsTheVenue,
+  isAttendeeFieldOptional,
   isEditable,
   overlaps,
 } from '../events.models';
@@ -84,6 +88,23 @@ export class EventForm {
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
 
+  protected readonly attendeeFields = ATTENDEE_FIELDS;
+  protected readonly isAttendeeFieldOptional = isAttendeeFieldOptional;
+
+  /**
+   * Whether the picker still accepts changes. Mirrors EventRules.RequiredFieldsAreMutable:
+   * only a Draft. On anything else the API answers 409, so the controls go dead rather than
+   * offering a change that cannot land - unlike the save buttons, where pressing is how the
+   * organizer finds out what is missing. There is nothing to find out here: the answer is
+   * "not any more", and it is written beside the group.
+   *
+   * Creating counts as mutable - there is no event yet, so it starts as a Draft.
+   */
+  protected readonly attendeeFieldsLocked = computed(() => {
+    const current = this.existing();
+    return current !== null && !attendeeFieldsAreMutable(current.status);
+  });
+
   protected readonly venues = signal<Venue[]>([]);
   protected readonly categories = signal<Category[]>([]);
 
@@ -116,6 +137,21 @@ export class EventForm {
     registrationStartDate: ['', [Validators.required]],
     registrationEndDate: ['', [Validators.required]],
     capacity: [50, [Validators.required, Validators.min(1)]],
+
+    // The attendee details registration will collect. A nested group rather than a signal
+    // beside the form, so one getRawValue() still produces the whole request.
+    //
+    // The two names are disabled rather than absent: getRawValue() reads disabled controls,
+    // so they stay in the request, and a disabled checkbox is exactly what "always collected,
+    // not your choice" looks like on screen.
+    attendeeDetails: this.builder.nonNullable.group({
+      FirstName: [{ value: true, disabled: true }],
+      Surname: [{ value: true, disabled: true }],
+      DateOfBirth: [false],
+      Gender: [false],
+      Nationality: [false],
+      IdNumber: [false],
+    }),
 
     // The last two are not event fields and are never sent to the API. The brief asks the
     // organizer for a target audience and a few notes when generating a description, so they
@@ -373,6 +409,29 @@ export class EventForm {
             capacity: event.capacity,
           });
 
+          // Ticks come from the event, not from the defaults, so an edit shows what this
+          // event actually asks for. Driven off the vocabulary rather than written out field
+          // by field, so adding a member later needs no change here.
+          // The two names are ticked because they are always collected, not because the
+          // payload said so. Reading them straight off the response would let a malformed
+          // one show them unticked - a state the API will not accept and the organizer
+          // cannot fix, because that checkbox is disabled.
+          const collected = event.requiredAttendeeFields ?? [];
+
+          for (const field of ATTENDEE_FIELDS) {
+            this.form.controls.attendeeDetails.controls[field].setValue(
+              !isAttendeeFieldOptional(field) || collected.includes(field),
+            );
+          }
+
+          // Fixed once the event leaves Draft (ADR-0207). Only the optional five are
+          // touched: the two names are already disabled and must stay that way.
+          if (!attendeeFieldsAreMutable(event.status)) {
+            for (const field of ATTENDEE_FIELDS.filter(isAttendeeFieldOptional)) {
+              this.form.controls.attendeeDetails.controls[field].disable();
+            }
+          }
+
           if (!isEditable(event.status)) {
             this.form.disable();
             this.errorDetail.set(this.i18n.t('eventForm.readOnly', { status: event.status }));
@@ -433,6 +492,16 @@ export class EventForm {
       });
   }
 
+
+  /**
+   * The ticked details, in vocabulary order. Reads the raw value so the two disabled
+   * always-collected controls are in it - they are part of the request, not decoration.
+   */
+  private selectedAttendeeFields(): AttendeeField[] {
+    const ticked = this.form.getRawValue().attendeeDetails;
+    return ATTENDEE_FIELDS.filter((field) => ticked[field]);
+  }
+
   private toRequest(): EventWriteRequest {
     const value = this.form.getRawValue();
 
@@ -447,6 +516,7 @@ export class EventForm {
       registrationStartDate: toIso(value.registrationStartDate)!,
       registrationEndDate: toIso(value.registrationEndDate)!,
       capacity: Number(value.capacity),
+      requiredAttendeeFields: this.selectedAttendeeFields(),
     };
   }
 }
