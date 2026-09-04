@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-434 backend tests and 234 in the browser. xUnit and NSubstitute on one side
+434 backend tests and 246 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where

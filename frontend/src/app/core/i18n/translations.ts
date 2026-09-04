@@ -107,6 +107,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Start a new event as a draft. Nobody sees it until you publish it.',
     'nav.checkIn.label': 'Check in',
     'nav.checkIn.description': 'Scan a QR code, or type a ticket number, and admit the holder.',
+    'nav.venues.label': 'Venues',
+    'nav.venues.description': 'The rooms events are held in, and how many people each holds.',
+    'nav.categories.label': 'Categories',
+    'nav.categories.description': 'What events are filed under, and what participants filter by.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
 
@@ -299,6 +303,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.newEvent.description': 'Yeni bir etkinliği taslak olarak başlatın. Siz yayınlayana kadar kimse görmez.',
     'nav.checkIn.label': 'Giriş kontrolü',
     'nav.checkIn.description': 'Bir QR kodu tarayın veya bilet numarası girin, sahibini içeri alın.',
+    'nav.venues.label': 'Mekanlar',
+    'nav.venues.description': 'Etkinliklerin yapıldığı salonlar ve her birinin kaç kişi aldığı.',
+    'nav.categories.label': 'Kategoriler',
+    'nav.categories.description': 'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
 
@@ -490,6 +498,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scannen Sie einen QR-Code oder geben Sie eine Ticketnummer ein und lassen Sie den Inhaber ein.',
+    'nav.venues.label': 'Veranstaltungsorte',
+    'nav.venues.description': 'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
+    'nav.categories.label': 'Kategorien',
+    'nav.categories.description': 'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
 
@@ -687,6 +699,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Начните новое мероприятие как черновик. Никто его не увидит, пока вы его не опубликуете.',
     'nav.checkIn.label': 'Регистрация',
     'nav.checkIn.description': 'Отсканируйте QR-код или введите номер билета и впустите владельца.',
+    'nav.venues.label': 'Площадки',
+    'nav.venues.description': 'Залы, где проходят события, и сколько человек вмещает каждый.',
+    'nav.categories.label': 'Категории',
+    'nav.categories.description': 'К чему относятся события и по чему фильтруют участники.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
 
@@ -883,6 +899,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scansiona un codice QR o digita un numero di biglietto e ammetti il titolare.',
+    'nav.venues.label': 'Sedi',
+    'nav.venues.description': 'Le sale in cui si tengono gli eventi e quante persone ospita ciascuna.',
+    'nav.categories.label': 'Categorie',
+    'nav.categories.description': 'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
 

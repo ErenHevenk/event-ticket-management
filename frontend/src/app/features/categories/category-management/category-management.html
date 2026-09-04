@@ -1,0 +1,62 @@
+<section class="categories">
+  <header class="categories__head">
+    <h1>Categories</h1>
+    <p class="categories__lead">
+      What an event is filed under. Participants browse and filter by these, so a category is
+      worth adding when several events would sit in it — not one per event.
+    </p>
+  </header>
+
+  <form class="categories__form card" [formGroup]="form" (ngSubmit)="save()">
+    <h2 class="categories__form-title">
+      {{ isEditing() ? 'Rename category' : 'Add a category' }}
+    </h2>
+
+    <div class="field">
+      <label class="field__label" for="category-name">Name</label>
+      <input id="category-name" class="field__control" type="text" formControlName="name" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <p class="field__error">A name is required, up to 100 characters.</p>
+      }
+    </div>
+
+    @if (errorDetail(); as message) {
+      <p class="note note--error">{{ message }}</p>
+    }
+
+    <div class="categories__form-actions">
+      <button class="button button--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEditing() ? 'Save changes' : 'Add category' }}
+      </button>
+
+      @if (isEditing()) {
+        <button class="button" type="button" [disabled]="saving()" (click)="startNew()">
+          Cancel
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (loadFailed()) {
+    <p class="note note--error">The categories could not be loaded. Try again in a moment.</p>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @if (!loading() && !loadFailed() && categories().length === 0) {
+    <p class="note">No categories yet. The first one goes in the form above.</p>
+  }
+
+  @if (categories().length > 0) {
+    <ul class="categories__list">
+      @for (category of categories(); track category.id) {
+        <li class="categories__item" [class.categories__item--editing]="editing()?.id === category.id">
+          <span class="categories__name">{{ category.name }}</span>
+          <button class="button" type="button" (click)="startEditing(category)">Rename</button>
+        </li>
+      }
+    </ul>
+  }
+</section>
