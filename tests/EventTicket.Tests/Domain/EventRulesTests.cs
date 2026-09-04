@@ -190,4 +190,26 @@ public class EventRulesTests
         Assert.False(EventRules.HasCoherentSchedule(
             startDate: At(10), endDate: At(14),
             registrationStartDate: At(9), registrationEndDate: At(8)));
+
+    [Theory]
+    [InlineData(EventStatus.Draft, true)]
+    [InlineData(EventStatus.PendingApproval, false)]
+    [InlineData(EventStatus.Published, false)]
+    [InlineData(EventStatus.RegistrationClosed, false)]
+    [InlineData(EventStatus.Completed, false)]
+    [InlineData(EventStatus.Cancelled, false)]
+    public void The_required_attendee_details_are_fixed_the_moment_the_event_is_submitted(
+        EventStatus status,
+        bool mutable) =>
+        Assert.Equal(mutable, EventRules.RequiredFieldsAreMutable(status));
+
+    [Fact]
+    public void A_published_event_is_still_editable_even_though_its_attendee_details_are_not()
+    {
+        // The two are deliberately different windows: a title can be fixed after tickets
+        // exist, and the details those tickets carry cannot. A single predicate for both
+        // would have to pick one of the two wrong answers.
+        Assert.True(EventRules.IsEditable(EventStatus.Published));
+        Assert.False(EventRules.RequiredFieldsAreMutable(EventStatus.Published));
+    }
 }

@@ -51,5 +51,12 @@ internal static class EventProjections
             e.Capacity,
             e.Status,
             e.RejectionReason,
+            // Ordered in the subquery so the same event always answers with the same list.
+            // The order is the stored name's, not the vocabulary's - it is a set, and the
+            // point here is determinism rather than presentation.
+            e.RequiredFields
+                .OrderBy(required => required.Field)
+                .Select(required => required.Field)
+                .ToList(),
             e.CreatedDate);
 }

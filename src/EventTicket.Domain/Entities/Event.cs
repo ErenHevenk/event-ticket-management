@@ -49,4 +49,12 @@ public class Event : BaseEntity
     public Category? Category { get; set; }
     public ICollection<Ticket> Tickets { get; set; } = [];
     public ICollection<Feedback> Feedbacks { get; set; } = [];
+
+    /// <summary>
+    /// The attendee details registration must collect for this event - the organizer's
+    /// selection, and the only thing that causes a participant to be asked for any of them.
+    ///
+    /// Fixed once the event leaves Draft; see <see cref="Rules.EventRules.RequiredFieldsAreMutable"/>.
+    /// </summary>
+    public ICollection<EventRequiredField> RequiredFields { get; set; } = [];
 }
