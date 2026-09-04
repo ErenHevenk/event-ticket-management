@@ -59,7 +59,7 @@ describe('OrganizerEvents', () => {
   it('offers a draft the two moves it has', () => {
     load('Draft');
 
-    expect(buttonLabels()).toEqual(['Publish', 'Cancel']);
+    expect(buttonLabels()).toEqual(['Submit for approval', 'Cancel']);
   });
 
   it('offers a published event its three', () => {
@@ -96,15 +96,15 @@ describe('OrganizerEvents', () => {
     expect(link.textContent?.trim()).toBe('Edit');
   });
 
-  it('publishes through the publish route and reloads afterwards', () => {
+  it('submits through the submit-for-approval route and reloads afterwards', () => {
     load('Draft');
 
-    const publish = fixture.nativeElement.querySelector(
+    const submit = fixture.nativeElement.querySelector(
       '.mine__actions button',
     ) as HTMLButtonElement;
-    publish.click();
+    submit.click();
 
-    const request = http.expectOne(`${base}/event-0/publish`);
+    const request = http.expectOne(`${base}/event-0/submit-for-approval`);
     expect(request.request.method).toBe('POST');
     request.flush({});
 
@@ -120,7 +120,7 @@ describe('OrganizerEvents', () => {
 
     (fixture.nativeElement.querySelector('.mine__actions button') as HTMLButtonElement).click();
 
-    http.expectOne(`${base}/event-0/publish`).flush(
+    http.expectOne(`${base}/event-0/submit-for-approval`).flush(
       { detail: "Main Auditorium is already taken by 'Jazz Night' from A to B." },
       { status: 409, statusText: 'Conflict' },
     );
@@ -152,6 +152,7 @@ describe('OrganizerEvents', () => {
       registrationEndDate: '2026-10-15T10:00:00Z',
       capacity: 100,
       status,
+      rejectionReason: null,
       imageUrl: null,
     };
   }

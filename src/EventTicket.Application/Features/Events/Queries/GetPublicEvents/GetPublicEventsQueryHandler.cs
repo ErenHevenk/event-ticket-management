@@ -16,10 +16,16 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
         CancellationToken cancellationToken)
     {
         // Rule 1, guaranteed here rather than trusted to every caller. This line is the
-        // reason a draft cannot leak into a participant's list, so it is the first one.
+        // reason an event nobody has approved cannot leak into a participant's list, so it is
+        // the first one.
+        //
+        // It says what EventRules.IsVisibleToParticipants says, spelled out because a predicate
+        // cannot be translated to SQL - the same shape, and the same drift risk, as
+        // VenueAvailability.FindConflictAsync against HoldsTheVenue. A handler test pins them
+        // together: it walks every status and fails if this list and that rule disagree.
         var query = context.Events
             .AsNoTracking()
-            .Where(e => e.Status != EventStatus.Draft);
+            .Where(e => e.Status != EventStatus.Draft && e.Status != EventStatus.PendingApproval);
 
         if (request.Status is { } status)
         {

@@ -20,8 +20,20 @@ public static class EventRules
     /// <summary>Rule 3: an event may not be published beyond the seats the venue physically has.</summary>
     public static bool FitsInVenue(int eventCapacity, int venueCapacity) => eventCapacity <= venueCapacity;
 
-    /// <summary>Rule 1: participants only ever see events that left Draft.</summary>
-    public static bool IsVisibleToParticipants(EventStatus status) => status is not EventStatus.Draft;
+    /// <summary>
+    /// Rule 1: participants only ever see events an Admin has let through.
+    ///
+    /// Two statuses are hidden, not one. A draft is its organizer's private working copy; a
+    /// submitted event is one an Admin has not decided about yet, and showing it would reach
+    /// the public without the approval ADR-0016 exists to require - registration being closed
+    /// is not the same thing as not being seen.
+    ///
+    /// Written as a negative, like HoldsTheVenue, so a new status is visible unless it is
+    /// named here. GetPublicEventsQueryHandler repeats this in SQL because the predicate
+    /// cannot be translated; the two are pinned together by a handler test.
+    /// </summary>
+    public static bool IsVisibleToParticipants(EventStatus status) =>
+        status is not (EventStatus.Draft or EventStatus.PendingApproval);
 
     /// <summary>Rule 8: registration is open only while published and inside the window.</summary>
     public static bool IsRegistrationOpen(Event @event, DateTimeOffset now) =>
@@ -60,8 +72,15 @@ public static class EventRules
     /// Whether an event in this status is occupying its venue.
     ///
     /// A draft has not committed to anything - two organizers may both be sketching the same
-    /// evening, and whichever publishes first takes the room. A cancelled event has given the
-    /// room back. Everything else is standing in it.
+    /// evening, and whichever submits first takes the room. A cancelled event has given the
+    /// room back. Everything else is standing in it, <b>including a submitted event waiting
+    /// for approval</b>: submitting is the moment the room is claimed, so that an Admin
+    /// approving can never be refused for a clash they can neither see nor fix (ADR-0206).
+    ///
+    /// Written as a negative on purpose, and worth knowing when adding a status: a new value
+    /// holds the venue unless it is named here. <c>PendingApproval</c> wanting to hold it is
+    /// why this line did not have to change when it was added - but that was checked, not
+    /// assumed, and <c>VenueAvailability.FindConflictAsync</c> repeats the same rule in SQL.
     /// </summary>
     public static bool HoldsTheVenue(EventStatus status) =>
         status is not (EventStatus.Draft or EventStatus.Cancelled);
@@ -82,16 +101,30 @@ public static class EventRules
     /// <summary>
     /// The status transitions the lifecycle allows.
     ///
-    /// Draft is where an event is written; publishing makes it public; registration closes
-    /// either on its own or by hand; the event happens and is completed; and it may be called
-    /// off at any point before that. Completed and Cancelled are terminal - an event that
-    /// happened cannot un-happen, and a cancelled one is not resurrected, it is replaced.
-    /// There is no way back to Draft: participants have already seen it.
+    /// Draft is where an event is written; its organizer submits it; an Admin approves it and
+    /// only then is it public; registration closes either on its own or by hand; the event
+    /// happens and is completed; and it may be called off at any point before that. Completed
+    /// and Cancelled are terminal - an event that happened cannot un-happen, and a cancelled
+    /// one is not resurrected, it is replaced.
+    ///
+    /// <b><c>Draft -> Published</c> is not here</b>, and its absence is what ADR-0016 amounts
+    /// to in code: nothing reaches the public without an Admin saying so, enforced by this
+    /// table rather than by a check somebody could forget to call. That holds for an Admin
+    /// too - an Admin who wrote an event submits it and then approves it.
+    ///
+    /// The one way back to Draft is an Admin rejecting a submission, which is why a rejected
+    /// event is editable again and carries the reason it came back.
     /// </summary>
     public static bool CanTransitionTo(EventStatus from, EventStatus to) => (from, to) switch
     {
-        (EventStatus.Draft, EventStatus.Published) => true,
+        (EventStatus.Draft, EventStatus.PendingApproval) => true,
         (EventStatus.Draft, EventStatus.Cancelled) => true,
+
+        (EventStatus.PendingApproval, EventStatus.Published) => true,
+        (EventStatus.PendingApproval, EventStatus.Draft) => true,
+        // An event that has fallen through should not wait on an Admin to reject it before
+        // its organizer can call it off - and this is how they give the room back.
+        (EventStatus.PendingApproval, EventStatus.Cancelled) => true,
 
         (EventStatus.Published, EventStatus.RegistrationClosed) => true,
         (EventStatus.Published, EventStatus.Completed) => true,
@@ -106,6 +139,11 @@ public static class EventRules
     /// <summary>
     /// Whether the details of an event may still be edited. An event that has happened is a
     /// record of what happened, and a cancelled one is closed; neither is rewritten.
+    ///
+    /// A submitted event is not editable either, for a different reason: an Admin is reading
+    /// it in order to decide about it, and an organizer who could move the date or the venue
+    /// underneath them would be approved for something that no longer exists. The way out is
+    /// to cancel it, or to wait for the Admin - who returns it to Draft if they reject it.
     /// </summary>
     public static bool IsEditable(EventStatus status) =>
         status is EventStatus.Draft or EventStatus.Published or EventStatus.RegistrationClosed;

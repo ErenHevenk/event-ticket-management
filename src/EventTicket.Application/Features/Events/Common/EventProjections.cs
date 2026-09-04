@@ -27,6 +27,7 @@ internal static class EventProjections
             e.RegistrationEndDate,
             e.Capacity,
             e.Status,
+            e.RejectionReason,
             e.ImageUrl);
 
     public static Expression<Func<Event, EventDetailDto>> ToDetail =>
@@ -49,5 +50,6 @@ internal static class EventProjections
             e.RegistrationEndDate,
             e.Capacity,
             e.Status,
+            e.RejectionReason,
             e.CreatedDate);
 }

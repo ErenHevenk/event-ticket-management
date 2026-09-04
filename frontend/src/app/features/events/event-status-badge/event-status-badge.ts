@@ -3,7 +3,7 @@ import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventStatus } from '../events.models';
 
 /**
- * The five statuses as a badge. One component, so a status reads the same on the organizer
+ * The six statuses as a badge. One component, so a status reads the same on the organizer
  * grid, the detail page and anywhere else it turns up.
  */
 @Component({

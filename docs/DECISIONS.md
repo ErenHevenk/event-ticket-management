@@ -599,6 +599,80 @@ paths, including that a *refused* handler holds the lock and never commits.
 No behaviour changed. Both races were re-run against the real container after the fold; the
 numbers are in `docs/TESTING.md`.
 
+## ADR-0206 - Submitting for approval is what claims the venue, not approving
+
+**Status:** accepted
+
+ADR-0016 put an Admin between an organizer and the public, and left one thing open that it
+did not have to decide at the time: publishing used to be the moment an event claimed its
+room, and publishing is now two acts by two people. So which of them takes the room?
+
+Agreed with Intern 4 on #55 before either half was written, because it decides the shape of
+both. **The organizer's submission claims it.** Approving moves the status and writes an
+audit row, and touches nothing about the venue.
+
+### The rule was already written as a negative, and that decided most of it
+
+```csharp
+public static bool HoldsTheVenue(EventStatus status) =>
+    status is not (EventStatus.Draft or EventStatus.Cancelled);
+```
+
+`PendingApproval` is neither, so the moment the enum gained the value a submitted event was
+holding its room - nobody had to write a line for that to be true, and nobody would have seen
+it in a diff. `VenueAvailability.FindConflictAsync` spells the same rule out a second time in
+SQL, and its own comment admits the two copies can drift.
+
+Claiming at submit is therefore the **do-nothing** path. Claiming at approve is the one that
+would have needed a deliberate edit in both places, and getting that half-right gives the
+worst of both: a pending event blocking everyone else while not actually holding the row lock.
+
+None of that makes it correct on its own. It does mean the alternative had to earn the edit,
+and it did not.
+
+### An approval that can be refused is the wrong person looking wrong
+
+If the room were claimed at approval, two organizers could sit in the queue for the same
+Saturday and the second approval would fail on a conflict. The Admin would have said yes and
+been told no, about a clash they can neither see from the queue nor fix - they cannot move
+somebody else's event. Claiming at submit puts the refusal in front of the organizer, who can.
+
+It also makes the admin handler simpler than the one it replaces: status, audit, done. There
+is no venue code in it at all, and none of `PublishEventCommandHandler` had to be extracted
+for it to be shared.
+
+### The demo keeps its failure scenario
+
+`tools/rehearse.ps1` builds the double-booking scenario out of two organizers racing for one
+room. With the claim at approve that becomes two Admins arbitrating, which is not the failure
+the brief asks us to show. With the claim at submit it survived the change intact - the only
+edit was the endpoint's name, and the line that reads *"told early, not at publish time"*
+became *"not at approval time"* and stayed true.
+
+### What it costs
+
+An organizer can hold a room by submitting and waiting. That is real, and it is bounded twice:
+the queue makes it visible to the Admin who can reject it, and `PendingApproval -> Cancelled`
+lets the organizer let the room go without waiting for anybody. That edge is in the table for
+this reason as much as for the obvious one.
+
+ADR-0201's sentence survives with one word changed: **a draft does not reserve the room,
+submitting does, and whoever submits first takes it.** Cancelling gives it back; a rejection
+gives it back too, because it lands in `Draft`.
+
+### The two things that go with it
+
+**A rejection carries a reason, on the event, cleared on resubmission.** `rejection_reason`
+explains the state the event is in now - a rejected draft - rather than every state it has
+ever been in; the audit trail is the history. It is on the list DTO as well as the detail one,
+because the organizer grid is where somebody decides what to do about it, and "fix this and
+resubmit" is not actionable without it.
+
+**A submitted event is not editable.** `IsEditable` excludes `PendingApproval`: an Admin is
+reading it in order to decide, and an organizer moving the date or the venue underneath them
+would leave the Admin approving something that no longer exists. The way out is to cancel, or
+to wait.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

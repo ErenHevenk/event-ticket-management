@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 418 backend tests and 211 Angular tests, every negative suite mutation-checked.
+- 428 backend tests and 230 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -93,7 +93,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Angular event form and event list screens
 - [x] Drop `<app-ai-description-assistant>` into the event form and delete
       `features/ai/event-description-draft-page.ts`, the stand-in host it currently lives on
-- [ ] **The approval gate, organizer half.** Nothing reaches the public without an admin
+- [x] **The approval gate, organizer half.** Nothing reaches the public without an admin
       saying so — the lead's decision, ADR-0016. Add `PendingApproval` to `EventStatus`
       (append it; enums are stored as strings per ADR-0006, so the number is free), teach
       `EventRules.CanTransitionTo` the new edges, add *submit for approval*
@@ -235,18 +235,21 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 
 ### The script
 
-Ten steps, from the brief. Rehearse it in this order, on a database at seed state.
+Eleven steps. The brief has ten; the approval gate split publishing into a submission and an
+approval (ADR-0016), so step 3 became two. Rehearse it in this order, on a database at seed
+state.
 
 1. Organizer signs in and starts a new event.
 2. Fills in the fields, asks the assist for a description, edits the text.
-3. Publishes the event.
-4. Several participants register and receive QR tickets.
-5. The capacity limit and a duplicate registration are both shown being refused.
-6. Staff checks a participant in by QR.
-7. The organizer's dashboard count moves live over SignalR.
-8. The same QR is scanned again and the system refuses it.
-9. The event is completed and a participant leaves feedback.
-10. The organizer reads the comments and asks the assist to summarise them.
+3. Submits the event for approval, which is where it claims its room (ADR-0206).
+4. An Admin approves it, and only now is it public (ADR-0016).
+5. Several participants register and receive QR tickets.
+6. The capacity limit and a duplicate registration are both shown being refused.
+7. Staff checks a participant in by QR.
+8. The organizer's dashboard count moves live over SignalR.
+9. The same QR is scanned again and the system refuses it.
+10. The event is completed and a participant leaves feedback.
+11. The organizer reads the comments and asks the assist to summarise them.
 
 ### The failure scenarios
 
@@ -279,7 +282,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 418 backend, 211 Angular |
+| Basic unit tests | **done** - 428 backend, 230 Angular |
 
 ### Bonus features
 

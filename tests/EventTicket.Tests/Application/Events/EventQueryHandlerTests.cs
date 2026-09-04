@@ -3,6 +3,7 @@ using EventTicket.Application.Features.Events.Queries.GetEventById;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using Xunit;
@@ -11,7 +12,8 @@ namespace EventTicket.Tests.Application.Events;
 
 /// <summary>
 /// Reading events. The rule under most of this is rule 1: a draft belongs to its organizer,
-/// and to everybody else it does not exist.
+/// a submission belongs to its organizer and the Admin deciding about it, and to everybody
+/// else neither exists.
 /// </summary>
 public class EventQueryHandlerTests
 {
@@ -100,6 +102,43 @@ public class EventQueryHandlerTests
 
         Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Draft);
         Assert.Equal(3, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task The_public_list_shows_exactly_what_the_visibility_rule_allows()
+    {
+        // The handler cannot call EventRules.IsVisibleToParticipants - a predicate does not
+        // translate to SQL - so it spells the same rule out in a Where. Two copies of one rule
+        // drift, which is what happened to HoldsTheVenue and FindConflictAsync. This walks
+        // every status and fails the moment the two disagree, whichever one moved.
+        await using var context = EventWorld.Create();
+
+        var statuses = Enum.GetValues<EventStatus>();
+
+        context.Seed([.. statuses.Select((status, index) => EventWorld.NewEvent(
+            title: $"Event in {status}",
+            status: status,
+            // Different rooms and hours: the venue rules are not what is under test here, and
+            // several of these statuses hold their venue.
+            venueId: index % 2 == 0 ? EventWorld.MainHallId : EventWorld.SmallRoomId,
+            startHour: index,
+            endHour: index + 1))]);
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(PageSize: 100), CancellationToken.None);
+
+        var listed = result.Items.Select(e => e.Status).OrderBy(status => status).ToList();
+
+        var allowed = statuses
+            .Where(EventRules.IsVisibleToParticipants)
+            .OrderBy(status => status)
+            .ToList();
+
+        Assert.Equal(allowed, listed);
+
+        // Named rather than left to the comparison, because these two are the point of it.
+        Assert.DoesNotContain(EventStatus.Draft, listed);
+        Assert.DoesNotContain(EventStatus.PendingApproval, listed);
     }
 
     [Fact]
