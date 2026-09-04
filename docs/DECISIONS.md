@@ -1024,6 +1024,21 @@ ticket's page on the first one's schedule instead of its own.
 and the five-second timer exactly as they are - the scene stops moving, the page still reveals
 on time or on request.
 
+**That claim was wrong for three of six scenes, caught in review before merge.** The kill
+switch listed plain-class selectors (`.ticket-intro__figure`, specificity 0-1-0); the
+scene-scoped animations for music, theatre and sports are declared on selectors like
+`.ticket-intro--music .ticket-intro__mouth` (0-2-0), which win regardless of source order - a
+media query adds no specificity of its own. Confirmed live with real `getComputedStyle` reads
+under `prefers-reduced-motion: reduce`, cycling all six scenes on the same element: three kept
+animating before the fix, zero do after, and all six still animate normally with no preference
+set. Fixed by killing every animation under `.ticket-intro` unconditionally
+(`.ticket-intro, .ticket-intro *, .ticket-intro *::before, .ticket-intro *::after { animation:
+none !important; }`) rather than enumerating selectors a second time - the enumeration was
+already both over-inclusive (listing a prop with no animation at all) and under-inclusive
+(missing three that had one), so the next scene-scoped animation would have escaped it the same
+way. No test in this suite could have caught it: jsdom evaluates neither layout nor media
+queries, so this class of bug is a browser check or nothing.
+
 **Rebased through a genuine, good-faith collision with #65 (the ticket screen's redesign) after
 both landed the same day.** Both added a field to `TicketDetailsDto` in the same place - this
 ADR's `EventCategory` and #65's `VenueName`/`VenueAddress`/`VenueCity` - and #65 restructured

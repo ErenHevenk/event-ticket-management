@@ -363,16 +363,17 @@
   }
 }
 
+/* A media query adds no specificity, so a scene-scoped rule like `.ticket-intro--music
+   .ticket-intro__mouth` (0-2-0) beats a plain-class list here (0-1-0) regardless of source
+   order - found in review: three of six scenes kept animating under reduced motion, and an
+   enumerated list would just as easily miss the next scene-scoped animation someone adds.
+   `!important` on a reduced-motion kill switch is the one place it earns its keep - it has to
+   win against every animation in here, present or future, not just the ones a list remembered. */
 @media (prefers-reduced-motion: reduce) {
-  .ticket-intro__figure,
-  .ticket-intro__mouth,
-  .ticket-intro__note,
-  .ticket-intro__spark,
-  .ticket-intro__ball,
-  .ticket-intro__briefcase,
-  .ticket-intro__brackets,
-  .ticket-intro__confetti,
-  .ticket-intro__progress span {
-    animation: none;
+  .ticket-intro,
+  .ticket-intro *,
+  .ticket-intro *::before,
+  .ticket-intro *::after {
+    animation: none !important;
   }
 }
