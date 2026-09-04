@@ -19,6 +19,16 @@ artifacts/
 appsettings.*.local.json
 
 # ---------------------------------------------------------------------------
+# Generated output
+#
+# Where FileEmailSender writes instead of actually sending mail - see ADR-0017.
+# Each .eml carries whatever a caller put in the message, which for the
+# forgot-password flow is a live reset link, so this is generated output the
+# same way build output is, not something to commit.
+# ---------------------------------------------------------------------------
+src/EventTicket.API/App_Data/
+
+# ---------------------------------------------------------------------------
 # Frontend
 # ---------------------------------------------------------------------------
 node_modules/

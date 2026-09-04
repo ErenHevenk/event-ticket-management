@@ -6,8 +6,10 @@ import {
   AuthResult,
   ChangePasswordRequest,
   CurrentUserProfile,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   UpdateProfileRequest,
 } from './auth.models';
 import { CurrentUser, UserRole } from './user-role';
@@ -85,6 +87,22 @@ export class AuthService {
   changePassword(request: ChangePasswordRequest): Observable<void> {
     return this.http
       .post<void>(`${environment.apiBaseUrl}/api/auth/me/password`, request)
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * Always resolves - the API answers 204 whether or not the address is registered, by
+   * design, so there is nothing case-specific for a caller here to branch on.
+   */
+  forgotPassword(request: ForgotPasswordRequest): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiBaseUrl}/api/auth/forgot-password`, request)
+      .pipe(map(() => undefined));
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiBaseUrl}/api/auth/reset-password`, request)
       .pipe(map(() => undefined));
   }
 

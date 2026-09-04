@@ -1,22 +1,29 @@
 <section class="events">
-  <h1>{{ i18n.t('eventList.title') }}</h1>
+  <header class="events__hero">
+    <h1>{{ i18n.t('eventList.title') }}</h1>
+    <p class="events__slogan">{{ i18n.t('eventList.slogan') }}</p>
+  </header>
 
   <div class="events__filters">
-    <div class="field">
-      <label class="field__label" for="event-search">{{ i18n.t('eventList.search') }}</label>
+    <div class="events__filter events__filter--search">
+      <svg class="events__filter-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+        <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
       <input
         id="event-search"
-        class="field__control"
+        class="events__filter-control events__filter-control--search"
         type="search"
         [placeholder]="i18n.t('eventList.searchPlaceholder')"
+        [attr.aria-label]="i18n.t('eventList.search')"
         [formControl]="search" />
     </div>
 
-    <div class="field">
-      <label class="field__label" for="event-category">{{ i18n.t('eventList.category') }}</label>
+    <div class="events__filter">
       <select
         id="event-category"
-        class="field__control"
+        class="events__filter-control"
+        [attr.aria-label]="i18n.t('eventList.category')"
         (change)="onCategoryChange($any($event.target).value)">
         <option value="" [selected]="categoryId() === ''">{{ i18n.t('header.allCategories') }}</option>
         @for (category of categories(); track category.id) {
@@ -27,11 +34,11 @@
       </select>
     </div>
 
-    <div class="field">
-      <label class="field__label" for="event-city">{{ i18n.t('eventList.city') }}</label>
+    <div class="events__filter">
       <select
         id="event-city"
-        class="field__control"
+        class="events__filter-control"
+        [attr.aria-label]="i18n.t('eventList.city')"
         (change)="onCityChange($any($event.target).value)">
         <option value="" [selected]="city() === ''">{{ i18n.t('header.allCities') }}</option>
         @for (cityOption of cities(); track cityOption) {

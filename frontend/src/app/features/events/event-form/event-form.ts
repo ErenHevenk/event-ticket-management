@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
@@ -40,6 +41,21 @@ import {
  * The point of mirroring them is that an organizer finds out while they are typing rather
  * than after pressing save, not that the browser is trusted with the rule.
  */
+/**
+ * The controls that complain when they are wrong. Spelled out rather than derived from the
+ * form so that a name mistyped in the template is a build error and not a field that
+ * quietly never reports anything.
+ */
+type ValidatedField =
+  | 'title'
+  | 'categoryId'
+  | 'venueId'
+  | 'startDate'
+  | 'endDate'
+  | 'registrationStartDate'
+  | 'registrationEndDate'
+  | 'capacity';
+
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +71,7 @@ export class EventForm {
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
   protected readonly i18n = inject(TranslationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
    * Passed by the page component that hosts this form; null means "creating".
@@ -80,6 +97,13 @@ export class EventForm {
   protected readonly existing = signal<EventDetail | null>(null);
 
   protected readonly clash = signal<string | null>(null);
+
+  /**
+   * Set when a press was refused because the form is not fit to send, and cleared by the
+   * next press that gets through. Without it the refusal is invisible: the early return in
+   * `submit` sends nothing, says nothing, and leaves the page exactly as it was.
+   */
+  protected readonly submitRefused = signal(false);
 
   protected readonly form = this.builder.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(MAX_TITLE_LENGTH)]],
@@ -139,9 +163,16 @@ export class EventForm {
     return Math.round((end - start) / 3_600_000);
   });
 
-  protected readonly canSubmit = computed(
-    () => !this.saving() && !this.exceedsVenue(),
-  );
+  /**
+   * Whether the buttons are live. Only a save in flight puts them out.
+   *
+   * They deliberately do not go dead on an invalid form. Nothing is marked until something
+   * is touched, so a disabled button on a fresh form is a dead end - eleven fields and no
+   * sign of which one is wanted. Pressing is how the organizer asks what is missing, and
+   * `submit` answers: it marks every control, shows the message under each bad one, and
+   * puts the cursor in the first. The capacity check moved there for the same reason.
+   */
+  protected readonly canSubmit = computed(() => !this.saving());
 
   /** Only a draft can be sent for approval, so on anything else the button goes away. */
   protected readonly canSubmitForApproval = computed(() => {
@@ -203,6 +234,29 @@ export class EventForm {
     this.form.controls.description.markAsDirty();
   }
 
+  /**
+   * Puts the cursor on the first field the form is unhappy about. On a form this long the
+   * offending field is often below the fold, so a message at the top on its own tells the
+   * organizer that something is wrong and not where.
+   *
+   * Capacity over the venue is checked separately because the control itself is valid -
+   * 500 is a fine number, it is the room that is too small - so it never carries ng-invalid.
+   */
+  private focusFirstProblem(): void {
+    const element = this.host.nativeElement;
+    const target =
+      element.querySelector<HTMLElement>('.field__control.ng-invalid') ??
+      (this.exceedsVenue() ? element.querySelector<HTMLElement>('#capacity') : null);
+
+    target?.focus();
+  }
+
+  /** Whether a control should be showing its complaint: it is wrong and has been visited. */
+  protected isBad(name: ValidatedField): boolean {
+    const control = this.form.controls[name];
+    return control.touched && control.invalid;
+  }
+
   protected saveDraft(): void {
     this.submit(false);
   }
@@ -217,9 +271,12 @@ export class EventForm {
     this.fieldErrors.set({});
 
     if (this.form.invalid || this.exceedsVenue()) {
+      this.submitRefused.set(true);
+      this.focusFirstProblem();
       return;
     }
 
+    this.submitRefused.set(false);
     this.saving.set(true);
 
     const body = this.toRequest();
@@ -255,7 +312,16 @@ export class EventForm {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          void this.router.navigate(['/events', saved.id]);
+
+          // Back to the list rather than to the event's own page. A submission is the point
+          // where the organizer stops being able to do anything with it - it is waiting on
+          // an Admin, it is invisible to participants (rule 1), and its detail page offers
+          // no move they are allowed to make. The list at least shows it sitting in the
+          // queue among the rest of their work, which is the question they now have.
+          //
+          // Saving a draft still goes to the detail page, and deliberately: a draft is
+          // something they are still working on, and that page is where Edit is.
+          void this.router.navigate(['/organizer/events']);
         },
         error: (error: { error?: { detail?: string } }) => {
           this.saving.set(false);

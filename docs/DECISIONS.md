@@ -574,6 +574,73 @@ module's two operations were picked with, but marking another intern's handler i
 intern's call to make, not this branch's to make for them. Left for whoever owns each of
 those to add one `Record` call where the brief already asks for one.
 
+## ADR-0103 - Forgot-password is the same token shape as refresh rotation, spent through `IRowLock`
+
+**Status:** accepted
+
+ADR-0017 decided mail goes through `IEmailSender`, writing a `.eml` file until a real
+transport exists. This is the flow built on top of it, and the two pieces worth writing down
+separately from that ADR are the token and the rate limit.
+
+**The token is `PasswordResetToken`, not a reuse of `RefreshToken`.** Both are 64 random
+bytes, base64url, looked up by exact value, single-use, expiring - `ADR-0100`'s shape,
+copied rather than shared. They were kept as two tables rather than one polymorphic one on
+purpose: a refresh token and a reset token answer different questions when found active - "is
+this session still good" against "has this password reset request been spent" - and folding
+them into one row with a `Purpose` column would mean every query answering either question
+has to filter on it, forever, to avoid a reset token accidentally working as a session or the
+reverse. Two small tables that never have to ask "which kind am I" is worth the duplication.
+
+**Spending one is serialized the same way rotating one is (ADR-0101).** Two requests
+presenting the same reset token at once both reading it active and both resetting the
+password is the identical race refresh rotation already had, so `IRowLock` gained
+`OnPasswordResetTokenAsync` rather than a new mechanism - find the id, lock it, re-read and
+re-check only once the lock is held. `PostgresRowLock`'s side of it is not yet re-raced
+against a running container for the same reason ADR-0101's was not: `docs/TESTING.md` asks
+for that to be watched fail, not inferred from `OnRefreshTokenAsync` being the same shape.
+
+**Using one spends every other outstanding one for the account.** Not required by the brief,
+but cheap once the row is already being written, and closes a real gap: two reset emails
+requested minutes apart, the first one used, the second still sitting in the same inbox and
+still working. `ResetPasswordCommandHandler` marks every other active token for the user
+`UsedAt` in the same transaction.
+
+**Thirty minutes.** Long enough that finding the email and clicking the link is not a race,
+short enough that a link sitting unread in an inbox is a small window rather than a standing
+one. `PasswordResetRules.TokenLifetimeMinutes`, next to the rule the way `EventRules` and
+`VenueRules` already keep theirs.
+
+**The response is identical whether or not the address exists**, the same requirement ADR-0016
+and this ADR's own instructions both name as the one thing not to get wrong: `void`, `204`,
+nothing else, matching the rule `LogoutCommandHandler` already follows for an unknown or
+already-revoked refresh token. What is *not* claimed here is constant time - a known address
+does a write and queues an email, an unknown one returns immediately, and that timing
+difference is real. Matching it would mean padding every response to the slower path's
+duration, which the codebase does nowhere else and which the brief does not ask for; the
+requirement being satisfied is "the answer does not say which," not "the clock does not."
+
+**The frontend's own base URL needed a source, and `IConfiguration` is not one Application
+is allowed to reach for directly** - every other place a setting crosses that boundary does
+it through an interface Application defines and Infrastructure implements, `IDateTimeProvider`
+being the smallest example. `IAppUrlProvider` is that interface for the one address the reset
+link has to be built against, read from `App:FrontendBaseUrl` on the Infrastructure side.
+
+**Rate limiting is `Microsoft.AspNetCore.RateLimiting`, partitioned per client IP, three
+requests per fifteen minutes.** A fixed window rather than a token bucket or sliding window:
+this endpoint does not need smoothing, only a ceiling, and a fixed window is the one a
+reviewer can check by reading the two numbers. Partitioned rather than one global bucket, so
+one caller hammering it cannot exhaust everybody else's three requests along with their own.
+The policy lives on the endpoint alone (`[EnableRateLimiting]` on `POST
+/api/auth/forgot-password`) - `reset-password` spends a token an attacker would first have to
+have intercepted, which is a different problem the rate limit on the request side does not
+need to also solve.
+
+**Where the `.eml` files land is git-ignored**, per ADR-0017's own instruction that the
+output directory needed one and did not have it yet - `src/EventTicket.API/App_Data/` under
+`.gitignore`. Every file `FileEmailSender` writes carries whatever a caller put in the
+message, which for this flow is a live reset link, so it is generated output the same way
+build output is, not something to commit.
+
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 
 **Status:** accepted

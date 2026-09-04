@@ -149,6 +149,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesHint': 'Must close by the time the event starts.',
     'eventForm.capacity': 'Capacity',
     'eventForm.capacityError': '{venue} holds {capacity} people. This will be refused.',
+    'eventForm.requiredError': 'Fill this in.',
+    'eventForm.capacityRequiredError': 'Enter a capacity of at least 1.',
+    'eventForm.formInvalid':
+      'Nothing was saved: some details are missing or invalid. They are marked below.',
     'eventForm.imageUrl': 'Image URL',
     'eventForm.save': 'Save',
     'eventForm.saveAsDraft': 'Save as draft',
@@ -295,8 +299,40 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',
-  },
+    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Your next unforgettable night, one click away.',
+
+    'signIn.forgotPassword': 'Forgot password?',
+    'signIn.createAccount': "Don't have an account? Create one",
+
+    'forgotPassword.title': 'Forgot password',
+    'forgotPassword.instructions':
+      "Enter the email on your account and we'll send you a link to reset your password.",
+    'forgotPassword.email': 'Email',
+    'forgotPassword.emailInvalid': 'Enter a valid email address.',
+    'forgotPassword.submit': 'Send reset link',
+    'forgotPassword.submitting': 'Sending…',
+    'forgotPassword.success':
+      "If an account exists for that email, we've sent a link to reset the password. Check your inbox.",
+    'forgotPassword.errorGeneric': 'Something went wrong. Please try again shortly.',
+    'forgotPassword.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
+    'forgotPassword.backToSignIn': 'Back to sign in',
+
+    'resetPassword.title': 'Reset password',
+    'resetPassword.instructions': 'Choose a new password for your account.',
+    'resetPassword.newPassword': 'New password',
+    'resetPassword.newPasswordRule':
+      'At least 8 characters, with an uppercase letter, a lowercase letter and a digit.',
+    'resetPassword.confirmPassword': 'Confirm new password',
+    'resetPassword.passwordsMismatch': 'Passwords do not match.',
+    'resetPassword.submit': 'Reset password',
+    'resetPassword.submitting': 'Resetting…',
+    'resetPassword.success': 'Your password has been reset. You can now sign in.',
+    'resetPassword.errorInvalidToken': 'This reset link is invalid or has expired. Request a new one.',
+    'resetPassword.errorGeneric': 'Something went wrong. Please try again shortly.',
+    'resetPassword.signInLink': 'Sign in',
+    'resetPassword.missingToken':
+      'This link is missing its reset token. Request a new one from the sign-in page.',
+    'resetPassword.requestNewLink': 'Request a new link',  },
 
   tr: {
     'header.searchPlaceholder': 'Etkinlik ara…',
@@ -432,6 +468,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesHint': 'Etkinlik başlamadan kapanmalıdır.',
     'eventForm.capacity': 'Kapasite',
     'eventForm.capacityError': '{venue} {capacity} kişi alıyor. Bu reddedilecek.',
+    'eventForm.requiredError': 'Bu alanı doldurun.',
+    'eventForm.capacityRequiredError': 'En az 1 olacak şekilde bir kapasite girin.',
+    'eventForm.formInvalid':
+      'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
     'eventForm.imageUrl': "Görsel URL'si",
     'eventForm.save': 'Kaydet',
     'eventForm.saveAsDraft': 'Taslak olarak kaydet',
@@ -574,8 +614,40 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',
-  },
+    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Unutulmaz bir gece, bir tık uzağında.',
+
+    'signIn.forgotPassword': 'Şifremi unuttum',
+    'signIn.createAccount': 'Hesabınız yok mu? Oluşturun',
+
+    'forgotPassword.title': 'Şifremi unuttum',
+    'forgotPassword.instructions':
+      'Hesabınıza ait e-postayı girin, şifrenizi sıfırlamanız için bir bağlantı gönderelim.',
+    'forgotPassword.email': 'E-posta',
+    'forgotPassword.emailInvalid': 'Geçerli bir e-posta adresi girin.',
+    'forgotPassword.submit': 'Sıfırlama bağlantısı gönder',
+    'forgotPassword.submitting': 'Gönderiliyor…',
+    'forgotPassword.success':
+      'Bu e-postaya ait bir hesap varsa, şifreyi sıfırlamanız için bir bağlantı gönderdik. Gelen kutunuzu kontrol edin.',
+    'forgotPassword.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
+    'forgotPassword.errorRateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
+    'forgotPassword.backToSignIn': 'Girişe dön',
+
+    'resetPassword.title': 'Şifreyi sıfırla',
+    'resetPassword.instructions': 'Hesabınız için yeni bir şifre seçin.',
+    'resetPassword.newPassword': 'Yeni şifre',
+    'resetPassword.newPasswordRule':
+      'En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.',
+    'resetPassword.confirmPassword': 'Yeni şifreyi onayla',
+    'resetPassword.passwordsMismatch': 'Şifreler eşleşmiyor.',
+    'resetPassword.submit': 'Şifreyi sıfırla',
+    'resetPassword.submitting': 'Sıfırlanıyor…',
+    'resetPassword.success': 'Şifreniz sıfırlandı. Artık giriş yapabilirsiniz.',
+    'resetPassword.errorInvalidToken': 'Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bir tane isteyin.',
+    'resetPassword.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
+    'resetPassword.signInLink': 'Giriş yap',
+    'resetPassword.missingToken':
+      'Bu bağlantıda sıfırlama anahtarı eksik. Giriş sayfasından yeni bir tane isteyin.',
+    'resetPassword.requestNewLink': 'Yeni bağlantı iste',  },
 
   de: {
     'header.searchPlaceholder': 'Veranstaltungen suchen…',
@@ -716,6 +788,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesHint': 'Muss schließen, bevor die Veranstaltung beginnt.',
     'eventForm.capacity': 'Kapazität',
     'eventForm.capacityError': '{venue} fasst {capacity} Personen. Dies wird abgelehnt.',
+    'eventForm.requiredError': 'Bitte ausfüllen.',
+    'eventForm.capacityRequiredError': 'Geben Sie eine Kapazität von mindestens 1 ein.',
+    'eventForm.formInvalid':
+      'Nichts gespeichert: Einige Angaben fehlen oder sind ungültig. Sie sind unten markiert.',
     'eventForm.imageUrl': 'Bild-URL',
     'eventForm.save': 'Speichern',
     'eventForm.saveAsDraft': 'Als Entwurf speichern',
@@ -866,8 +942,40 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',
-  },
+    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Dein nächster unvergesslicher Abend, nur einen Klick entfernt.',
+
+    'signIn.forgotPassword': 'Passwort vergessen?',
+    'signIn.createAccount': 'Noch kein Konto? Jetzt erstellen',
+
+    'forgotPassword.title': 'Passwort vergessen',
+    'forgotPassword.instructions':
+      'Geben Sie die E-Mail-Adresse Ihres Kontos ein - wir senden Ihnen einen Link zum Zurücksetzen des Passworts.',
+    'forgotPassword.email': 'E-Mail',
+    'forgotPassword.emailInvalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
+    'forgotPassword.submit': 'Link senden',
+    'forgotPassword.submitting': 'Wird gesendet…',
+    'forgotPassword.success':
+      'Falls für diese E-Mail-Adresse ein Konto besteht, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihren Posteingang.',
+    'forgotPassword.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'forgotPassword.errorRateLimited': 'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
+    'forgotPassword.backToSignIn': 'Zurück zur Anmeldung',
+
+    'resetPassword.title': 'Passwort zurücksetzen',
+    'resetPassword.instructions': 'Wählen Sie ein neues Passwort für Ihr Konto.',
+    'resetPassword.newPassword': 'Neues Passwort',
+    'resetPassword.newPasswordRule':
+      'Mindestens 8 Zeichen, mit einem Großbuchstaben, einem Kleinbuchstaben und einer Ziffer.',
+    'resetPassword.confirmPassword': 'Neues Passwort bestätigen',
+    'resetPassword.passwordsMismatch': 'Die Passwörter stimmen nicht überein.',
+    'resetPassword.submit': 'Passwort zurücksetzen',
+    'resetPassword.submitting': 'Wird zurückgesetzt…',
+    'resetPassword.success': 'Ihr Passwort wurde zurückgesetzt. Sie können sich jetzt anmelden.',
+    'resetPassword.errorInvalidToken': 'Dieser Link ist ungültig oder abgelaufen. Fordern Sie einen neuen an.',
+    'resetPassword.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'resetPassword.signInLink': 'Anmelden',
+    'resetPassword.missingToken':
+      'Diesem Link fehlt das Reset-Token. Fordern Sie einen neuen von der Anmeldeseite an.',
+    'resetPassword.requestNewLink': 'Neuen Link anfordern',  },
 
   ru: {
     'header.searchPlaceholder': 'Поиск мероприятий…',
@@ -1007,6 +1115,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesHint': 'Должна закрыться к началу мероприятия.',
     'eventForm.capacity': 'Вместимость',
     'eventForm.capacityError': '{venue} вмещает {capacity} человек. Это будет отклонено.',
+    'eventForm.requiredError': 'Заполните это поле.',
+    'eventForm.capacityRequiredError': 'Введите вместимость не менее 1.',
+    'eventForm.formInvalid':
+      'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
     'eventForm.imageUrl': 'URL изображения',
     'eventForm.save': 'Сохранить',
     'eventForm.saveAsDraft': 'Сохранить как черновик',
@@ -1155,8 +1267,39 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',
-  },
+    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Твой следующий незабываемый вечер — в один клик.',
+
+    'signIn.forgotPassword': 'Забыли пароль?',
+    'signIn.createAccount': 'Нет аккаунта? Создать',
+
+    'forgotPassword.title': 'Забыли пароль',
+    'forgotPassword.instructions':
+      'Введите email вашего аккаунта, и мы отправим вам ссылку для сброса пароля.',
+    'forgotPassword.email': 'Эл. почта',
+    'forgotPassword.emailInvalid': 'Введите действительный адрес электронной почты.',
+    'forgotPassword.submit': 'Отправить ссылку',
+    'forgotPassword.submitting': 'Отправка…',
+    'forgotPassword.success':
+      'Если аккаунт с таким email существует, мы отправили ссылку для сброса пароля. Проверьте почту.',
+    'forgotPassword.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
+    'forgotPassword.errorRateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
+    'forgotPassword.backToSignIn': 'Назад ко входу',
+
+    'resetPassword.title': 'Сброс пароля',
+    'resetPassword.instructions': 'Выберите новый пароль для вашего аккаунта.',
+    'resetPassword.newPassword': 'Новый пароль',
+    'resetPassword.newPasswordRule':
+      'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
+    'resetPassword.confirmPassword': 'Подтвердите новый пароль',
+    'resetPassword.passwordsMismatch': 'Пароли не совпадают.',
+    'resetPassword.submit': 'Сбросить пароль',
+    'resetPassword.submitting': 'Сброс…',
+    'resetPassword.success': 'Ваш пароль сброшен. Теперь вы можете войти.',
+    'resetPassword.errorInvalidToken': 'Эта ссылка недействительна или истекла. Запросите новую.',
+    'resetPassword.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
+    'resetPassword.signInLink': 'Войти',
+    'resetPassword.missingToken': 'В этой ссылке отсутствует токен сброса. Запросите новую на странице входа.',
+    'resetPassword.requestNewLink': 'Запросить новую ссылку',  },
 
   it: {
     'header.searchPlaceholder': 'Cerca eventi…',
@@ -1296,6 +1439,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesHint': "Deve chiudersi entro l'inizio dell'evento.",
     'eventForm.capacity': 'Capienza',
     'eventForm.capacityError': '{venue} ha una capienza di {capacity} persone. Questo verrà rifiutato.',
+    'eventForm.requiredError': 'Compila questo campo.',
+    'eventForm.capacityRequiredError': 'Inserisci una capienza di almeno 1.',
+    'eventForm.formInvalid':
+      'Nulla è stato salvato: alcuni dati mancano o non sono validi. Sono segnalati sotto.',
     'eventForm.imageUrl': 'URL immagine',
     'eventForm.save': 'Salva',
     'eventForm.saveAsDraft': 'Salva come bozza',
@@ -1441,6 +1588,38 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',
-  },
+    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'La tua prossima serata indimenticabile, a un clic di distanza.',
+
+    'signIn.forgotPassword': 'Password dimenticata?',
+    'signIn.createAccount': 'Non hai un account? Creane uno',
+
+    'forgotPassword.title': 'Password dimenticata',
+    'forgotPassword.instructions':
+      "Inserisci l'email del tuo account e ti invieremo un link per reimpostare la password.",
+    'forgotPassword.email': 'Email',
+    'forgotPassword.emailInvalid': 'Inserisci un indirizzo email valido.',
+    'forgotPassword.submit': 'Invia link di reimpostazione',
+    'forgotPassword.submitting': 'Invio in corso…',
+    'forgotPassword.success':
+      'Se esiste un account con questa email, abbiamo inviato un link per reimpostare la password. Controlla la tua casella di posta.',
+    'forgotPassword.errorGeneric': 'Qualcosa è andato storto. Riprova tra poco.',
+    'forgotPassword.errorRateLimited': 'Troppi tentativi. Attendi qualche minuto e riprova.',
+    'forgotPassword.backToSignIn': "Torna all'accesso",
+
+    'resetPassword.title': 'Reimposta password',
+    'resetPassword.instructions': 'Scegli una nuova password per il tuo account.',
+    'resetPassword.newPassword': 'Nuova password',
+    'resetPassword.newPasswordRule':
+      'Almeno 8 caratteri, con una lettera maiuscola, una minuscola e una cifra.',
+    'resetPassword.confirmPassword': 'Conferma nuova password',
+    'resetPassword.passwordsMismatch': 'Le password non coincidono.',
+    'resetPassword.submit': 'Reimposta password',
+    'resetPassword.submitting': 'Reimpostazione…',
+    'resetPassword.success': 'La tua password è stata reimpostata. Ora puoi accedere.',
+    'resetPassword.errorInvalidToken': 'Questo link non è valido o è scaduto. Richiedine uno nuovo.',
+    'resetPassword.errorGeneric': 'Qualcosa è andato storto. Riprova tra poco.',
+    'resetPassword.signInLink': 'Accedi',
+    'resetPassword.missingToken':
+      'A questo link manca il token di reimpostazione. Richiedine uno nuovo dalla pagina di accesso.',
+    'resetPassword.requestNewLink': 'Richiedi un nuovo link',  },
 };

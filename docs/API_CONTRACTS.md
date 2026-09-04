@@ -130,6 +130,35 @@ so a stolen but still-valid token cannot silently lock the real owner out. `204 
 | `400` | the new password fails validation |
 | `401` | the current password is wrong |
 
+### `POST /api/auth/forgot-password`
+
+```json
+{ "email": "pat@example.com" }
+```
+
+`204 No Content` **whether or not the address is registered** - see ADR-0103. Nothing in the
+response says which; the only difference an unknown address makes is that no row is written
+and no mail is sent. Rate limited to 3 requests per 15 minutes per client IP.
+
+| Status | When |
+| --- | --- |
+| `400` | the field is missing or not a valid email |
+| `429` | the caller has already made 3 requests in the last 15 minutes |
+
+### `POST /api/auth/reset-password`
+
+```json
+{ "token": "9c1f4b2a...", "newPassword": "NewPassw0rd" }
+```
+
+The token from the link the forgot-password email carries. Single-use - see ADR-0103.
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the token is unknown, expired, or was already used |
+
 ---
 
 ## Events, venues, categories - Intern 2
