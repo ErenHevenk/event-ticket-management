@@ -12,7 +12,10 @@ import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-des
 import { EventForm } from './event-form';
 
 /**
- * What the form hands the description assistant, and what it does with a draft that comes
+ * The form: what it hands the description assistant, and what it does when it is asked to
+ * save something it cannot.
+ *
+ * What the form hands the assistant, and what it does with a draft that comes
  * back.
  *
  * The assistant sends the named fields it is given and builds no prompt of its own
@@ -22,7 +25,7 @@ import { EventForm } from './event-form';
  * Everything here is driven through the DOM rather than through the form object, for the
  * reason `docs/TEAM_SYNC.md` gives: the question is what the screen actually does.
  */
-describe('EventForm and the description assistant', () => {
+describe('EventForm', () => {
   const api = environment.apiBaseUrl;
 
   let fixture: ComponentFixture<EventForm>;
@@ -177,6 +180,121 @@ describe('EventForm and the description assistant', () => {
   });
 
   /**
+   * Being refused, and being told so.
+   *
+   * The form used to take a press it could not act on and return in silence: nothing sent,
+   * nothing said, the page unmoved (issue #82). Every test here is one of the three ways
+   * that showed - no message, no marks, no cursor - so a return to silence fails loudly.
+   */
+  describe('when it cannot save what it has', () => {
+    function fillEverything(): void {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+    }
+
+    function save(): void {
+      element<HTMLButtonElement>('button[type="submit"]').click();
+      fixture.detectChanges();
+    }
+
+    function notes(): string[] {
+      return Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.note--error'),
+      ).map((note) => note.textContent?.trim() ?? '');
+    }
+
+    it('says so, rather than sending nothing and standing still', () => {
+      // That no request went out is enforced by http.verify() in afterEach: an empty form
+      // has nothing the API would accept.
+      save();
+
+      expect(notes().join(' ')).toContain('Nothing was saved');
+    });
+
+    it('marks every field it is waiting for', () => {
+      // The complaint that started this: aria-invalid was on nothing at all, so a screen
+      // reader was told the form was fine while the organizer was stuck on it.
+      save();
+
+      const marked = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[aria-invalid="true"]'),
+      ).map((field) => field.id);
+
+      expect(marked).toEqual(
+        expect.arrayContaining([
+          'title',
+          'categoryId',
+          'venueId',
+          'startDate',
+          'endDate',
+          'registrationStartDate',
+          'registrationEndDate',
+        ]),
+      );
+    });
+
+    it('writes a message under each of the dates, which used to say nothing', () => {
+      save();
+
+      for (const id of ['startDate', 'endDate', 'registrationStartDate', 'registrationEndDate']) {
+        const field = element(`input#${id}`).closest('.field')!;
+        expect(field.querySelector('.field__error'), id).not.toBeNull();
+      }
+    });
+
+    it('puts the cursor in the first field it is waiting for', () => {
+      // A note at the top of a form this long says that something is wrong and not where.
+      save();
+
+      expect(document.activeElement?.id).toBe('title');
+    });
+
+    it('keeps the buttons pressable, because pressing is how you find out', () => {
+      // Disabling them instead would be the other half of the same bug: a fresh form has
+      // touched nothing, so nothing is marked, and a dead button explains none of it.
+      expect(element<HTMLButtonElement>('button[type="submit"]').disabled).toBe(false);
+    });
+
+    it('refuses a capacity the room cannot hold, and puts the cursor on it', () => {
+      // The number itself is valid, so the control never carries ng-invalid; only the venue
+      // makes it wrong. It has to be found by the other route.
+      fillEverything();
+      type('input#capacity', '400');
+
+      save();
+
+      // The note at the top says a save was refused; which room and how many it holds is
+      // said under the field itself, where the number that has to change is.
+      expect(notes().join(' ')).toContain('Nothing was saved');
+      expect(element('input#capacity').closest('.field')!.textContent).toContain(
+        'Main Auditorium',
+      );
+      expect(document.activeElement?.id).toBe('capacity');
+      expect(element('input#capacity').getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('saves once the form is filled in, and takes the message back down', () => {
+      save();
+      expect(notes().join(' ')).toContain('Nothing was saved');
+
+      fillEverything();
+      save();
+
+      const request = http.expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      request.flush({ id: 'event-1' });
+      fixture.detectChanges();
+
+      expect(notes().join(' ')).not.toContain('Nothing was saved');
+    });
+  });
+
+  /**
    * Where each save leaves the organizer. The two differ on purpose, so both are pinned:
    * a draft is still theirs to work on and its detail page is where Edit lives, while a
    * submission is the moment it stops being theirs - it is waiting on an Admin, invisible
@@ -236,3 +354,4 @@ describe('EventForm and the description assistant', () => {
     });
   });
 });
+
