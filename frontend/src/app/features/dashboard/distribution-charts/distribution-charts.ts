@@ -1,5 +1,6 @@
-import { Component, computed, input, signal } from '@angular/core';
-import { DistributionChart } from '../../check-in/check-in.models';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { TranslationService } from '../../../core/i18n/translation.service';
+import { DistributionChart, DistributionSlice } from '../../check-in/check-in.models';
 import { pieWedges } from '../pie-wedges';
 
 @Component({
@@ -9,6 +10,8 @@ import { pieWedges } from '../pie-wedges';
 })
 export class DistributionCharts {
   readonly charts = input.required<readonly DistributionChart[]>();
+
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly index = signal(0);
 
@@ -57,5 +60,17 @@ export class DistributionCharts {
     }
 
     return `${Math.round((1000 * count) / total) / 10}%`;
+  }
+
+  protected chartTitle(chart: DistributionChart): string {
+    const key = `dashboard.chart.${chart.metric}`;
+    const translated = this.i18n.t(key);
+    return translated === key ? chart.title : translated;
+  }
+
+  protected sliceLabel(slice: DistributionSlice): string {
+    const key = `dashboard.slice.${slice.key}`;
+    const translated = this.i18n.t(key);
+    return translated === key ? slice.label : translated;
   }
 }

@@ -3,34 +3,34 @@
     <header class="dash__head">
       <div>
         <h1>{{ data.eventTitle }}</h1>
-        <p class="dash__lead">Live door counts. They move when somebody is checked in.</p>
+        <p class="dash__lead">{{ i18n.t('dashboard.lead') }}</p>
       </div>
       <div class="dash__actions">
         <app-export-attendees-button [eventId]="eventId()" />
         <span class="dash__link" [class.dash__link--on]="connected()">
-          {{ connected() ? 'Live' : 'Reconnecting…' }}
+          {{ connected() ? i18n.t('dashboard.live') : i18n.t('dashboard.reconnecting') }}
         </span>
       </div>
     </header>
 
     <ul class="dash__cards">
       <li class="card">
-        <span class="card__label">Occupancy</span>
+        <span class="card__label">{{ i18n.t('dashboard.occupancy') }}</span>
         <strong class="card__value">{{ data.occupancyRatePercentage }}%</strong>
-        <span class="card__hint">checked in over capacity</span>
+        <span class="card__hint">{{ i18n.t('dashboard.occupancyHint') }}</span>
       </li>
       <li class="card">
-        <span class="card__label">Checked in</span>
+        <span class="card__label">{{ i18n.t('dashboard.checkedIn') }}</span>
         <strong class="card__value">{{ data.checkedInCount }}</strong>
-        <span class="card__hint">of {{ data.totalTicketsIssued }} issued</span>
+        <span class="card__hint">{{ i18n.t('dashboard.checkedInHint', { count: data.totalTicketsIssued }) }}</span>
       </li>
       <li class="card">
-        <span class="card__label">Remaining</span>
+        <span class="card__label">{{ i18n.t('dashboard.remaining') }}</span>
         <strong class="card__value">{{ data.remainingAttendees }}</strong>
-        <span class="card__hint">still to arrive</span>
+        <span class="card__hint">{{ i18n.t('dashboard.remainingHint') }}</span>
       </li>
       <li class="card">
-        <span class="card__label">Capacity</span>
+        <span class="card__label">{{ i18n.t('dashboard.capacity') }}</span>
         <strong class="card__value">{{ data.totalCapacity }}</strong>
       </li>
     </ul>
@@ -40,9 +40,9 @@
     }
 
     <section class="feed">
-      <h2>Recent check-ins</h2>
+      <h2>{{ i18n.t('dashboard.recent') }}</h2>
       @if (data.recentCheckIns.length === 0) {
-        <p class="note">Nobody has come through the door yet.</p>
+        <p class="note">{{ i18n.t('dashboard.nobodyYet') }}</p>
       } @else {
         <ol class="feed__list">
           @for (row of data.recentCheckIns; track row.checkInId) {
@@ -57,9 +57,9 @@
       }
     </section>
   } @else if (loading()) {
-    <p class="note">Loading the dashboard…</p>
+    <p class="note">{{ i18n.t('dashboard.loading') }}</p>
   } @else if (failed(); as reason) {
-    <p class="note note--error">{{ reason }}</p>
-    <button class="button" type="button" (click)="retry()">Try again</button>
+    <p class="note note--error">{{ i18n.t(reason) }}</p>
+    <button class="button" type="button" (click)="retry()">{{ i18n.t('dashboard.retry') }}</button>
   }
 </section>

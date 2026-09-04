@@ -17,7 +17,7 @@ export class DashboardApiService {
           throwError(
             () =>
               (error.error as { detail?: string } | null)?.detail ??
-              'The dashboard could not be loaded.',
+              'dashboard.loadFailed',
           ),
         ),
       );
