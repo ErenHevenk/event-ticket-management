@@ -171,7 +171,7 @@
   </div>
 
   @if (auth.isSignedIn()) {
-    <div class="app-header__discovery">
+    <form class="app-header__discovery" (ngSubmit)="submitSearch()">
       <div class="app-header__discovery-trigger-wrap">
         <button
           type="button"
@@ -192,21 +192,7 @@
             (click)="discoveryPanelOpen.set(false)"
           ></button>
 
-          <form class="app-header__discovery-panel" (ngSubmit)="submitSearch(); discoveryPanelOpen.set(false)">
-            <div class="app-header__discovery-search-wrap">
-              <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-                <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-              </svg>
-              <input
-                type="search"
-                class="app-header__discovery-search"
-                [placeholder]="i18n.t('header.searchPlaceholder')"
-                [attr.aria-label]="i18n.t('header.search')"
-                [value]="searchTerm()"
-                (input)="searchTerm.set($any($event.target).value)" />
-            </div>
-
+          <div class="app-header__discovery-panel">
             <span class="app-header__discovery-label">{{ i18n.t('header.whatLabel') }}</span>
             <div class="app-header__discovery-grid">
               <button
@@ -265,13 +251,40 @@
               }
             </div>
 
-            <button type="submit" class="app-header__discovery-submit-panel">
+            <button
+              type="submit"
+              class="app-header__discovery-submit-panel"
+              (click)="discoveryPanelOpen.set(false)">
               {{ i18n.t('header.search') }}
             </button>
-          </form>
+          </div>
         }
       </div>
-    </div>
+
+      <div class="app-header__discovery-search-wrap">
+        <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          class="app-header__discovery-search"
+          [placeholder]="i18n.t('header.searchPlaceholder')"
+          [attr.aria-label]="i18n.t('header.search')"
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value)" />
+      </div>
+
+      <button
+        type="submit"
+        class="app-header__discovery-submit"
+        [attr.aria-label]="i18n.t('header.search')">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </form>
   }
 </header>
 

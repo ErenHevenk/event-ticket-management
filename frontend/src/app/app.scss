@@ -337,10 +337,14 @@
 
 .app-header__discovery {
   display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
 .app-header__discovery-trigger-wrap {
   position: relative;
+  flex: 0 0 auto;
 }
 
 .app-header__discovery-trigger {
@@ -381,11 +385,16 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
 }
 
+// This pair now lives directly on the header's own gradient, next to the Kategoriler
+// trigger, rather than inside the light panel - a light pill floating on the colour reads
+// clearer than trying to match dark and light-on-dark controls in the same row.
 .app-header__discovery-search-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  margin-bottom: 1rem;
+  flex: 1 1 12rem;
+  min-width: 8rem;
+  max-width: 22rem;
 }
 
 .app-header__discovery-search-icon {
@@ -399,12 +408,12 @@
 
 .app-header__discovery-search {
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   width: 100%;
-  padding: 0.6rem 0.75rem 0.6rem 2.15rem;
-  border: 1px solid var(--colour-border);
+  padding: 0.55rem 0.75rem 0.55rem 2.15rem;
+  border: none;
   border-radius: 999px;
-  background: var(--colour-background);
+  background: var(--colour-surface);
   color: var(--colour-text);
 }
 
@@ -413,8 +422,32 @@
 }
 
 .app-header__discovery-search:focus-visible {
-  outline: 2px solid var(--colour-primary);
+  outline: 2px solid var(--hdr-accent);
   outline-offset: 1px;
+}
+
+.app-header__discovery-submit {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--colour-primary);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.app-header__discovery-submit:hover {
+  background: var(--colour-primary-dark);
+}
+
+.app-header__discovery-submit svg {
+  width: 16px;
+  height: 16px;
 }
 
 .app-header__discovery-label {
