@@ -33,6 +33,18 @@
         <span class="card__label">{{ i18n.t('dashboard.capacity') }}</span>
         <strong class="card__value">{{ data.totalCapacity }}</strong>
       </li>
+      @if (revenue(); as sales) {
+        <li class="card">
+          <span class="card__label">{{ i18n.t('dashboard.ticketsSold') }}</span>
+          <strong class="card__value">{{ sales.ticketsSold }}</strong>
+          <span class="card__hint">{{ i18n.t('dashboard.ticketsSoldHint') }}</span>
+        </li>
+        <li class="card">
+          <span class="card__label">{{ i18n.t('dashboard.grossRevenue') }}</span>
+          <strong class="card__value">{{ money(sales.grossRevenue) }}</strong>
+          <span class="card__hint">{{ i18n.t('dashboard.revenueHint') }}</span>
+        </li>
+      }
     </ul>
 
     @if (charts().length > 0) {

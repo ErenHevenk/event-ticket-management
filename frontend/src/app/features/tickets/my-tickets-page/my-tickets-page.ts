@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketListItem } from '../ticket.models';
 import { WaitlistApiService } from '../waitlist-api.service';
@@ -56,6 +57,7 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
 export class MyTicketsPage {
   private readonly ticketApi = inject(TicketApiService);
   private readonly waitlistApi = inject(WaitlistApiService);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly tickets = signal<TicketListItem[] | null>(null);
   protected readonly loadError = signal(false);

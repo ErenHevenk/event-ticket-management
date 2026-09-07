@@ -96,23 +96,46 @@ because signing out twice is not an error.
   "name": "Pat Participant",
   "email": "pat@example.com",
   "role": "Participant",
-  "createdDate": "2026-01-01T09:00:00+00:00"
+  "createdDate": "2026-01-01T09:00:00+00:00",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumberMasked": "•••• 8901",
+  "isProfileComplete": true
 }
 ```
+
+`dateOfBirth`, `gender`, `nationality` and `nationalIdNumberMasked` are `null` until the
+profile is completed. `nationalIdNumberMasked` is never the number in full - see ADR-0104.
+`gender` is one of `Female` / `Male` / `PreferNotToSay`; `nationality` is one of
+`UnitedKingdom` / `Turkiye` / `Deutschland` / `Russia` / `Italia` / `Other` - the same
+vocabulary the dashboard (#79) charts by, not an open list.
 
 ### `PUT /api/auth/me`
 
 ```json
-{ "name": "Pat Participant", "email": "pat@example.com" }
+{
+  "name": "Pat Participant",
+  "email": "pat@example.com",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumber": "12345678901"
+}
 ```
 
 Not in the original planned surface; added alongside the feature since editing your own
 name and email is the obvious counterpart to reading them. `200 OK` with the same body as
 `GET /api/auth/me`.
 
+`dateOfBirth`, `gender` and `nationality` may be `null` to leave that field unset.
+`nationalIdNumber` behaves differently: `null` or blank **leaves the stored value
+unchanged** rather than clearing it, since `GET` never returns it in full and there is
+nothing genuine for a client to send back unedited otherwise (ADR-0104).
+
 | Status | When |
 | --- | --- |
-| `400` | a field fails validation |
+| `400` | a field fails validation, including a date of birth under 13 years ago or in the future |
 | `409` | the new email is already used by a different account |
 
 ### `POST /api/auth/me/password`
@@ -168,9 +191,32 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
 the query itself, so rule 1 does not depend on the caller passing a filter.
 
-Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `status`,
-`startingFrom`, `startingBefore` (both compared against the event's start), `page`
-(default 1), `pageSize` (default 20, max 100).
+Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
+`status`, `startingFrom`, `startingBefore` (both compared against the event's start),
+`minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
+
+`city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
+list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
+matches nothing.
+
+`minPrice` and `maxPrice` are **inclusive** bounds in lira, and either may stand alone. A
+range rather than named bands, which #107 left open: band thresholds have to be chosen before
+there is any spread of real prices to choose them from, and a band that turns out wrong is
+worse than a plain range because it looks like somebody decided it. Bands are a range with the
+numbers filled in by the caller, so a panel can still offer them without a second parameter.
+
+**`maxPrice=0` is how you ask for free events**, and it works because free is a price of zero
+rather than a separate concept (ADR-0020 §3). There is deliberately no `free=true` — it would
+be a second way to say the same thing, and the two would eventually disagree.
+
+| Status | When |
+| --- | --- |
+| `400` | a negative bound, or `maxPrice` below `minPrice` |
+
+An inverted range is refused rather than answered with an empty page, the same as the date
+range above and for the same reason: it can only ever be empty, so answering it would hide the
+mistake instead of reporting it.
+
 
 `200 OK`:
 
@@ -189,6 +235,7 @@ Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `st
       "registrationStartDate": "2026-09-15T00:00:00+00:00",
       "registrationEndDate": "2026-10-15T10:00:00+00:00",
       "capacity": 100,
+      "price": 0,
       "status": "Published",
       "rejectionReason": null,
       "imageUrl": null
@@ -244,6 +291,7 @@ One event in full. **Any signed-in user**, with one exception.
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "status": "Draft",
   "rejectionReason": null,
   "requiredAttendeeFields": ["FirstName", "Gender", "Surname"],
@@ -275,6 +323,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "requiredAttendeeFields": ["Gender", "Nationality"]
 }
 ```
@@ -283,7 +332,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, or an attendee detail outside the vocabulary |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -312,6 +361,48 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
+
+### The ticket price
+
+**This is the field #108, #109 and #110 build against.** Every event carries one, and it is on
+the list shape as well as the detail one — a scalar column, so no join per row, unlike
+`requiredAttendeeFields`.
+
+```json
+"price": 249.50
+```
+
+| | |
+| --- | --- |
+| Type | `numeric(10,2)` in the database, `decimal` in C#, a JSON number on the wire |
+| Range | `>= 0`. **Zero means free** |
+| Nullable | **No.** "We do not know the price" is not true of any event |
+| Currency | Turkish lira, always. There is no currency field (ADR-0020 §2) |
+
+**Zero is free, and free is not a special case.** A free event skips checkout entirely and
+registers exactly the way it did before tickets were sold — no cart line, no payment step, no
+order reference (ADR-0020 §3). Every event that existed before this field was added has
+`price: 0`, which is what keeps every flow that works today working.
+
+**Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
+add up exactly becomes a total nobody can reconcile — and the reconciling happens on the live
+dashboard and the organizer reports, two modules away from where the mistake would be made.
+
+**A ticket does not read this to find out what it cost.** It carries its own `pricePaid`,
+written when it was issued (ADR-0020 §1, Intern 3's column). Joining to the event instead would
+mean an organizer raising the price in March silently rewrites what somebody paid in January,
+and the revenue figures change without a row being touched. Same seam as the attendee details,
+failing the same way.
+
+**Formatting belongs to the client.** The API sends a number; the symbol, the grouping and the
+decimal separator follow the chosen language.
+
+| Status | When |
+| --- | --- |
+| `400` | a negative price, or more than two decimal places |
+
+Two decimal places are rejected rather than rounded: `10.005` silently becoming `10.01` is a
+price the organizer never typed and would never be told about.
 
 ### The attendee details an event collects
 
@@ -434,6 +525,10 @@ venue selector otherwise.
 Query: `search` (matches name or address, ignoring case), `page` (default 1), `pageSize`
 (default 20, max 100).
 
+`search` does **not** look at `city`, even though every venue carries one. Searching
+"Istanbul" finds the venues with it in their name or address and no others. The city filter
+on the events list is a different thing - `GET /api/events?city=` - and that one does.
+
 `200 OK`:
 
 ```json
@@ -443,6 +538,7 @@ Query: `search` (matches name or address, ignoring case), `page` (default 1), `p
       "id": "01a05bd7-0000-7000-8000-000000000010",
       "name": "Main Auditorium",
       "address": "Teknopark Istanbul, Pendik, Istanbul",
+      "city": "Istanbul",
       "capacity": 250
     }
   ],
@@ -461,6 +557,18 @@ A search that matches nothing is an empty page, not a `404`.
 
 One venue, with the capacity the event form checks an event against. **Any signed-in user.**
 
+`200 OK`:
+
+```json
+{
+  "id": "01a05bd7-0000-7000-8000-000000000010",
+  "name": "Main Auditorium",
+  "address": "Teknopark Istanbul, Pendik, Istanbul",
+  "city": "Istanbul",
+  "capacity": 250
+}
+```
+
 | Status | When |
 | --- | --- |
 | `404` | no such venue |
@@ -470,14 +578,19 @@ One venue, with the capacity the event form checks an event against. **Any signe
 Adds a venue. **Admin only** - venues are a base definition.
 
 ```json
-{ "name": "Rooftop Terrace", "address": "Kadikoy, Istanbul", "capacity": 80 }
+{
+  "name": "Rooftop Terrace",
+  "address": "Kadikoy, Istanbul",
+  "city": "Istanbul",
+  "capacity": 80
+}
 ```
 
 `201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
 
 | Status | When |
 | --- | --- |
-| `400` | empty name or address, name over 200 or address over 500 characters, capacity below 1 |
+| `400` | empty name, address or city, name over 200, address over 500 or city over 100 characters, capacity below 1 |
 | `403` | the caller is not an Admin |
 
 Two venues may share an address - one building, two rooms, which is what the seed data
@@ -488,7 +601,12 @@ looks like - so nothing is rejected as a duplicate.
 Corrects a venue. **Admin only.** The venue comes from the route, so the body carries no id.
 
 ```json
-{ "name": "Main Hall", "address": "Teknopark Istanbul, Pendik, Istanbul", "capacity": 200 }
+{
+  "name": "Main Hall",
+  "address": "Teknopark Istanbul, Pendik, Istanbul",
+  "city": "Istanbul",
+  "capacity": 200
+}
 ```
 
 | Status | When |
@@ -626,7 +744,7 @@ value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
 ### `GET /api/tickets/mine`
 
@@ -769,6 +887,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
+  "totalGrossRevenue": 0.00,
   "events": [
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000030",
@@ -779,7 +898,8 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 5,
       "occupancyRatePercentage": 25.0,
       "averageRating": 4.25,
-      "feedbackCount": 4
+      "feedbackCount": 4,
+      "grossRevenue": 0.00
     },
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000031",
@@ -790,7 +910,16 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 0,
       "occupancyRatePercentage": 0.0,
       "averageRating": null,
-      "feedbackCount": 0
+      "feedbackCount": 0,
+      "grossRevenue": 0.00
+    }
+  ],
+  "categories": [
+    {
+      "categoryId": "01a05bd7-0000-7000-8000-000000000010",
+      "categoryName": "Software",
+      "ticketsSold": 10,
+      "grossRevenue": 0.00
     }
   ]
 }
@@ -805,6 +934,18 @@ first and divided once, not a mean of each event's own row, for the same reason
 denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
 totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
 trust a number it cannot check. See ADR-0304.
+
+`totalGrossRevenue` and each row's `grossRevenue` are `decimal` (ADR-0020 §1). They sum
+`Ticket.PricePaid` for tickets that still occupy a seat (`TicketRules.OccupiesSeat`: Active
+and CheckedIn). **A cancelled ticket is not revenue** — this feature has no refunds, and a
+cancelled paid ticket must not keep inflating the total. Until Intern 3's `PricePaid` column
+exists the figure is `0.00`, which is also the honest answer for a free event (ADR-0020 §3):
+zero is shown, not omitted. Never `Event.Price × count`. One currency, no currency field
+(ADR-0020 §2); the frontend formats TRY in the chosen language.
+
+`categories` is a table, not a pie: money does not slice the way gender does. Rows are
+ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
+`ticketsIssued` on the event rows it rolls up.
 
 ---
 
@@ -1015,8 +1156,40 @@ Age is derived from date of birth at aggregation time, in bands: Under 18, 18–
 35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
 the five languages the app offers plus `Other`.
 
-Until Intern 2's field set and Intern 3's ticket snapshots exist, every event answers
-with an empty `charts` array. That is Situation 101, not a stub pie.
+Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
+with an empty `slices` array — "nobody registered yet", not Situation 101. An event
+that only asked for names (or an identity number) still answers `"charts": []`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
+
+### `GET /api/events/{eventId}/dashboard/revenue`
+
+Tickets still holding a seat, and what they paid. **The organizer of that event, or an
+Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the figure does not move — the same answer the pies
+already give. Say so on the screen.
+
+`ticketsSold` is `TicketRules.OccupiesSeat` (Active + CheckedIn). A cancelled ticket is
+not sold and is not revenue. `grossRevenue` sums `Ticket.PricePaid` for those same rows,
+never `Event.Price × count` (ADR-0020 §1). Until Intern 3's column exists the money is
+`0.00`, which is also correct for a free event (ADR-0020 §3): the card shows zero, it
+does not disappear.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "ticketsSold": 20,
+  "grossRevenue": 0.00
+}
+```
 
 | Status | When |
 | --- | --- |

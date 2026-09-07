@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../events-api.service';
 import { EventDetail as EventDetailModel, isEditable } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
@@ -26,6 +27,7 @@ import { RegisterButton } from '../../tickets/register-button/register-button';
 export class EventDetail {
   private readonly api = inject(EventsApiService);
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(TranslationService);
 
   /** Bound from the route: `events/:id`. */
   readonly id = input.required<string>();

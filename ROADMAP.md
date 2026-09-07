@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 534 backend tests and 365 Angular tests, every negative suite mutation-checked.
+- 580 backend tests and 394 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -74,9 +74,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       English by default; a language switcher covers five languages for the screens this
       module owns (#48, #61)
 
-- [ ] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
-      nationality picked from fixed lists, ID number masked in responses; nobody registers for
-      anything — themselves or a friend — until the profile is complete
+- [x] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
+      nationality picked from fixed lists (the same vocabulary the dashboard charts by, see
+      ADR-0104), ID number masked in responses; nobody registers for anything — themselves or
+      a friend — until the profile is complete
 
 ### Intern 2 - Events, venues, categories
 
@@ -161,8 +162,15 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] **Attendee distribution charts on the live dashboard** (#79). One paging area
       between the counters and Recent check-ins; a chart exists only when that event
       asked for the metric. Counts come from a documented endpoint; live updates wait
-      on Intern 3 broadcasting registration. Until ticket snapshots exist the endpoint
-      returns no charts, which is the correct empty state rather than a fake pie
+      on Intern 3 broadcasting registration. Until ticket snapshots exist, collected
+      metrics still appear as empty pies rather than being omitted; an event that
+      asked for none of the three still returns no chart area at all
+- [x] **Selling tickets: revenue on the live dashboard and the organizer reports (#109).**
+      Tickets sold and gross taken beside the door counters; the same per event in the
+      reports, plus a per-category table. Sum `Ticket.PricePaid`, never
+      `Event.Price × count`. Shape built against `EmptyTicketRevenueSource` (`0.00`)
+      until Intern 3's column exists. Cancelled tickets are not revenue. Free shows
+      `0.00`, not an empty card. Page-load HTTP, not SignalR — the same answer as the pies
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
@@ -208,6 +216,17 @@ Every item is one branch and one pull request. Tick them as they merge.
       the ten came from a failing test and two of them could not have
 
 ### Shared
+
+- [ ] **Selling tickets — the whole feature (#105).** Events carry a price, participants
+      filter by it, favourite what they like, fill a cart, buy for several people at once and
+      pay on a checkout screen; past events get their own view; the category vocabulary is
+      replaced. **Split five ways, one item in each owner's section above** — #106 to #110.
+      The nine cross-cutting rulings the lead made are **ADR-0020**; **#107's price field is
+      the critical path**, since four of the other five build against it, so it wants to land
+      first and small — one field, one migration, the contract entry, nothing else.
+      Three things the brief asked for that were already done or already assigned, checked
+      before the split rather than after: category and city filtering exist end to end, buying
+      for several people is #78, and the discovery panel's date row is wired, not built
 
 - [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may
@@ -317,7 +336,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 534 backend, 365 Angular |
+| Basic unit tests | **done** - 580 backend, 394 Angular |
 
 ### Bonus features
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.CheckIn.Common;
 using EventTicket.Application.Features.Tickets.Common;
 using FluentValidation;
 using MediatR;
@@ -44,6 +45,10 @@ public static class DependencyInjection
         // asked for nothing) until both halves it was waiting on existed: the event's own
         // field set (#77) and ticket attendee snapshots (#78, ADR-0306).
         services.AddScoped<IAttendeeDistributionSource, TicketAttendeeDistributionSource>();
+
+        // Still Empty: revenue needs Event.Price and Ticket.PricePaid, which is #108's -
+        // replaces this with a reader over PricePaid when that lands.
+        services.AddScoped<ITicketRevenueSource, EmptyTicketRevenueSource>();
 
         return services;
     }

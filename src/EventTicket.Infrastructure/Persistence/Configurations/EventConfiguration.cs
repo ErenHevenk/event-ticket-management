@@ -56,9 +56,18 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         // Venue double-booking is checked by querying this range, so the lookup is indexed.
         builder.HasIndex(e => new { e.VenueId, e.StartDate });
 
+        // numeric(10,2), never a floating-point type: money that does not add up exactly is a
+        // bug that only ever surfaces in a total somebody else has to reconcile (ADR-0020 §1).
+        // Ten digits is a price no event will reach and two is what a lira has.
+        builder.Property(e => e.Price)
+            .IsRequired()
+            .HasPrecision(10, 2);
+
         builder.ToTable(table =>
         {
             table.HasCheckConstraint("ck_events_capacity_positive", "capacity > 0");
+            // Zero is legal and means free, so this is >= where capacity's is >.
+            table.HasCheckConstraint("ck_events_price_not_negative", "price >= 0");
             table.HasCheckConstraint("ck_events_end_after_start", "end_date > start_date");
             table.HasCheckConstraint(
                 "ck_events_registration_window",

@@ -25,6 +25,20 @@ public sealed class RegisterForEventCommandHandler(
     {
         var userId = currentUser.RequireUserId();
 
+        // #76's gate: nobody registers for anything - themselves or a friend - until their
+        // own profile is complete. Checked first and outside the event lock below: it is a
+        // fact about the caller, not the event, so it costs nothing to refuse before a lock
+        // is even taken. Kept rather than re-fetched later - its Name is also the fallback
+        // for a ticket with no snapshotted attendee name, below.
+        var registrant = await context.Users
+            .AsNoTracking()
+            .SingleAsync(user => user.Id == userId, cancellationToken);
+
+        if (!ProfileRules.IsComplete(registrant))
+        {
+            throw new ConflictException("Complete your profile before registering for an event.");
+        }
+
         // An absent or empty list means exactly one, unattributed ticket - what registration
         // did before attendee details existed, so a caller that has not been updated to send
         // any keeps working exactly as it did.
@@ -119,14 +133,9 @@ public sealed class RegisterForEventCommandHandler(
             auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
         }
 
-        // Only needed as a fallback for a ticket with no snapshotted name - an attendee who
-        // was never asked (an old caller sending no attendees, or a promoted waitlist entry).
-        var accountName = await context.Users
-            .AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Select(user => user.Name)
-            .SingleAsync(cancellationToken);
-
+        // registrant.Name (fetched above for the profile gate) is the fallback for a ticket
+        // with no snapshotted name - an attendee who was never asked (an old caller sending
+        // no attendees, or a promoted waitlist entry).
         return tickets
             .Select(ticket => new TicketDetailsDto(
                 ticket.Id,
@@ -138,7 +147,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Venue!.Address,
                 @event.Venue!.City,
                 ticket.TicketNumber,
-                AttendeeNaming.Resolve(ticket.AttendeeFirstName, ticket.AttendeeSurname, accountName),
+                AttendeeNaming.Resolve(ticket.AttendeeFirstName, ticket.AttendeeSurname, registrant.Name),
                 ticket.AttendeeDateOfBirth,
                 ticket.AttendeeGender,
                 ticket.AttendeeNationality,

@@ -26,7 +26,25 @@
 
             <dt>{{ i18n.t('profile.memberSince') }}</dt>
             <dd>{{ profile.createdDate | date: 'longDate' }}</dd>
+
+            <dt>{{ i18n.t('profile.dateOfBirth') }}</dt>
+            <dd>{{ profile.dateOfBirth ? (profile.dateOfBirth | date: 'longDate') : i18n.t('profile.notSet') }}</dd>
+
+            <dt>{{ i18n.t('profile.gender') }}</dt>
+            <dd>{{ profile.gender ? i18n.t('profile.gender.' + profile.gender) : i18n.t('profile.notSet') }}</dd>
+
+            <dt>{{ i18n.t('profile.nationality') }}</dt>
+            <dd>
+              {{ profile.nationality ? i18n.t('profile.nationality.' + profile.nationality) : i18n.t('profile.notSet') }}
+            </dd>
+
+            <dt>{{ i18n.t('profile.nationalIdNumber') }}</dt>
+            <dd>{{ profile.nationalIdNumberMasked ?? i18n.t('profile.notSet') }}</dd>
           </dl>
+
+          @if (!profile.isProfileComplete) {
+            <p class="form-error">{{ i18n.t('profile.incomplete') }}</p>
+          }
 
           <button type="button" (click)="startEditing()">{{ i18n.t('profile.edit') }}</button>
         } @else {
@@ -45,6 +63,46 @@
               @if (form.controls.email.touched && form.controls.email.invalid) {
                 <span class="field-error">{{ i18n.t('profile.emailInvalid') }}</span>
               }
+            </label>
+
+            <p class="profile-section-lead">{{ i18n.t('profile.attendeeDetailsLead') }}</p>
+
+            <label>
+              {{ i18n.t('profile.dateOfBirth') }}
+              <input type="date" formControlName="dateOfBirth" />
+            </label>
+
+            <label>
+              {{ i18n.t('profile.gender') }}
+              <select formControlName="gender">
+                <option value="">{{ i18n.t('profile.choose') }}</option>
+                @for (option of genders; track option) {
+                  <option [value]="option">{{ i18n.t('profile.gender.' + option) }}</option>
+                }
+              </select>
+            </label>
+
+            <label>
+              {{ i18n.t('profile.nationality') }}
+              <select formControlName="nationality">
+                <option value="">{{ i18n.t('profile.choose') }}</option>
+                @for (option of nationalities; track option) {
+                  <option [value]="option">{{ i18n.t('profile.nationality.' + option) }}</option>
+                }
+              </select>
+            </label>
+
+            <label>
+              {{ i18n.t('profile.nationalIdNumber') }}
+              <input
+                type="text"
+                formControlName="nationalIdNumber"
+                autocomplete="off"
+                [placeholder]="
+                  profile.nationalIdNumberMasked
+                    ? i18n.t('profile.nationalIdNumberKeepHint', { current: profile.nationalIdNumberMasked })
+                    : ''
+                " />
             </label>
 
             <div class="profile-actions">

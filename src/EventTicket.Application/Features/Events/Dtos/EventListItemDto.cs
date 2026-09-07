@@ -18,6 +18,15 @@ public sealed record EventListItemDto(
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
     int Capacity,
+
+    /// <summary>
+    /// What one ticket costs, in lira. Zero means free (ADR-0020 §3).
+    ///
+    /// On the list shape as well as the detail one, unlike requiredAttendeeFields: this is a
+    /// scalar column on events, so it costs no join per row, and a participant deciding what
+    /// to open needs it in front of them.
+    /// </summary>
+    decimal Price,
     EventStatus Status,
 
     /// <summary>

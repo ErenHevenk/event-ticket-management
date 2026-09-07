@@ -60,6 +60,27 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
             query = query.Where(e => e.StartDate < before);
         }
 
+        // Inclusive at both ends, and either may stand alone.
+        //
+        // A range rather than named bands, which #107 left open. Bands read better in a panel,
+        // but their thresholds have to be chosen before there is any spread of real prices to
+        // choose them from - and a band that turns out to be wrong is worse than a plain range,
+        // because it looks like somebody decided it. A range is honest about a long tail and
+        // costs nothing to replace with bands later, since bands are a range with the numbers
+        // filled in by the caller rather than a different query.
+        //
+        // maxPrice=0 is the case that matters most: it means "free events only", and it works
+        // because free is a price of zero rather than a separate concept (ADR-0020 section 3).
+        if (request.MinPrice is { } minPrice)
+        {
+            query = query.Where(e => e.Price >= minPrice);
+        }
+
+        if (request.MaxPrice is { } maxPrice)
+        {
+            query = query.Where(e => e.Price <= maxPrice);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             // ADR-0200: the term is folded in .NET so it must be culture-free; the column is

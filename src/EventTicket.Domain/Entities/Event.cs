@@ -29,6 +29,28 @@ public class Event : BaseEntity
 
     public int Capacity { get; set; }
 
+    /// <summary>
+    /// What one ticket to this event costs, in Turkish lira. <b>Zero means free</b>, and a free
+    /// event skips checkout entirely - the participant registers exactly the way they do today
+    /// (ADR-0020 §3).
+    ///
+    /// <c>decimal</c> and <c>numeric(10,2)</c>, never a floating-point type: money that does not
+    /// add up exactly becomes a total nobody can reconcile, and the reconciling happens in
+    /// somebody else's module.
+    ///
+    /// Not nullable. "We do not know the price" is not true of any row - every event that
+    /// existed before this field was free, and the migration says so.
+    ///
+    /// There is no currency column, deliberately: one with the same value in every row looks
+    /// like support for several and is not (ADR-0020 §2). The symbol is the frontend's, and
+    /// follows the chosen language.
+    ///
+    /// <b>A ticket never reads this to find out what it cost.</b> It carries its own
+    /// <c>PricePaid</c>, snapshotted when it was issued, so raising the price in March cannot
+    /// silently rewrite what somebody paid in January (ADR-0020 §1). That column is Intern 3's.
+    /// </summary>
+    public decimal Price { get; set; }
+
     public EventStatus Status { get; set; } = EventStatus.Draft;
 
     /// <summary>
