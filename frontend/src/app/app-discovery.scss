@@ -17,23 +17,12 @@
 }
 
 .app-header__discovery-trigger {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
-  font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--hdr-border);
-  border-radius: 999px;
-  background: var(--hdr-control-bg);
   color: var(--hdr-text);
-  cursor: pointer;
   transition: background-color 150ms ease;
-}
-
-.app-header__discovery-trigger:hover {
-  background: var(--hdr-control-bg-hover);
 }
 
 .app-header__discovery-trigger-caret {
@@ -97,21 +86,8 @@
 
 .app-header__discovery-submit {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 2.3rem;
   height: 2.3rem;
-  border: none;
-  border-radius: 50%;
-  background: var(--colour-primary);
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.app-header__discovery-submit:hover {
-  background: var(--colour-primary-dark);
 }
 
 .app-header__discovery-submit svg {
@@ -135,33 +111,34 @@
   gap: 0.5rem;
 }
 
+// A category tile and a date tab are the same control in two shapes, and these seven
+// declarations were written out in full for each. `font: inherit` stays ahead of the
+// per-shape `font-size` below, because the shorthand resets it.
+.app-header__discovery-tile,
+.app-header__discovery-tab {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--colour-border);
+  background: var(--colour-background);
+  color: var(--colour-text-muted);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
 .app-header__discovery-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.4rem;
   padding: 0.65rem 0.4rem;
-  border: 1px solid var(--colour-border);
   border-radius: calc(var(--radius, 8px) - 1px);
-  background: var(--colour-background);
-  color: var(--colour-text-muted);
-  font: inherit;
   font-size: 0.76rem;
-  font-weight: 600;
   text-align: center;
-  cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
 .app-header__discovery-tile:hover {
   color: var(--colour-text);
   border-color: var(--colour-border-strong, var(--colour-border));
-}
-
-.app-header__discovery-tile--active {
-  background: var(--colour-primary);
-  border-color: var(--colour-primary);
-  color: #fff;
 }
 
 .app-header__discovery-tile-icon {
@@ -177,22 +154,18 @@
 }
 
 .app-header__discovery-tab {
-  font: inherit;
   font-size: 0.8rem;
-  font-weight: 600;
   padding: 0.4rem 0.85rem;
-  border: 1px solid var(--colour-border);
   border-radius: 999px;
-  background: var(--colour-background);
-  color: var(--colour-text-muted);
-  cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
 .app-header__discovery-tab:hover {
   color: var(--colour-text);
 }
 
+// A chosen tile and a chosen tab are the same state, and were the same three declarations
+// written twice.
+.app-header__discovery-tile--active,
 .app-header__discovery-tab--active {
   background: var(--colour-primary);
   border-color: var(--colour-primary);
@@ -203,16 +176,7 @@
   width: 100%;
   margin-top: 1.1rem;
   padding: 0.65rem;
-  border: none;
   border-radius: 999px;
-  background: var(--colour-primary);
-  color: #fff;
   font: inherit;
   font-weight: 700;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.app-header__discovery-submit-panel:hover {
-  background: var(--colour-primary-dark);
 }

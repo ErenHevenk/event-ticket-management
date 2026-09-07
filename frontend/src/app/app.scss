@@ -74,26 +74,41 @@
   position: relative;
 }
 
-.app-header__avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.35rem;
-  height: 2.35rem;
+// The header's three primary-coloured controls - the avatar, the round search submit beside
+// the Kategoriler trigger, and the panel's full-width one - were the same five declarations
+// written out three times, and the same hover written out three times after that.
+.app-header__avatar,
+.app-header__discovery-submit,
+.app-header__discovery-submit-panel {
   border: none;
-  border-radius: 50%;
   background: var(--colour-primary);
   color: #fff;
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.95rem;
-  line-height: 1;
   cursor: pointer;
   transition: background-color 150ms ease;
 }
 
-.app-header__avatar:hover {
+.app-header__avatar:hover,
+.app-header__discovery-submit:hover,
+.app-header__discovery-submit-panel:hover {
   background: var(--colour-primary-dark);
+}
+
+// Two of the three are the same circle as well.
+.app-header__avatar,
+.app-header__discovery-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.app-header__avatar {
+  width: 2.35rem;
+  height: 2.35rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 .app-header__menu--account {
@@ -142,24 +157,36 @@
   position: relative;
 }
 
-.app-header__language-toggle {
+// The two pills sitting on the header's own gradient - the language badge and the
+// Kategoriler trigger further down - are the same control at two sizes. These seven
+// declarations were written out for each; only the gap, the type size, the padding and the
+// resting colour actually differ.
+.app-header__language-toggle,
+.app-header__discovery-trigger {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
   font: inherit;
-  font-size: 0.82rem;
-  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
   border: 1px solid var(--hdr-border);
   border-radius: 999px;
   background: var(--hdr-control-bg);
-  color: var(--hdr-text-muted);
   cursor: pointer;
+}
+
+.app-header__language-toggle:hover,
+.app-header__discovery-trigger:hover {
+  background: var(--hdr-control-bg-hover);
+}
+
+.app-header__language-toggle {
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+  color: var(--hdr-text-muted);
   transition: color 150ms ease, background-color 150ms ease;
 }
 
 .app-header__language-toggle:hover {
   color: var(--hdr-text);
-  background: var(--hdr-control-bg-hover);
 }
 
 .app-header__flag {
