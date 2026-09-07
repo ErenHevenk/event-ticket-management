@@ -1,7 +1,10 @@
 # Data model
 
-PostgreSQL 18. Five migrations: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`,
-`AddEventRejectionReason`, `AddEventRequiredFields`.
+PostgreSQL 18. Seven migrations: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`,
+`AddEventRejectionReason`, `AddPasswordResetTokens`, `AddEventRequiredFields`,
+`AddAttendeeSnapshotToTickets`. The count above was already one behind (missing
+`AddPasswordResetTokens`) before this one added a seventh - counted from the migrations
+folder itself, not carried forward from whatever the last edit said.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -115,24 +118,44 @@ move it out of one.
 | --- | --- | --- |
 | `id` | uuid | PK |
 | `event_id` | uuid | FK events, `Cascade` |
-| `user_id` | uuid | FK users, `Restrict` |
+| `user_id` | uuid | FK users, `Restrict` - the account that registered, not necessarily the attendee (see below) |
 | `ticket_number` | varchar(40) | **unique**, human-readable |
 | `qr_token` | varchar(128) | **unique**, the secret the door scans |
 | `status` | varchar(30) | `Active` `Cancelled` `CheckedIn` |
+| `attendee_first_name` | varchar(100) | nullable |
+| `attendee_surname` | varchar(100) | nullable |
+| `attendee_date_of_birth` | date | nullable - a birth date, not an age (ADR-0019 §3) |
+| `attendee_gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` |
+| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `Other` |
+| `attendee_id_number` | varchar(50) | nullable, **raw** - masked only at the DTO boundary, never at rest (ADR-0019 §5) |
 | `created_date` | timestamptz | |
 | `xmin` | system column | concurrency token, mapped to `Version` |
 
-Two indexes carry rules rather than just speed:
+**The six `attendee_*` columns are the attendee this ticket was issued to, snapshotted at
+that moment - never joined against `users` later (ADR-0306).** A ticket bought for a friend
+has no profile to join against, and a profile edited afterward must not rewrite a ticket
+already issued. All six are nullable regardless of what an event's own `event_required_fields`
+set asks for, because that set is not known at this table's level - a column has no way to
+say "not applicable to this row" other than null. `attendee_first_name`/`attendee_surname`
+being null (an old ticket issued before this existed, or a promoted waitlist entry that was
+never asked) falls back to the account's own name wherever a ticket's attendee is displayed.
+
+One index used to carry a rule; it now carries only performance:
 
 ```sql
-CREATE UNIQUE INDEX ux_tickets_event_user_active
+CREATE INDEX ix_tickets_event_user_active
   ON tickets (event_id, user_id)
   WHERE status <> 'Cancelled';
 ```
 
-A user may hold at most one ticket per event **that still occupies a seat**. Handing a
-ticket back frees both the seat and the right to register again. A partial index says
-exactly that; a plain unique index would also block re-registration after a cancellation.
+Until ADR-0306 this was `ux_tickets_event_user_active`, **unique** - a user could hold at
+most one ticket per event that still occupied a seat, the partial filter being what let
+re-registration after a cancellation through where a plain unique index would not.
+Registering friends needed several tickets per person per event, capped at ten rather than
+one, which a unique index cannot express - the cap is now counted (`TicketRules.
+IsWithinPersonalCap`) inside the same row lock that already guards capacity (ADR-0300),
+guaranteed by the lock rather than by this index. The index survives, minus `IsUnique()`,
+purely so that count query still has one to use.
 
 `xmin` as the concurrency token means an update carries the row version it read. Two doors
 updating the same ticket at the same moment: the second `UPDATE` matches zero rows and

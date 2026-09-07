@@ -1278,6 +1278,133 @@ Istanbul" against the seeded venues, whose address already ends in the city - fi
 `venueLocation()` on `TicketDetailPage`, which appends the city only when the address does not
 already end with it.
 
+## ADR-0306 - Attendee details live as columns on the ticket, and the ten-ticket cap is counted inside the capacity lock
+
+**Status:** accepted
+
+Issue #78, completing the two things ADR-0019 left as this module's own call: how attendee
+details are stored, and what replaces Rule 5 now that one account may hold several tickets
+for the same event.
+
+### Columns on `Ticket`, not a child table
+
+Six nullable columns - `attendee_first_name`, `attendee_surname`, `attendee_date_of_birth`,
+`attendee_gender`, `attendee_nationality`, `attendee_id_number` - added directly to
+`tickets`, not a satellite table joined in.
+
+`event_required_fields` (ADR-0019 §1, #77) is a child table for a real reason: an event's
+required-field set is a variable-sized selection from a fixed vocabulary, and "add a
+seventh field" needs to be a row rather than a migration on a wide table. An attendee
+snapshot has no such shape - it is exactly six fields, always, once per ticket, never
+repeated. There is already a precedent for a single nullable column added directly for a
+narrower reason (`events.rejection_reason`), and a 1:1 satellite table here would only be
+indirection: every read site (the registration response, the ticket detail page, My tickets,
+the CSV export, the dashboard's distribution source) would join for data that is
+semantically part of the ticket row itself.
+
+**All six are nullable regardless of which entity shape won.** `event_required_fields` says
+which fields an event asked for, but that is not known at the `Ticket` layer, and #77's own
+field set may not exist for an event created before it did. A column has no way to say "not
+applicable to this ticket" other than null, so nullability was never the design question -
+only where the columns lived was.
+
+**`attendee_date_of_birth` is a `DateOnly`, not a `DateTimeOffset`.** ADR-0004 mandates
+`DateTimeOffset` for an *instant*; a birth date was never one - it is the reason ADR-0019 §3
+exists at all ("date of birth, not age"). `DateOnly` maps to PostgreSQL's `date` natively and
+cannot carry the timezone-ambiguity problem ADR-0004 guards against, because there is no time
+component to be ambiguous. The first `DateOnly` in this codebase; noted here so it reads as a
+deliberate fit rather than an oversight.
+
+**`attendee_gender` and `attendee_nationality` match `AttendeeDistributionAggregator`'s own
+vocabulary character for character** - `Female`/`Male`/`PreferNotToSay`, and `UnitedKingdom`/
+`Turkiye`/`Deutschland`/`Russia`/`Italia`/`Other` (native spelling, matching the aggregator's
+own constants, not the English "Germany"/"Italy" a first draft of this enum used). The
+aggregator string-matches an unrecognised value into "Other" or "prefer not to say" rather
+than erroring, which is exactly the kind of mismatch that goes undetected until a real German
+attendee's chart entry quietly lands in the wrong slice - caught here by reading
+`AttendeeDistributionAggregator.cs` directly rather than re-deriving the vocabulary from
+ADR-0019's prose a second time. There is no "Other" gender for the same reason: the
+aggregator has never had a bucket for one.
+
+### The ten-ticket cap is counted inside the same row lock capacity already uses
+
+Rule 5 was "no second registration for the same event," guaranteed by a partial *unique*
+index, `ux_tickets_event_user_active`. Registering friends replaces it with "at most ten,"
+which a unique index structurally cannot express - a unique index enforces *one*, not *ten*.
+
+**The count lives inside `IRowLock.OnEventAsync` (ADR-0300), the same lock Rule 4 already
+takes on the same row for the same reason - not a second mechanism beside it.** This is not a
+new instinct: Rule 4 (capacity) is guaranteed exactly this way already, by the lock alone,
+with no separate database constraint behind it (`docs/BUSINESS_RULES.md`'s own table says so).
+ADR-0011 ("rules that can be raced are enforced twice") is satisfied the same way for both -
+a handler check for a clean `409`, and the lock making check-then-write atomic so the check
+is never stale by the time the write happens. The lock *is* the second enforcement; it does
+not need a constraint standing in for one.
+
+The old unique index is dropped and replaced with a plain (non-unique) partial index of the
+same shape, `ix_tickets_event_user_active` on `(event_id, user_id) WHERE status <>
+'Cancelled'` - kept purely so the personal-cap count query still has an index to use, since
+dropping it entirely would turn every registration into a sequential scan of the event's
+tickets.
+
+**Registering several attendees at once is all-or-none**, inside that same lock: one count
+against `TicketRules.IsWithinPersonalCap` and one against `TicketRules.HasSeatsLeftForParty`
+(does the *whole* party fit, not "is one more seat free"), then a loop issuing every ticket
+under one `SaveChangesAsync` and one lock commit. A refused party leaves zero tickets, never
+some of them.
+
+**A real bug, found while building the batch loop, not by the suite**: `TicketIssuer`'s
+ticket-number collision check only queried the database. Issuing several tickets in one loop
+under one `SaveChangesAsync` means a sibling drawn earlier in the same loop is staged in this
+`DbContext` but not yet saved - a database-only check cannot see it, so two attendees in the
+same party could draw the same random ticket number and only find out when the single batched
+insert failed. Fixed by also checking `context.Tickets.Local` (EF Core's view over
+not-yet-saved tracked entities) before falling back to the database check - the exact
+`.Local`-vs-database split this project's own testing guidance already names as a common
+blind spot, just discovered in a new place. Mutation-checked: forcing the generator to return
+the same candidate for two attendees in one party reproduces the collision with the fix
+removed, and is caught by asserting the two tickets end up with distinct numbers, not by any
+constraint - the in-memory test provider does not enforce the unique index either way.
+
+**`IAttendeeDistributionSource` (#79's own seam, built by Intern 4 ahead of this) is
+implemented here too, as `TicketAttendeeDistributionSource`**, replacing the
+`EmptyAttendeeDistributionSource` placeholder now that both halves it was waiting on exist -
+the event's field set (#77) and ticket attendee snapshots (this ADR). Its own file has one
+of the two real risks worth naming again: the raw enum columns are projected out of the
+`Select` that gets translated to SQL, and turned into their string form only afterward, in
+memory - calling `.ToString()` on a converted-enum column inside a SQL-translated projection
+is exactly the trap `docs/TESTING.md` warns about, since the in-memory test provider would
+evaluate it happily either way.
+
+### What this deliberately does not do yet
+
+**The identity number's masking (`AttendeeIdentityMasking.MaskLast4`, last four digits, DTO
+boundary only) and the audit trail / CSV export guarantees (ADR-0019 §5) are structural, not
+policy** - `IAuditTrail.Record` only ever takes an entity name and id, never field values, so
+it cannot carry the ID number by construction; `AttendeeCsvFormatter`'s `AttendeeRow` simply
+has no field for it. Both were true before this ADR and remain true after it; nothing here
+added a way for either to leak.
+
+**Registration does not yet gate which of the six fields it asks for against
+`event_required_fields`.** That gate is a frontend/request-shaping concern once the
+multi-attendee registration form exists, not a data-model one - this ADR's own scope is the
+shape attendee data is stored and capped in, which does not depend on knowing which subset of
+it any one event actually required. Over-collecting into nullable columns now costs nothing
+that gating later cannot fix.
+
+**The My tickets screen does not yet group by event**, and the multi-attendee registration
+form does not yet exist on the frontend - `TicketApiService.register()` still sends an empty
+body and reads a single ticket back. `TicketListItemDto` and the registration response both
+already carry `attendeeName`/the six snapshot fields so that frontend work has something to
+render; wiring it up is the next slice, not this one.
+
+**Verified**: `dotnet test` - 532 backend tests, all mutation-checked claims above re-run and
+confirmed red for the right reason, green again after reverting. **Not yet verified**: the
+migration against a real running PostgreSQL, and the two-races-both-ways harness
+`docs/TESTING.md` asks for (oversell, and cap-exceeded) - both need the local Postgres
+container, which was not available while this was written. Recorded here rather than
+silently skipped; see the pull request for whether they were completed before merge.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

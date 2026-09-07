@@ -18,14 +18,24 @@ public sealed class RegisterForEventCommandHandler(
     IQrCodeGenerator qrCodeGenerator,
     ITicketNumberGenerator ticketNumberGenerator,
     IAuditTrail auditTrail)
-    : IRequestHandler<RegisterForEventCommand, TicketDetailsDto>
+    : IRequestHandler<RegisterForEventCommand, IReadOnlyList<TicketDetailsDto>>
 {
-    public async Task<TicketDetailsDto> Handle(RegisterForEventCommand request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TicketDetailsDto>> Handle(
+        RegisterForEventCommand request, CancellationToken cancellationToken)
     {
         var userId = currentUser.RequireUserId();
 
-        // Rule 4: the event row stays locked from here until the commit below, so no other
-        // registration for it can slip a ticket in between the count and the insert.
+        // An absent or empty list means exactly one, unattributed ticket - what registration
+        // did before attendee details existed, so a caller that has not been updated to send
+        // any keeps working exactly as it did.
+        var attendees = request.Attendees.Count > 0
+            ? request.Attendees
+            : [new AttendeeDetails(null, null, null, null, null, null)];
+
+        // Rule 4 and Rule 5's replacement both live inside this one lock: the event row stays
+        // locked from here until the commit below, so no other registration for it - self or
+        // friends, this caller or another - can slip a ticket in between either count and the
+        // insert (ADR-0306).
         await using var @lock = await rowLock.OnEventAsync(request.EventId, cancellationToken);
 
         var @event = await context.Events
@@ -45,60 +55,97 @@ public sealed class RegisterForEventCommandHandler(
             throw new ConflictException("Registration is not open for this event.");
         }
 
-        // Rule 5 - decided here for a clean, specific 409; ux_tickets_event_user_active
-        // guarantees it even where this check and another request race each other. Checked
-        // before capacity so a participant who already holds the event's last seat is told
-        // they're already registered, not that the event is full.
-        var alreadyRegistered = await context.Tickets
-            .AnyAsync(
+        // Rule 5's replacement: at most ten tickets per person per event, counting only seats
+        // still held. Checked before capacity, the same ordering the old single-ticket rule
+        // used, so a participant already at the cap is told that rather than that the event
+        // is full.
+        var existingActiveForUser = await context.Tickets
+            .CountAsync(
                 ticket => ticket.EventId == request.EventId
                     && ticket.UserId == userId
                     && ticket.Status != TicketStatus.Cancelled,
                 cancellationToken);
 
-        if (alreadyRegistered)
+        if (!TicketRules.IsWithinPersonalCap(existingActiveForUser, attendees.Count))
         {
-            throw new ConflictException("You already have a ticket for this event.");
+            throw new ConflictException(
+                $"You already hold {existingActiveForUser} ticket(s) for this event; " +
+                $"registering {attendees.Count} more would pass the " +
+                $"{TicketRules.MaxTicketsPerPersonPerEvent}-ticket limit.",
+                TicketErrorCodes.PersonalCapExceeded);
         }
 
         var occupiedSeats = await context.Tickets
             .Where(ticket => ticket.EventId == request.EventId && ticket.Status != TicketStatus.Cancelled)
             .CountAsync(cancellationToken);
 
-        if (!TicketRules.HasSeatsLeft(@event.Capacity, occupiedSeats))
+        if (!TicketRules.HasSeatsLeftForParty(@event.Capacity, occupiedSeats, attendees.Count))
         {
-            throw new ConflictException("This event is fully booked.");
+            var availableSeats = @event.Capacity - occupiedSeats;
+
+            // register-button.ts string-matches this exact message (FULLY_BOOKED_DETAIL) to
+            // decide whether to offer the waitlist - reword it and the offer silently stops
+            // appearing. The shortfall case below is new and carries its own code instead,
+            // since "fully booked" would be misleading when three of five seats exist.
+            if (availableSeats <= 0)
+            {
+                throw new ConflictException("This event is fully booked.");
+            }
+
+            throw new ConflictException(
+                $"Only {availableSeats} seat(s) are left for this event; you asked for {attendees.Count}.",
+                TicketErrorCodes.NotEnoughSeatsForParty);
         }
 
-        var ticket = await TicketIssuer.IssueAsync(
-            context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken);
+        var tickets = new List<Ticket>(attendees.Count);
+        foreach (var attendee in attendees)
+        {
+            tickets.Add(await TicketIssuer.IssueAsync(
+                context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken, attendee));
+        }
 
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
 
-        // A ticket cannot be un-issued through the API - cancelling leaves a Cancelled row,
-        // not a deleted one - so this is the only record of who claimed the seat and when.
-        auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
+        // One row per ticket, matching how a single registration was always recorded - not
+        // one combined "party registered" entry.
+        foreach (var ticket in tickets)
+        {
+            // A ticket cannot be un-issued through the API - cancelling leaves a Cancelled
+            // row, not a deleted one - so this is the only record of who claimed the seat and
+            // when. Never the attendee payload itself (ADR-0019 decision 5) - Record only ever
+            // takes an entity name and id, never field values, so there is nothing here that
+            // could carry the ID number even by accident.
+            auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
+        }
 
-        var attendeeName = await context.Users
+        // Only needed as a fallback for a ticket with no snapshotted name - an attendee who
+        // was never asked (an old caller sending no attendees, or a promoted waitlist entry).
+        var accountName = await context.Users
             .AsNoTracking()
             .Where(user => user.Id == userId)
             .Select(user => user.Name)
             .SingleAsync(cancellationToken);
 
-        return new TicketDetailsDto(
-            ticket.Id,
-            ticket.EventId,
-            @event.Title,
-            @event.StartDate,
-            @event.Category!.Name,
-            @event.Venue!.Name,
-            @event.Venue!.Address,
-            @event.Venue!.City,
-            ticket.TicketNumber,
-            attendeeName,
-            qrCodeGenerator.ToPngDataUri(ticket.QrToken),
-            ticket.Status,
-            ticket.CreatedDate);
+        return tickets
+            .Select(ticket => new TicketDetailsDto(
+                ticket.Id,
+                ticket.EventId,
+                @event.Title,
+                @event.StartDate,
+                @event.Category!.Name,
+                @event.Venue!.Name,
+                @event.Venue!.Address,
+                @event.Venue!.City,
+                ticket.TicketNumber,
+                AttendeeNaming.Resolve(ticket.AttendeeFirstName, ticket.AttendeeSurname, accountName),
+                ticket.AttendeeDateOfBirth,
+                ticket.AttendeeGender,
+                ticket.AttendeeNationality,
+                AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
+                qrCodeGenerator.ToPngDataUri(ticket.QrToken),
+                ticket.Status,
+                ticket.CreatedDate))
+            .ToList();
     }
 }

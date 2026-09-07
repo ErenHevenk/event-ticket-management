@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-521 backend tests and 340 in the browser. xUnit and NSubstitute on one side
+532 backend tests and 340 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -99,6 +99,16 @@ an artificial delay between the read and the write (temporary, for this measurem
 what made the window reliably overlap. A race that doesn't reproduce on the first try is not
 evidence it isn't there.
 
+**Owed and not yet paid: the ten-ticket personal cap (ADR-0306) needs the same two-column
+treatment, both ways it can be raced** - two registrations for the same participant at the
+same event overselling past ten, and a multi-attendee party racing the cap the same way
+capacity is raced above. The handler-level tests prove the count is read and compared
+correctly against the in-memory provider; they cannot prove the lock actually serializes two
+concurrent requests, for the identical reason the venue claim and capacity checks above
+needed a real PostgreSQL run rather than a unit test. Not done here because the local
+Postgres container was not running while this was written - recorded as owed rather than
+skipped silently. Whoever next touches this lock should run it before trusting it further.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
@@ -179,6 +189,17 @@ Every negative suite here has been mutation-checked:
   (it kept the colliding number instead of retrying) and
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
+- The same function's new `.Local` check (ADR-0306 - catches a sibling ticket staged earlier
+  in the same multi-attendee batch, not yet saved) deleted, leaving only the database check.
+  `Two_attendees_in_the_same_party_never_draw_the_same_ticket_number` went red - with a
+  generator forced to return the same candidate twice, both attendees drew it, since neither
+  was in the database yet for the other to see.
+- `TicketRules.IsWithinPersonalCap` replaced with a constant `true`. Exactly the two tests
+  that depend on the ten-ticket cap actually refusing went red -
+  `Refuses_a_registration_that_would_pass_the_ten_ticket_personal_cap` and
+  `Registering_a_party_that_would_exceed_the_personal_cap_issues_no_tickets_at_all` - and
+  nothing else, confirming the cap is what those two are testing and not some other guard
+  underneath it.
 - `WaitlistRules.IsFull` loosened from `>=` to `>`. Three tests went red: the boundary case
   in `WaitlistRulesTests`, and the two `JoinWaitlistCommandHandlerTests` that depend on a
   seat-for-seat-full event actually counting as full.

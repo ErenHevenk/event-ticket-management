@@ -1,4 +1,5 @@
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,18 +14,38 @@ public sealed class GetUserTicketsQueryHandler(IApplicationDbContext context, IC
     {
         var userId = currentUser.RequireUserId();
 
-        return await context.Tickets
+        var rows = await context.Tickets
             .AsNoTracking()
             .Where(ticket => ticket.UserId == userId)
             .OrderByDescending(ticket => ticket.CreatedDate)
-            .Select(ticket => new TicketListItemDto(
+            .Select(ticket => new
+            {
                 ticket.Id,
                 ticket.EventId,
-                ticket.Event!.Title,
-                ticket.Event!.StartDate,
+                EventTitle = ticket.Event!.Title,
+                EventStartDate = ticket.Event!.StartDate,
+                AccountName = ticket.User!.Name,
+                ticket.AttendeeFirstName,
+                ticket.AttendeeSurname,
                 ticket.TicketNumber,
                 ticket.Status,
-                ticket.CreatedDate))
+                ticket.CreatedDate
+            })
             .ToListAsync(cancellationToken);
+
+        // The name fallback runs here, in memory, after the SQL projection above rather than
+        // inside it - see GetTicketDetailsQueryHandler for why that split matters against a
+        // real provider.
+        return rows
+            .Select(row => new TicketListItemDto(
+                row.Id,
+                row.EventId,
+                row.EventTitle,
+                row.EventStartDate,
+                row.TicketNumber,
+                AttendeeNaming.Resolve(row.AttendeeFirstName, row.AttendeeSurname, row.AccountName),
+                row.Status,
+                row.CreatedDate))
+            .ToList();
     }
 }

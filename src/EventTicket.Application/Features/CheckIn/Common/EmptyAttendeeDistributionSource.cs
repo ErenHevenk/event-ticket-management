@@ -3,10 +3,11 @@ using EventTicket.Application.Common.Interfaces;
 namespace EventTicket.Application.Features.CheckIn.Common;
 
 /// <summary>
-/// The stand-in until Intern 3's ticket snapshots and Intern 2's field set exist. Every
-/// event looks like it asked for nothing, so the dashboard draws no chart area at all —
-/// Situation 101, not a fake pie. Intern 3 replaces this registration; last <c>AddScoped</c>
-/// in Infrastructure wins.
+/// Was the production registration until ticket snapshots and the event's field set both
+/// existed - see <c>TicketAttendeeDistributionSource</c>, which replaced it in
+/// <c>DependencyInjection.cs</c>. Kept as a fixture: every event still looks like it asked
+/// for nothing, which is Situation 101 exactly, and tests that want that state should
+/// construct this rather than a mock that has to be told to return it.
 /// </summary>
 public sealed class EmptyAttendeeDistributionSource : IAttendeeDistributionSource
 {

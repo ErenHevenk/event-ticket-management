@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 492 backend tests and 339 Angular tests, every negative suite mutation-checked.
+- 532 backend tests and 339 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -139,7 +139,13 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [ ] **Attendee details: on the ticket, friends, and My tickets (#78).** Details snapshotted
       per ticket rather than read from the profile; several tickets per person per event, capped
       at ten; **Rule 5 and `ux_tickets_event_user_active` are replaced, not merely dropped**;
-      My tickets groups by event and drills in
+      My tickets groups by event and drills in. **Data-model half done (ADR-0306)**: the six
+      snapshot columns, the ten-ticket cap counted inside the capacity lock, atomic
+      all-or-none multi-attendee registration, ID-number masking at the DTO boundary, and
+      `TicketAttendeeDistributionSource` for #79's charts. **Still open**: the two-races-both-
+      ways check against real PostgreSQL, the multi-attendee registration form, and My
+      tickets grouping - none of those depend on `event_required_fields` gating which fields
+      to show, so they are the next slice, not blocked on #77's frontend half
 
 ### Intern 4 - Check-in and the live dashboard
 
@@ -308,7 +314,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 492 backend, 339 Angular |
+| Basic unit tests | **done** - 532 backend, 339 Angular |
 
 ### Bonus features
 
