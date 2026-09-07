@@ -2,18 +2,17 @@
   // The navbar's own palette, deliberately fixed rather than drawn from the page's
   // light/dark tokens: a printed logo does not invert when the room lights go down, and a
   // navbar reading as "the app's colour" rather than "the current theme's surface colour"
-  // is what actually gives it a brand identity distinct from the body beneath it. The
-  // gradient reaches all the way to the brand blue used for the logo and primary buttons,
-  // rather than staying inside one flat navy, so it reads as alive rather than corporate.
-  --hdr-bg-start: #0f7a85;
-  --hdr-bg-mid: #dd6b45;
-  --hdr-bg-end: #c1487a;
+  // is what actually gives it a brand identity distinct from the body beneath it. Deep
+  // violet into a warm gold - a ticket stub's foil edge, not a generic corporate gradient.
+  --hdr-bg-start: #241041;
+  --hdr-bg-mid: #7c2d6b;
+  --hdr-bg-end: #c98a1f;
   --hdr-text: #eef1f8;
-  --hdr-text-muted: #a7b1c6;
+  --hdr-text-muted: #c9bfe0;
   --hdr-border: rgb(255 255 255 / 16%);
   --hdr-control-bg: rgb(255 255 255 / 8%);
   --hdr-control-bg-hover: rgb(255 255 255 / 16%);
-  --hdr-accent: #ffe0b3;
+  --hdr-accent: #ffffff;
 
   position: sticky;
   top: 0;
@@ -233,6 +232,40 @@
 
 .app-header__menu-option:hover {
   background: var(--colour-background);
+}
+
+// A coloured accent at rest reads as washed-out at this size - the same problem the eye
+// icon had on the sign-in card earlier. Bold and the same near-black as Sign out keeps it
+// sharp; the brand colour shows up on hover instead, same as Sign out's danger colour does.
+.app-header__menu-option--primary {
+  font-weight: 600;
+}
+
+.app-header__menu-option--primary:hover {
+  background: var(--colour-background);
+  color: var(--colour-primary-dark);
+}
+
+.app-header__menu-option--primary:hover .app-header__menu-icon {
+  color: var(--colour-primary-dark);
+}
+
+.app-header__menu-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--colour-text-muted);
+}
+
+// Sign out reads as a boundary you are crossing, not a neutral list item next to it - the
+// same reason a destructive button elsewhere in the app is not styled like the others.
+.app-header__menu-option--danger .app-header__menu-icon {
+  color: var(--colour-danger);
+}
+
+.app-header__menu-option--danger:hover {
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
 }
 
 .app-header__menu-option--active {
