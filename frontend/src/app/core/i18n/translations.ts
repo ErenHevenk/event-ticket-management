@@ -5,11 +5,14 @@ import { Language } from './languages';
  * key missing from another language falls back to it rather than to the raw key, so a screen
  * that has not been translated yet reads as English, not as `profile.title`.
  *
- * Coverage today is the header, the screens Intern 1 owns (sign-in, sign-up, access-denied,
- * profile), parts of the event screens, and Intern 4's check-in and live dashboard. Tickets,
- * reports and feedback are still English regardless of the language picked, the same way
- * AuditLog started on one module and is being extended one handler at a time. Adding a screen
- * here is adding its keys to all six objects below; nothing else has to change to pick them up.
+ * Coverage today is 21 of 27 templates: the header, the screens Intern 1 owns (sign-in,
+ * sign-up, access-denied, profile), venues, categories, reports, Intern 4's check-in and live
+ * dashboard, the feedback screens, the assist components, and the shared star rating. Still
+ * English regardless of the language picked: the four ticket templates, and two of the five
+ * event ones (`event-detail` and `event-status-badge`) - see #83. The module is extended one
+ * screen at a time, the same way AuditLog started on one module and grew one handler at a
+ * time. Adding a screen here is adding its keys to all six objects below; nothing else has to
+ * change to pick them up.
  */
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   en: {

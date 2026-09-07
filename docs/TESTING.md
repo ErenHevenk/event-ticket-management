@@ -5,7 +5,7 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-521 backend tests and 353 in the browser. xUnit and NSubstitute on one side
+521 backend tests and 358 in the browser. xUnit and NSubstitute on one side
 where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
 
 ## What is tested where
@@ -412,9 +412,13 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- **The rendered pixels.** There is no browser on the machines this was written on. The screen
-  tests assert structure and requests; whether the result looks right is still a job for a
-  person with a browser open.
+- **The rendered pixels.** jsdom has no layout engine and does not evaluate media queries, so
+  "this screen is centred" and "reduced motion stops the animation" are not assertions that can
+  be written here at all - the first passes against the broken version and the second cannot be
+  expressed. The screen tests assert structure and requests. Anything about layout, contrast or
+  motion is checked by driving a real browser over CDP from a scratchpad harness outside the
+  repository, and the pull request says which check was run rather than pointing at a test that
+  could not have failed.
 - Screens that do not exist yet. Each owner covers their own as they land. The event screens
   and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
   `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
@@ -471,3 +475,25 @@ content it is supposed to draw.
   comment at all when only whitespace was typed`.
 
 Each was reverted and the suite went green again.
+
+### Mutations tried on the language tests
+
+A translation test is the easy kind to write green and leave useless: assert that a Turkish
+string is present and it passes whether or not the English one is still there beside it. All
+three of these were run for real.
+
+- One heading in `organizer-feedback-panel.html` put back to a literal `Comments`. `reads in
+  the chosen language` went red on `expected '...' not to contain 'Comments'` - the negative
+  half of the assertion is what caught it, and without it the test would have stayed green.
+- `AI_FAILURE_MESSAGES.RateLimited` put back to its English sentence. `translates an assist
+  failure` went red. That test switches language *after* the failure has already been decided,
+  which is the case a message resolved at failure time cannot pass.
+- The 409 branch of `describeSubmitError` changed from `error.error?.detail ?? key` to the bare
+  key, dropping the reason the API worded itself. Two tests went red, including the pre-existing
+  `shows what the API said when it refuses a second review`.
+
+Each was reverted and the suite went green again.
+
+Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
+not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
+or restore from a copy.
