@@ -27,7 +27,7 @@ describe('TranslationService', () => {
   });
 
   it('ignores a stored value that is not one of the offered languages', () => {
-    localStorage.setItem('eventticket.language', 'fr');
+    localStorage.setItem('eventticket.language', 'xx');
 
     expect(TestBed.inject(TranslationService).language()).toBe('en');
   });
