@@ -193,11 +193,30 @@ the query itself, so rule 1 does not depend on the caller passing a filter.
 
 Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
-`page` (default 1), `pageSize` (default 20, max 100).
+`minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
 
 `city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
 list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
 matches nothing.
+
+`minPrice` and `maxPrice` are **inclusive** bounds in lira, and either may stand alone. A
+range rather than named bands, which #107 left open: band thresholds have to be chosen before
+there is any spread of real prices to choose them from, and a band that turns out wrong is
+worse than a plain range because it looks like somebody decided it. Bands are a range with the
+numbers filled in by the caller, so a panel can still offer them without a second parameter.
+
+**`maxPrice=0` is how you ask for free events**, and it works because free is a price of zero
+rather than a separate concept (ADR-0020 §3). There is deliberately no `free=true` — it would
+be a second way to say the same thing, and the two would eventually disagree.
+
+| Status | When |
+| --- | --- |
+| `400` | a negative bound, or `maxPrice` below `minPrice` |
+
+An inverted range is refused rather than answered with an empty page, the same as the date
+range above and for the same reason: it can only ever be empty, so answering it would hide the
+mistake instead of reporting it.
+
 
 `200 OK`:
 
