@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { sceneFor } from './ticket-intro.scenes';
 
 /**
- * A one-off, category-themed burst over the ticket - sparks firing in from both sides and one
- * larger prop popping in the middle, themed to read as "music", "theatre", "sports" and so on.
- * It never hides the ticket: it plays on top of it the instant this component mounts, and a
- * CSS animation with nothing looping is the whole lifecycle - no timer, nothing to skip, and
- * nothing for `TicketDetailPage` to own. See ADR-0305.
+ * A category-themed scene over the ticket, covering the viewport behind it - a one-off burst of
+ * sparks firing in from both sides, plus a backdrop, fireworks and per-scene props that keep
+ * looping for as long as the ticket stays on screen. It never hides the ticket: it plays on top
+ * of it the instant this component mounts, and it is a CSS animation throughout - no timer,
+ * nothing to skip, and nothing for `TicketDetailPage` to own. See ADR-0305.
  */
 @Component({
   selector: 'app-ticket-intro',

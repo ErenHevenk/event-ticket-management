@@ -458,11 +458,14 @@
   }
 }
 
+/* `animation: none` alone stops movement, but it does not hide anything whose hidden state
+   *is* the animation's first keyframe - the firework streaks, the flash and several per-scene
+   props (the spotlight cones, the campfire glow...) are fully opaque and untransformed at rest,
+   so killing their animation left them painted on screen as static debris rather than removing
+   them. `display: none` on the whole overlay sidesteps auditing every current and future prop's
+   base state one by one: the ticket never needed the scene, under `reduce` or otherwise. */
 @media (prefers-reduced-motion: reduce) {
-  .ticket-intro,
-  .ticket-intro *,
-  .ticket-intro *::before,
-  .ticket-intro *::after {
-    animation: none !important;
+  .ticket-intro {
+    display: none;
   }
 }

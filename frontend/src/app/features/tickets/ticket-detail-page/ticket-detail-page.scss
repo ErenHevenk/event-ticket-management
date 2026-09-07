@@ -8,11 +8,17 @@
   gap: 1.25rem;
 }
 
+/* `app-ticket-intro` is `position: fixed`, covering the browser viewport rather than this
+   page's own content - see its own stylesheet and ADR-0305. Its opaque background is what
+   keeps this link readable against whichever scene is playing behind it, in either theme. */
 .ticket-detail__back {
   align-self: flex-start;
   color: var(--colour-text-muted);
   text-decoration: none;
   font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--colour-surface);
 }
 
 .ticket-detail__back:hover,
@@ -20,8 +26,6 @@
   text-decoration: underline;
 }
 
-/* Positions `app-ticket-intro` (absolutely positioned, see its own :host) against the stub
-   it plays over, rather than the whole page. */
 .ticket-detail__stage {
   position: relative;
   width: 100%;
@@ -258,9 +262,12 @@
   gap: 0.75rem;
 }
 
+/* An opaque background, not `none` - this button sits over `app-ticket-intro`'s full-viewport
+   scene (see `.ticket-detail__back` above), and needs to read the same way regardless of what
+   is playing behind it. */
 .ticket-detail__cancel {
   color: var(--colour-danger);
-  background: none;
+  background: var(--colour-surface);
   border: 1px solid var(--colour-danger);
   border-radius: var(--radius);
   padding: 0.5rem 1rem;

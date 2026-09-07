@@ -1346,6 +1346,40 @@ real browser screenshot. Worth remembering next time a prop is a plain `<span>`:
 `display` explicitly, or position it, and don't assume the other one buys you the first for
 free.
 
+### Update: reduced motion left debris, light theme lost its own background underneath
+
+Caught in review (PR #85 at `909f99c`), three real bugs the suite could not have caught - `jsdom`
+has no layout engine and no media queries, which is exactly why all three needed a real browser
+to find.
+
+**`prefers-reduced-motion: reduce` stopped every animation but hid nothing.**
+`animation: none !important` freezes an element exactly where its own, non-animated style
+already puts it. The firework streaks, the flash, and props like the music scene's spotlight
+cones are fully opaque and untransformed at rest by design - their hidden state was always the
+animation's first keyframe, not their base style - so freezing them left static coloured bars
+and cones on screen instead of nothing. `.ticket-intro { display: none }` under the reduce query
+replaces the kill switch: it removes the whole overlay outright rather than requiring every
+current and future prop's resting state to be individually audited for what it looks like
+frozen.
+
+**The full-viewport backdrop swallowed the page's own background, and two controls fell below
+WCAG AA in light theme against it**: `← My tickets` measured 5.41:1 on the ordinary page
+background and 3.38:1 on the scene, `Cancel ticket` 5.11:1 against 3.58:1 - both normal-size
+text, so both need 4.5:1 and both missed it. Dark theme was already fine (7.12:1 / 5.36:1)
+because the page was already dark and the scene changes it little. Fixed by giving both controls
+their own opaque `--colour-surface` plate rather than pulling the scene's reach in - the
+full-page scene stays exactly the deliberate choice described above; only the two controls that
+must read correctly regardless of what is playing behind them changed.
+
+**The docblock on `TicketIntro` still described the first design** - "a CSS animation with
+nothing looping is the whole lifecycle" was true before the fireworks became a real, looping
+display, and is not any more. Corrected there; this ADR's own Update heading above already had
+the looping design right and needed no change.
+
+Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` now renders the
+plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
+legible with the scene playing behind them in both themes.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

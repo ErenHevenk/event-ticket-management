@@ -82,7 +82,7 @@
            ADR-0305. A fresh `ticket()` value (a different id, or this one reloading) always
            remounts this, so the burst is a template child of `ticket`, not a sibling kept
            alive across a change. -->
-      <app-ticket-intro class="ticket-detail__burst" [category]="ticket.eventCategory" />
+      <app-ticket-intro [category]="ticket.eventCategory" />
     </div>
 
     @if (ticket.status === 'Active') {
