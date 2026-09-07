@@ -234,19 +234,19 @@
   background: var(--colour-background);
 }
 
-// Profile reads as clearly as Sign out does now, rather than sitting there in the plain
-// list-item colour while its neighbour got all the weight.
+// A coloured accent at rest reads as washed-out at this size - the same problem the eye
+// icon had on the sign-in card earlier. Bold and the same near-black as Sign out keeps it
+// sharp; the brand colour shows up on hover instead, same as Sign out's danger colour does.
 .app-header__menu-option--primary {
   font-weight: 600;
-  color: var(--colour-primary);
-}
-
-.app-header__menu-option--primary .app-header__menu-icon {
-  color: var(--colour-primary);
 }
 
 .app-header__menu-option--primary:hover {
   background: var(--colour-background);
+  color: var(--colour-primary-dark);
+}
+
+.app-header__menu-option--primary:hover .app-header__menu-icon {
   color: var(--colour-primary-dark);
 }
 
