@@ -13,6 +13,16 @@ export interface EventListItem {
   title: string;
   categoryId: string;
   categoryName: string;
+
+  /**
+   * The category's machine key, or null if an Admin added it (ADR-0208).
+   *
+   * Here rather than only on the categories endpoint because the two places a participant
+   * reads a category - the list card and the detail - have an event, not a Category. Without
+   * it a Turkish panel says Sinema over a card that says Cinema, which is the mixed-language
+   * outcome the decision exists to avoid, one click later.
+   */
+  categorySlug: string | null;
   venueId: string;
   venueName: string;
   startDate: string;

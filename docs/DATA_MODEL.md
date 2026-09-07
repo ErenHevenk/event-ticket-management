@@ -1,8 +1,8 @@
 # Data model
 
-PostgreSQL 18. Seven migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Eight migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
-`AddEventRequiredFields`, `AddEventPrice`.
+`AddEventRequiredFields`, `AddEventPrice`, `AddCategorySlugAndVocabulary`.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -48,6 +48,7 @@ accounts differ by a dotted capital I and both slip past the unique index.
 | --- | --- | --- |
 | `id` | uuid | PK |
 | `name` | varchar(100) | **unique** |
+| `slug` | varchar(50) | nullable, **unique where present** (`ux_categories_slug`) - the machine key for the ten the product ships; null for any an Admin adds (ADR-0208) |
 
 ### events
 

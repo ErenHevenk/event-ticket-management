@@ -22,7 +22,7 @@ import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
-import { Category } from '../../categories/categories.models';
+import { Category, categoryLabel } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { Venue } from '../../venues/venues.models';
 import { EventsApiService } from '../events-api.service';
@@ -142,6 +142,9 @@ export class EventForm {
 
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
+
+  /** ADR-0208: the shipped ten read in the chosen language, anything typed reads as typed. */
+  protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
 
   protected readonly attendeeFields = ATTENDEE_FIELDS;
   protected readonly isAttendeeFieldOptional = isAttendeeFieldOptional;

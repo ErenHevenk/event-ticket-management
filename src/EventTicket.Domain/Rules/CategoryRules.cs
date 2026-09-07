@@ -9,6 +9,12 @@ public static class CategoryRules
     public const int MaxNameLength = 100;
 
     /// <summary>
+    /// Slugs are ours and short by construction - the longest in the shipped vocabulary is
+    /// "nature-walk". Bounded so the column is not a second name field.
+    /// </summary>
+    public const int MaxSlugLength = 50;
+
+    /// <summary>
     /// The stored form of a name: surrounding space removed. Casing is left as the author
     /// typed it, because "Software" is how it should read on a badge.
     /// </summary>
