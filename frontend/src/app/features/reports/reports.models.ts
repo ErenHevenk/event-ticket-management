@@ -18,6 +18,14 @@ export interface OrganizerReport {
 export interface CategoryReportRow {
   categoryId: string;
   categoryName: string;
+
+  /**
+   * The category's machine key, or null if an Admin added it (ADR-0208).
+   *
+   * The report table is another place a category is *read*, not chosen. Without the slug it
+   * would print Cinema under a Turkish UI that already says Sinema everywhere else.
+   */
+  categorySlug: string | null;
   ticketsSold: number;
   grossRevenue: number;
 }

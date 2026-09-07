@@ -901,7 +901,8 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "categories": [
     {
       "categoryId": "01a05bd7-0000-7000-8000-000000000010",
-      "categoryName": "Software",
+      "categoryName": "Cinema",
+      "categorySlug": "cinema",
       "ticketsSold": 10,
       "grossRevenue": 0.00
     }
@@ -930,6 +931,10 @@ zero is shown, not omitted. Never `Event.Price × count`. One currency, no curre
 `categories` is a table, not a pie: money does not slice the way gender does. Rows are
 ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
 `ticketsIssued` on the event rows it rolls up.
+
+`categorySlug` is on each row for the same reason it is on the event shapes (ADR-0208). The
+screen resolves `category.{slug}` and falls back to `categoryName`, so the ten we ship read
+in the viewer's language and anything an Admin typed reads as typed.
 
 ---
 
