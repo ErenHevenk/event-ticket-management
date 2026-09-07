@@ -37,6 +37,12 @@ describe('RegisterButton', () => {
     last.dispatchEvent(new Event('input'));
   }
 
+  function fillDateOfBirth(card: HTMLElement, value: string): void {
+    const input = card.querySelector<HTMLInputElement>('input[formControlName="dateOfBirth"]')!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
   async function openFormAndFillFirstAttendee(): Promise<void> {
     buttonNamed('Register')!.click();
     await fixture.whenStable();
@@ -179,6 +185,70 @@ describe('RegisterButton', () => {
     expect(card.querySelector('select[formControlName="nationality"]')).not.toBeNull();
     expect(card.querySelector('input[formControlName="dateOfBirth"]')).toBeNull();
     expect(card.querySelector('input[formControlName="idNumber"]')).toBeNull();
+  });
+
+  // The test above proves the extra fields are *drawn* for the event's own selection. These
+  // two prove they are also *required*, which is a different question and was the bug: the
+  // form used to be built in a field initialiser, before the input was bound, so attendee 1
+  // rendered the field with no validator on it while attendee 2 was correct. Asserting on
+  // attendee 2 as well is what makes the pair meaningful - a fix that broke both equally
+  // would still pass either one alone.
+  it('will not submit attendee 1 with a required field left empty', async () => {
+    fixture.componentRef.setInput('requiredAttendeeFields', ['FirstName', 'Surname', 'DateOfBirth']);
+    await fixture.whenStable();
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    fillName(attendeeCards()[0], 'Pat', 'Participant');
+    await fixture.whenStable();
+
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    http.expectNone(REGISTER_URL);
+  });
+
+  it('will not submit a later attendee with a required field left empty', async () => {
+    fixture.componentRef.setInput('requiredAttendeeFields', ['FirstName', 'Surname', 'DateOfBirth']);
+    await fixture.whenStable();
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    fillName(attendeeCards()[0], 'Pat', 'Participant');
+    fillDateOfBirth(attendeeCards()[0], '1995-04-01');
+    await fixture.whenStable();
+
+    buttonNamed('Add another person')!.click();
+    await fixture.whenStable();
+
+    // Attendee 2's name is filled but their birth date is not.
+    fillName(attendeeCards()[1], 'Friend', 'One');
+    await fixture.whenStable();
+
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    http.expectNone(REGISTER_URL);
+  });
+
+  it('submits once every attendee has the fields this event collects', async () => {
+    fixture.componentRef.setInput('requiredAttendeeFields', ['FirstName', 'Surname', 'DateOfBirth']);
+    await fixture.whenStable();
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    fillName(attendeeCards()[0], 'Pat', 'Participant');
+    fillDateOfBirth(attendeeCards()[0], '1995-04-01');
+    await fixture.whenStable();
+
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    const request = http.expectOne(REGISTER_URL);
+    expect(request.request.body.attendees[0].dateOfBirth).toBe('1995-04-01');
   });
 
   it("shows the backend's reason when registration is refused", async () => {

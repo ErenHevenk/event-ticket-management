@@ -64,6 +64,20 @@ public static class EventRules
         && now >= @event.RegistrationStartDate
         && now <= @event.RegistrationEndDate;
 
+    /// <summary>
+    /// Whether an event has finished, which is the whole of the past/upcoming split
+    /// (ADR-0020 §7). One comparison against a column that is always right - status is a
+    /// different question, and an event that ended an hour ago is past whatever its row says.
+    ///
+    /// The boundary is half-open, the same convention as Overlaps and for the same reason
+    /// (ADR-0202): an event occupies [StartDate, EndDate), so at exactly EndDate it is over.
+    /// An event ending at 12:00 is past at 12:00, not at 12:00:00.001.
+    ///
+    /// GetPublicEventsQueryHandler repeats this in SQL because a predicate cannot be
+    /// translated; a handler test pins the two together.
+    /// </summary>
+    public static bool HasEnded(DateTimeOffset endDate, DateTimeOffset now) => endDate <= now;
+
     /// <summary>Rule 11: an organizer manages their own events, an admin manages all of them.</summary>
     public static bool CanBeManagedBy(Guid organizerId, Guid userId, UserRole role) =>
         role is UserRole.Admin || organizerId == userId;

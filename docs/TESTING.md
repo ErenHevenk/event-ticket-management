@@ -5,8 +5,9 @@ dotnet test          # the backend
 cd frontend && npm test   # the Angular screens
 ```
 
-597 backend tests and 409 in the browser. xUnit and NSubstitute on one side
-where a stub is easier than a hand-written fake, vitest through `ng test` on the other.
+Run those two for the current numbers - they are not written down anywhere, on purpose.
+xUnit and NSubstitute on one side where a stub is easier than a hand-written fake, vitest
+through `ng test` on the other.
 
 ## What is tested where
 
@@ -98,6 +99,31 @@ waitlist before the other had already committed and removed the entry it promote
 an artificial delay between the read and the write (temporary, for this measurement only) is
 what made the window reliably overlap. A race that doesn't reproduce on the first try is not
 evidence it isn't there.
+
+**The promotion path enforces the personal cap, and that needed measuring rather than
+reasoning about.** Not a race - a plain missing check - but the same discipline applies,
+because the in-memory provider cannot tell you whether the grouped count it happily evaluates
+survives translation to SQL. Run against the container end to end: a one-seat event, `p1`
+holding the seat and `p2` waitlisted, the organizer then raising capacity to twelve, `p2`
+registering a party of ten while their waitlist entry is still sitting there, and finally `p1`
+cancelling.
+
+```
+with the cap check on the promotion       without it
+  204 -> p1 active=0, p2 active=10          204 -> p1 active=0, p2 active=11
+  p2's waitlist entry kept, passed over     ** eleventh ticket, past the ten-cap, silently **
+```
+
+Both columns came from the real endpoints against the real database, the second by deleting
+the check and rebuilding. The setup is worth reading as the finding itself: **nothing removes
+a waitlist entry when that account registers directly, and `UpdateEvent` guards only
+*reducing* capacity**, so "already at the cap and still at the front of the queue" needs no
+concurrency at all - just an organizer adding seats.
+
+The grouped `heldPerWaiter` query is the reason this had to run against Postgres rather than
+stopping at a green handler test: `GroupBy(...).Select(g => new { g.Key, g.Count() })` is
+exactly the shape the in-memory provider evaluates in memory without ever asking whether
+Npgsql can translate it. It can - confirmed by the 204 above, with a non-empty group.
 
 **The ten-ticket personal cap (ADR-0306) is raced too, both ways it can go wrong** -
 `tools/race-registration.py`, the same shape as `race-checkin.py`: real JWTs minted straight

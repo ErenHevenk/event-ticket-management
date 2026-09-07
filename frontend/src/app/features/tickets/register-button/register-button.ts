@@ -76,6 +76,18 @@ export class RegisterButton {
     () => this.wasFullyBooked() && this.waitlistEntry() === null,
   );
 
+  /**
+   * The array here is a placeholder that fixes the form's *type* and is never shown.
+   *
+   * A field initialiser runs during construction, and signal inputs are not bound until
+   * after that - so `newAttendeeGroup()` called from here reads `requiredAttendeeFields()`
+   * while it still holds its default, and builds a group validating only the two names
+   * whatever this event actually collects. The template reads the same signal at render
+   * time, after binding, so the extra fields would be *drawn* with no `required` on them.
+   *
+   * `openForm()` replaces this with a group built after binding, which is the one the
+   * participant ever fills in. Do not move that back up here.
+   */
   protected readonly form = this.fb.nonNullable.group({
     attendees: this.fb.array([this.newAttendeeGroup()]),
   });
@@ -98,6 +110,10 @@ export class RegisterButton {
   }
 
   protected openForm(): void {
+    // Built here rather than in the field initialiser, so the validators come from this
+    // event's own requiredAttendeeFields rather than from the input's default - see the
+    // comment on `form`. Same rebuild `cancelForm()` already does.
+    this.form.setControl('attendees', this.fb.array([this.newAttendeeGroup()]));
     this.formOpen.set(true);
   }
 

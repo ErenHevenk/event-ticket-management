@@ -97,7 +97,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(), CancellationToken.None);
 
         Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Draft);
@@ -124,7 +124,7 @@ public class EventQueryHandlerTests
             startHour: index,
             endHour: index + 1))]);
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(PageSize: 100), CancellationToken.None);
 
         var listed = result.Items.Select(e => e.Status).OrderBy(status => status).ToList();
@@ -147,7 +147,7 @@ public class EventQueryHandlerTests
         // "Is it still on?" is a question a participant needs answered, not hidden.
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(), CancellationToken.None);
 
         var cancelled = Assert.Single(result.Items, e => e.Id == CancelledId);
@@ -159,7 +159,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(), CancellationToken.None);
 
         var starts = result.Items.Select(e => e.StartDate).ToList();
@@ -176,7 +176,7 @@ public class EventQueryHandlerTests
         // term is folded with the ambient culture instead of the invariant one.
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(Search: term), CancellationToken.None);
 
         Assert.Equal("Istanbul Angular Summit", Assert.Single(result.Items).Title);
@@ -187,7 +187,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(CategoryId: EventWorld.MusicId), CancellationToken.None);
 
         Assert.Equal("Jazz Night", Assert.Single(result.Items).Title);
@@ -200,7 +200,7 @@ public class EventQueryHandlerTests
         // while the organizer is still typing.
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(VenueId: EventWorld.SmallRoomId), CancellationToken.None);
 
         Assert.Equal("Jazz Night", Assert.Single(result.Items).Title);
@@ -214,7 +214,7 @@ public class EventQueryHandlerTests
         // the actual discriminating.
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(City: "istanbul"), CancellationToken.None);
 
         Assert.Equal(3, result.TotalCount);
@@ -225,7 +225,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(City: "Ankara"), CancellationToken.None);
 
         Assert.Empty(result.Items);
@@ -236,7 +236,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(Status: EventStatus.Published), CancellationToken.None);
 
         Assert.All(result.Items, e => Assert.Equal(EventStatus.Published, e.Status));
@@ -248,7 +248,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context).Handle(
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock()).Handle(
             new GetPublicEventsQuery(
                 StartingFrom: EventWorld.At(12),
                 StartingBefore: EventWorld.At(20)),
@@ -267,7 +267,7 @@ public class EventQueryHandlerTests
     {
         await using var context = Arrange();
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(Page: 1, PageSize: 2), CancellationToken.None);
 
         Assert.Equal(2, result.Items.Count);
@@ -378,7 +378,7 @@ public class EventQueryHandlerTests
             EventWorld.NewEvent(title: "Cheap", status: EventStatus.Published, price: 50m, startHour: 11, endHour: 12),
             EventWorld.NewEvent(title: "Dear", status: EventStatus.Published, price: 500m, startHour: 13, endHour: 14));
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(MinPrice: 50m, PageSize: 100), CancellationToken.None);
 
         Assert.Equal(["Cheap", "Dear"], result.Items.Select(e => e.Title).Order());
@@ -394,7 +394,7 @@ public class EventQueryHandlerTests
             EventWorld.NewEvent(title: "Exactly fifty", status: EventStatus.Published, price: 50m, startHour: 9, endHour: 10),
             EventWorld.NewEvent(title: "Exactly two hundred", status: EventStatus.Published, price: 200m, startHour: 11, endHour: 12));
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(MinPrice: 50m, MaxPrice: 200m, PageSize: 100), CancellationToken.None);
 
         Assert.Equal(2, result.Items.Count);
@@ -411,7 +411,7 @@ public class EventQueryHandlerTests
             EventWorld.NewEvent(title: "Free", status: EventStatus.Published, price: 0m, startHour: 9, endHour: 10),
             EventWorld.NewEvent(title: "A lira", status: EventStatus.Published, price: 1m, startHour: 11, endHour: 12));
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(MaxPrice: 0m, PageSize: 100), CancellationToken.None);
 
         Assert.Equal(["Free"], result.Items.Select(e => e.Title));
@@ -427,9 +427,251 @@ public class EventQueryHandlerTests
             EventWorld.NewEvent(title: "Draft one", status: EventStatus.Draft, price: 10m, startHour: 9, endHour: 10),
             EventWorld.NewEvent(title: "Published one", status: EventStatus.Published, price: 10m, startHour: 11, endHour: 12));
 
-        var result = await new GetPublicEventsQueryHandler(context)
+        var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(MinPrice: 0m, PageSize: 100), CancellationToken.None);
 
         Assert.Equal(["Published one"], result.Items.Select(e => e.Title));
+    }
+
+    // --- past and upcoming (ADR-0020 §7) -------------------------------------------------
+
+    /// <summary>Noon on the day these events are scheduled, so morning is past and evening is not.</summary>
+    private static FakeClock Noon() => new(EventWorld.At(12));
+
+    private static ApplicationDbContext ATimelineAroundNoon()
+    {
+        var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Breakfast talk", status: EventStatus.Published, startHour: 8, endHour: 9),
+            EventWorld.NewEvent(title: "Ends exactly at noon", status: EventStatus.Published, startHour: 10, endHour: 12),
+            EventWorld.NewEvent(title: "Running over noon", status: EventStatus.Published, startHour: 11, endHour: 14),
+            EventWorld.NewEvent(title: "Evening concert", status: EventStatus.Published, startHour: 18, endHour: 20));
+
+        return context;
+    }
+
+    [Fact]
+    public async Task Upcoming_leaves_out_what_has_already_finished()
+    {
+        await using var context = ATimelineAroundNoon();
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Upcoming, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(["Evening concert", "Running over noon"], result.Items.Select(e => e.Title).Order());
+    }
+
+    [Fact]
+    public async Task Past_is_everything_that_has_finished()
+    {
+        await using var context = ATimelineAroundNoon();
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(["Breakfast talk", "Ends exactly at noon"], result.Items.Select(e => e.Title).Order());
+    }
+
+    [Fact]
+    public async Task An_event_that_ends_at_this_very_instant_is_past()
+    {
+        // The boundary, stated rather than left to whichever way the comparison happened to
+        // fall. It is half-open, the same convention as venue occupancy (ADR-0202): an event
+        // owns [StartDate, EndDate), so the moment EndDate arrives it is over - which is
+        // exactly why a talk may start at noon in a room a workshop vacated at noon.
+        //
+        // Flip it and the two sides of this endpoint disagree with the booking rule about
+        // what "12:00" means.
+        await using var context = ATimelineAroundNoon();
+
+        var past = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        var upcoming = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Upcoming, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Contains(past.Items, e => e.Title == "Ends exactly at noon");
+        Assert.DoesNotContain(upcoming.Items, e => e.Title == "Ends exactly at noon");
+    }
+
+    [Fact]
+    public async Task An_event_running_right_now_is_upcoming_rather_than_past()
+    {
+        // "Upcoming" reads like "has not started", and it deliberately does not mean that.
+        // An event happening around you has not finished, and dropping it from both sides
+        // would leave a row belonging to neither list.
+        await using var context = ATimelineAroundNoon();
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Upcoming, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Contains(result.Items, e => e.Title == "Running over noon");
+    }
+
+    [Fact]
+    public async Task The_two_sides_together_are_the_unfiltered_list()
+    {
+        // Exhaustive and disjoint. Written with the same comparison on both sides, an event
+        // would fall into both lists or into neither, and this is the test that notices.
+        await using var context = ATimelineAroundNoon();
+
+        var all = await new GetPublicEventsQueryHandler(context, Noon())
+            .Handle(new GetPublicEventsQuery(PageSize: 100), CancellationToken.None);
+
+        var past = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        var upcoming = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Upcoming, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(4, all.TotalCount);
+        Assert.Equal(all.TotalCount, past.TotalCount + upcoming.TotalCount);
+        Assert.Empty(past.Items.Select(e => e.Id).Intersect(upcoming.Items.Select(e => e.Id)));
+    }
+
+    [Fact]
+    public async Task Leaving_the_timeframe_out_lists_both_sides()
+    {
+        // The behaviour that was here before the parameter existed.
+        await using var context = ATimelineAroundNoon();
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon())
+            .Handle(new GetPublicEventsQuery(PageSize: 100), CancellationToken.None);
+
+        Assert.Equal(4, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task The_split_follows_the_end_date_and_not_the_status()
+    {
+        // ADR-0020 §7, and the reason this is not just status=Completed. Completed is set by
+        // a transition that can lag, so an event that ended this morning is past while still
+        // reading Published - and a cancelled evening event has not happened yet.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Finished but still Published", status: EventStatus.Published, startHour: 8, endHour: 9),
+            EventWorld.NewEvent(title: "Cancelled but still to come", status: EventStatus.Cancelled, startHour: 18, endHour: 20));
+
+        var past = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(["Finished but still Published"], past.Items.Select(e => e.Title));
+    }
+
+    [Fact]
+    public async Task The_timeframe_and_the_status_filter_narrow_together()
+    {
+        // Two independent questions, so they AND. Asking for cancelled events that are still
+        // to come is a reasonable thing to want, and neither filter may swallow the other.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Cancelled and over", status: EventStatus.Cancelled, startHour: 8, endHour: 9),
+            EventWorld.NewEvent(title: "Cancelled and to come", status: EventStatus.Cancelled, startHour: 18, endHour: 20),
+            EventWorld.NewEvent(title: "Published and to come", status: EventStatus.Published, startHour: 15, endHour: 16));
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(
+                Status: EventStatus.Cancelled,
+                Timeframe: EventTimeframe.Upcoming,
+                PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(["Cancelled and to come"], result.Items.Select(e => e.Title));
+    }
+
+    [Fact]
+    public async Task The_timeframe_filter_does_not_disturb_the_draft_filter()
+    {
+        // Rule 1 again. A draft that finished yesterday is still nobody's business.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Draft and over", status: EventStatus.Draft, startHour: 8, endHour: 9),
+            EventWorld.NewEvent(title: "Published and over", status: EventStatus.Published, startHour: 10, endHour: 11));
+
+        var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        Assert.Equal(["Published and over"], result.Items.Select(e => e.Title));
+    }
+
+    [Fact]
+    public async Task The_listed_events_are_exactly_what_the_end_date_rule_says()
+    {
+        // The handler cannot call EventRules.HasEnded - a predicate does not translate to SQL
+        // - so it spells the same comparison out in a Where. The same drift risk, and the
+        // same kind of pin, as the visibility test above: this walks every hour of the day
+        // and fails the moment the rule and the query disagree about any of them, whichever
+        // one moved. The boundary hour is in the set on purpose.
+        await using var context = EventWorld.Create();
+
+        var hours = Enumerable.Range(1, 20).ToList();
+
+        context.Seed([.. hours.Select(hour => EventWorld.NewEvent(
+            title: $"Ends at {hour}",
+            status: EventStatus.Published,
+            // Different rooms: the venue rules are not what is under test here.
+            venueId: hour % 2 == 0 ? EventWorld.MainHallId : EventWorld.SmallRoomId,
+            startHour: 0,
+            endHour: hour))]);
+
+        var clock = Noon();
+
+        var past = await new GetPublicEventsQueryHandler(context, clock).Handle(
+            new GetPublicEventsQuery(Timeframe: EventTimeframe.Past, PageSize: 100),
+            CancellationToken.None);
+
+        var expected = hours
+            .Where(hour => EventRules.HasEnded(EventWorld.At(hour), clock.UtcNow))
+            .Select(hour => $"Ends at {hour}")
+            .Order()
+            .ToList();
+
+        Assert.Equal(expected, past.Items.Select(e => e.Title).Order());
+        Assert.NotEmpty(expected);
+    }
+
+    // --- the timeframe a caller may ask for ----------------------------------------------
+
+    [Theory]
+    [InlineData(EventTimeframe.Upcoming)]
+    [InlineData(EventTimeframe.Past)]
+    public void Either_timeframe_is_accepted(EventTimeframe timeframe)
+    {
+        var result = new GetPublicEventsQueryValidator()
+            .Validate(new GetPublicEventsQuery(Timeframe: timeframe));
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void No_timeframe_at_all_is_accepted()
+    {
+        var result = new GetPublicEventsQueryValidator().Validate(new GetPublicEventsQuery());
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void A_timeframe_outside_the_enum_is_refused()
+    {
+        // Both timeframe=99 and timeframe=Yesterday are already refused with 400 by the
+        // scalar enum binder, checked against the running API rather than assumed - so this
+        // rule guards the in-process caller, who can hand over a cast nobody checked. The
+        // cast below is how that caller arrives, and it is the only way to reach the rule.
+        var result = new GetPublicEventsQueryValidator()
+            .Validate(new GetPublicEventsQuery(Timeframe: (EventTimeframe)99));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error =>
+            error.PropertyName == nameof(GetPublicEventsQuery.Timeframe));
     }
 }
