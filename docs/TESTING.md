@@ -6,8 +6,7 @@ cd frontend && npm test   # the Angular screens
 ```
 
 
-548 backend tests and 384 in the browser. xUnit and NSubstitute on one side
-
+550 backend tests and 381 in the browser. xUnit and NSubstitute on one side
 
 
 ## What is tested where
@@ -296,7 +295,8 @@ Check-in (Intern 4), same ritual:
 - `EventRules.AllowsCheckIn` made to return `true` for `Draft`. `Refuses_when_the_event_is_not_admitting`
   went red.
 - `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
-  went red.
+  went red. The same mutation on the revenue handler turns
+  `A_cancelled_ticket_is_not_sold_and_is_not_revenue` red.
 
 Approval gate, organizer half (Intern 2), same ritual:
 
