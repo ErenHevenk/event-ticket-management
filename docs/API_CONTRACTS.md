@@ -193,6 +193,7 @@ matches nothing.
       "registrationStartDate": "2026-09-15T00:00:00+00:00",
       "registrationEndDate": "2026-10-15T10:00:00+00:00",
       "capacity": 100,
+      "price": 0,
       "status": "Published",
       "rejectionReason": null,
       "imageUrl": null
@@ -248,6 +249,7 @@ One event in full. **Any signed-in user**, with one exception.
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "status": "Draft",
   "rejectionReason": null,
   "requiredAttendeeFields": ["FirstName", "Gender", "Surname"],
@@ -279,6 +281,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "requiredAttendeeFields": ["Gender", "Nationality"]
 }
 ```
@@ -287,7 +290,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, or an attendee detail outside the vocabulary |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -316,6 +319,48 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
+
+### The ticket price
+
+**This is the field #108, #109 and #110 build against.** Every event carries one, and it is on
+the list shape as well as the detail one — a scalar column, so no join per row, unlike
+`requiredAttendeeFields`.
+
+```json
+"price": 249.50
+```
+
+| | |
+| --- | --- |
+| Type | `numeric(10,2)` in the database, `decimal` in C#, a JSON number on the wire |
+| Range | `>= 0`. **Zero means free** |
+| Nullable | **No.** "We do not know the price" is not true of any event |
+| Currency | Turkish lira, always. There is no currency field (ADR-0020 §2) |
+
+**Zero is free, and free is not a special case.** A free event skips checkout entirely and
+registers exactly the way it did before tickets were sold — no cart line, no payment step, no
+order reference (ADR-0020 §3). Every event that existed before this field was added has
+`price: 0`, which is what keeps every flow that works today working.
+
+**Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
+add up exactly becomes a total nobody can reconcile — and the reconciling happens on the live
+dashboard and the organizer reports, two modules away from where the mistake would be made.
+
+**A ticket does not read this to find out what it cost.** It carries its own `pricePaid`,
+written when it was issued (ADR-0020 §1, Intern 3's column). Joining to the event instead would
+mean an organizer raising the price in March silently rewrites what somebody paid in January,
+and the revenue figures change without a row being touched. Same seam as the attendee details,
+failing the same way.
+
+**Formatting belongs to the client.** The API sends a number; the symbol, the grouping and the
+decimal separator follow the chosen language.
+
+| Status | When |
+| --- | --- |
+| `400` | a negative price, or more than two decimal places |
+
+Two decimal places are rejected rather than rounded: `10.005` silently becoming `10.01` is a
+price the organizer never typed and would never be told about.
 
 ### The attendee details an event collects
 
