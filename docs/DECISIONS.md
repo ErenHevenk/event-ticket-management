@@ -616,8 +616,9 @@ Left to whoever owns them: where the cart lives and how long it survives (Intern
 price filter is a range or a set of bands, and whether past events are a tab, a toggle or a
 separate route (Intern 2); whether the receipt is a screen or a section of My tickets (Interns 3
 and 5); and whether revenue on the live dashboard moves over SignalR or is accurate as of page
-load and says so (Intern 4) - the same question ADR-0019 left open for the distribution charts,
-and it should get the same answer.
+load and says so (Intern 4) - the same question ADR-0019 left open for the distribution charts.
+**Answered in #109: page load, same as the pies.** `GET /api/events/{id}/dashboard/revenue` is
+a separate HTTP load; `DashboardUpdated` stays door counters.
 
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
