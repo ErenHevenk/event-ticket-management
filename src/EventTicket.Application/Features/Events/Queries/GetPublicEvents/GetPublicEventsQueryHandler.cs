@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 
-public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
+public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context, IDateTimeProvider clock)
     : IRequestHandler<GetPublicEventsQuery, PagedResult<EventListItemDto>>
 {
     public async Task<PagedResult<EventListItemDto>> Handle(
@@ -58,6 +58,27 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context)
         if (request.StartingBefore is { } before)
         {
             query = query.Where(e => e.StartDate < before);
+        }
+
+        // Past and upcoming, split by the end date rather than by the status (ADR-0020 §7).
+        // Status is a different question: Completed is set by a transition that can lag and
+        // Cancelled says something else entirely, so an event that ended an hour ago belongs
+        // in the past whatever its row currently reads. Both filters may be given at once and
+        // they simply AND, which is how "cancelled events I might still want to see" and
+        // "only what is still to come" stay separable.
+        //
+        // The boundary is half-open, the same convention as venue occupancy (ADR-0202): an
+        // event runs over [StartDate, EndDate), so at exactly EndDate it is already past.
+        // This repeats EventRules.HasEnded because a predicate cannot be translated to SQL -
+        // the same shape, and the same drift risk, as the rule 1 line at the top. A handler
+        // test pins the two together.
+        if (request.Timeframe is { } timeframe)
+        {
+            var now = clock.UtcNow;
+
+            query = timeframe is EventTimeframe.Past
+                ? query.Where(e => e.EndDate <= now)
+                : query.Where(e => e.EndDate > now);
         }
 
         // Inclusive at both ends, and either may stand alone.
