@@ -14,7 +14,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
-import { Category, categoryLabel } from '../../categories/categories.models';
+import {
+  Category,
+  categoryLabel,
+  eventCategoryLabel,
+} from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem } from '../events.models';
@@ -56,6 +60,10 @@ export class EventList {
 
   /** ADR-0208: the shipped ten translate, anything an Admin typed reads as typed. */
   protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
+
+  /** The card reads the same label as the tile that led to it (ADR-0208). */
+  protected readonly eventCategoryLabel = (event: EventListItem) =>
+    eventCategoryLabel(this.i18n, event);
   protected readonly cities = signal<string[]>([]);
   protected readonly categoryId = signal(this.initialParams.get('categoryId') ?? '');
   protected readonly city = signal(this.initialParams.get('city') ?? '');

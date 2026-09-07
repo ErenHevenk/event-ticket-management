@@ -147,6 +147,7 @@ describe('AdminApprovals', () => {
       organizerName: 'Olivia Organizer',
       categoryId: 'category-1',
       categoryName: 'Software',
+      categorySlug: null,
       venueId: 'venue-1',
       venueName: 'Main Auditorium',
       venueAddress: 'Teknopark Istanbul',

@@ -75,7 +75,10 @@
           {{ event.endDate | date: 'HH:mm' }}
         </p>
         <p class="events__meta">
-          {{ i18n.t('eventList.venueCategory', { venue: event.venueName, category: event.categoryName }) }}
+          {{ i18n.t('eventList.venueCategory', {
+            venue: event.venueName,
+            category: eventCategoryLabel(event)
+          }) }}
         </p>
         <p class="events__meta">{{ i18n.t('eventList.seats', { count: event.capacity }) }}</p>
       </li>
