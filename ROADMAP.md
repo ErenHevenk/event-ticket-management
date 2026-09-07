@@ -142,10 +142,11 @@ Every item is one branch and one pull request. Tick them as they merge.
       My tickets groups by event and drills in. **Data-model half done (ADR-0306)**: the six
       snapshot columns, the ten-ticket cap counted inside the capacity lock, atomic
       all-or-none multi-attendee registration, ID-number masking at the DTO boundary, and
-      `TicketAttendeeDistributionSource` for #79's charts. **Still open**: the two-races-both-
-      ways check against real PostgreSQL, the multi-attendee registration form, and My
-      tickets grouping - none of those depend on `event_required_fields` gating which fields
-      to show, so they are the next slice, not blocked on #77's frontend half
+      `TicketAttendeeDistributionSource` for #79's charts - migration and both races
+      (oversell, cap-exceeded) verified against the real API and Postgres,
+      `tools/race-registration.py`. **Still open**: the multi-attendee registration form and
+      My tickets grouping - neither depends on `event_required_fields` gating which fields to
+      show, so they are the next slice, not blocked on #77's frontend half
 
 ### Intern 4 - Check-in and the live dashboard
 

@@ -1399,11 +1399,14 @@ already carry `attendeeName`/the six snapshot fields so that frontend work has s
 render; wiring it up is the next slice, not this one.
 
 **Verified**: `dotnet test` - 532 backend tests, all mutation-checked claims above re-run and
-confirmed red for the right reason, green again after reverting. **Not yet verified**: the
-migration against a real running PostgreSQL, and the two-races-both-ways harness
-`docs/TESTING.md` asks for (oversell, and cap-exceeded) - both need the local Postgres
-container, which was not available while this was written. Recorded here rather than
-silently skipped; see the pull request for whether they were completed before merge.
+confirmed red for the right reason, green again after reverting. The migration applies
+cleanly against the real Postgres container (`dotnet ef database update`, host-side
+connection string against the mapped port) - `\d tickets` afterward shows all six columns
+nullable and `ix_tickets_event_user_active` as a plain, non-unique partial index, matching
+this ADR exactly, not just the generated C#. Both races `docs/TESTING.md` asks for -
+oversell, and the personal cap - run clean at 6 of 6 against the real API and container via
+the new `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than
+duplicated here.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 

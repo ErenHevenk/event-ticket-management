@@ -99,15 +99,27 @@ an artificial delay between the read and the write (temporary, for this measurem
 what made the window reliably overlap. A race that doesn't reproduce on the first try is not
 evidence it isn't there.
 
-**Owed and not yet paid: the ten-ticket personal cap (ADR-0306) needs the same two-column
-treatment, both ways it can be raced** - two registrations for the same participant at the
-same event overselling past ten, and a multi-attendee party racing the cap the same way
-capacity is raced above. The handler-level tests prove the count is read and compared
-correctly against the in-memory provider; they cannot prove the lock actually serializes two
-concurrent requests, for the identical reason the venue claim and capacity checks above
-needed a real PostgreSQL run rather than a unit test. Not done here because the local
-Postgres container was not running while this was written - recorded as owed rather than
-skipped silently. Whoever next touches this lock should run it before trusting it further.
+**The ten-ticket personal cap (ADR-0306) is raced too, both ways it can go wrong** -
+`tools/race-registration.py`, the same shape as `race-checkin.py`: real JWTs minted straight
+from the dev signing key, two requests fired from a thread pool both started before either is
+awaited, real rows checked in Postgres afterward rather than trusting the HTTP status alone.
+
+```
+oversell, 6 trials                        cap-exceeded, 6 trials
+  201/409 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  409/201 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  409/201 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  ... 6 of 6 clean, none oversold           ... 6 of 6 clean, cap never exceeded
+```
+
+No "without the lock" column this time - the mechanism being raced is not new,
+it is `IRowLock.OnEventAsync`, the identical lock ADR-0300 already measured with and without
+(the "without it" column there is the answer for this lock too, since it is the same one).
+What is new is that a *count*, not a unique index, sits behind Rule 5 now, and this is what
+proves the count itself is read and compared inside the lock rather than racing it.
 
 ## The in-memory provider will lie to you about LINQ
 
