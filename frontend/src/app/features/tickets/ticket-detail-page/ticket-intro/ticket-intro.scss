@@ -5,375 +5,467 @@
 
 .ticket-intro--music {
   --intro-accent: #b25be0;
-  --intro-accent-soft: #f1e3fb;
 }
 
 .ticket-intro--theatre {
   --intro-accent: #d1495b;
-  --intro-accent-soft: #fbe4e7;
 }
 
 .ticket-intro--sports {
   --intro-accent: #2f9e5c;
-  --intro-accent-soft: #e2f5e9;
 }
 
 .ticket-intro--business {
   --intro-accent: #3a5a8c;
-  --intro-accent-soft: #e4ebf5;
 }
 
 .ticket-intro--software {
   --intro-accent: #2f6feb;
-  --intro-accent-soft: #e6eefc;
+}
+
+.ticket-intro--outdoors {
+  --intro-accent: #6b8f4e;
+}
+
+.ticket-intro--travel {
+  --intro-accent: #d97b3f;
 }
 
 .ticket-intro--celebration {
   --intro-accent: #e0a02f;
-  --intro-accent-soft: #fbf0dd;
 }
 
+/* Fixed to the viewport, not the stub - the scene plays across the whole page, the way a
+   curtain rising is a room-sized thing even though only one seat matters to the person in it.
+   z-index: -1 sends it behind ordinary, non-positioned content in the same stacking context;
+   the stub has no z-index of its own, so it paints over this without needing one - see
+   ADR-0305 for why the ticket is never the thing that gets covered. */
 .ticket-intro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 2.25rem 1rem 1.5rem;
-  border: 1px solid var(--colour-border);
-  border-radius: var(--radius, 8px);
-  background: var(--colour-background);
-  text-align: center;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   overflow: hidden;
 }
 
-.ticket-intro__stage {
-  position: relative;
-  width: 100%;
-  height: 6.5rem;
-}
-
-.ticket-intro__cast {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0.75rem;
-  height: 100%;
-}
-
-.ticket-intro__figure {
-  width: 3.4rem;
-  height: 4.6rem;
-  animation: intro-bob 1.1s ease-in-out infinite;
-}
-
-.ticket-intro__cast .ticket-intro__figure:nth-child(2) {
-  width: 4rem;
-  height: 5.4rem;
-  animation-delay: 0.15s;
-}
-
-.ticket-intro__cast .ticket-intro__figure:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.ticket-intro__body {
-  fill: var(--intro-accent-soft);
-  stroke: var(--intro-accent);
-  stroke-width: 1.5;
-}
-
-.ticket-intro__head {
-  fill: var(--colour-surface);
-  stroke: var(--intro-accent);
-  stroke-width: 1.5;
-}
-
-.ticket-intro__eye {
-  fill: var(--colour-text);
-}
-
-.ticket-intro__cheek {
-  fill: var(--intro-accent);
-  opacity: 0.35;
-}
-
-.ticket-intro__mouth {
-  fill: var(--intro-accent);
-}
-
-/* Singing: the mouth opens and closes rather than sitting still. */
-.ticket-intro--music .ticket-intro__mouth {
-  animation: intro-sing 0.5s ease-in-out infinite;
-}
-
-/* Taking a bow: the whole figure tips forward and back. */
-.ticket-intro--theatre .ticket-intro__figure {
-  animation-name: intro-bow;
-}
-
-/* A livelier hop than the default bob. */
-.ticket-intro--sports .ticket-intro__figure {
-  animation-name: intro-hop;
-  animation-duration: 0.7s;
-}
-
-.ticket-intro__prop {
+.ticket-intro__burst {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  top: 50%;
+  width: 0;
+  height: 0;
 }
 
-.ticket-intro__note {
+.ticket-intro__burst--left {
+  left: 0.5rem;
+}
+
+/* A mirror, not a second set of trajectories - every particle keyframe below reads as
+   "outward and up" from its own origin, and flipping the container sends the right-hand
+   burst the other way for free. */
+.ticket-intro__burst--right {
+  right: 0.5rem;
+  transform: scaleX(-1);
+}
+
+.ticket-intro__particle {
   position: absolute;
-  top: 0.5rem;
-  width: 1.4rem;
-  height: 1.4rem;
+  top: 0;
+  left: 0;
+  width: 1.15rem;
+  height: 1.15rem;
   color: var(--intro-accent);
-  animation: intro-float 1.8s ease-in infinite;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  animation: intro-burst 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
-.ticket-intro__note:nth-child(1) {
-  left: 22%;
+/* Four distinct trajectories, reused on both sides via the mirror above - a real burst
+   scatters, it does not send every piece the same way. */
+.ticket-intro__particle--0 {
+  --burst-x: -0.6rem;
+  --burst-y: -3.4rem;
+  --burst-rot: -35deg;
   animation-delay: 0s;
 }
 
-.ticket-intro__note:nth-child(2) {
-  left: 48%;
-  animation-delay: 0.6s;
+.ticket-intro__particle--1 {
+  --burst-x: 1.9rem;
+  --burst-y: -2.3rem;
+  --burst-rot: 20deg;
+  animation-delay: 0.09s;
 }
 
-.ticket-intro__note:nth-child(3) {
-  left: 72%;
+.ticket-intro__particle--2 {
+  --burst-x: -2.1rem;
+  --burst-y: -0.9rem;
+  --burst-rot: -15deg;
+  animation-delay: 0.18s;
+}
+
+.ticket-intro__particle--3 {
+  --burst-x: 0.8rem;
+  --burst-y: -0.1rem;
+  --burst-rot: 30deg;
+  animation-delay: 0.27s;
+}
+
+.ticket-intro__confetti-piece {
+  display: block;
+  width: 100%;
+  height: 0.55rem;
+  background: var(--intro-accent);
+}
+
+@keyframes intro-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(1.05)
+      rotate(var(--burst-rot));
+  }
+}
+
+/* A dark, glowing backdrop behind the cast - the reference the request pointed at was a set of
+   dark, gradient event cards, not a flat page. Radial from where the figures stand, so the
+   glow reads as coming from the scene rather than sitting flat behind it; every scene reuses
+   its own --intro-accent rather than a second colour definition. Fades in with the cast and
+   then stays, matching the figures staying rather than the burst's fade-to-nothing - a
+   backdrop that vanished after a second while the figures kept bobbing on plain page colour
+   would look like a mistake, not a choice. */
+.ticket-intro__backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 100%,
+    color-mix(in srgb, var(--intro-accent) 55%, #0b0b14) 0%,
+    color-mix(in srgb, var(--intro-accent) 18%, #0b0b14) 45%,
+    #0b0b14 85%
+  );
+  opacity: 0;
+  animation: backdrop-in 1s ease-out forwards;
+}
+
+@keyframes backdrop-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A fixed scatter of small dots baked into one `background-image` - twenty radial gradients,
+   not twenty elements - twinkling as one layer via its own opacity keyframe. Cheap, and a
+   night sky's stars are exactly this: too small and too numerous to be worth a DOM node each. */
+.ticket-intro__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation:
+    backdrop-in 1.2s ease-out forwards,
+    stars-twinkle 3s ease-in-out 1.2s infinite;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 15%, #fff, transparent),
+    radial-gradient(1px 1px at 18% 32%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 8%, #fff, transparent),
+    radial-gradient(1px 1px at 38% 22%, #fff, transparent),
+    radial-gradient(2px 2px at 49% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 61% 28%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 72% 6%, #fff, transparent),
+    radial-gradient(1px 1px at 83% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 93% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 5% 42%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 15% 55%, #fff, transparent),
+    radial-gradient(1px 1px at 30% 48%, #fff, transparent),
+    radial-gradient(2px 2px at 45% 60%, #fff, transparent),
+    radial-gradient(1px 1px at 58% 45%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 70% 52%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 44%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 96% 58%, #fff, transparent),
+    radial-gradient(1px 1px at 12% 68%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 40% 72%, #fff, transparent),
+    radial-gradient(1px 1px at 65% 68%, #fff, transparent);
+}
+
+@keyframes stars-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --- the fireworks --------------------------------------------------------
+   Seven origins scattered across the sky, each one shape - a rocket trail that rises, then a
+   flash with twelve streaks radiating from it - reused rather than drawn seven times. A
+   streak's own rotation is fixed per streak (`--angle`, twelve of them, shared by every burst),
+   so the only thing that differs between one firework and the next is where it sits and when it
+   goes off.
+
+   All three pieces (rocket, flash, streaks) share one 2.2s cycle and repeat forever rather than
+   firing once - a real display keeps going, not a single flash that leaves the sky dark again.
+   The delays below are deliberately not evenly spaced (0s, 0.35s, 0.85s, 1.2s...) so the seven
+   loops drift in and out of sync with each other instead of ever repeating in lockstep. */
+
+.ticket-intro__fireworks {
+  position: absolute;
+  inset: 0;
+}
+
+.ticket-intro__firework {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ticket-intro__firework--0 {
+  top: 22%;
+  left: 15%;
+  --firework-color: #ffd166;
+}
+
+.ticket-intro__firework--1 {
+  top: 14%;
+  left: 78%;
+  --firework-color: #6ec8ff;
+  animation-delay: 0.35s;
+}
+
+.ticket-intro__firework--2 {
+  top: 30%;
+  left: 46%;
+  --firework-color: #ff8fd6;
+  animation-delay: 0.85s;
+}
+
+.ticket-intro__firework--3 {
+  top: 11%;
+  left: 32%;
+  --firework-color: var(--intro-accent);
   animation-delay: 1.2s;
 }
 
-.ticket-intro__spark {
-  position: absolute;
-  top: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--intro-accent);
-  animation: intro-twinkle 1.4s ease-in-out infinite;
+.ticket-intro__firework--4 {
+  top: 24%;
+  left: 91%;
+  --firework-color: #ffffff;
+  animation-delay: 1.6s;
 }
 
-.ticket-intro__spark:nth-child(1) {
-  left: 15%;
-  animation-delay: 0s;
-}
-
-.ticket-intro__spark:nth-child(2) {
-  left: 50%;
-  top: 0.75rem;
-  animation-delay: 0.4s;
-}
-
-.ticket-intro__spark:nth-child(3) {
-  left: 80%;
-  animation-delay: 0.8s;
-}
-
-.ticket-intro__ball {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 1.6rem;
-  height: 1.6rem;
-  color: var(--intro-accent);
-  transform: translateX(-50%);
-  animation: intro-bounce-across 1.4s ease-in-out infinite;
-}
-
-.ticket-intro__briefcase,
-.ticket-intro__brackets {
-  position: absolute;
-  left: 50%;
-  top: 0.25rem;
-  width: 1.8rem;
-  height: 1.8rem;
-  color: var(--intro-accent);
-  transform: translateX(-50%);
-  animation: intro-float 2.2s ease-in-out infinite;
-}
-
-.ticket-intro__confetti {
-  position: absolute;
-  top: -0.5rem;
-  width: 0.5rem;
-  height: 0.9rem;
-  background: var(--intro-accent);
-  animation: intro-confetti 1.6s linear infinite;
-}
-
-.ticket-intro__confetti:nth-child(1) {
-  left: 20%;
-  animation-delay: 0s;
-}
-
-.ticket-intro__confetti:nth-child(2) {
-  left: 42%;
-  background: var(--colour-primary);
-  animation-delay: 0.3s;
-}
-
-.ticket-intro__confetti:nth-child(3) {
-  left: 62%;
+.ticket-intro__firework--5 {
+  top: 9%;
+  left: 63%;
+  --firework-color: #8fffb0;
   animation-delay: 0.6s;
 }
 
-.ticket-intro__confetti:nth-child(4) {
-  left: 80%;
-  background: var(--colour-primary);
-  animation-delay: 0.9s;
+.ticket-intro__firework--6 {
+  top: 33%;
+  left: 8%;
+  --firework-color: #ffb37a;
+  animation-delay: 1.9s;
 }
 
-.ticket-intro__caption {
-  margin: 0;
-  color: var(--colour-text-muted);
-  font-size: 0.9rem;
+.ticket-intro__rocket {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  height: 1.6rem;
+  background: linear-gradient(to bottom, transparent, #fff);
+  transform: translate(-50%, 5rem);
+  animation: firework-rocket 2.2s linear infinite;
+  animation-delay: inherit;
 }
 
-.ticket-intro__progress {
-  width: 60%;
-  max-width: 12rem;
-  height: 0.3rem;
-  border-radius: 999px;
-  background: var(--colour-border);
-  overflow: hidden;
+.ticket-intro__flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--firework-color) 45%, transparent 75%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: firework-flash 2.2s ease-out infinite;
+  animation-delay: inherit;
 }
 
-.ticket-intro__progress span {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--intro-accent);
-  animation: intro-progress 5s linear forwards;
+.ticket-intro__streak {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 4.6rem;
+  background: linear-gradient(to top, transparent, var(--firework-color));
+  transform-origin: bottom center;
+  animation: firework-streak 2.2s cubic-bezier(0.15, 0.6, 0.3, 1) infinite;
+  animation-delay: inherit;
 }
 
-.ticket-intro__skip {
-  background: none;
-  border: none;
-  color: var(--colour-text-muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.85rem;
-  padding: 0;
-  text-decoration: underline;
+/* Twelve angles, 30 degrees apart, shared by every burst - the whole difference between one
+   streak and the next is which way it points, not a separate shape. */
+.ticket-intro__streak--0 {
+  --angle: 0deg;
+}
+.ticket-intro__streak--1 {
+  --angle: 30deg;
+}
+.ticket-intro__streak--2 {
+  --angle: 60deg;
+}
+.ticket-intro__streak--3 {
+  --angle: 90deg;
+}
+.ticket-intro__streak--4 {
+  --angle: 120deg;
+}
+.ticket-intro__streak--5 {
+  --angle: 150deg;
+}
+.ticket-intro__streak--6 {
+  --angle: 180deg;
+}
+.ticket-intro__streak--7 {
+  --angle: 210deg;
+}
+.ticket-intro__streak--8 {
+  --angle: 240deg;
+}
+.ticket-intro__streak--9 {
+  --angle: 270deg;
+}
+.ticket-intro__streak--10 {
+  --angle: 300deg;
+}
+.ticket-intro__streak--11 {
+  --angle: 330deg;
 }
 
-@keyframes intro-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-0.35rem);
-  }
-}
-
-@keyframes intro-bow {
-  0%,
-  100% {
-    transform: rotate(0deg);
-    transform-origin: 50% 100%;
-  }
-  50% {
-    transform: rotate(8deg);
-    transform-origin: 50% 100%;
-  }
-}
-
-@keyframes intro-hop {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  45% {
-    transform: translateY(-0.75rem);
-  }
-}
-
-@keyframes intro-sing {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(1.8);
-  }
-}
-
-@keyframes intro-float {
+/* One 2.2s cycle: the rocket rises for the first ~15%, the flash and streaks take it from
+   there, and the rest of the cycle is a dark pause before the next launch - a real fireworks
+   show has more sky than spark in it, and a burst that never rested would read as noise
+   rather than a display. */
+@keyframes firework-rocket {
   0% {
     opacity: 0;
-    transform: translateY(0.5rem) scale(0.8);
+    transform: translate(-50%, 5rem);
+  }
+  3% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes firework-flash {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  19% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  38% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+
+@keyframes firework-streak {
+  0%,
+  15% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(0) scaleY(0.4);
   }
   25% {
     opacity: 1;
   }
+  50% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-9rem) scaleY(1);
+  }
   100% {
     opacity: 0;
-    transform: translateY(-3rem) scale(1.05);
+    transform: rotate(var(--angle)) translateY(-9rem) scaleY(1);
   }
 }
 
-@keyframes intro-twinkle {
+/* --- the cast --------------------------------------------------------------
+   No human figures - see ADR-0305's update log. What stands in for them is one large icon
+   for the category itself, big enough to be the scene's own focal point, plus the per-scene
+   props below it (tent, campfire, spotlight...) that were never in question. -------------- */
+
+.ticket-intro__cast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.ticket-intro__icon {
+  width: 7rem;
+  height: 7rem;
+  color: var(--intro-accent);
+  opacity: 0;
+  animation:
+    icon-in 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards,
+    icon-bob 2.2s ease-in-out 0.6s infinite;
+}
+
+@keyframes icon-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes icon-bob {
   0%,
   100% {
-    opacity: 0.25;
-    transform: scale(0.7) rotate(0deg);
+    transform: translateY(0);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.05) rotate(25deg);
+    transform: translateY(-0.4rem);
   }
 }
 
-@keyframes intro-bounce-across {
-  0% {
-    transform: translate(-3.2rem, 0);
-  }
-  50% {
-    transform: translate(3.2rem, -1.5rem);
-  }
-  100% {
-    transform: translate(-3.2rem, 0);
-  }
-}
-
-@keyframes intro-confetti {
-  0% {
-    opacity: 0;
-    transform: translateY(0) rotate(0deg);
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(6rem) rotate(220deg);
-  }
-}
-
-@keyframes intro-progress {
-  from {
-    width: 0;
-  }
-  to {
-    width: 100%;
-  }
-}
-
-/* A media query adds no specificity, so a scene-scoped rule like `.ticket-intro--music
-   .ticket-intro__mouth` (0-2-0) beats a plain-class list here (0-1-0) regardless of source
-   order - found in review: three of six scenes kept animating under reduced motion, and an
-   enumerated list would just as easily miss the next scene-scoped animation someone adds.
-   `!important` on a reduced-motion kill switch is the one place it earns its keep - it has to
-   win against every animation in here, present or future, not just the ones a list remembered. */
+/* `animation: none` alone stops movement, but it does not hide anything whose hidden state
+   *is* the animation's first keyframe - the firework streaks, the flash and several per-scene
+   props (the spotlight cones, the campfire glow...) are fully opaque and untransformed at rest,
+   so killing their animation left them painted on screen as static debris rather than removing
+   them. `display: none` on the whole overlay sidesteps auditing every current and future prop's
+   base state one by one: the ticket never needed the scene, under `reduce` or otherwise. */
 @media (prefers-reduced-motion: reduce) {
-  .ticket-intro,
-  .ticket-intro *,
-  .ticket-intro *::before,
-  .ticket-intro *::after {
-    animation: none !important;
+  .ticket-intro {
+    display: none;
   }
 }
