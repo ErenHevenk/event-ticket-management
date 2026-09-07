@@ -2250,6 +2250,24 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       "Rien n'a été enregistré : certains détails sont manquants ou invalides. Ils sont indiqués ci-dessous.",
     'eventForm.imageUrl': "URL de l'image",
+
+    'eventForm.attendeeDetails': "Informations à recueillir lors de l'inscription",
+    'eventForm.attendeeDetailsIntro':
+      "Elles seront demandées à toute personne qui s'inscrit à cet événement, y compris à celles qui inscrivent un ami.",
+    'eventForm.attendeeDetailsLocked':
+      "La sélection a été figée au moment où l'événement a été soumis, car les billets sont émis sur cette base. Si un administrateur le renvoie au brouillon, elle redevient modifiable.",
+    'eventForm.attendeeAlways': 'Toujours recueilli — un billet doit porter un nom.',
+    'eventForm.attendeeDateOfBirthNote':
+      "Recueillie comme date de naissance, pour que l'âge ne soit jamais périmé.",
+    'eventForm.attendeeIdNumberNote':
+      "Cocher cette case est la seule chose qui fait demander un numéro de pièce d'identité. Il n'est conservé que pour cet événement, n'est jamais affiché en entier et n'entre ni dans les graphiques ni dans les exports.",
+
+    'attendeeField.FirstName': 'Prénom',
+    'attendeeField.Surname': 'Nom',
+    'attendeeField.DateOfBirth': 'Date de naissance',
+    'attendeeField.Gender': 'Genre',
+    'attendeeField.Nationality': 'Nationalité',
+    'attendeeField.IdNumber': "Numéro de pièce d'identité ou de passeport",
     'eventForm.save': 'Enregistrer',
     'eventForm.saveAsDraft': 'Enregistrer comme brouillon',
     'eventForm.saveAndSubmitForApproval': 'Enregistrer et soumettre pour validation',
