@@ -55,7 +55,7 @@
       }
 
       @if (canRegister()) {
-        <app-register-button [eventId]="item.id" />
+        <app-register-button [eventId]="item.id" [requiredAttendeeFields]="item.requiredAttendeeFields" />
       }
     </article>
   }

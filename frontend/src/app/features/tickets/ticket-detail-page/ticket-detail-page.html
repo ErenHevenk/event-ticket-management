@@ -25,9 +25,31 @@
             }
           </header>
 
+          <!-- The four detail rows below only appear when the event actually asked for that
+               detail (docs/API_CONTRACTS.md) - a ticket never shows a field nobody collected. -->
           <dl class="stub__facts">
             <dt>Attendee</dt>
             <dd>{{ ticket.attendeeName }}</dd>
+
+            @if (ticket.attendeeDateOfBirth) {
+              <dt>Date of birth</dt>
+              <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
+            }
+
+            @if (ticket.attendeeGender) {
+              <dt>Gender</dt>
+              <dd>{{ genderLabels[ticket.attendeeGender] }}</dd>
+            }
+
+            @if (ticket.attendeeNationality) {
+              <dt>Nationality</dt>
+              <dd>{{ nationalityLabels[ticket.attendeeNationality] }}</dd>
+            }
+
+            @if (ticket.attendeeIdNumberMasked) {
+              <dt>ID number</dt>
+              <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
+            }
 
             <dt>Venue</dt>
             <dd>{{ ticket.venueName }}</dd>

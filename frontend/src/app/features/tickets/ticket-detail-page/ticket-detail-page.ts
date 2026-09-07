@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GENDER_LABELS, NATIONALITY_LABELS } from '../attendee-value-labels';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
 import { TicketIntro } from './ticket-intro/ticket-intro';
@@ -31,6 +32,9 @@ export class TicketDetailPage {
   protected readonly confirmingCancel = signal(false);
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
+
+  protected readonly genderLabels = GENDER_LABELS;
+  protected readonly nationalityLabels = NATIONALITY_LABELS;
 
   constructor() {
     // Reacts to the route param changing (e.g. one ticket link to another) without a stale
