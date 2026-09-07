@@ -810,6 +810,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
+  "totalGrossRevenue": 0.00,
   "events": [
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000030",
@@ -820,7 +821,8 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 5,
       "occupancyRatePercentage": 25.0,
       "averageRating": 4.25,
-      "feedbackCount": 4
+      "feedbackCount": 4,
+      "grossRevenue": 0.00
     },
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000031",
@@ -831,7 +833,16 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 0,
       "occupancyRatePercentage": 0.0,
       "averageRating": null,
-      "feedbackCount": 0
+      "feedbackCount": 0,
+      "grossRevenue": 0.00
+    }
+  ],
+  "categories": [
+    {
+      "categoryId": "01a05bd7-0000-7000-8000-000000000010",
+      "categoryName": "Software",
+      "ticketsSold": 10,
+      "grossRevenue": 0.00
     }
   ]
 }
@@ -846,6 +857,18 @@ first and divided once, not a mean of each event's own row, for the same reason
 denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
 totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
 trust a number it cannot check. See ADR-0304.
+
+`totalGrossRevenue` and each row's `grossRevenue` are `decimal` (ADR-0020 §1). They sum
+`Ticket.PricePaid` for tickets that still occupy a seat (`TicketRules.OccupiesSeat`: Active
+and CheckedIn). **A cancelled ticket is not revenue** — this feature has no refunds, and a
+cancelled paid ticket must not keep inflating the total. Until Intern 3's `PricePaid` column
+exists the figure is `0.00`, which is also the honest answer for a free event (ADR-0020 §3):
+zero is shown, not omitted. Never `Event.Price × count`. One currency, no currency field
+(ADR-0020 §2); the frontend formats TRY in the chosen language.
+
+`categories` is a table, not a pie: money does not slice the way gender does. Rows are
+ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
+`ticketsIssued` on the event rows it rolls up.
 
 ---
 
@@ -1059,6 +1082,37 @@ the five languages the app offers plus `Other`.
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
 that only asked for names (or an identity number) still answers `"charts": []`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
+
+### `GET /api/events/{eventId}/dashboard/revenue`
+
+Tickets still holding a seat, and what they paid. **The organizer of that event, or an
+Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the figure does not move — the same answer the pies
+already give. Say so on the screen.
+
+`ticketsSold` is `TicketRules.OccupiesSeat` (Active + CheckedIn). A cancelled ticket is
+not sold and is not revenue. `grossRevenue` sums `Ticket.PricePaid` for those same rows,
+never `Event.Price × count` (ADR-0020 §1). Until Intern 3's column exists the money is
+`0.00`, which is also correct for a free event (ADR-0020 §3): the card shows zero, it
+does not disappear.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "ticketsSold": 20,
+  "grossRevenue": 0.00
+}
+```
 
 | Status | When |
 | --- | --- |

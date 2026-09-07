@@ -42,6 +42,10 @@ describe('OrganizerReports', () => {
       overallOccupancyRatePercentage: 41.7,
       averageRating: 4.25,
       totalFeedbackCount: 4,
+      totalGrossRevenue: 0,
+      categories: [
+        { categoryId: 'c', categoryName: 'Software', ticketsSold: 12, grossRevenue: 0 },
+      ],
       events: [
         {
           eventId: 'a',
@@ -53,6 +57,7 @@ describe('OrganizerReports', () => {
           occupancyRatePercentage: 25,
           averageRating: 4.25,
           feedbackCount: 4,
+          grossRevenue: 0,
         },
         {
           eventId: 'b',
@@ -64,6 +69,7 @@ describe('OrganizerReports', () => {
           occupancyRatePercentage: 0,
           averageRating: null,
           feedbackCount: 0,
+          grossRevenue: 0,
         },
       ],
     });
@@ -74,8 +80,10 @@ describe('OrganizerReports', () => {
     expect(text()).toContain('20'); // capacity - the Draft's 30 is not in this figure
     expect(text()).toContain('41.7'); // average occupancy
     expect(text()).toContain('4.25'); // weighted average rating - the overview number
-    expect(rows().length).toBe(2);
-    expect(rows()[1].textContent).toContain('No reviews yet');
+    expect(text()).toContain('0.00 ₺');
+    expect(text()).toContain('Software');
+    expect(rows().length).toBe(3); // one category row + two event rows
+    expect(rows()[2].textContent).toContain('No reviews yet');
   });
 
   it('says no feedback yet when there are events but none have been reviewed', async () => {
@@ -89,6 +97,8 @@ describe('OrganizerReports', () => {
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
+      totalGrossRevenue: 0,
+      categories: [{ categoryId: 'c', categoryName: 'Software', ticketsSold: 3, grossRevenue: 0 }],
       events: [
         {
           eventId: 'a',
@@ -100,6 +110,7 @@ describe('OrganizerReports', () => {
           occupancyRatePercentage: 0,
           averageRating: null,
           feedbackCount: 0,
+          grossRevenue: 0,
         },
       ],
     });
@@ -121,6 +132,8 @@ describe('OrganizerReports', () => {
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
+      totalGrossRevenue: 0,
+      categories: [],
       events: [],
     });
     await fixture.whenStable();
@@ -148,6 +161,8 @@ describe('OrganizerReports', () => {
       overallOccupancyRatePercentage: 0,
       averageRating: null,
       totalFeedbackCount: 0,
+      totalGrossRevenue: 0,
+      categories: [],
       events: [],
     });
     await fixture.whenStable();

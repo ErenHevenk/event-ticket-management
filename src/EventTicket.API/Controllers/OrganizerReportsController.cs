@@ -15,8 +15,9 @@ namespace EventTicket.API.Controllers;
 public sealed class OrganizerReportsController : ApiControllerBase
 {
     /// <summary>
-    /// Event count, ticket and check-in totals, average occupancy and rating, and a
-    /// per-event breakdown. <b>The organizer's own events, or every event for an Admin.</b>
+    /// Event count, ticket and check-in totals, average occupancy and rating, gross
+    /// taken, a per-category breakdown, and a per-event breakdown.
+    /// <b>The organizer's own events, or every event for an Admin.</b>
     /// </summary>
     [HttpGet]
     [Authorize(Roles = Roles.OrganizerOrAdmin)]

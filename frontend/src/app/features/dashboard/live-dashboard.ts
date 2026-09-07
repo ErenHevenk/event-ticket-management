@@ -1,8 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, effect, inject, input, signal } from '@angular/core';
+import { formatTry } from '../../core/i18n/format-try';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { EventHubService, HUB_EVENTS } from '../../core/realtime/event-hub.service';
-import { CheckInRecorded, DistributionChart, EventDashboardMetrics, RecentCheckIn } from '../check-in/check-in.models';
+import {
+  CheckInRecorded,
+  DistributionChart,
+  EventDashboardMetrics,
+  EventDashboardRevenue,
+  RecentCheckIn,
+} from '../check-in/check-in.models';
 import { DashboardApiService } from './dashboard-api.service';
 import { DistributionCharts } from './distribution-charts/distribution-charts';
 import { ExportAttendeesButton } from './export-attendees-button/export-attendees-button';
@@ -25,6 +32,7 @@ export class LiveDashboard implements OnDestroy {
   readonly failed = signal<string | null>(null);
   readonly metrics = signal<EventDashboardMetrics | null>(null);
   readonly charts = signal<DistributionChart[]>([]);
+  readonly revenue = signal<EventDashboardRevenue | null>(null);
 
   private unsubscribers: Array<() => void> = [];
 
@@ -54,6 +62,7 @@ export class LiveDashboard implements OnDestroy {
       },
     });
     this.loadCharts(this.eventId());
+    this.loadRevenue(this.eventId());
   }
 
   private attach(eventId: string): void {
@@ -71,6 +80,7 @@ export class LiveDashboard implements OnDestroy {
       },
     });
     this.loadCharts(eventId);
+    this.loadRevenue(eventId);
 
     void this.hub.joinEvent(eventId);
 
@@ -125,5 +135,20 @@ export class LiveDashboard implements OnDestroy {
       next: (payload) => this.charts.set(payload.charts),
       error: () => this.charts.set([]),
     });
+  }
+
+  /**
+   * Same isolation as the pies: a failed revenue load must not take the door counters
+   * with it. Hide the two extra cards rather than pretending the event is free.
+   */
+  private loadRevenue(eventId: string): void {
+    this.api.loadRevenue(eventId).subscribe({
+      next: (payload) => this.revenue.set(payload),
+      error: () => this.revenue.set(null),
+    });
+  }
+
+  protected money(amount: number): string {
+    return formatTry(amount, this.i18n.language());
   }
 }

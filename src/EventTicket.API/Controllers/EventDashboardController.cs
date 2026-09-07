@@ -2,6 +2,7 @@ using EventTicket.API.Common;
 using EventTicket.Application.Features.CheckIn.Dtos;
 using EventTicket.Application.Features.CheckIn.Queries.GetEventDashboardDistributions;
 using EventTicket.Application.Features.CheckIn.Queries.GetEventDashboardMetrics;
+using EventTicket.Application.Features.CheckIn.Queries.GetEventDashboardRevenue;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +10,9 @@ namespace EventTicket.API.Controllers;
 
 /// <summary>
 /// The initial counters for the live dashboard. Pushes after that travel over SignalR.
-/// Kept off <c>EventsController</c> so Intern 2's event CRUD does not collide with this file.
+/// Distributions and revenue are separate page-load HTTP calls — they do not ride
+/// <c>DashboardUpdated</c>. Kept off <c>EventsController</c> so Intern 2's event CRUD
+/// does not collide with this file.
 /// </summary>
 [Authorize]
 [Route("api/events/{eventId:guid}/dashboard")]
@@ -53,5 +56,26 @@ public sealed class EventDashboardController : ApiControllerBase
             new GetEventDashboardDistributionsQuery(eventId), cancellationToken);
 
         return Ok(distributions);
+    }
+
+    /// <summary>
+    /// Tickets still holding a seat, and what they paid. Accurate as of this request —
+    /// registration does not broadcast yet, so this does not move with
+    /// <c>DashboardUpdated</c>. A cancelled ticket is not sold and is not revenue.
+    /// <b>The organizer of that event, or an Admin.</b>
+    /// </summary>
+    [HttpGet("revenue")]
+    [Authorize(Roles = Roles.OrganizerOrAdmin)]
+    [ProducesResponseType(typeof(EventDashboardRevenueDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EventDashboardRevenueDto>> GetRevenue(
+        Guid eventId,
+        CancellationToken cancellationToken)
+    {
+        var revenue = await Sender.Send(
+            new GetEventDashboardRevenueQuery(eventId), cancellationToken);
+
+        return Ok(revenue);
     }
 }
