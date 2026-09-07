@@ -200,11 +200,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Shared
 
-- [ ] **Selling tickets — the whole feature (#102).** Events carry a price, participants
+- [ ] **Selling tickets — the whole feature (#105).** Events carry a price, participants
       filter by it, favourite what they like, fill a cart, buy for several people at once and
       pay on a checkout screen; past events get their own view; the category vocabulary is
-      replaced. **Split five ways, one item in each owner's section above** — #103 to #107.
-      The nine cross-cutting rulings the lead made are **ADR-0020**; **#104's price field is
+      replaced. **Split five ways, one item in each owner's section above** — #106 to #110.
+      The nine cross-cutting rulings the lead made are **ADR-0020**; **#107's price field is
       the critical path**, since four of the other five build against it, so it wants to land
       first and small — one field, one migration, the contract entry, nothing else.
       Three things the brief asked for that were already done or already assigned, checked
