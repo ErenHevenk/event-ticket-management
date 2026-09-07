@@ -113,7 +113,10 @@ if [ "$SELF_TEST" -eq 1 ]; then
   printf 'Passed!  - Failed:     0, Passed:   589, Skipped:     0, Total:   589, Duration: 1 s - EventTicket.Tests.dll (net10.0)\n' > "$tmp/en.log"
   expect "backend, English" "$(backend_count "$tmp/en.log")" "589"
 
-  printf 'Ba\xc5\x9far\xc4\xb1l\xc4\xb1!  - Ba\xc5\x9far\xc4\xb1s\xc4\xb1z:     0, Ba\xc5\x9far\xc4\xb1l\xc4\xb1:   589, Atlanan:     0, Toplam:   589, S\xc3\xbcre: 1 s - EventTicket.Tests.dll (net10.0)\n' > "$tmp/tr.log"
+  # Octal rather than \xNN. `sh` on the runners is dash, whose printf has no hex escapes and
+  # writes them through as literal text - and that text contains digits, so the parser counted
+  # them and read 1 instead of 589. It passed in Git Bash, where sh is bash, and failed on CI.
+  printf 'Ba\305\237ar\304\261l\304\261!  - Ba\305\237ar\304\261s\304\261z:     0, Ba\305\237ar\304\261l\304\261:   589, Atlanan:     0, Toplam:   589, S\303\274re: 1 s - EventTicket.Tests.dll (net10.0)\n' > "$tmp/tr.log"
   expect "backend, Turkish" "$(backend_count "$tmp/tr.log")" "589"
 
   printf 'Failed!  - Failed:     2, Passed:   587, Skipped:     0, Total:   589, Duration: 1 s\n' > "$tmp/fail.log"
