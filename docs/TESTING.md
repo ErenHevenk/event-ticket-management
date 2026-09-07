@@ -475,3 +475,26 @@ content it is supposed to draw.
   comment at all when only whitespace was typed`.
 
 Each was reverted and the suite went green again.
+
+## Keeping the two counts honest
+
+The pair at the top of this file is a fact about the repository written down by hand, so it
+goes stale on almost every pull request and conflicts on nearly every merge (#73). Nobody is
+at fault: two people adding tests the same afternoon both make it wrong.
+
+CI now measures and compares, and **warns rather than fails**:
+
+```bash
+tools/check-test-counts.sh --backend backend-test.log
+tools/check-test-counts.sh --doc docs/TESTING.md --frontend frontend-test.log
+tools/check-test-counts.sh --self-test    # proves the parsing, touches nothing
+```
+
+A mismatch becomes a workflow annotation and a line in the job summary. It is not a build
+failure on purpose: blocking a pull request over a number a reviewer can correct in one commit
+would be more friction than the number has ever caused.
+
+The script is POSIX `sh` and `awk` so it runs in the backend job too, which sets up only the
+.NET SDK - and there is no Python on the maintainer's machine. Both parsers are strict about
+shape and loose about wording, because the wording is not ours: `dotnet test` prints in the
+machine's display language, and vitest colours its numbers.

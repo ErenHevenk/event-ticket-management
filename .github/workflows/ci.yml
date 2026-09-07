@@ -52,8 +52,21 @@ jobs:
       - name: Build
         run: dotnet build EventTicket.sln --no-restore --configuration Release
 
+      # shell: bash for pipefail - without it tee's exit code would hide a failing suite.
       - name: Test
-        run: dotnet test EventTicket.sln --no-build --configuration Release
+        shell: bash
+        run: dotnet test EventTicket.sln --no-build --configuration Release | tee backend-test.log
+
+      # The count in docs/TESTING.md goes stale on almost every pull request and conflicts on
+      # nearly every merge (#73). This says so; it deliberately does not fail the build, because
+      # blocking a pull request over a number a reviewer can fix in one commit is more friction
+      # than the number ever caused. always() so it still reports when the suite itself is red.
+      - name: Check its own self-test
+        run: sh tools/check-test-counts.sh --self-test
+
+      - name: Check the documented test count
+        if: always()
+        run: sh tools/check-test-counts.sh --backend backend-test.log
 
   frontend:
     name: Frontend
@@ -78,7 +91,12 @@ jobs:
       # The specs run in jsdom, so no browser is installed here on purpose.
       # --watch=false is explicit rather than relying on the runner having no TTY.
       - name: Test
-        run: npx ng test --watch=false
+        shell: bash
+        run: npx ng test --watch=false | tee frontend-test.log
+
+      - name: Check the documented test count
+        if: always()
+        run: sh ../tools/check-test-counts.sh --doc ../docs/TESTING.md --frontend frontend-test.log
 
       - name: Build
         run: npx ng build
