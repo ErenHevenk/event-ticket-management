@@ -11,6 +11,9 @@ public sealed record EventListItemDto(
     string Title,
     Guid CategoryId,
     string CategoryName,
+
+    /// <summary>The category's machine key, or null if an Admin added it. See ADR-0208.</summary>
+    string? CategorySlug,
     Guid VenueId,
     string VenueName,
     DateTimeOffset StartDate,

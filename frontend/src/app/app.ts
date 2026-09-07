@@ -8,14 +8,19 @@ import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
 import { TranslationService } from './core/i18n/translation.service';
 import { CategoriesApiService } from './features/categories/categories-api.service';
-import { Category } from './features/categories/categories.models';
+import { Category, categoryLabel } from './features/categories/categories.models';
 import { VenuesApiService } from './features/venues/venues-api.service';
 
 /**
- * Keyword -> icon for the discovery panel's category tiles. Matched against the category
- * name in lower case; the last entry is the fallback every unmatched name resolves to, not
- * a real keyword search target. A category is free text an organizer typed, so this covers
- * common words rather than pretending to know every category anyone could ever add.
+ * Keyword -> icon for the discovery panel's category tiles. Matched against the category's
+ * **slug** where it has one and its lower-cased name otherwise (ADR-0208); the last entry is
+ * the fallback every unmatched category resolves to, not a real keyword search target.
+ *
+ * An Admin-added category is free text somebody typed, so this covers common words rather
+ * than pretending to know every category anyone could add. The ten the product ships are not
+ * free text, though, and six of them - `concert`, `conference`, `exhibition`, `nature-walk`,
+ * `stand-up`, `workshop` - currently fall through to the fallback. Those want real icons, but
+ * choosing them is the panel's design rather than this change.
  */
 const CATEGORY_ICONS: readonly [string, string][] = [
   ['music', '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg>'],
@@ -66,6 +71,13 @@ export class App {
   protected readonly headerDestinations = computed(() =>
     this.destinations().filter((destination) => destination.path !== '/profile'),
   );
+
+  /**
+   * ADR-0208: the ten the product ships read in the chosen language, and anything an Admin
+   * typed reads exactly as typed. Without this the discovery panel is a grid of ten English
+   * words under a fully translated header, which is the outcome the decision exists to avoid.
+   */
+  protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
 
   protected readonly roleLabel = computed(() => {
     const role = this.auth.role();
@@ -164,8 +176,16 @@ export class App {
    * matches on a handful of common words and falls back to one generic mark rather than
    * pretending to recognise every category anyone could ever type.
    */
-  protected categoryIcon(name: string): SafeHtml {
-    const key = name.toLowerCase();
+  /**
+   * Keyed on the slug where there is one, so renaming a shipped category - or translating its
+   * label - cannot silently drop its icon (ADR-0208). Falls back to the name for an
+   * Admin-added category, which is the only kind without a slug.
+   *
+   * Checked against all ten: the slug and the lower-cased name match the same keyword for
+   * every one of them, so no icon moves today. It is the rename this protects against.
+   */
+  protected categoryIcon(category: { name: string; slug: string | null }): SafeHtml {
+    const key = (category.slug ?? category.name).toLowerCase();
     const match = CATEGORY_ICONS.find(([keyword]) => key.includes(keyword));
     return this.sanitizer.bypassSecurityTrustHtml((match ?? CATEGORY_ICONS.at(-1)!)[1]);
   }

@@ -1066,6 +1066,51 @@ table, which is a trigger's job rather than a check constraint's, and the race i
 is not reachable: the event has to be a `Draft`, and only its own organizer - or an Admin -
 can move it out of one. If a second way out of `Draft` ever appears, this needs revisiting.
 
+## ADR-0208 - Seeded categories carry a slug, so the shipped ones can be translated and the rest stay as typed
+
+**Status:** accepted
+
+`categories.slug` - a stable machine key on the ten categories we ship, null on any an Admin
+adds later. Screens resolve `category.<slug>` through `translations.ts` and **fall back to the
+stored name** when there is no slug or no key for it.
+
+ADR-0020 §8 replaced the category vocabulary and #107 left this open: category names live in
+the database, so `translations.ts` cannot reach them, and a discovery panel in six languages
+above a category grid in one is the outcome nobody would choose on purpose.
+
+**The problem is not translation. It is that two different kinds of thing are in one table.**
+
+`Stand-up` and `Concert` are a vocabulary this product ships - fixed, ours, and interface text
+by every test except where they happen to be stored. A category an Admin types next March is
+data somebody chose, in whatever language they chose it, and translating it would mean a
+translation table per row and a screen to maintain six versions of it. Both are `categories`
+rows and nothing in the schema tells them apart, so without a key the system has to treat all
+categories as one kind or the other - and either answer is wrong for half of them.
+
+The slug is what makes the question answerable. It is not a translation mechanism; it is the
+thing that says *this row is one of ours*.
+
+**Why not key off the name.** `category.Concert` needs no migration and works until somebody
+renames a category on the management screen, at which point the label silently falls back to
+the new name in every language and nobody finds out. It also cannot survive the rename it is
+most likely to meet: fixing a typo in one of the ten.
+
+**Why not leave the names untranslated and say so.** It is honest and it is cheap, and it was
+the alternative #107 offered. It loses to the slug on one specific ground: the discovery panel
+is the most prominent surface in the app, and a grid of ten English words under a fully
+translated header is the first thing a Turkish user sees. Saying so out loud does not make it
+read any better.
+
+**The side effect is worth as much as the decision.** Two functions already match on what a
+category name *contains* - `categoryIcon` in the discovery panel and `sceneFor` on the ticket -
+and both were written that way because a name was the only stable thing available. Neither is:
+renaming `Concert` to `Konser` silently drops the icon and the scene. Both should read the slug,
+and once they do, the vocabulary can be renamed freely in any language.
+
+**What this does not do.** It does not give Admin-created categories translations, deliberately.
+They show as typed, in one language, and that is the correct behaviour for data somebody chose
+rather than a limitation to fix later.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

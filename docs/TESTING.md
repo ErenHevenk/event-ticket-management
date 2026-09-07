@@ -6,7 +6,7 @@ cd frontend && npm test   # the Angular screens
 ```
 
 
-540 backend tests and 377 in the browser. xUnit and NSubstitute on one side
+548 backend tests and 384 in the browser. xUnit and NSubstitute on one side
 
 
 

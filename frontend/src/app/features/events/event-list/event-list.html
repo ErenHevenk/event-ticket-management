@@ -28,7 +28,7 @@
         <option value="" [selected]="categoryId() === ''">{{ i18n.t('header.allCategories') }}</option>
         @for (category of categories(); track category.id) {
           <option [value]="category.id" [selected]="category.id === categoryId()">
-            {{ category.name }}
+            {{ categoryLabel(category) }}
           </option>
         }
       </select>

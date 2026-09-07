@@ -48,7 +48,7 @@
           [attr.aria-invalid]="isBad('categoryId') ? 'true' : null">
           <option value="">{{ i18n.t('eventForm.chooseCategory') }}</option>
           @for (category of categories(); track category.id) {
-            <option [value]="category.id">{{ category.name }}</option>
+            <option [value]="category.id">{{ categoryLabel(category) }}</option>
           }
         </select>
         @if (isBad('categoryId')) {
