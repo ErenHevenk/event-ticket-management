@@ -254,7 +254,7 @@ public class GetOrganizerReportQueryHandlerTests
     {
         await using var context = Arrange();
         var musicId = Guid.CreateVersion7();
-        context.Categories.Add(new Category { Id = musicId, Name = "Music" });
+        context.Categories.Add(new Category { Id = musicId, Name = "Music", Slug = "concert" });
         await context.SaveChangesAsync();
 
         var softwareEvent = AddEvent(context, EventStatus.Completed, capacity: 10, title: "Meetup");
@@ -281,10 +281,12 @@ public class GetOrganizerReportQueryHandlerTests
         var music = Assert.Single(result.Categories, row => row.CategoryName == "Music");
         Assert.Equal(1, music.TicketsSold);
         Assert.Equal(5.00m, music.GrossRevenue);
+        Assert.Equal("concert", music.CategorySlug);
 
         var software = Assert.Single(result.Categories, row => row.CategoryName == "Software");
         Assert.Equal(2, software.TicketsSold);
         Assert.Equal(20.00m, software.GrossRevenue);
+        Assert.Null(software.CategorySlug);
 
         Assert.Equal("Music", result.Categories[0].CategoryName);
         Assert.Equal("Software", result.Categories[1].CategoryName);
