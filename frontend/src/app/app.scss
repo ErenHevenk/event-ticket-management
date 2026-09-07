@@ -230,6 +230,15 @@
   box-sizing: border-box;
 }
 
+// Profile is an <a>, and a browser's own default :visited colour has higher specificity
+// than a plain class - so once you have actually been to /profile, that default silently
+// wins over the color set above no matter what it is set to. Both states pinned explicitly
+// so history never changes how this reads.
+.app-header__menu-option:link,
+.app-header__menu-option:visited {
+  color: var(--colour-text);
+}
+
 .app-header__menu-option:hover {
   background: var(--colour-background);
 }

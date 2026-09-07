@@ -168,9 +168,13 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
 the query itself, so rule 1 does not depend on the caller passing a filter.
 
-Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `status`,
-`startingFrom`, `startingBefore` (both compared against the event's start), `page`
-(default 1), `pageSize` (default 20, max 100).
+Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
+`status`, `startingFrom`, `startingBefore` (both compared against the event's start),
+`page` (default 1), `pageSize` (default 20, max 100).
+
+`city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
+list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
+matches nothing.
 
 `200 OK`:
 
@@ -434,6 +438,10 @@ venue selector otherwise.
 Query: `search` (matches name or address, ignoring case), `page` (default 1), `pageSize`
 (default 20, max 100).
 
+`search` does **not** look at `city`, even though every venue carries one. Searching
+"Istanbul" finds the venues with it in their name or address and no others. The city filter
+on the events list is a different thing - `GET /api/events?city=` - and that one does.
+
 `200 OK`:
 
 ```json
@@ -443,6 +451,7 @@ Query: `search` (matches name or address, ignoring case), `page` (default 1), `p
       "id": "01a05bd7-0000-7000-8000-000000000010",
       "name": "Main Auditorium",
       "address": "Teknopark Istanbul, Pendik, Istanbul",
+      "city": "Istanbul",
       "capacity": 250
     }
   ],
@@ -461,6 +470,18 @@ A search that matches nothing is an empty page, not a `404`.
 
 One venue, with the capacity the event form checks an event against. **Any signed-in user.**
 
+`200 OK`:
+
+```json
+{
+  "id": "01a05bd7-0000-7000-8000-000000000010",
+  "name": "Main Auditorium",
+  "address": "Teknopark Istanbul, Pendik, Istanbul",
+  "city": "Istanbul",
+  "capacity": 250
+}
+```
+
 | Status | When |
 | --- | --- |
 | `404` | no such venue |
@@ -470,14 +491,19 @@ One venue, with the capacity the event form checks an event against. **Any signe
 Adds a venue. **Admin only** - venues are a base definition.
 
 ```json
-{ "name": "Rooftop Terrace", "address": "Kadikoy, Istanbul", "capacity": 80 }
+{
+  "name": "Rooftop Terrace",
+  "address": "Kadikoy, Istanbul",
+  "city": "Istanbul",
+  "capacity": 80
+}
 ```
 
 `201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
 
 | Status | When |
 | --- | --- |
-| `400` | empty name or address, name over 200 or address over 500 characters, capacity below 1 |
+| `400` | empty name, address or city, name over 200, address over 500 or city over 100 characters, capacity below 1 |
 | `403` | the caller is not an Admin |
 
 Two venues may share an address - one building, two rooms, which is what the seed data
@@ -488,7 +514,12 @@ looks like - so nothing is rejected as a duplicate.
 Corrects a venue. **Admin only.** The venue comes from the route, so the body carries no id.
 
 ```json
-{ "name": "Main Hall", "address": "Teknopark Istanbul, Pendik, Istanbul", "capacity": 200 }
+{
+  "name": "Main Hall",
+  "address": "Teknopark Istanbul, Pendik, Istanbul",
+  "city": "Istanbul",
+  "capacity": 200
+}
 ```
 
 | Status | When |
