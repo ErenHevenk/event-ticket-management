@@ -234,6 +234,22 @@
   background: var(--colour-background);
 }
 
+// Profile reads as clearly as Sign out does now, rather than sitting there in the plain
+// list-item colour while its neighbour got all the weight.
+.app-header__menu-option--primary {
+  font-weight: 600;
+  color: var(--colour-primary);
+}
+
+.app-header__menu-option--primary .app-header__menu-icon {
+  color: var(--colour-primary);
+}
+
+.app-header__menu-option--primary:hover {
+  background: var(--colour-background);
+  color: var(--colour-primary-dark);
+}
+
 .app-header__menu-icon {
   width: 16px;
   height: 16px;
