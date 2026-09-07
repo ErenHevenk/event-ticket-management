@@ -26,6 +26,7 @@ internal static class EventProjections
             e.RegistrationStartDate,
             e.RegistrationEndDate,
             e.Capacity,
+            e.Price,
             e.Status,
             e.RejectionReason,
             e.ImageUrl);
@@ -49,6 +50,7 @@ internal static class EventProjections
             e.RegistrationStartDate,
             e.RegistrationEndDate,
             e.Capacity,
+            e.Price,
             e.Status,
             e.RejectionReason,
             // Ordered in the subquery so the same event always answers with the same list.

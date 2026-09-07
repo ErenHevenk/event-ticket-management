@@ -53,7 +53,8 @@ type ValidatedField =
   | 'endDate'
   | 'registrationStartDate'
   | 'registrationEndDate'
-  | 'capacity';
+  | 'capacity'
+  | 'price';
 
 /**
  * Mirrors `EventRules.HasCoherentSchedule`, which the API enforces in
@@ -191,6 +192,10 @@ export class EventForm {
     registrationStartDate: ['', [Validators.required]],
     registrationEndDate: ['', [Validators.required]],
     capacity: [50, [Validators.required, Validators.min(1)]],
+
+    // Zero is the default and means free, which is what every event was before ADR-0020 -
+    // so min(0), not min(1). Required all the same: an empty box is not a price.
+    price: [0, [Validators.required, Validators.min(0)]],
 
     // The attendee details registration will collect. A nested group rather than a signal
     // beside the form, so one getRawValue() still produces the whole request.
@@ -505,6 +510,7 @@ export class EventForm {
             registrationStartDate: toInputValue(event.registrationStartDate),
             registrationEndDate: toInputValue(event.registrationEndDate),
             capacity: event.capacity,
+            price: event.price,
           });
 
           // Ticks come from the event, not from the defaults, so an edit shows what this
@@ -614,6 +620,7 @@ export class EventForm {
       registrationStartDate: toIso(value.registrationStartDate)!,
       registrationEndDate: toIso(value.registrationEndDate)!,
       capacity: Number(value.capacity),
+      price: Number(value.price),
       requiredAttendeeFields: this.selectedAttendeeFields(),
     };
   }

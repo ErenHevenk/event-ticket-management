@@ -24,6 +24,9 @@ public sealed record EventDetailDto(
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
     int Capacity,
+
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
     EventStatus Status,
 
     /// <summary>

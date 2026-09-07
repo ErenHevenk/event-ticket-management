@@ -638,6 +638,7 @@ describe('EventForm', () => {
         registrationStartDate: '2026-09-15T00:00:00Z',
         registrationEndDate: '2026-10-15T10:00:00Z',
         capacity: 100,
+        price: 0,
         status,
         rejectionReason: null,
         requiredAttendeeFields,
@@ -716,6 +717,87 @@ describe('EventForm', () => {
 
       expect(box('FirstName').checked).toBe(true);
       expect(box('Surname').checked).toBe(true);
+    });
+  });
+
+  describe('the ticket price', () => {
+    function fillTheForm(): void {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+    }
+
+    function saveAsDraft(): void {
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .find((candidate) => /save as draft/i.test(candidate.textContent ?? ''))!
+        .click();
+
+      // A refused press marks the controls and draws their messages; without this the DOM
+      // still shows the form as it was before the button was touched.
+      fixture.detectChanges();
+    }
+
+    it('starts free, and says so rather than leaving the box blank', () => {
+      // Zero is the default because it is what every event was before ADR-0020, and an empty
+      // box would be a price nobody has decided rather than a free event.
+      expect(element<HTMLInputElement>('input#price').value).toBe('0');
+      expect((fixture.nativeElement as HTMLElement).textContent).toMatch(/free/i);
+    });
+
+    it('sends zero for a free event rather than omitting it', () => {
+      fillTheForm();
+      saveAsDraft();
+
+      const request = http.expectOne(
+        (r) => r.method === 'POST' && r.url === `${api}/api/events`,
+      );
+
+      expect(request.request.body.price).toBe(0);
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('sends the price as a number, with its kurus intact', () => {
+      // The column is numeric(10,2). A price that arrives as a string, or rounded, is the
+      // start of a total Intern 4 cannot reconcile.
+      fillTheForm();
+      type('input#price', '249.50');
+
+      saveAsDraft();
+
+      const request = http.expectOne(
+        (r) => r.method === 'POST' && r.url === `${api}/api/events`,
+      );
+
+      expect(request.request.body.price).toBe(249.5);
+      expect(typeof request.request.body.price).toBe('number');
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('stops a negative price before it reaches the API', () => {
+      fillTheForm();
+      type('input#price', '-5');
+
+      saveAsDraft();
+
+      http.expectNone((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect(element('#price')?.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('explains a priced event differently from a free one', () => {
+      fillTheForm();
+      type('input#price', '150');
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+      expect(text).toContain('pay this before they get a ticket');
+      expect(text).not.toMatch(/register without paying/i);
     });
   });
 });

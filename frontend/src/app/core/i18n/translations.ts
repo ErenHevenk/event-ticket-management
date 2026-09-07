@@ -165,6 +165,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       'Registration cannot stay open after the event has started.',
     'eventForm.capacityRequiredError': 'Enter a capacity of at least 1.',
+    'eventForm.price': 'Ticket price (₺)',
+    'eventForm.priceError': 'Enter a price of 0 or more. 0 means the event is free.',
+    'eventForm.priceHint': 'Participants pay this before they get a ticket.',
+    'eventForm.priceFree': 'Free — participants register without paying.',
     'eventForm.formInvalid':
       'Nothing was saved: some details are missing or invalid. They are marked below.',
     'eventForm.imageUrl': 'Image URL',
@@ -601,6 +605,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       'Etkinlik başladıktan sonra kayıt açık kalamaz.',
     'eventForm.capacityRequiredError': 'En az 1 olacak şekilde bir kapasite girin.',
+    'eventForm.price': 'Bilet fiyatı (₺)',
+    'eventForm.priceError': '0 veya daha büyük bir fiyat girin. 0, etkinliğin ücretsiz olduğu anlamına gelir.',
+    'eventForm.priceHint': 'Katılımcılar bileti almadan önce bu tutarı öder.',
+    'eventForm.priceFree': 'Ücretsiz — katılımcılar ödeme yapmadan kaydolur.',
     'eventForm.formInvalid':
       'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
     'eventForm.imageUrl': "Görsel URL'si",
@@ -1039,6 +1047,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       'Die Anmeldung darf nach Beginn der Veranstaltung nicht offen bleiben.',
     'eventForm.capacityRequiredError': 'Geben Sie eine Kapazität von mindestens 1 ein.',
+    'eventForm.price': 'Ticketpreis (₺)',
+    'eventForm.priceError': 'Geben Sie einen Preis von 0 oder mehr ein. 0 bedeutet, die Veranstaltung ist kostenlos.',
+    'eventForm.priceHint': 'Teilnehmende zahlen diesen Betrag, bevor sie ein Ticket erhalten.',
+    'eventForm.priceFree': 'Kostenlos — Teilnehmende melden sich ohne Zahlung an.',
     'eventForm.formInvalid':
       'Nichts gespeichert: Einige Angaben fehlen oder sind ungültig. Sie sind unten markiert.',
     'eventForm.imageUrl': 'Bild-URL',
@@ -1490,6 +1502,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       'Регистрация не может оставаться открытой после начала мероприятия.',
     'eventForm.capacityRequiredError': 'Введите вместимость не менее 1.',
+    'eventForm.price': 'Цена билета (₺)',
+    'eventForm.priceError': 'Укажите цену 0 или больше. 0 означает, что мероприятие бесплатное.',
+    'eventForm.priceHint': 'Участники платят эту сумму до получения билета.',
+    'eventForm.priceFree': 'Бесплатно — участники регистрируются без оплаты.',
     'eventForm.formInvalid':
       'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
     'eventForm.imageUrl': 'URL изображения',
@@ -1934,6 +1950,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       "Le iscrizioni non possono restare aperte dopo l'inizio dell'evento.",
     'eventForm.capacityRequiredError': 'Inserisci una capienza di almeno 1.',
+    'eventForm.price': 'Prezzo del biglietto (₺)',
+    'eventForm.priceError': "Inserisci un prezzo pari o superiore a 0. Con 0 l'evento è gratuito.",
+    'eventForm.priceHint': 'I partecipanti pagano questo importo prima di ricevere il biglietto.',
+    'eventForm.priceFree': 'Gratuito — i partecipanti si iscrivono senza pagare.',
     'eventForm.formInvalid':
       'Nulla è stato salvato: alcuni dati mancano o non sono validi. Sono segnalati sotto.',
     'eventForm.imageUrl': 'URL immagine',
@@ -2378,6 +2398,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart':
       "Les inscriptions ne peuvent pas rester ouvertes après le début de l'événement.",
     'eventForm.capacityRequiredError': "Saisissez une capacité d'au moins 1.",
+    'eventForm.price': 'Prix du billet (₺)',
+    'eventForm.priceError': "Saisissez un prix supérieur ou égal à 0. 0 signifie que l'événement est gratuit.",
+    'eventForm.priceHint': 'Les participants paient ce montant avant de recevoir leur billet.',
+    'eventForm.priceFree': "Gratuit — les participants s'inscrivent sans payer.",
     'eventForm.formInvalid':
       "Rien n'a été enregistré : certains détails sont manquants ou invalides. Ils sont indiqués ci-dessous.",
     'eventForm.imageUrl': "URL de l'image",

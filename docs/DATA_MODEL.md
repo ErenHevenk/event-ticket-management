@@ -1,7 +1,8 @@
 # Data model
 
-PostgreSQL 18. Five migrations: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`,
-`AddEventRejectionReason`, `AddEventRequiredFields`.
+PostgreSQL 18. Seven migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+`AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
+`AddEventRequiredFields`, `AddEventPrice`.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -62,11 +63,13 @@ accounts differ by a dotted capital I and both slip past the unique index.
 | `start_date` `end_date` | timestamptz | |
 | `registration_start_date` `registration_end_date` | timestamptz | |
 | `capacity` | int | |
+| `price` | numeric(10,2) | `ck_events_price_not_negative`; zero means free (ADR-0020 §3) |
 | `status` | varchar(30) | `Draft` `PendingApproval` `Published` `RegistrationClosed` `Completed` `Cancelled` |
 | `rejection_reason` | varchar(500) | nullable - why an Admin sent the event back; cleared on resubmission |
 | `created_date` | timestamptz | |
 
-Check constraints: `ck_events_capacity_positive`, `ck_events_end_after_start`,
+Check constraints: `ck_events_capacity_positive`, `ck_events_price_not_negative`,
+`ck_events_end_after_start`,
 `ck_events_registration_window`.
 
 Indexes: `(status, start_date)` for the participant list, `(organizer_id)` for the organizer

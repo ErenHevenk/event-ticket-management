@@ -151,6 +151,7 @@ describe('OrganizerEvents', () => {
       registrationStartDate: '2026-09-15T00:00:00Z',
       registrationEndDate: '2026-10-15T10:00:00Z',
       capacity: 100,
+      price: 0,
       status,
       rejectionReason: null,
       imageUrl: null,

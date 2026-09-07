@@ -132,6 +132,7 @@ public sealed class EventsController : ApiControllerBase
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
                 request.Capacity,
+                request.Price,
                 request.RequiredAttendeeFields),
             cancellationToken);
 
@@ -167,6 +168,7 @@ public sealed class EventsController : ApiControllerBase
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
                 request.Capacity,
+                request.Price,
                 request.RequiredAttendeeFields),
             cancellationToken);
 
@@ -274,6 +276,9 @@ public sealed record CreateEventRequest(
     DateTimeOffset RegistrationEndDate,
     int Capacity,
 
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
+
     /// <summary>
     /// The attendee details registration must collect. Absent or empty means the two names
     /// only - they are always collected, and are added to whatever is sent.
@@ -292,6 +297,9 @@ public sealed record UpdateEventRequest(
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
     int Capacity,
+
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
 
     /// <summary>
     /// The attendee details registration must collect. Absent or empty means the two names
