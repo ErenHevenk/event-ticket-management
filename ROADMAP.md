@@ -74,9 +74,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       English by default; a language switcher covers five languages for the screens this
       module owns (#48, #61)
 
-- [ ] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
-      nationality picked from fixed lists, ID number masked in responses; nobody registers for
-      anything — themselves or a friend — until the profile is complete
+- [x] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
+      nationality picked from fixed lists (the same vocabulary the dashboard charts by, see
+      ADR-0104), ID number masked in responses; nobody registers for anything — themselves or
+      a friend — until the profile is complete
 
 ### Intern 2 - Events, venues, categories
 

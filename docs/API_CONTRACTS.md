@@ -96,23 +96,46 @@ because signing out twice is not an error.
   "name": "Pat Participant",
   "email": "pat@example.com",
   "role": "Participant",
-  "createdDate": "2026-01-01T09:00:00+00:00"
+  "createdDate": "2026-01-01T09:00:00+00:00",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumberMasked": "•••• 8901",
+  "isProfileComplete": true
 }
 ```
+
+`dateOfBirth`, `gender`, `nationality` and `nationalIdNumberMasked` are `null` until the
+profile is completed. `nationalIdNumberMasked` is never the number in full - see ADR-0104.
+`gender` is one of `Female` / `Male` / `PreferNotToSay`; `nationality` is one of
+`UnitedKingdom` / `Turkiye` / `Deutschland` / `Russia` / `Italia` / `Other` - the same
+vocabulary the dashboard (#79) charts by, not an open list.
 
 ### `PUT /api/auth/me`
 
 ```json
-{ "name": "Pat Participant", "email": "pat@example.com" }
+{
+  "name": "Pat Participant",
+  "email": "pat@example.com",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumber": "12345678901"
+}
 ```
 
 Not in the original planned surface; added alongside the feature since editing your own
 name and email is the obvious counterpart to reading them. `200 OK` with the same body as
 `GET /api/auth/me`.
 
+`dateOfBirth`, `gender` and `nationality` may be `null` to leave that field unset.
+`nationalIdNumber` behaves differently: `null` or blank **leaves the stored value
+unchanged** rather than clearing it, since `GET` never returns it in full and there is
+nothing genuine for a client to send back unedited otherwise (ADR-0104).
+
 | Status | When |
 | --- | --- |
-| `400` | a field fails validation |
+| `400` | a field fails validation, including a date of birth under 13 years ago or in the future |
 | `409` | the new email is already used by a different account |
 
 ### `POST /api/auth/me/password`
@@ -672,7 +695,7 @@ only when the address does not already end with it.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, or this participant already holds a ticket for it |
+| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, this participant already holds a ticket for it, or **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104 |
 
 ### `GET /api/tickets/mine`
 
