@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { AiApiService } from '../../ai/ai-api.service';
 import { AiFailureReason, describeFailure } from '../../ai/ai.models';
 import { FeedbackApiService } from '../feedback-api.service';
 import { Feedback, FeedbackSummaryStats, PagedResult, RATING_RANGE } from '../feedback.models';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 const PAGE_SIZE = 10;
 
@@ -19,7 +20,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'app-organizer-feedback-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, StarRating],
+  imports: [LocalisedDatePipe, DecimalPipe, StarRating],
   templateUrl: './organizer-feedback-panel.html',
   styleUrl: './organizer-feedback-panel.scss',
 })

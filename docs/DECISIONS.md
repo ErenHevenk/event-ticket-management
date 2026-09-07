@@ -1112,6 +1112,54 @@ and once they do, the vocabulary can be renamed freely in any language.
 They show as typed, in one language, and that is the correct behaviour for data somebody chose
 rather than a limitation to fix later.
 
+## ADR-0209 - Dates follow the language through a pipe, not through LOCALE_ID alone
+
+**Status:** accepted
+
+A page translated into German down to the last label still read `Wednesday 16 September 2026`.
+`LOCALE_ID` and `registerLocaleData` appeared nowhere in the application, so Angular's `date`
+pipe formatted in the locale it compiles with, and every one of the sixteen date bindings on
+nine screens was English whatever the reader had chosen.
+
+`LOCALE_ID` on its own does not fix it. It is resolved once while the application is being
+built and cannot follow a signal, so it can only ever be right for the language that was
+stored when the page loaded. Making it right after a switch means reloading the page - and
+this application's whole i18n design is that it does not have to. `TranslationService` keeps
+the language in a signal and screens store keys rather than resolved text precisely so that a
+message already on screen re-translates itself; a date that stayed English until a reload
+would be the one thing on the page that did not move, which is worse than today's honest
+consistency of everything being English.
+
+**So both, for different jobs.**
+
+`LocalisedDatePipe` is declared as `date` and formats with the locale for the **current**
+language signal. Taking Angular's pipe name is the point: sixteen bindings across four owners
+already say `| date: 'EEE d MMM y'`, none of them is wrong, and the fix belongs behind the
+name rather than in nine other people's templates. A component says which pipe it means in its
+`imports`, the signature is Angular's, and it delegates to `formatDate`, so a template reads
+and behaves the same apart from the locale. It is impure because a pure pipe caches its first
+answer and is never asked again; it memoises its own last result, so the repeated call is a
+string comparison.
+
+`LOCALE_ID` is still provided, from the stored language, because it covers what the pipe does
+not: the three `| number` bindings on the feedback and report screens - a 4.5 rating reads
+`4,5` in Turkish - and the `DatePipe` `staff-check-in` injects directly. Those follow the
+switch only on the next load, which is the accepted cost for a rating's decimal separator and
+for a `HH:mm:ss` stamp that has no locale-dependent words in it at all.
+
+**Two alternatives were weighed and dropped.** Reloading on a language change makes one
+mechanism do everything, and loses whatever an organizer had half-typed into the event form.
+Renaming the pipe to `localDate` avoids shadowing Angular's name, at the price of editing
+sixteen bindings in templates belonging to four people - more churn in other modules, for a
+reader who would have to learn the new name anyway.
+
+**English is `en-GB`.** Every explicit format in the app is day-first (`EEEE d MMMM y`), so the
+two named formats should be too: `longDate` on the profile and `medium` on my-tickets read
+`16 September 2026` rather than `September 16, 2026` next to rows already reading the former.
+`en-GB` has to be registered like the rest - Angular resolves an unregistered `en-GB` to its
+built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
+an error anybody would see.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
