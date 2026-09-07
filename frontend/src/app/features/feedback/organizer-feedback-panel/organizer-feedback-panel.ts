@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { AiApiService } from '../../ai/ai-api.service';
 import { AiFailureReason, describeFailure } from '../../ai/ai.models';
@@ -26,6 +27,8 @@ const PAGE_SIZE = 10;
 export class OrganizerFeedbackPanel {
   private readonly feedbackApi = inject(FeedbackApiService);
   private readonly aiApi = inject(AiApiService);
+
+  protected readonly i18n = inject(TranslationService);
 
   /** Bound from the route parameter of the same name. */
   readonly eventId = input.required<string>();
@@ -176,17 +179,21 @@ export class OrganizerFeedbackPanel {
   }
 }
 
+/**
+ * A translation key rather than a sentence, so an error already on screen re-reads itself in
+ * the next language instead of staying in the one that was active when the call failed.
+ */
 function describeLoadError(error: HttpErrorResponse): string {
   switch (error.status) {
     case 401:
-      return 'Your session has expired. Sign in again.';
+      return 'feedback.panel.errorSessionExpired';
     case 403:
-      return 'You can only read feedback for events you organize.';
+      return 'feedback.panel.errorNotOrganizer';
     case 404:
-      return 'This event does not exist.';
+      return 'feedback.panel.errorEventGone';
     case 0:
-      return 'The server could not be reached.';
+      return 'feedback.panel.errorOffline';
     default:
-      return 'Feedback could not be loaded.';
+      return 'feedback.panel.errorGeneric';
   }
 }
