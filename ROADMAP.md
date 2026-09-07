@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 434 backend tests and 273 Angular tests, every negative suite mutation-checked.
+- 492 backend tests and 339 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -64,14 +64,12 @@ Every item is one branch and one pull request. Tick them as they merge.
       list based on auth state either way
 - [x] **Signing in lands on `/profile`.** Fixed — `sign-in-page.ts` now defaults `returnUrl`
       to `'/'` instead. An explicit `returnUrl` still wins
-- [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
-      a reset screen. Two things not to get wrong: the response must be identical whether or
-      not the address exists, or it becomes an account-enumeration oracle, and the request
-      endpoint needs a rate limit. **Delivery is decided — ADR-0017.** It goes through
-      `IEmailSender`, which you build because you need it first: an interface in Application
-      and one implementation in Infrastructure that writes each message to disk as a `.eml`
-      rather than sending it. Two later callers depend on the shape, so keep the interface
-      about *what* is being sent, never about how
+- [x] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
+      a reset screen. The response is identical whether or not the address exists, so it is
+      not an account-enumeration oracle, and the request endpoint carries a rate limit.
+      Delivery goes through `IEmailSender` (ADR-0017): an interface in Application, and an
+      Infrastructure implementation that writes each message to disk as a `.eml` rather than
+      sending it. See ADR-0103 for the token design
 - [x] **The auth screens speak Turkish.** Swept — sign-in, sign-up and access-denied are
       English by default; a language switcher covers five languages for the screens this
       module owns (#48, #61)
@@ -190,9 +188,15 @@ Every item is one branch and one pull request. Tick them as they merge.
       waiting for approval so the admin queue is not empty on a first run, and keep the
       "no events, no tickets" rule for everything else — a demo should still show the real
       flow rather than rows somebody inserted
-- [ ] **Run the whole thing end to end before the demo** — every screen, both themes, all
+- [x] **Run the whole thing end to end before the demo** — every screen, both themes, all
       four roles, on the current `develop`. Half the items on this board came from opening
-      the app and looking at it rather than from a failing test
+      the app and looking at it rather than from a failing test. **Done 2026-09-04**: 4 roles ×
+      15 routes × 2 themes, plus the ten-step script and four failure scenarios against the
+      real API. Guards correct in all 60 combinations, no console errors and no blank renders.
+      It produced five findings — the assist envelope (ADR-0504), `Ai:MaxRetryAttempts: 0`
+      taking the API down at startup, #71, #72 and #83 — and a second pass with the lead
+      watching produced five more. **Worth repeating before the demo itself**, since none of
+      the ten came from a failing test and two of them could not have
 
 ### Shared
 
@@ -304,7 +308,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 434 backend, 273 Angular |
+| Basic unit tests | **done** - 492 backend, 339 Angular |
 
 ### Bonus features
 

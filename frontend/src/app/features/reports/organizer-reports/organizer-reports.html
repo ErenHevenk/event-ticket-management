@@ -1,82 +1,90 @@
 <section class="reports">
   <header class="reports__head">
-    <h1>Reports</h1>
-    <p class="reports__lead">Totals across every event you run.</p>
+    <h1>{{ i18n.t('reports.title') }}</h1>
+    <p class="reports__lead">{{ i18n.t('reports.lead') }}</p>
   </header>
 
   @if (failed()) {
-    <p class="note note--error">Your report could not be loaded.</p>
-    <button type="button" class="button" (click)="retry()">Try again</button>
+    <p class="note note--error">{{ i18n.t('reports.loadFailed') }}</p>
+    <button type="button" class="button" (click)="retry()">{{ i18n.t('reports.retry') }}</button>
   } @else if (loading()) {
-    <p class="note">Loading…</p>
+    <p class="note">{{ i18n.t('reports.loading') }}</p>
   } @else if (report(); as data) {
     @if (isEmpty()) {
-      <p class="note">You have not created an event yet.</p>
+      <p class="note">{{ i18n.t('reports.empty') }}</p>
     } @else {
       <section class="card">
-        <h2 class="card__title">Overview</h2>
+        <h2 class="card__title">{{ i18n.t('reports.overview') }}</h2>
         <ul class="stats">
           <li class="stat">
-            <span class="stat__label">Events</span>
+            <span class="stat__label">{{ i18n.t('reports.events') }}</span>
             <strong class="stat__value">{{ data.totalEvents }}</strong>
           </li>
           <li class="stat">
-            <span class="stat__label">Tickets issued</span>
+            <span class="stat__label">{{ i18n.t('reports.ticketsIssued') }}</span>
             <strong class="stat__value">{{ data.totalTicketsIssued }}</strong>
           </li>
           <li class="stat">
-            <span class="stat__label">Checked in</span>
+            <span class="stat__label">{{ i18n.t('reports.checkedIn') }}</span>
             <strong class="stat__value">{{ data.totalCheckedIn }}</strong>
           </li>
           <li class="stat">
-            <span class="stat__label">Capacity</span>
+            <span class="stat__label">{{ i18n.t('reports.capacity') }}</span>
             <strong class="stat__value">{{ data.totalCapacity }}</strong>
           </li>
           <li class="stat">
-            <span class="stat__label">Overall occupancy</span>
+            <span class="stat__label">{{ i18n.t('reports.overallOccupancy') }}</span>
             <strong class="stat__value">{{ data.overallOccupancyRatePercentage }}%</strong>
           </li>
         </ul>
       </section>
 
       <section class="card">
-        <h2 class="card__title">Feedback</h2>
+        <h2 class="card__title">{{ i18n.t('reports.feedback') }}</h2>
         @if (data.averageRating; as rating) {
           <div class="overview__average">
             <span class="overview__number">{{ rating | number: '1.1-2' }}</span>
-            <app-star-rating readonly [value]="rating" label="Average rating" />
+            <app-star-rating readonly [value]="rating" [label]="i18n.t('reports.averageRating')" />
             <span class="overview__count">
-              {{ data.totalFeedbackCount }}
-              {{ data.totalFeedbackCount === 1 ? 'response' : 'responses' }}
-              across {{ data.totalEvents }}
-              {{ data.totalEvents === 1 ? 'event' : 'events' }}
+              {{
+                i18n.t('reports.responseCount', {
+                  count: data.totalFeedbackCount,
+                  responseUnit: i18n.t(
+                    data.totalFeedbackCount === 1 ? 'reports.responseSingular' : 'reports.responsePlural'
+                  ),
+                  events: data.totalEvents,
+                  eventUnit: i18n.t(
+                    data.totalEvents === 1 ? 'reports.eventSingular' : 'reports.eventPlural'
+                  )
+                })
+              }}
             </span>
           </div>
         } @else {
-          <p class="note">No feedback yet across any of your events.</p>
+          <p class="note">{{ i18n.t('reports.noFeedback') }}</p>
         }
       </section>
 
       <section class="card">
-        <h2 class="card__title">By event</h2>
+        <h2 class="card__title">{{ i18n.t('reports.byEvent') }}</h2>
         <div class="table-scroll">
           <table class="report-table">
             <thead>
               <tr>
-                <th>Event</th>
-                <th>Status</th>
-                <th>Capacity</th>
-                <th>Issued</th>
-                <th>Checked in</th>
-                <th>Occupancy</th>
-                <th>Rating</th>
+                <th>{{ i18n.t('reports.event') }}</th>
+                <th>{{ i18n.t('reports.status') }}</th>
+                <th>{{ i18n.t('reports.capacity') }}</th>
+                <th>{{ i18n.t('reports.issued') }}</th>
+                <th>{{ i18n.t('reports.checkedIn') }}</th>
+                <th>{{ i18n.t('reports.occupancy') }}</th>
+                <th>{{ i18n.t('reports.rating') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of data.events; track row.eventId) {
                 <tr>
                   <td>{{ row.eventTitle }}</td>
-                  <td>{{ row.status }}</td>
+                  <td>{{ i18n.t('eventStatus.' + row.status) }}</td>
                   <td>{{ row.capacity }}</td>
                   <td>{{ row.ticketsIssued }}</td>
                   <td>{{ row.checkedInCount }}</td>
@@ -85,7 +93,7 @@
                     @if (row.averageRating; as rating) {
                       {{ rating | number: '1.1-2' }}
                     } @else {
-                      <span class="report-table__muted">No reviews yet</span>
+                      <span class="report-table__muted">{{ i18n.t('reports.noReviews') }}</span>
                     }
                   </td>
                 </tr>
