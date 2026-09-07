@@ -17,6 +17,6 @@ public sealed class GetCurrentUserQueryHandler(IApplicationDbContext context, IC
         var user = await context.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
             ?? throw new NotFoundException(nameof(User), userId);
 
-        return new CurrentUserDto(user.Id, user.Name, user.Email, user.Role, user.CreatedDate);
+        return CurrentUserDto.FromUser(user);
     }
 }

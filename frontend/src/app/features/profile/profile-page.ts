@@ -3,8 +3,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
-import { CurrentUserProfile } from '../../core/auth/auth.models';
+import { CurrentUserProfile, Gender, Nationality } from '../../core/auth/auth.models';
 import { TranslationService } from '../../core/i18n/translation.service';
+
+/** In the order offered - see ADR-0104 for why the vocabulary itself is fixed here. */
+export const GENDERS: readonly Gender[] = ['Female', 'Male', 'PreferNotToSay'];
+export const NATIONALITIES: readonly Nationality[] =
+  ['UnitedKingdom', 'Turkiye', 'Deutschland', 'Russia', 'Italia', 'Other'];
 
 // Mirrors ChangePasswordCommandValidator on the backend - see sign-up-page.ts, which mirrors
 // the same rule for RegisterCommandValidator.
@@ -34,9 +39,19 @@ export class ProfilePage implements OnInit {
   protected readonly successMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
+  protected readonly genders = GENDERS;
+  protected readonly nationalities = NATIONALITIES;
+
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
+    dateOfBirth: [''],
+    gender: [''],
+    nationality: [''],
+    // Always starts blank, regardless of whether one is already on file - see
+    // UpdateProfileRequest's own doc comment for why blank means "leave it as it is" here
+    // and nowhere else on this form.
+    nationalIdNumber: [''],
   });
 
   protected readonly changingPassword = signal(false);
@@ -75,7 +90,15 @@ export class ProfilePage implements OnInit {
       return;
     }
 
-    this.form.setValue({ name: profile.name, email: profile.email });
+    this.form.setValue({
+      name: profile.name,
+      email: profile.email,
+      dateOfBirth: profile.dateOfBirth ?? '',
+      gender: profile.gender ?? '',
+      nationality: profile.nationality ?? '',
+      // Never prefilled from the masked value - there is nothing genuine in it to edit.
+      nationalIdNumber: '',
+    });
     this.successMessage.set(null);
     this.errorMessage.set(null);
     this.editing.set(true);
@@ -94,22 +117,33 @@ export class ProfilePage implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    this.auth.updateProfile(this.form.getRawValue()).subscribe({
-      next: (profile) => {
-        this.profile.set(profile);
-        this.saving.set(false);
-        this.editing.set(false);
-        this.successMessage.set('profile.saveSuccess');
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'profile.saveErrorDuplicate'
-            : 'profile.saveErrorGeneric',
-        );
-      },
-    });
+    const raw = this.form.getRawValue();
+
+    this.auth
+      .updateProfile({
+        name: raw.name,
+        email: raw.email,
+        dateOfBirth: raw.dateOfBirth || null,
+        gender: (raw.gender || null) as Gender | null,
+        nationality: (raw.nationality || null) as Nationality | null,
+        nationalIdNumber: raw.nationalIdNumber || null,
+      })
+      .subscribe({
+        next: (profile) => {
+          this.profile.set(profile);
+          this.saving.set(false);
+          this.editing.set(false);
+          this.successMessage.set('profile.saveSuccess');
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.errorMessage.set(
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'profile.saveErrorDuplicate'
+              : 'profile.saveErrorGeneric',
+          );
+        },
+      });
   }
 
   protected startChangingPassword(): void {

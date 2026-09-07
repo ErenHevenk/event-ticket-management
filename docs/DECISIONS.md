@@ -1726,3 +1726,49 @@ runs during host startup, rather than an approximation of it - over every retry 
 range accepts. The mutations: putting `[Range(0, 5)]` back turns exactly the zero test red;
 setting the total budget equal to the attempt budget, and again to twice it, turns exactly the
 budget-shape test red.
+
+## ADR-0104 - The profile gate is one flag on the account, not a per-event check
+
+**Status:** accepted
+
+`AttendeeField` (#77) is the vocabulary an *event* asks from: an organizer picks a subset,
+and #78 will collect exactly that subset onto each ticket, including for a friend with no
+profile of their own to draw from. This ADR is a different, narrower thing: whether the
+*account* doing the registering may register for anything at all.
+
+**Four fields, on `User` directly, not a side table.** `DateOfBirth`, `Gender`, `Nationality`
+and `NationalIdNumber`, all nullable until set. A side table would suit a value collected
+once and read rarely; these are read on every registration attempt, by the same query that
+already has the user row, so a join buys nothing a nullable column does not already give for
+free.
+
+**`Gender` and `Nationality` are enums with a short, fixed vocabulary, not free text - and
+the vocabulary is not this ADR's to invent.** The dashboard (#79) already charts by
+`dashboard.slice.Female` / `.Male` / `.PreferNotToSay` and `.UnitedKingdom` / `.Turkiye` /
+`.Deutschland` / `.Russia` / `.Italia` / `.Other` on the frontend - one nationality per
+language the product ships in, plus a catch-all, rather than an exhaustive country list
+nobody downstream asked for. Both enums are named to match those keys exactly, so a value
+stored here resolves on the chart without a translation table standing between them. Stored
+as strings, per ADR-0006.
+
+**`IsComplete` reads all four together, and there is no partial credit.** A profile with
+three of four set registers for nothing, the same as one with none set - `ProfileRules` is
+one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
+that never opens a database all agree on the same answer. The alternative - only requiring
+whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
+it would make the same account's own completeness depend on which event it is registering
+for, which is a harder rule to explain to a participant than "finish your profile once."
+
+**The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
+place a `User` becomes the response shape, and it is where the last-four-digits mask is
+applied - see `AttendeeField.IdNumber`'s own doc comment for why the number is treated as a
+different class of data from the rest of the profile. `PUT /api/auth/me` treats a blank or
+missing value as "leave it as it is" rather than "clear it", since a client that only ever
+receives the masked form has nothing genuine to round-trip back unedited the way it does for
+every other field on the same request.
+
+**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
+lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
+read, not `IRowLock`, because a profile finishing between the check and the insert is not a
+race anything downstream needs serialized against.
