@@ -68,11 +68,36 @@
                 routerLink="/profile"
                 class="app-header__menu-option"
                 (click)="accountMenuOpen.set(false)">
+                <svg class="app-header__menu-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="7" r="3.25" stroke="currentColor" stroke-width="1.6" />
+                  <path
+                    d="M3.75 16c0.9-3 3.2-4.5 6.25-4.5s5.35 1.5 6.25 4.5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  />
+                </svg>
                 {{ i18n.t('nav.profile.label') }}
               </a>
             </li>
             <li>
-              <button type="button" class="app-header__menu-option" (click)="signOut()">
+              <button type="button" class="app-header__menu-option app-header__menu-option--danger" (click)="signOut()">
+                <svg class="app-header__menu-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 3.5H4.75a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1H8"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M12.5 13.25 16 10l-3.5-3.25M16 10H7.5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
                 {{ i18n.t('header.signOut') }}
               </button>
             </li>

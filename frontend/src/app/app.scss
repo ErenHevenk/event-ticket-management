@@ -234,6 +234,24 @@
   background: var(--colour-background);
 }
 
+.app-header__menu-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--colour-text-muted);
+}
+
+// Sign out reads as a boundary you are crossing, not a neutral list item next to it - the
+// same reason a destructive button elsewhere in the app is not styled like the others.
+.app-header__menu-option--danger .app-header__menu-icon {
+  color: var(--colour-danger);
+}
+
+.app-header__menu-option--danger:hover {
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
+}
+
 .app-header__menu-option--active {
   color: var(--colour-primary);
   font-weight: 600;
