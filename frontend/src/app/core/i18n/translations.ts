@@ -118,6 +118,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'What events are filed under, and what participants filter by.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
+    'nav.reports.label': 'Reports',
+    'nav.reports.description': 'Totals across every event you run: attendees, occupancy, feedback.',
 
     'home.welcome': 'Welcome back, {name}',
     'home.signedInAs': 'Signed in as {role}',
@@ -617,6 +619,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
+    'nav.reports.label': 'Raporlar',
+    'nav.reports.description': 'Yönettiğin tüm etkinliklerin toplamları: katılımcılar, doluluk, geri bildirim.',
 
     'home.welcome': 'Tekrar hoş geldin, {name}',
     'home.signedInAs': '{role} olarak giriş yaptın',
@@ -1115,6 +1119,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
+    'nav.reports.label': 'Berichte',
+    'nav.reports.description':
+      'Summen über alle von Ihnen durchgeführten Veranstaltungen: Teilnehmer, Auslastung, Feedback.',
 
     'home.welcome': 'Willkommen zurück, {name}',
     'home.signedInAs': 'Angemeldet als {role}',
@@ -1633,6 +1640,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'К чему относятся события и по чему фильтруют участники.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
+    'nav.reports.label': 'Отчёты',
+    'nav.reports.description':
+      'Итоги по всем проводимым вами мероприятиям: участники, заполняемость, отзывы.',
 
     'home.welcome': 'С возвращением, {name}',
     'home.signedInAs': 'Вы вошли как {role}',
@@ -2140,6 +2150,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
+    'nav.reports.label': 'Report',
+    'nav.reports.description':
+      'Totali su tutti gli eventi che gestisci: partecipanti, occupazione, feedback.',
 
     'home.welcome': 'Bentornato, {name}',
     'home.signedInAs': 'Accesso effettuato come {role}',
@@ -2649,6 +2662,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ce sous quoi les événements sont classés, et ce par quoi les participants filtrent.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Votre nom et votre adresse e-mail.',
+    'nav.reports.label': 'Rapports',
+    'nav.reports.description':
+      'Totaux pour tous les événements que vous organisez : participants, occupation, retours.',
 
     'home.welcome': 'Bon retour, {name}',
     'home.signedInAs': 'Connecté en tant que {role}',
