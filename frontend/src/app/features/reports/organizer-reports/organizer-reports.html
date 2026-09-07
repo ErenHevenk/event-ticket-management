@@ -36,6 +36,10 @@
             <span class="stat__label">{{ i18n.t('reports.overallOccupancy') }}</span>
             <strong class="stat__value">{{ data.overallOccupancyRatePercentage }}%</strong>
           </li>
+          <li class="stat">
+            <span class="stat__label">{{ i18n.t('reports.grossRevenue') }}</span>
+            <strong class="stat__value">{{ money(data.totalGrossRevenue) }}</strong>
+          </li>
         </ul>
       </section>
 
@@ -66,6 +70,30 @@
       </section>
 
       <section class="card">
+        <h2 class="card__title">{{ i18n.t('reports.byCategory') }}</h2>
+        <div class="table-scroll">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>{{ i18n.t('reports.category') }}</th>
+                <th>{{ i18n.t('reports.issued') }}</th>
+                <th>{{ i18n.t('reports.grossRevenue') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of data.categories; track row.categoryId) {
+                <tr>
+                  <td>{{ row.categoryName }}</td>
+                  <td>{{ row.ticketsSold }}</td>
+                  <td>{{ money(row.grossRevenue) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
         <h2 class="card__title">{{ i18n.t('reports.byEvent') }}</h2>
         <div class="table-scroll">
           <table class="report-table">
@@ -77,6 +105,7 @@
                 <th>{{ i18n.t('reports.issued') }}</th>
                 <th>{{ i18n.t('reports.checkedIn') }}</th>
                 <th>{{ i18n.t('reports.occupancy') }}</th>
+                <th>{{ i18n.t('reports.grossRevenue') }}</th>
                 <th>{{ i18n.t('reports.rating') }}</th>
               </tr>
             </thead>
@@ -89,6 +118,7 @@
                   <td>{{ row.ticketsIssued }}</td>
                   <td>{{ row.checkedInCount }}</td>
                   <td>{{ row.occupancyRatePercentage }}%</td>
+                  <td>{{ money(row.grossRevenue) }}</td>
                   <td>
                     @if (row.averageRating; as rating) {
                       {{ rating | number: '1.1-2' }}

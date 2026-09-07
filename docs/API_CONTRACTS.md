@@ -96,23 +96,46 @@ because signing out twice is not an error.
   "name": "Pat Participant",
   "email": "pat@example.com",
   "role": "Participant",
-  "createdDate": "2026-01-01T09:00:00+00:00"
+  "createdDate": "2026-01-01T09:00:00+00:00",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumberMasked": "•••• 8901",
+  "isProfileComplete": true
 }
 ```
+
+`dateOfBirth`, `gender`, `nationality` and `nationalIdNumberMasked` are `null` until the
+profile is completed. `nationalIdNumberMasked` is never the number in full - see ADR-0104.
+`gender` is one of `Female` / `Male` / `PreferNotToSay`; `nationality` is one of
+`UnitedKingdom` / `Turkiye` / `Deutschland` / `Russia` / `Italia` / `Other` - the same
+vocabulary the dashboard (#79) charts by, not an open list.
 
 ### `PUT /api/auth/me`
 
 ```json
-{ "name": "Pat Participant", "email": "pat@example.com" }
+{
+  "name": "Pat Participant",
+  "email": "pat@example.com",
+  "dateOfBirth": "1995-06-01",
+  "gender": "Female",
+  "nationality": "UnitedKingdom",
+  "nationalIdNumber": "12345678901"
+}
 ```
 
 Not in the original planned surface; added alongside the feature since editing your own
 name and email is the obvious counterpart to reading them. `200 OK` with the same body as
 `GET /api/auth/me`.
 
+`dateOfBirth`, `gender` and `nationality` may be `null` to leave that field unset.
+`nationalIdNumber` behaves differently: `null` or blank **leaves the stored value
+unchanged** rather than clearing it, since `GET` never returns it in full and there is
+nothing genuine for a client to send back unedited otherwise (ADR-0104).
+
 | Status | When |
 | --- | --- |
-| `400` | a field fails validation |
+| `400` | a field fails validation, including a date of birth under 13 years ago or in the future |
 | `409` | the new email is already used by a different account |
 
 ### `POST /api/auth/me/password`
@@ -691,7 +714,7 @@ only when the address does not already end with it.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, or this participant already holds a ticket for it |
+| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, this participant already holds a ticket for it, or **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104 |
 
 ### `GET /api/tickets/mine`
 
@@ -829,6 +852,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
+  "totalGrossRevenue": 0.00,
   "events": [
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000030",
@@ -839,7 +863,8 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 5,
       "occupancyRatePercentage": 25.0,
       "averageRating": 4.25,
-      "feedbackCount": 4
+      "feedbackCount": 4,
+      "grossRevenue": 0.00
     },
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000031",
@@ -850,7 +875,16 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 0,
       "occupancyRatePercentage": 0.0,
       "averageRating": null,
-      "feedbackCount": 0
+      "feedbackCount": 0,
+      "grossRevenue": 0.00
+    }
+  ],
+  "categories": [
+    {
+      "categoryId": "01a05bd7-0000-7000-8000-000000000010",
+      "categoryName": "Software",
+      "ticketsSold": 10,
+      "grossRevenue": 0.00
     }
   ]
 }
@@ -865,6 +899,18 @@ first and divided once, not a mean of each event's own row, for the same reason
 denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
 totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
 trust a number it cannot check. See ADR-0304.
+
+`totalGrossRevenue` and each row's `grossRevenue` are `decimal` (ADR-0020 §1). They sum
+`Ticket.PricePaid` for tickets that still occupy a seat (`TicketRules.OccupiesSeat`: Active
+and CheckedIn). **A cancelled ticket is not revenue** — this feature has no refunds, and a
+cancelled paid ticket must not keep inflating the total. Until Intern 3's `PricePaid` column
+exists the figure is `0.00`, which is also the honest answer for a free event (ADR-0020 §3):
+zero is shown, not omitted. Never `Event.Price × count`. One currency, no currency field
+(ADR-0020 §2); the frontend formats TRY in the chosen language.
+
+`categories` is a table, not a pie: money does not slice the way gender does. Rows are
+ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
+`ticketsIssued` on the event rows it rolls up.
 
 ---
 
@@ -1078,6 +1124,37 @@ the five languages the app offers plus `Other`.
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
 that only asked for names (or an identity number) still answers `"charts": []`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
+
+### `GET /api/events/{eventId}/dashboard/revenue`
+
+Tickets still holding a seat, and what they paid. **The organizer of that event, or an
+Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the figure does not move — the same answer the pies
+already give. Say so on the screen.
+
+`ticketsSold` is `TicketRules.OccupiesSeat` (Active + CheckedIn). A cancelled ticket is
+not sold and is not revenue. `grossRevenue` sums `Ticket.PricePaid` for those same rows,
+never `Event.Price × count` (ADR-0020 §1). Until Intern 3's column exists the money is
+`0.00`, which is also correct for a free event (ADR-0020 §3): the card shows zero, it
+does not disappear.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "ticketsSold": 20,
+  "grossRevenue": 0.00
+}
+```
 
 | Status | When |
 | --- | --- |

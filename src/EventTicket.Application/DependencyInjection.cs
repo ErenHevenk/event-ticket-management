@@ -40,9 +40,10 @@ public static class DependencyInjection
         // culture makes the API answer the same way everywhere it is run.
         ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.InvariantCulture;
 
-        // Intern 3 replaces this with a reader over ticket snapshots and the event's field
-        // set. Last AddScoped in Infrastructure wins when that lands.
+        // Intern 3 replaces these with readers over ticket snapshots / PricePaid. Last
+        // AddScoped in Infrastructure wins when those land.
         services.AddScoped<IAttendeeDistributionSource, EmptyAttendeeDistributionSource>();
+        services.AddScoped<ITicketRevenueSource, EmptyTicketRevenueSource>();
 
         return services;
     }

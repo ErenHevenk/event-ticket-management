@@ -11,7 +11,19 @@ public sealed record OrganizerReportDto(
     double OverallOccupancyRatePercentage,
     double? AverageRating,
     int TotalFeedbackCount,
+    decimal TotalGrossRevenue,
+    IReadOnlyList<CategoryReportRowDto> Categories,
     IReadOnlyList<EventReportRowDto> Events);
+
+/// <summary>
+/// Seats held and what they paid, rolled up by the event's category. Money is
+/// <c>Ticket.PricePaid</c>, never <c>Event.Price × count</c> (ADR-0020 §1).
+/// </summary>
+public sealed record CategoryReportRowDto(
+    Guid CategoryId,
+    string CategoryName,
+    int TicketsSold,
+    decimal GrossRevenue);
 
 /// <summary>One event's own numbers, the row a report table reads.</summary>
 public sealed record EventReportRowDto(
@@ -23,4 +35,5 @@ public sealed record EventReportRowDto(
     int CheckedInCount,
     double OccupancyRatePercentage,
     double? AverageRating,
-    int FeedbackCount);
+    int FeedbackCount,
+    decimal GrossRevenue);
