@@ -18,6 +18,10 @@ namespace EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 /// <param name="City">The venue's city, matched exactly (case-insensitive).</param>
 /// <param name="StartingFrom">Only events starting at or after this moment.</param>
 /// <param name="StartingBefore">Only events starting before this moment.</param>
+/// <param name="Timeframe">
+/// Which side of now the event sits on, derived from its end date rather than its status
+/// (ADR-0020 §7). Left out, both sides are listed, which is the behaviour that was here before.
+/// </param>
 public sealed record GetPublicEventsQuery(
     string? Search = null,
     Guid? CategoryId = null,
@@ -26,6 +30,7 @@ public sealed record GetPublicEventsQuery(
     EventStatus? Status = null,
     DateTimeOffset? StartingFrom = null,
     DateTimeOffset? StartingBefore = null,
+    EventTimeframe? Timeframe = null,
 
     /// <summary>
     /// Inclusive price bounds, in lira. A range rather than named bands - see the query
