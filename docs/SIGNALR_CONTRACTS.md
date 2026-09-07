@@ -65,12 +65,14 @@ the screen can replace its model with the payload instead of merging fields by h
 `remainingAttendees` = issued − checked-in. `occupancyRatePercentage` = checked-in /
 capacity, one decimal. `recentCheckIns` is the newest 20.
 
-This payload is the **door counters**. Gender / age / nationality pies are a separate
-HTTP load (`GET /api/events/{eventId}/dashboard/distributions`) and are **not** on
-`DashboardUpdated`. Those numbers describe everyone registered, and registration does
-not currently broadcast. Until Intern 3 and Intern 4 agree otherwise, the pies are
-accurate as of page load and say so on the screen. Do not add them here as a silent
-extra: a check-in would refresh registration counts at the wrong moment and look live.
+This payload is the **door counters**. Gender / age / nationality pies and the
+revenue card are separate HTTP loads (`GET /api/events/{eventId}/dashboard/distributions`
+and `GET /api/events/{eventId}/dashboard/revenue`) and are **not** on
+`DashboardUpdated`. Those numbers describe everyone registered and what they paid, and
+registration does not currently broadcast. Intern 4 answered this the same way for
+both halves: accurate as of page load, and the screen says so. Do not add them here
+as a silent extra: a check-in would refresh registration counts and money at the
+wrong moment and look live.
 
 ### `CheckInRecorded`
 

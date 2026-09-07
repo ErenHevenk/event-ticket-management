@@ -38,13 +38,16 @@ public sealed class EventsController : ApiControllerBase
         [FromQuery] EventStatus? status = null,
         [FromQuery] DateTimeOffset? startingFrom = null,
         [FromQuery] DateTimeOffset? startingBefore = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
         var result = await Sender.Send(
             new GetPublicEventsQuery(
-                search, categoryId, venueId, city, status, startingFrom, startingBefore, page, pageSize),
+                search, categoryId, venueId, city, status, startingFrom, startingBefore,
+                minPrice, maxPrice, page, pageSize),
             cancellationToken);
 
         return Ok(result);
@@ -132,6 +135,7 @@ public sealed class EventsController : ApiControllerBase
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
                 request.Capacity,
+                request.Price,
                 request.RequiredAttendeeFields),
             cancellationToken);
 
@@ -167,6 +171,7 @@ public sealed class EventsController : ApiControllerBase
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
                 request.Capacity,
+                request.Price,
                 request.RequiredAttendeeFields),
             cancellationToken);
 
@@ -274,6 +279,9 @@ public sealed record CreateEventRequest(
     DateTimeOffset RegistrationEndDate,
     int Capacity,
 
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
+
     /// <summary>
     /// The attendee details registration must collect. Absent or empty means the two names
     /// only - they are always collected, and are added to whatever is sent.
@@ -292,6 +300,9 @@ public sealed record UpdateEventRequest(
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
     int Capacity,
+
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
 
     /// <summary>
     /// The attendee details registration must collect. Absent or empty means the two names

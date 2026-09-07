@@ -1,6 +1,7 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Events.Commands.CreateEvent;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using Xunit;
@@ -245,6 +246,45 @@ public class CreateEventCommandHandlerTests
         Assert.Equal(rows.Count, rows.Select(row => row.Field).Distinct().Count());
     }
 
+
+    [Fact]
+    public async Task Stores_the_price_the_organizer_typed()
+    {
+        await using var context = EventWorld.Create();
+
+        var result = await HandlerFor(context).Handle(
+            Command(price: 249.50m), CancellationToken.None);
+
+        Assert.Equal(249.50m, result.Price);
+    }
+
+    [Fact]
+    public async Task An_event_with_no_price_is_free_rather_than_unpriced()
+    {
+        // Zero is the default and the normal case - ADR-0020 section 3. There is no null to
+        // mean "not decided", because that was never true of an event.
+        await using var context = EventWorld.Create();
+
+        var result = await HandlerFor(context).Handle(Command(), CancellationToken.None);
+
+        Assert.Equal(0m, result.Price);
+        Assert.False(EventRules.IsPaid(result.Price));
+    }
+
+    [Fact]
+    public async Task Keeps_the_price_exact_rather_than_rounding_it_through_a_double()
+    {
+        // 0.1 + 0.2 is the reason this column is decimal. A price that survives the round trip
+        // to two places is the whole guarantee Intern 4 reconciles totals against.
+        await using var context = EventWorld.Create();
+
+        var result = await HandlerFor(context).Handle(
+            Command(price: 19.99m), CancellationToken.None);
+
+        Assert.Equal(19.99m, result.Price);
+        Assert.Equal(19.99m, context.Events.Single(e => e.Id == result.Id).Price);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static CreateEventCommandHandler HandlerFor(ApplicationDbContext context) =>
@@ -255,6 +295,7 @@ public class CreateEventCommandHandlerTests
     private static CreateEventCommand Command(
         int startHour = 10,
         int endHour = 14,
+        decimal price = 0m,
         IReadOnlyList<AttendeeField>? requiredFields = null) =>
         new(
             VenueId: EventWorld.MainHallId,
@@ -267,5 +308,6 @@ public class CreateEventCommandHandlerTests
             RegistrationStartDate: EventWorld.Now,
             RegistrationEndDate: EventWorld.At(startHour),
             Capacity: 100,
+            Price: price,
             RequiredAttendeeFields: requiredFields);
 }

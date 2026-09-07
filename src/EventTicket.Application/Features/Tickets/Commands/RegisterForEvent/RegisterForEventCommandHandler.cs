@@ -24,6 +24,19 @@ public sealed class RegisterForEventCommandHandler(
     {
         var userId = currentUser.RequireUserId();
 
+        // #76's gate: nobody registers for anything - themselves or a friend - until their
+        // own profile is complete. Checked first and outside the event lock below: it is a
+        // fact about the caller, not the event, so it costs nothing to refuse before a lock
+        // is even taken.
+        var registrant = await context.Users
+            .AsNoTracking()
+            .SingleAsync(user => user.Id == userId, cancellationToken);
+
+        if (!ProfileRules.IsComplete(registrant))
+        {
+            throw new ConflictException("Complete your profile before registering for an event.");
+        }
+
         // Rule 4: the event row stays locked from here until the commit below, so no other
         // registration for it can slip a ticket in between the count and the insert.
         await using var @lock = await rowLock.OnEventAsync(request.EventId, cancellationToken);
@@ -80,12 +93,6 @@ public sealed class RegisterForEventCommandHandler(
         // not a deleted one - so this is the only record of who claimed the seat and when.
         auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
 
-        var attendeeName = await context.Users
-            .AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Select(user => user.Name)
-            .SingleAsync(cancellationToken);
-
         return new TicketDetailsDto(
             ticket.Id,
             ticket.EventId,
@@ -96,7 +103,7 @@ public sealed class RegisterForEventCommandHandler(
             @event.Venue!.Address,
             @event.Venue!.City,
             ticket.TicketNumber,
-            attendeeName,
+            registrant.Name,
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
             ticket.CreatedDate);

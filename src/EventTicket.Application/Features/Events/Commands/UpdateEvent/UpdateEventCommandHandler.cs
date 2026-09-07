@@ -119,6 +119,7 @@ public sealed class UpdateEventCommandHandler(
         @event.RegistrationStartDate = request.RegistrationStartDate;
         @event.RegistrationEndDate = request.RegistrationEndDate;
         @event.Capacity = request.Capacity;
+        @event.Price = request.Price;
 
         // A delta, not a clear-and-refill. The key is (event_id, field), so deleting and
         // re-inserting a field that is in both sets is the same row twice in one

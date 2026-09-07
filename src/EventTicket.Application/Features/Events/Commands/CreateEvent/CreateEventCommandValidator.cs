@@ -32,6 +32,17 @@ public sealed class CreateEventCommandValidator : AbstractValidator<CreateEventC
         RuleFor(command => command.Capacity)
             .GreaterThan(0);
 
+        // Zero is legal and means free, so this is GreaterThanOrEqualTo where capacity is
+        // GreaterThan. Two decimal places because that is what the column stores - a price of
+        // 10.005 would be silently rounded on the way in and the organizer would never be told.
+        RuleFor(command => command.Price)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("A price cannot be negative. Zero means the event is free.");
+
+        RuleFor(command => command.Price)
+            .Must(price => decimal.Round(price, 2) == price)
+            .WithMessage("A price can have at most two decimal places.");
+
         RuleFor(command => command.EndDate)
             .GreaterThan(command => command.StartDate)
             .WithMessage("An event must end after it starts.");

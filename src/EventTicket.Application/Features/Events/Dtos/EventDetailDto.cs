@@ -15,6 +15,9 @@ public sealed record EventDetailDto(
     string OrganizerName,
     Guid CategoryId,
     string CategoryName,
+
+    /// <summary>The category's machine key, or null if an Admin added it. See ADR-0208.</summary>
+    string? CategorySlug,
     Guid VenueId,
     string VenueName,
     string VenueAddress,
@@ -24,6 +27,9 @@ public sealed record EventDetailDto(
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
     int Capacity,
+
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
     EventStatus Status,
 
     /// <summary>
