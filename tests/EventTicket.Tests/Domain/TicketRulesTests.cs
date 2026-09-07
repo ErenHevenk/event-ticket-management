@@ -15,6 +15,33 @@ public class TicketRulesTests
         int capacity, int occupied, bool expected) =>
         Assert.Equal(expected, TicketRules.HasSeatsLeft(capacity, occupied));
 
+    // Both of the party rules below are `<=` against a total, and every handler test that
+    // exercised them sat one past the limit - where `<=` and `<` agree and neither mutation
+    // shows. The cases that matter are the ones landing exactly *on* it.
+    [Theory]
+    [InlineData(5, 2, 3, true)]   // exactly fills the event - the case `<` would refuse
+    [InlineData(5, 2, 4, false)]  // one over
+    [InlineData(5, 0, 5, true)]   // the whole event in one party
+    [InlineData(5, 5, 1, false)]  // already full
+    [InlineData(1, 0, 1, true)]   // the last seat, party of one
+    public void A_party_fits_only_while_it_does_not_pass_capacity(
+        int capacity, int occupied, int partySize, bool expected) =>
+        Assert.Equal(expected, TicketRules.HasSeatsLeftForParty(capacity, occupied, partySize));
+
+    [Theory]
+    [InlineData(9, 1, true)]    // lands exactly on ten - the case `<` would refuse
+    [InlineData(7, 3, true)]    // and again, arriving as a party
+    [InlineData(0, 10, true)]   // ten in one go, from nothing
+    [InlineData(10, 1, false)]  // already at the cap
+    [InlineData(8, 3, false)]   // one past it
+    public void A_participant_may_hold_up_to_ten_tickets_for_one_event(
+        int existingActiveForUser, int partySize, bool expected) =>
+        Assert.Equal(expected, TicketRules.IsWithinPersonalCap(existingActiveForUser, partySize));
+
+    [Fact]
+    public void The_personal_cap_is_ten() =>
+        Assert.Equal(10, TicketRules.MaxTicketsPerPersonPerEvent);
+
     [Theory]
     [InlineData(TicketStatus.Active, true)]
     [InlineData(TicketStatus.CheckedIn, true)]
