@@ -193,11 +193,25 @@ the query itself, so rule 1 does not depend on the caller passing a filter.
 
 Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
-`minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
+`timeframe`, `minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
 
 `city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
 list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
 matches nothing.
+
+`timeframe` is `Upcoming` or `Past`, and it splits on the event's **end date, not its
+status** (ADR-0020 §7). `Upcoming` is everything that has not finished, an event running right
+now included; `Past` is everything that has. Left out, both sides are listed.
+
+Status is a different question and the two simply AND, which is the point of keeping them
+apart: `status=Completed&timeframe=Upcoming` is a real and non-empty query - a transition can
+lag, so an event can read `Completed` before its end date arrives - and
+`status=Cancelled&timeframe=Upcoming` is how you ask what has been called off that had not
+happened yet.
+
+The boundary is half-open, the same convention as venue occupancy (ADR-0202): an event owns
+`[startDate, endDate)`, so at exactly `endDate` it is already past. That is why a talk may
+start at noon in a room a workshop vacated at noon, and the split agrees with it.
 
 `minPrice` and `maxPrice` are **inclusive** bounds in lira, and either may stand alone. A
 range rather than named bands, which #107 left open: band thresholds have to be chosen before
@@ -212,6 +226,7 @@ be a second way to say the same thing, and the two would eventually disagree.
 | Status | When |
 | --- | --- |
 | `400` | a negative bound, or `maxPrice` below `minPrice` |
+| `400` | a `timeframe` that is neither `Upcoming` nor `Past` |
 
 An inverted range is refused rather than answered with an empty page, the same as the date
 range above and for the same reason: it can only ever be empty, so answering it would hide the
