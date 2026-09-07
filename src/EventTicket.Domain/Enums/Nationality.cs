@@ -1,10 +1,10 @@
 namespace EventTicket.Domain.Enums;
 
 /// <summary>
-/// A fixed list, never free text (ADR-0019 decision 4) - the five nationalities the product's
-/// own languages cover, matching <c>languages.ts</c> exactly (English/Türkçe/Deutsch/
-/// Русский/Italiano), plus <see cref="Other"/> so nobody is locked out of registering for
-/// having the wrong passport.
+/// A fixed list, never free text (ADR-0019 decision 4) - bound to <c>languages.ts</c>, not to a
+/// count: adding a language means adding its nationality here, in the same order, in the same
+/// change (ADR-0019 amendment, 2026-09-07). <see cref="Other"/> exists so nobody is locked out
+/// of registering for having the wrong passport.
 ///
 /// Member names match <c>AttendeeDistributionAggregator.NationalityDeutschland</c> /
 /// <c>NationalityItalia</c> character for character, native spelling and all - the aggregator
@@ -25,5 +25,7 @@ public enum Nationality
 
     Italia = 5,
 
-    Other = 6
+    France = 6,
+
+    Other = 7
 }
