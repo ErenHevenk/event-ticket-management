@@ -34,6 +34,6 @@ public sealed class UpdateCategoryCommandHandler(IApplicationDbContext context)
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return new CategoryDto(category.Id, category.Name);
+        return new CategoryDto(category.Id, category.Name, category.Slug);
     }
 }

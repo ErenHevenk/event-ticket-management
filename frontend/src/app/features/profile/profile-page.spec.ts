@@ -17,6 +17,11 @@ const PROFILE: CurrentUserProfile = {
   email: 'pat@eventticket.local',
   role: 'Participant',
   createdDate: '2026-01-15T00:00:00Z',
+  dateOfBirth: '1995-06-01',
+  gender: 'PreferNotToSay',
+  nationality: 'Turkiye',
+  nationalIdNumberMasked: '•••• 8901',
+  isProfileComplete: true,
 };
 
 describe('ProfilePage', () => {
@@ -83,6 +88,32 @@ describe('ProfilePage', () => {
     expect(text()).toContain('Participant');
   });
 
+  it('shows no incomplete-profile note when the profile is complete', async () => {
+    await createAndLoad();
+
+    expect(text()).not.toContain('Your profile is incomplete');
+  });
+
+  it('flags an incomplete profile', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ProfilePage);
+    await fixture.whenStable();
+
+    http.expectOne(ME_URL).flush({ ...PROFILE, dateOfBirth: null, isProfileComplete: false });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Your profile is incomplete');
+  });
+
   it('shows an error note when the profile fails to load', async () => {
     TestBed.configureTestingModule({
       providers: [
@@ -138,7 +169,15 @@ describe('ProfilePage', () => {
 
     const request = http.expectOne(ME_URL);
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ name: 'Pat P. Updated', email: PROFILE.email });
+    expect(request.request.body).toEqual({
+      name: 'Pat P. Updated',
+      email: PROFILE.email,
+      dateOfBirth: PROFILE.dateOfBirth,
+      gender: PROFILE.gender,
+      nationality: PROFILE.nationality,
+      // Never prefilled from the masked value, so it round-trips as "leave unchanged".
+      nationalIdNumber: null,
+    });
     request.flush({ ...PROFILE, name: 'Pat P. Updated' });
     await fixture.whenStable();
 

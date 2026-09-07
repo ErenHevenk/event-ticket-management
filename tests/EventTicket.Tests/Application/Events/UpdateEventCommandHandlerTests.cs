@@ -297,6 +297,34 @@ public class UpdateEventCommandHandlerTests
         Assert.Equal("Renamed", result.Title);
     }
 
+
+    [Fact]
+    public async Task Changes_the_price()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId));
+
+        var result = await HandlerFor(context).Handle(
+            Command(price: 75m), CancellationToken.None);
+
+        Assert.Equal(75m, result.Price);
+    }
+
+    [Fact]
+    public async Task A_paid_event_can_be_made_free_again()
+    {
+        // Nothing in ADR-0020 fixes the price the way ADR-0207 fixes the attendee details, and
+        // that is deliberate: a ticket carries what was paid for it, so lowering the price
+        // cannot rewrite anybody's ticket. Pinning the test so a later change is a decision.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, price: 120m));
+
+        var result = await HandlerFor(context).Handle(
+            Command(price: 0m), CancellationToken.None);
+
+        Assert.Equal(0m, result.Price);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static UpdateEventCommandHandler HandlerFor(
@@ -311,6 +339,7 @@ public class UpdateEventCommandHandlerTests
     private static UpdateEventCommand Command(
         int startHour = 10,
         int endHour = 14,
+        decimal price = 0m,
         IReadOnlyList<AttendeeField>? requiredFields = null) =>
         new(
             Id: EventId,
@@ -324,6 +353,7 @@ public class UpdateEventCommandHandlerTests
             RegistrationStartDate: EventWorld.Now,
             RegistrationEndDate: EventWorld.At(startHour),
             Capacity: 100,
+            Price: price,
             RequiredAttendeeFields: requiredFields);
 
     private static void AddTickets(

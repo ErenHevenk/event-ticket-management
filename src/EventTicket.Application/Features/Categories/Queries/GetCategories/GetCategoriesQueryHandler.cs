@@ -15,7 +15,7 @@ public sealed class GetCategoriesQueryHandler(IApplicationDbContext context)
         return await context.Categories
             .AsNoTracking()
             .OrderBy(category => category.Name)
-            .Select(category => new CategoryDto(category.Id, category.Name))
+            .Select(category => new CategoryDto(category.Id, category.Name, category.Slug))
             .ToListAsync(cancellationToken);
     }
 }
