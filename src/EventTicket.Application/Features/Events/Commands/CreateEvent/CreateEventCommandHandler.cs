@@ -68,7 +68,10 @@ public sealed class CreateEventCommandHandler(
             RegistrationEndDate = request.RegistrationEndDate,
             Capacity = request.Capacity,
             Status = EventStatus.Draft,
-            CreatedDate = clock.UtcNow
+            CreatedDate = clock.UtcNow,
+            RequiredFields = [.. AttendeeFieldRules
+                .Normalize(request.RequiredAttendeeFields)
+                .Select(field => new EventRequiredField { Field = field })]
         };
 
         context.Events.Add(@event);

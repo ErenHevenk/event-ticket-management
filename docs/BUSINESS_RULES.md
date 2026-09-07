@@ -31,6 +31,8 @@ Two more the data model adds:
 | No two events hold the same venue at the same hours | `EventRules.Overlaps` and `VenueAvailability` | `PostgresVenueScheduleLock` - a row lock on the venue, so two submissions cannot both read "free" (ADR-0203) |
 | One waitlist seat per participant per event | `JoinWaitlistCommandHandler` | `ux_waitlist_entries_event_user` |
 | The oldest waiting participant is promoted first, and only once | `CancelTicketCommandHandler` | `SELECT ... FOR UPDATE` on the event row - the same lock capacity uses, so two concurrent cancellations cannot both promote the same entry (ADR-0302) |
+| An event always collects a first name and a surname | `AttendeeFieldRules.Normalize`, on create and update | - the set is normalized before it is written, so an empty selection cannot be stored |
+| The attendee details an event collects are fixed once it leaves `Draft` | `EventRules.RequiredFieldsAreMutable`, `UpdateEventCommandHandler` | - a handler rule; the only way out of `Draft` is the organizer's own submission or an Admin, so there is no race to guard (ADR-0207) |
 
 ## Where the rules live
 
