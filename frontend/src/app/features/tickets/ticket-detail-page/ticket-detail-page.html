@@ -4,12 +4,10 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
   } @else if (ticket(); as ticket) {
-    @if (showIntro()) {
-      <app-ticket-intro [category]="ticket.eventCategory" (skip)="skipIntro()" />
-    } @else {
-      <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
-           the right, and a perforation between them. Text is left-aligned inside a card that is
-           itself centred - a column of labels reads far better ragged-right than centred. -->
+    <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
+         the right, and a perforation between them. Text is left-aligned inside a card that is
+         itself centred - a column of labels reads far better ragged-right than centred. -->
+    <div class="ticket-detail__stage">
       <article class="stub">
         <div class="stub__body">
           <header class="stub__head">
@@ -80,32 +78,38 @@
         </p>
       </article>
 
-      @if (ticket.status === 'Active') {
-        <div class="ticket-detail__actions">
-          @if (confirmingCancel()) {
-            <div class="ticket-detail__confirm">
-              <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
+      <!-- Plays once over the stub the instant it appears, never in front of it - see
+           ADR-0305. A fresh `ticket()` value (a different id, or this one reloading) always
+           remounts this, so the burst is a template child of `ticket`, not a sibling kept
+           alive across a change. -->
+      <app-ticket-intro [category]="ticket.eventCategory" />
+    </div>
 
-              @if (cancelError()) {
-                <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
-              }
+    @if (ticket.status === 'Active') {
+      <div class="ticket-detail__actions">
+        @if (confirmingCancel()) {
+          <div class="ticket-detail__confirm">
+            <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
 
-              <div class="ticket-detail__confirm-actions">
-                <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
-                  {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
-                </button>
-                <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
-                  Keep my ticket
-                </button>
-              </div>
+            @if (cancelError()) {
+              <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
+            }
+
+            <div class="ticket-detail__confirm-actions">
+              <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
+                {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
+              </button>
+              <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
+                Keep my ticket
+              </button>
             </div>
-          } @else {
-            <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
-              Cancel ticket
-            </button>
-          }
-        </div>
-      }
+          </div>
+        } @else {
+          <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
+            Cancel ticket
+          </button>
+        }
+      </div>
     }
   } @else {
     <p class="ticket-detail__note">Loading…</p>
