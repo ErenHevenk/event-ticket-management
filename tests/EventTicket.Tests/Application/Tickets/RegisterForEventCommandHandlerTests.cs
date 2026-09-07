@@ -45,6 +45,37 @@ public class RegisterForEventCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_free_event_snapshots_zero_as_the_price_paid_and_no_purchase_reference()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 0m);
+        var handler = HandlerFor(context);
+
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal(0m, result.PricePaid);
+        Assert.Null(result.PurchaseId);
+
+        var stored = Assert.Single(context.Tickets);
+        Assert.Equal(0m, stored.PricePaid);
+        Assert.Null(stored.PurchaseId);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_for_a_priced_event()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 250m);
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("This event is not free. Buy a ticket from checkout.", exception.Message);
+        Assert.Equal(TicketErrorCodes.EventNotFree, exception.ErrorCode);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
     public async Task Refuses_registration_when_the_profile_is_incomplete()
     {
         await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
@@ -481,7 +512,8 @@ public class RegisterForEventCommandHandlerTests
         EventStatus eventStatus,
         int capacity,
         int existingActiveTickets,
-        DateTimeOffset? registrationEndDate = null)
+        DateTimeOffset? registrationEndDate = null,
+        decimal price = 0m)
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -534,6 +566,7 @@ public class RegisterForEventCommandHandlerTests
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
             Capacity = capacity,
+            Price = price,
             Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),

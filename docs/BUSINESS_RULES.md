@@ -34,6 +34,7 @@ Two more the data model adds:
 | An event always collects a first name and a surname | `AttendeeFieldRules.Normalize`, on create and update | - the set is normalized before it is written, so an empty selection cannot be stored |
 | The attendee details an event collects are fixed once it leaves `Draft` | `EventRules.RequiredFieldsAreMutable`, `UpdateEventCommandHandler` | - a handler rule; the only way out of `Draft` is the organizer's own submission or an Admin, so there is no race to guard (ADR-0207) |
 | Registering several attendees at once is all-or-none | `TicketRules.HasSeatsLeftForParty`, `RegisterForEventCommandHandler` | the same `SELECT ... FOR UPDATE` as Rules 4 and 5 - one check against the whole party's size, one batched save, so a party that does not fit leaves zero tickets rather than some (ADR-0306) |
+| A priced event cannot be registered for, or waitlisted for, outside checkout | `RegisterForEventCommandHandler` and `JoinWaitlistCommandHandler` both refuse when `Event.Price > 0` (`EVENT_NOT_FREE`) | - a handler check on both free-issuing doors; a waitlist promotion reuses `TicketIssuer` the same way registration does, so gating only one door would leave the other open (ADR-0020 §3, ADR-0307) |
 
 ## Where the rules live
 

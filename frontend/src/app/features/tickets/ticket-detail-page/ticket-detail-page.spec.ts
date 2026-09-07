@@ -31,6 +31,8 @@ const ACTIVE_TICKET: TicketDetails = {
   qrCodeImage: 'data:image/png;base64,fake-image-bytes',
   status: 'Active',
   createdDate: '2026-09-01T07:30:00+00:00',
+  pricePaid: 0,
+  purchaseId: null,
 };
 
 /**
@@ -90,6 +92,25 @@ describe('TicketDetailPage', () => {
     expect(text()).toContain('EVT-2026-482913');
     expect(text()).toContain('Pat Participant');
     expect(qrImage()?.getAttribute('src')).toBe(ACTIVE_TICKET.qrCodeImage);
+  });
+
+  it('says nothing about price on a free ticket', async () => {
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
+    await fixture.whenStable();
+
+    expect(text()).not.toContain('Price paid');
+  });
+
+  it('shows what was paid, formatted, on a ticket that cost something', async () => {
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Price paid');
+    expect(text()).toContain('1,250.50');
   });
 
   it('says where to go, not only what and when', async () => {

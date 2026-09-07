@@ -427,6 +427,15 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<decimal>("PricePaid")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price_paid");
+
+                    b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_id");
+
                     b.Property<string>("QrToken")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -458,6 +467,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_tickets");
 
+                    b.HasIndex("PurchaseId")
+                        .HasDatabaseName("ix_tickets_purchase_id");
+
                     b.HasIndex("QrToken")
                         .IsUnique()
                         .HasDatabaseName("ix_tickets_qr_token");
@@ -476,7 +488,10 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_tickets_event_user_active")
                         .HasFilter("status <> 'Cancelled'");
 
-                    b.ToTable("tickets", (string)null);
+                    b.ToTable("tickets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tickets_price_paid_not_negative", "price_paid >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.User", b =>

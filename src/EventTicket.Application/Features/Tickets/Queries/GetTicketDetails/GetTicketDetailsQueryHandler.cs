@@ -42,7 +42,9 @@ public sealed class GetTicketDetailsQueryHandler(
                 ticket.TicketNumber,
                 ticket.QrToken,
                 ticket.Status,
-                ticket.CreatedDate
+                ticket.CreatedDate,
+                ticket.PricePaid,
+                ticket.PurchaseId
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Ticket), request.TicketId);
@@ -73,6 +75,8 @@ public sealed class GetTicketDetailsQueryHandler(
             AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
-            ticket.CreatedDate);
+            ticket.CreatedDate,
+            ticket.PricePaid,
+            ticket.PurchaseId);
     }
 }

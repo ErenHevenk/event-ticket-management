@@ -46,9 +46,9 @@ public static class DependencyInjection
         // field set (#77) and ticket attendee snapshots (#78, ADR-0306).
         services.AddScoped<IAttendeeDistributionSource, TicketAttendeeDistributionSource>();
 
-        // Still Empty: revenue needs Event.Price and Ticket.PricePaid, which is #108's -
-        // replaces this with a reader over PricePaid when that lands.
-        services.AddScoped<ITicketRevenueSource, EmptyTicketRevenueSource>();
+        // Was EmptyTicketRevenueSource until Ticket.PricePaid existed (#108, ADR-0307) - same
+        // "both halves it was waiting on" shape as the distribution source just above.
+        services.AddScoped<ITicketRevenueSource, TicketRevenueSource>();
 
         return services;
     }

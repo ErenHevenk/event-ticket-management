@@ -740,7 +740,9 @@ working exactly as it did: `{}` and `{"attendees": []}` and no body at all are e
     "attendeeIdNumberMasked": null,
     "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
     "status": "Active",
-    "createdDate": "2026-09-01T07:30:01.52+00:00"
+    "createdDate": "2026-09-01T07:30:01.52+00:00",
+    "pricePaid": 0,
+    "purchaseId": null
   }
 ]
 ```
@@ -758,12 +760,18 @@ ticket issued before attendee details existed, or a promoted waitlist entry, sti
 with a name. `attendeeIdNumberMasked` is **last four digits only, or null**, never the raw
 value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 
+`pricePaid` is what this ticket cost, snapshotted at issue time - `0` for every ticket this
+endpoint can currently produce, since a priced event refuses registration below (see
+`EVENT_NOT_FREE`). `purchaseId` groups tickets bought together in one checkout; always `null`
+here, since nothing this endpoint issues comes from one (ADR-0307). Both exist now so checkout,
+once it lands (#113), needs no shape change on this response - only a nonzero value in it.
+
 | Status | When |
 | --- | --- |
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
 ### `GET /api/tickets/mine`
 
@@ -840,7 +848,7 @@ recomputed on every response, including `GET /api/waitlist/mine` below.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open, the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
+| `409` | registration is not open; the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
 
 ### `GET /api/waitlist/mine`
 
@@ -956,11 +964,13 @@ trust a number it cannot check. See ADR-0304.
 
 `totalGrossRevenue` and each row's `grossRevenue` are `decimal` (ADR-0020 §1). They sum
 `Ticket.PricePaid` for tickets that still occupy a seat (`TicketRules.OccupiesSeat`: Active
-and CheckedIn). **A cancelled ticket is not revenue** — this feature has no refunds, and a
-cancelled paid ticket must not keep inflating the total. Until Intern 3's `PricePaid` column
-exists the figure is `0.00`, which is also the honest answer for a free event (ADR-0020 §3):
-zero is shown, not omitted. Never `Event.Price × count`. One currency, no currency field
-(ADR-0020 §2); the frontend formats TRY in the chosen language.
+and CheckedIn), read through `TicketRevenueSource` (ADR-0307). **A cancelled ticket is not
+revenue** — this feature has no refunds, and a cancelled paid ticket must not keep inflating
+the total. The figure is `0.00` for a free event and for every event today (checkout, the only
+path that can set a nonzero `PricePaid`, has not merged yet - see ADR-0307), which is also the
+honest answer for a free event (ADR-0020 §3): zero is shown, not omitted. Never
+`Event.Price × count`. One currency, no currency field (ADR-0020 §2); the frontend formats TRY
+in the chosen language.
 
 `categories` is a table, not a pie: money does not slice the way gender does. Rows are
 ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
@@ -1196,9 +1206,10 @@ already give. Say so on the screen.
 
 `ticketsSold` is `TicketRules.OccupiesSeat` (Active + CheckedIn). A cancelled ticket is
 not sold and is not revenue. `grossRevenue` sums `Ticket.PricePaid` for those same rows,
-never `Event.Price × count` (ADR-0020 §1). Until Intern 3's column exists the money is
-`0.00`, which is also correct for a free event (ADR-0020 §3): the card shows zero, it
-does not disappear.
+read through `TicketRevenueSource` (ADR-0307), never `Event.Price × count` (ADR-0020 §1).
+The money is `0.00` for a free event (ADR-0020 §3) and for every event today, since checkout
+- the only path that can set a nonzero `PricePaid` - has not merged yet: the card shows zero,
+it does not disappear.
 
 `200 OK`:
 

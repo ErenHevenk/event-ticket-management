@@ -51,6 +51,11 @@
               <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
             }
 
+            @if (ticket.pricePaid > 0) {
+              <dt>Price paid</dt>
+              <dd>{{ money(ticket.pricePaid) }}</dd>
+            }
+
             <dt>Venue</dt>
             <dd>{{ ticket.venueName }}</dd>
 

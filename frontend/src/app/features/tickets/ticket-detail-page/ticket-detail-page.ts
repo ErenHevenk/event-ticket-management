@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { formatTry } from '../../../core/i18n/format-try';
 import { GENDER_LABELS, NATIONALITY_LABELS } from '../attendee-value-labels';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
@@ -74,6 +75,13 @@ export class TicketDetailPage {
     const city = ticket.venueCity.trim();
 
     return address.toLowerCase().endsWith(city.toLowerCase()) ? address : `${address}, ${city}`;
+  }
+
+  // Hardcoded to English rather than reading TranslationService: this whole module is still
+  // untranslated (#83), and formatTry's own number grouping is the only thing this borrows -
+  // wiring the language signal in for that alone would be ahead of the rest of the page.
+  protected money(amount: number): string {
+    return formatTry(amount, 'en');
   }
 
   protected requestCancel(): void {

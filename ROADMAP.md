@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 588 backend tests and 406 Angular tests, every negative suite mutation-checked.
+- 597 backend tests and 409 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -150,6 +150,17 @@ Every item is one branch and one pull request. Tick them as they merge.
       Postgres, `tools/race-registration.py`. **Not wired**: the "use my details" autofill
       checkbox #78 describes - it needs #76's profile fields, which do not exist yet, so every
       attendee (including the account holder's own first card) is typed by hand for now
+- [x] **`Ticket.PricePaid` and `Ticket.PurchaseId` (#108, first slice, ADR-0307).** The columns
+      ADR-0020 §1/§9 already specified, landed ahead of checkout (#113, not yet merged):
+      `numeric(10,2)` snapshot, `NOT NULL DEFAULT 0`, checked non-negative; nullable purchase
+      reference, indexed, deliberately no `Order` table. Both free-issuing paths -
+      `RegisterForEventCommandHandler` and the waitlist promotion inside
+      `CancelTicketCommandHandler` - now refuse a priced event (`EVENT_NOT_FREE`, 409), closed
+      at `JoinWaitlistCommandHandler` too so a priced event cannot be queued into a free
+      promotion. `TicketRevenueSource` replaces `EmptyTicketRevenueSource` (Intern 4's own #109
+      seam), reading the column the same handlers now populate. Checkout itself, and therefore
+      the first nonzero `PricePaid` this reader will ever sum, is still ahead - blocked on #113
+      and the failure-shape design still waiting on review
 
 ### Intern 4 - Check-in and the live dashboard
 
@@ -168,9 +179,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] **Selling tickets: revenue on the live dashboard and the organizer reports (#109).**
       Tickets sold and gross taken beside the door counters; the same per event in the
       reports, plus a per-category table. Sum `Ticket.PricePaid`, never
-      `Event.Price × count`. Shape built against `EmptyTicketRevenueSource` (`0.00`)
-      until Intern 3's column exists. Cancelled tickets are not revenue. Free shows
-      `0.00`, not an empty card. Page-load HTTP, not SignalR — the same answer as the pies
+      `Event.Price × count`. Shape built against `EmptyTicketRevenueSource` (`0.00`);
+      reads the real `TicketRevenueSource` now that Intern 3's column exists (#108,
+      ADR-0307) — the figure itself is still `0.00` everywhere until checkout can set a
+      nonzero price. Cancelled tickets are not revenue. Free shows `0.00`, not an empty
+      card. Page-load HTTP, not SignalR — the same answer as the pies
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
@@ -336,7 +349,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 588 backend, 406 Angular |
+| Basic unit tests | **done** - 597 backend, 409 Angular |
 
 ### Bonus features
 

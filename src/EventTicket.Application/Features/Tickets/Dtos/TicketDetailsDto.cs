@@ -26,4 +26,10 @@ public sealed record TicketDetailsDto(
     string? AttendeeIdNumberMasked,
     string QrCodeImage,
     TicketStatus Status,
-    DateTimeOffset CreatedDate);
+    DateTimeOffset CreatedDate,
+
+    /// <summary>What this ticket cost, snapshotted at issue time - zero for a free registration.</summary>
+    decimal PricePaid,
+
+    /// <summary>Groups this ticket with every other one bought in the same checkout. Null for a free registration.</summary>
+    Guid? PurchaseId);

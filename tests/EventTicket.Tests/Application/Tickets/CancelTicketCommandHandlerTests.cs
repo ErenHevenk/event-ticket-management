@@ -158,6 +158,31 @@ public class CancelTicketCommandHandlerTests
         var promotedTicket = Assert.Single(context.Tickets, t => t.UserId == firstInLineId);
         Assert.Equal(TicketStatus.Active, promotedTicket.Status);
         Assert.Equal(EventId, promotedTicket.EventId);
+        Assert.Equal(0m, promotedTicket.PricePaid);
+    }
+
+    [Fact]
+    public async Task A_promoted_ticket_snapshots_the_events_current_price()
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId, price: 250m);
+        var waitingId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = waitingId, Name = "Wanda Waiting", Email = "wanda@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = waitingId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        var promotedTicket = Assert.Single(context.Tickets, t => t.UserId == waitingId);
+        Assert.Equal(250m, promotedTicket.PricePaid);
     }
 
     [Fact]
@@ -252,7 +277,8 @@ public class CancelTicketCommandHandlerTests
         TicketStatus status,
         Guid ownerId,
         EventStatus eventStatus = EventStatus.Published,
-        DateTimeOffset? registrationEndDate = null)
+        DateTimeOffset? registrationEndDate = null,
+        decimal price = 0m)
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -313,6 +339,7 @@ public class CancelTicketCommandHandlerTests
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
             Capacity = 100,
+            Price = price,
             Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),
