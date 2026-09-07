@@ -81,12 +81,22 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("Slug")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("slug");
+
                     b.HasKey("Id")
                         .HasName("pk_categories");
 
                     b.HasIndex("Name")
                         .IsUnique()
                         .HasDatabaseName("ix_categories_name");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_categories_slug")
+                        .HasFilter("slug IS NOT NULL");
 
                     b.ToTable("categories", (string)null);
                 });
@@ -163,6 +173,11 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organizer_id");
 
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
                     b.Property<DateTimeOffset>("RegistrationEndDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registration_end_date");
@@ -216,6 +231,8 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_events_capacity_positive", "capacity > 0");
 
                             t.HasCheckConstraint("ck_events_end_after_start", "end_date > start_date");
+
+                            t.HasCheckConstraint("ck_events_price_not_negative", "price >= 0");
 
                             t.HasCheckConstraint("ck_events_registration_window", "registration_end_date > registration_start_date");
                         });
@@ -445,17 +462,36 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
 
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("date_of_birth");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<string>("Gender")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("gender");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("name");
+
+                    b.Property<string>("NationalIdNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("national_id_number");
+
+                    b.Property<string>("Nationality")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("nationality");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

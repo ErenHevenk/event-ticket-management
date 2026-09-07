@@ -1,6 +1,7 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -24,9 +25,6 @@ public static class DatabaseSeeder
     /// these accounts present.
     /// </summary>
     public const string DevelopmentPassword = "Passw0rd!";
-
-    private static readonly string[] CategoryNames =
-        ["Software", "Music", "Business", "Sports"];
 
     public static async Task SeedAsync(
         ApplicationDbContext context,
@@ -63,7 +61,11 @@ public static class DatabaseSeeder
             return 0;
         }
 
-        var categories = CategoryNames.Select(name => new Category { Name = name }).ToArray();
+        // The shipped vocabulary, slug and all - ADR-0020 section 8 for the list, ADR-0208 for
+        // why each carries a key rather than being identified by its name.
+        var categories = CategoryVocabulary.All
+            .Select(entry => new Category { Name = entry.Name, Slug = entry.Slug })
+            .ToArray();
         context.Categories.AddRange(categories);
 
         return categories.Length;

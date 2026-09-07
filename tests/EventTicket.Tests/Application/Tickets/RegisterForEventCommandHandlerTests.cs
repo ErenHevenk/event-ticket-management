@@ -41,6 +41,24 @@ public class RegisterForEventCommandHandlerTests
     }
 
     [Fact]
+    public async Task Refuses_registration_when_the_profile_is_incomplete()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var participant = context.Users.Single(user => user.Id == ParticipantId);
+        participant.DateOfBirth = null;
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        Assert.Equal("Complete your profile before registering for an event.", exception.Message);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
     public async Task Refuses_registration_once_capacity_is_full()
     {
         await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
@@ -313,7 +331,13 @@ public class RegisterForEventCommandHandlerTests
                 Email = "participant@eventticket.local",
                 PasswordHash = "hash",
                 Role = UserRole.Participant,
-                CreatedDate = now
+                CreatedDate = now,
+                // Complete on purpose: every test in this file is about capacity, status and
+                // the lock, not the #76 gate - that gets its own arrange below.
+                DateOfBirth = new DateOnly(1995, 6, 1),
+                Gender = Gender.PreferNotToSay,
+                Nationality = Nationality.Turkiye,
+                NationalIdNumber = "12345678901",
             },
             new User
             {

@@ -7,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Reports.Queries.GetOrganizerReport;
 
-public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context, ICurrentUser currentUser)
+public sealed class GetOrganizerReportQueryHandler(
+    IApplicationDbContext context,
+    ICurrentUser currentUser,
+    ITicketRevenueSource revenue)
     : IRequestHandler<GetOrganizerReportQuery, OrganizerReportDto>
 {
     public async Task<OrganizerReportDto> Handle(
@@ -26,12 +29,20 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
         var events = await eventsQuery
             .OrderByDescending(@event => @event.CreatedDate)
             .ThenBy(@event => @event.Id)
-            .Select(@event => new { @event.Id, @event.Title, @event.Status, @event.Capacity })
+            .Select(@event => new
+            {
+                @event.Id,
+                @event.Title,
+                @event.Status,
+                @event.Capacity,
+                @event.CategoryId,
+                CategoryName = @event.Category!.Name
+            })
             .ToListAsync(cancellationToken);
 
         if (events.Count == 0)
         {
-            return new OrganizerReportDto(0, 0, 0, 0, 0d, null, 0, []);
+            return new OrganizerReportDto(0, 0, 0, 0, 0d, null, 0, 0.00m, [], []);
         }
 
         var eventIds = events.Select(@event => @event.Id).ToList();
@@ -50,6 +61,8 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
             .GroupBy(feedback => feedback.EventId)
             .Select(group => new { EventId = group.Key, Count = group.Count(), Sum = group.Sum(f => f.Rating) })
             .ToListAsync(cancellationToken);
+
+        var paid = await revenue.SumPaidForEventsAsync(eventIds, cancellationToken);
 
         var rows = new List<EventReportRowDto>(events.Count);
 
@@ -96,6 +109,8 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
                 ? (double?)null
                 : Math.Round((double)feedback.Sum / feedback.Count, 2, MidpointRounding.AwayFromZero);
 
+            paid.TryGetValue(@event.Id, out var gross);
+
             rows.Add(new EventReportRowDto(
                 @event.Id,
                 @event.Title,
@@ -105,7 +120,8 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
                 checkedIn,
                 occupancy,
                 averageRating,
-                feedback?.Count ?? 0));
+                feedback?.Count ?? 0,
+                gross));
         }
 
         var totalFeedbackCount = feedbackBuckets.Sum(bucket => bucket.Count);
@@ -125,6 +141,19 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
                 2,
                 MidpointRounding.AwayFromZero);
 
+        var byEvent = rows.ToDictionary(row => row.EventId);
+
+        var categories = events
+            .GroupBy(@event => (@event.CategoryId, @event.CategoryName))
+            .Select(group => new CategoryReportRowDto(
+                group.Key.CategoryId,
+                group.Key.CategoryName,
+                group.Sum(@event => byEvent[@event.Id].TicketsIssued),
+                group.Sum(@event => byEvent[@event.Id].GrossRevenue)))
+            .OrderBy(category => category.CategoryName)
+            .ThenBy(category => category.CategoryId)
+            .ToList();
+
         return new OrganizerReportDto(
             events.Count,
             rows.Sum(row => row.TicketsIssued),
@@ -133,6 +162,8 @@ public sealed class GetOrganizerReportQueryHandler(IApplicationDbContext context
             overallOccupancy,
             averageRatingOverall,
             totalFeedbackCount,
+            rows.Sum(row => row.GrossRevenue),
+            categories,
             rows);
     }
 }

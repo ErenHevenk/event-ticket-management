@@ -13,6 +13,16 @@ export interface EventListItem {
   title: string;
   categoryId: string;
   categoryName: string;
+
+  /**
+   * The category's machine key, or null if an Admin added it (ADR-0208).
+   *
+   * Here rather than only on the categories endpoint because the two places a participant
+   * reads a category - the list card and the detail - have an event, not a Category. Without
+   * it a Turkish panel says Sinema over a card that says Cinema, which is the mixed-language
+   * outcome the decision exists to avoid, one click later.
+   */
+  categorySlug: string | null;
   venueId: string;
   venueName: string;
   startDate: string;
@@ -20,6 +30,16 @@ export interface EventListItem {
   registrationStartDate: string;
   registrationEndDate: string;
   capacity: number;
+
+  /**
+   * What one ticket costs, in lira. Zero means free, and a free event registers exactly the
+   * way it did before tickets were sold - no checkout (ADR-0020 section 3).
+   *
+   * The symbol and the grouping are this side's job and follow the chosen language; there is
+   * no currency on the wire, deliberately (ADR-0020 section 2).
+   */
+  price: number;
+
   status: EventStatus;
 
   /**
@@ -60,6 +80,9 @@ export interface EventWriteRequest {
   registrationStartDate: string;
   registrationEndDate: string;
   capacity: number;
+
+  /** Zero means free. */
+  price: number;
 
   /** The two names are added by the API if they are not here, so this is never rejected. */
   requiredAttendeeFields: AttendeeField[];

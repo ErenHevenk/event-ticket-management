@@ -1,3 +1,5 @@
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.CheckIn.Common;
 using EventTicket.Application.Features.Reports.Queries.GetOrganizerReport;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -32,6 +34,8 @@ public class GetOrganizerReportQueryHandlerTests
         Assert.Equal(0d, result.OverallOccupancyRatePercentage);
         Assert.Null(result.AverageRating);
         Assert.Equal(0, result.TotalFeedbackCount);
+        Assert.Equal(0.00m, result.TotalGrossRevenue);
+        Assert.Empty(result.Categories);
         Assert.Empty(result.Events);
     }
 
@@ -206,11 +210,91 @@ public class GetOrganizerReportQueryHandlerTests
         Assert.Equal(2, result.TotalEvents);
     }
 
+    [Fact]
+    public async Task Gross_is_zero_until_the_paid_column_exists()
+    {
+        await using var context = Arrange();
+        var eventA = AddEvent(context, EventStatus.Completed, capacity: 10);
+        AddTicket(context, eventA, TicketStatus.CheckedIn);
+        AddTicket(context, eventA, TicketStatus.Active);
+        AddTicket(context, eventA, TicketStatus.Cancelled);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await Handler(context, OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(0.00m, result.TotalGrossRevenue);
+        Assert.Equal(0.00m, Assert.Single(result.Events).GrossRevenue);
+        Assert.Equal(0.00m, Assert.Single(result.Categories).GrossRevenue);
+        Assert.Equal(2, result.TotalTicketsIssued);
+    }
+
+    [Fact]
+    public async Task Reads_what_was_paid_from_the_revenue_source_not_from_a_price_times_count()
+    {
+        await using var context = Arrange();
+        var eventA = AddEvent(context, EventStatus.Completed, capacity: 10);
+        AddTicket(context, eventA, TicketStatus.CheckedIn);
+        AddTicket(context, eventA, TicketStatus.Active);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var paid = new Dictionary<Guid, decimal> { [eventA] = 37.50m };
+        var result = await Handler(context, OrganizerId, UserRole.Organizer, new StubRevenue(paid))
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(37.50m, result.TotalGrossRevenue);
+        Assert.Equal(37.50m, Assert.Single(result.Events).GrossRevenue);
+        Assert.Equal(37.50m, Assert.Single(result.Categories).GrossRevenue);
+    }
+
+    [Fact]
+    public async Task Rolls_tickets_sold_and_gross_up_by_category()
+    {
+        await using var context = Arrange();
+        var musicId = Guid.CreateVersion7();
+        context.Categories.Add(new Category { Id = musicId, Name = "Music" });
+        await context.SaveChangesAsync();
+
+        var softwareEvent = AddEvent(context, EventStatus.Completed, capacity: 10, title: "Meetup");
+        var musicEvent = AddEvent(
+            context, EventStatus.Published, capacity: 20, title: "Festival", categoryId: musicId);
+
+        AddTicket(context, softwareEvent, TicketStatus.CheckedIn);
+        AddTicket(context, softwareEvent, TicketStatus.CheckedIn);
+        AddTicket(context, musicEvent, TicketStatus.Active);
+        AddTicket(context, musicEvent, TicketStatus.Cancelled);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var paid = new Dictionary<Guid, decimal>
+        {
+            [softwareEvent] = 20.00m,
+            [musicEvent] = 5.00m
+        };
+        var result = await Handler(context, OrganizerId, UserRole.Organizer, new StubRevenue(paid))
+            .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
+
+        Assert.Equal(2, result.Categories.Count);
+
+        var music = Assert.Single(result.Categories, row => row.CategoryName == "Music");
+        Assert.Equal(1, music.TicketsSold);
+        Assert.Equal(5.00m, music.GrossRevenue);
+
+        var software = Assert.Single(result.Categories, row => row.CategoryName == "Software");
+        Assert.Equal(2, software.TicketsSold);
+        Assert.Equal(20.00m, software.GrossRevenue);
+
+        Assert.Equal("Music", result.Categories[0].CategoryName);
+        Assert.Equal("Software", result.Categories[1].CategoryName);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static GetOrganizerReportQueryHandler Handler(
-        ApplicationDbContext context, Guid userId, UserRole role) =>
-        new(context, new FakeCurrentUser(userId, role));
+        ApplicationDbContext context, Guid userId, UserRole role, ITicketRevenueSource? revenue = null) =>
+        new(context, new FakeCurrentUser(userId, role), revenue ?? new EmptyTicketRevenueSource());
 
     private static ApplicationDbContext Arrange()
     {
@@ -234,7 +318,12 @@ public class GetOrganizerReportQueryHandlerTests
     }
 
     private static Guid AddEvent(
-        ApplicationDbContext context, EventStatus status, int capacity, Guid? organizerId = null)
+        ApplicationDbContext context,
+        EventStatus status,
+        int capacity,
+        Guid? organizerId = null,
+        Guid? categoryId = null,
+        string title = "Angular and .NET Meetup")
     {
         var eventId = Guid.CreateVersion7();
 
@@ -243,8 +332,8 @@ public class GetOrganizerReportQueryHandlerTests
             Id = eventId,
             OrganizerId = organizerId ?? OrganizerId,
             VenueId = VenueId,
-            CategoryId = CategoryId,
-            Title = "Angular and .NET Meetup",
+            CategoryId = categoryId ?? CategoryId,
+            Title = title,
             Capacity = capacity,
             Status = status,
             StartDate = Now.AddDays(10),
@@ -288,4 +377,15 @@ public class GetOrganizerReportQueryHandlerTests
     {
         Id = id, Name = name, Email = email, PasswordHash = "hash", Role = role, CreatedDate = Now
     };
+
+    private sealed class StubRevenue(IReadOnlyDictionary<Guid, decimal> paid) : ITicketRevenueSource
+    {
+        public Task<decimal> SumPaidForEventAsync(Guid eventId, CancellationToken cancellationToken) =>
+            Task.FromResult(paid.GetValueOrDefault(eventId));
+
+        public Task<IReadOnlyDictionary<Guid, decimal>> SumPaidForEventsAsync(
+            IReadOnlyList<Guid> eventIds,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(paid);
+    }
 }

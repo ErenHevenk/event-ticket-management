@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { formatTry } from '../../../core/i18n/format-try';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { ReportsApiService } from '../reports-api.service';
@@ -58,5 +59,9 @@ export class OrganizerReports {
           this.loading.set(false);
         },
       });
+  }
+
+  protected money(amount: number): string {
+    return formatTry(amount, this.i18n.language());
   }
 }
