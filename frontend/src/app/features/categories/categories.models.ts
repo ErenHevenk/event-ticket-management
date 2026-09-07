@@ -66,8 +66,8 @@ export const CATEGORY_SLUGS = [
 /**
  * The same label rule for an event's category, which arrives as two flat fields rather than a
  * `Category`. Separate from `categoryLabel` only because the property names differ; the rule
- * they apply is identical, and deliberately shares one implementation so the card, the detail
- * and the discovery tile cannot come to disagree about what a category is called.
+ * they apply is identical, and deliberately shares one implementation so the card, the detail,
+ * the discovery tile and the report table cannot come to disagree about what a category is called.
  */
 export function eventCategoryLabel(
   i18n: TranslationService,
