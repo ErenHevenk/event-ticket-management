@@ -11,8 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { formatTry } from '../../../core/i18n/format-try';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { eventCategoryLabel } from '../../categories/categories.models';
 import { ReportsApiService } from '../reports-api.service';
-import { OrganizerReport } from '../reports.models';
+import { CategoryReportRow, OrganizerReport } from '../reports.models';
 
 @Component({
   selector: 'app-organizer-reports',
@@ -64,4 +65,8 @@ export class OrganizerReports {
   protected money(amount: number): string {
     return formatTry(amount, this.i18n.language());
   }
+
+  /** ADR-0208: the shipped ten translate, anything an Admin typed reads as typed. */
+  protected readonly categoryLabel = (row: CategoryReportRow) =>
+    eventCategoryLabel(this.i18n, row);
 }

@@ -36,7 +36,8 @@ public sealed class GetOrganizerReportQueryHandler(
                 @event.Status,
                 @event.Capacity,
                 @event.CategoryId,
-                CategoryName = @event.Category!.Name
+                CategoryName = @event.Category!.Name,
+                CategorySlug = @event.Category.Slug
             })
             .ToListAsync(cancellationToken);
 
@@ -144,10 +145,11 @@ public sealed class GetOrganizerReportQueryHandler(
         var byEvent = rows.ToDictionary(row => row.EventId);
 
         var categories = events
-            .GroupBy(@event => (@event.CategoryId, @event.CategoryName))
+            .GroupBy(@event => (@event.CategoryId, @event.CategoryName, @event.CategorySlug))
             .Select(group => new CategoryReportRowDto(
                 group.Key.CategoryId,
                 group.Key.CategoryName,
+                group.Key.CategorySlug,
                 group.Sum(@event => byEvent[@event.Id].TicketsIssued),
                 group.Sum(@event => byEvent[@event.Id].GrossRevenue)))
             .OrderBy(category => category.CategoryName)
