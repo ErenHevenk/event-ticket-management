@@ -14,8 +14,8 @@
   --colour-border-strong: #b7c0cc;
   --colour-surface: #ffffff;
   --colour-background: #f6f7f9;
-  --colour-primary: #2f6feb;
-  --colour-primary-dark: #2557c0;
+  --colour-primary: #5b4fcf;
+  --colour-primary-dark: #4638b0;
   --colour-success: #1f8a4c;
   --colour-success-surface: #eaf6ef;
   --colour-danger: #c1362f;
@@ -49,11 +49,11 @@
   --colour-border-strong: #6b7280;
   --colour-surface: #1c1f26;
   --colour-background: #14161a;
-  --colour-primary: #3e72d9;
+  --colour-primary: #7b70e0;
   // Lighter than --colour-primary, not darker: on a dark ground, hover has to
   // brighten toward the surface to stay visible, the opposite of the light
   // theme's relationship between these two tokens.
-  --colour-primary-dark: #5588e6;
+  --colour-primary-dark: #9a90f0;
   --colour-success: #3fb87f;
   --colour-success-surface: #163826;
   --colour-danger: #e56258;
