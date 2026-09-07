@@ -616,8 +616,9 @@ Left to whoever owns them: where the cart lives and how long it survives (Intern
 price filter is a range or a set of bands, and whether past events are a tab, a toggle or a
 separate route (Intern 2); whether the receipt is a screen or a section of My tickets (Interns 3
 and 5); and whether revenue on the live dashboard moves over SignalR or is accurate as of page
-load and says so (Intern 4) - the same question ADR-0019 left open for the distribution charts,
-and it should get the same answer.
+load and says so (Intern 4) - the same question ADR-0019 left open for the distribution charts.
+**Answered in #109: page load, same as the pies.** `GET /api/events/{id}/dashboard/revenue` is
+a separate HTTP load; `DashboardUpdated` stays door counters.
 
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
@@ -1065,6 +1066,51 @@ one has no constraint behind it. Whether these rows may change depends on a colu
 table, which is a trigger's job rather than a check constraint's, and the race it would guard
 is not reachable: the event has to be a `Draft`, and only its own organizer - or an Admin -
 can move it out of one. If a second way out of `Draft` ever appears, this needs revisiting.
+
+## ADR-0208 - Seeded categories carry a slug, so the shipped ones can be translated and the rest stay as typed
+
+**Status:** accepted
+
+`categories.slug` - a stable machine key on the ten categories we ship, null on any an Admin
+adds later. Screens resolve `category.<slug>` through `translations.ts` and **fall back to the
+stored name** when there is no slug or no key for it.
+
+ADR-0020 §8 replaced the category vocabulary and #107 left this open: category names live in
+the database, so `translations.ts` cannot reach them, and a discovery panel in six languages
+above a category grid in one is the outcome nobody would choose on purpose.
+
+**The problem is not translation. It is that two different kinds of thing are in one table.**
+
+`Stand-up` and `Concert` are a vocabulary this product ships - fixed, ours, and interface text
+by every test except where they happen to be stored. A category an Admin types next March is
+data somebody chose, in whatever language they chose it, and translating it would mean a
+translation table per row and a screen to maintain six versions of it. Both are `categories`
+rows and nothing in the schema tells them apart, so without a key the system has to treat all
+categories as one kind or the other - and either answer is wrong for half of them.
+
+The slug is what makes the question answerable. It is not a translation mechanism; it is the
+thing that says *this row is one of ours*.
+
+**Why not key off the name.** `category.Concert` needs no migration and works until somebody
+renames a category on the management screen, at which point the label silently falls back to
+the new name in every language and nobody finds out. It also cannot survive the rename it is
+most likely to meet: fixing a typo in one of the ten.
+
+**Why not leave the names untranslated and say so.** It is honest and it is cheap, and it was
+the alternative #107 offered. It loses to the slug on one specific ground: the discovery panel
+is the most prominent surface in the app, and a grid of ten English words under a fully
+translated header is the first thing a Turkish user sees. Saying so out loud does not make it
+read any better.
+
+**The side effect is worth as much as the decision.** Two functions already match on what a
+category name *contains* - `categoryIcon` in the discovery panel and `sceneFor` on the ticket -
+and both were written that way because a name was the only stable thing available. Neither is:
+renaming `Concert` to `Konser` silently drops the icon and the scene. Both should read the slug,
+and once they do, the vocabulary can be renamed freely in any language.
+
+**What this does not do.** It does not give Admin-created categories translations, deliberately.
+They show as typed, in one language, and that is the correct behaviour for data somebody chose
+rather than a limitation to fix later.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
@@ -1726,3 +1772,49 @@ runs during host startup, rather than an approximation of it - over every retry 
 range accepts. The mutations: putting `[Range(0, 5)]` back turns exactly the zero test red;
 setting the total budget equal to the attempt budget, and again to twice it, turns exactly the
 budget-shape test red.
+
+## ADR-0104 - The profile gate is one flag on the account, not a per-event check
+
+**Status:** accepted
+
+`AttendeeField` (#77) is the vocabulary an *event* asks from: an organizer picks a subset,
+and #78 will collect exactly that subset onto each ticket, including for a friend with no
+profile of their own to draw from. This ADR is a different, narrower thing: whether the
+*account* doing the registering may register for anything at all.
+
+**Four fields, on `User` directly, not a side table.** `DateOfBirth`, `Gender`, `Nationality`
+and `NationalIdNumber`, all nullable until set. A side table would suit a value collected
+once and read rarely; these are read on every registration attempt, by the same query that
+already has the user row, so a join buys nothing a nullable column does not already give for
+free.
+
+**`Gender` and `Nationality` are enums with a short, fixed vocabulary, not free text - and
+the vocabulary is not this ADR's to invent.** The dashboard (#79) already charts by
+`dashboard.slice.Female` / `.Male` / `.PreferNotToSay` and `.UnitedKingdom` / `.Turkiye` /
+`.Deutschland` / `.Russia` / `.Italia` / `.Other` on the frontend - one nationality per
+language the product ships in, plus a catch-all, rather than an exhaustive country list
+nobody downstream asked for. Both enums are named to match those keys exactly, so a value
+stored here resolves on the chart without a translation table standing between them. Stored
+as strings, per ADR-0006.
+
+**`IsComplete` reads all four together, and there is no partial credit.** A profile with
+three of four set registers for nothing, the same as one with none set - `ProfileRules` is
+one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
+that never opens a database all agree on the same answer. The alternative - only requiring
+whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
+it would make the same account's own completeness depend on which event it is registering
+for, which is a harder rule to explain to a participant than "finish your profile once."
+
+**The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
+place a `User` becomes the response shape, and it is where the last-four-digits mask is
+applied - see `AttendeeField.IdNumber`'s own doc comment for why the number is treated as a
+different class of data from the rest of the profile. `PUT /api/auth/me` treats a blank or
+missing value as "leave it as it is" rather than "clear it", since a client that only ever
+receives the masked form has nothing genuine to round-trip back unedited the way it does for
+every other field on the same request.
+
+**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
+lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
+read, not `IRowLock`, because a profile finishing between the check and the insert is not a
+race anything downstream needs serialized against.

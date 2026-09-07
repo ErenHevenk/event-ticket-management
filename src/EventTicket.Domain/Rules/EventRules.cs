@@ -24,6 +24,22 @@ public static class EventRules
     /// <summary>Rule 2: capacity is a positive seat count.</summary>
     public static bool IsCapacityValid(int capacity) => capacity > 0;
 
+    /// <summary>
+    /// A ticket price is zero or more, and zero means free (ADR-0020 §3).
+    ///
+    /// Deliberately not the same shape as <see cref="IsCapacityValid"/>: a capacity of zero is
+    /// an event nobody can attend and is refused, while a price of zero is the normal case and
+    /// the one every event had before this field existed.
+    /// </summary>
+    public static bool IsPriceValid(decimal price) => price >= 0;
+
+    /// <summary>
+    /// Whether this event is paid for. The one place the "zero means free" reading lives, so a
+    /// screen or a handler asks rather than repeating <c>price > 0</c> and eventually
+    /// disagreeing about it - checkout is skipped entirely for a free event.
+    /// </summary>
+    public static bool IsPaid(decimal price) => price > 0;
+
     /// <summary>Rule 3: an event may not be published beyond the seats the venue physically has.</summary>
     public static bool FitsInVenue(int eventCapacity, int venueCapacity) => eventCapacity <= venueCapacity;
 

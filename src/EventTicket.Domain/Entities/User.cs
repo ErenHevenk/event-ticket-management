@@ -19,6 +19,21 @@ public class User : BaseEntity
 
     public DateTimeOffset CreatedDate { get; set; }
 
+    // Null until the profile is completed - ProfileRules.IsComplete is what reads these four
+    // as a set rather than one at a time. See ADR-0104.
+    public DateOnly? DateOfBirth { get; set; }
+
+    public Gender? Gender { get; set; }
+
+    public Nationality? Nationality { get; set; }
+
+    /// <summary>
+    /// A national ID or passport number. Never returned in full - see
+    /// <see cref="EventTicket.Domain.Enums.AttendeeField.IdNumber"/> for why only the last
+    /// four digits ever leave this row.
+    /// </summary>
+    public string? NationalIdNumber { get; set; }
+
     public ICollection<Event> OrganizedEvents { get; set; } = [];
     public ICollection<Ticket> Tickets { get; set; } = [];
     public ICollection<Feedback> Feedbacks { get; set; } = [];

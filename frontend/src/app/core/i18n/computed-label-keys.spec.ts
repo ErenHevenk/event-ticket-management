@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UserRole } from '../auth/user-role';
 import { AttendeeField } from '../../features/events/events.models';
+import { CATEGORY_SLUGS } from '../../features/categories/categories.models';
 import { LANGUAGES } from './languages';
 import { TRANSLATIONS } from './translations';
 
@@ -52,6 +53,10 @@ describe('labels for keys built by expression', () => {
   const vocabularies = [
     { prefix: 'attendeeField', members: Object.keys(EVERY_ATTENDEE_FIELD) },
     { prefix: 'role', members: Object.keys(EVERY_ROLE) },
+    // The categories the product ships. Their slugs are the key (ADR-0208), and this is
+    // exactly the case the guard was written for: a shipped vocabulary whose label lives in
+    // a static file while the row itself lives in the database.
+    { prefix: 'category', members: [...CATEGORY_SLUGS] },
   ];
 
   for (const { prefix, members } of vocabularies) {

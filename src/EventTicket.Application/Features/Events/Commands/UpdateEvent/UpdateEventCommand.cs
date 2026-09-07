@@ -22,6 +22,9 @@ public sealed record UpdateEventCommand(
     DateTimeOffset RegistrationEndDate,
     int Capacity,
 
+    /// <summary>What one ticket costs, in lira. Zero means free (ADR-0020 §3).</summary>
+    decimal Price,
+
     /// <summary>
     /// The attendee details registration must collect. FirstName and Surname are added if
     /// they are not in it, so an empty or absent set means "the two names only" rather than

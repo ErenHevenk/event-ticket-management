@@ -19,6 +19,7 @@ internal static class EventProjections
             e.Title,
             e.CategoryId,
             e.Category!.Name,
+            e.Category.Slug,
             e.VenueId,
             e.Venue!.Name,
             e.StartDate,
@@ -26,6 +27,7 @@ internal static class EventProjections
             e.RegistrationStartDate,
             e.RegistrationEndDate,
             e.Capacity,
+            e.Price,
             e.Status,
             e.RejectionReason,
             e.ImageUrl);
@@ -40,6 +42,7 @@ internal static class EventProjections
             e.Organizer!.Name,
             e.CategoryId,
             e.Category!.Name,
+            e.Category.Slug,
             e.VenueId,
             e.Venue!.Name,
             e.Venue.Address,
@@ -49,6 +52,7 @@ internal static class EventProjections
             e.RegistrationStartDate,
             e.RegistrationEndDate,
             e.Capacity,
+            e.Price,
             e.Status,
             e.RejectionReason,
             // Ordered in the subquery so the same event always answers with the same list.
