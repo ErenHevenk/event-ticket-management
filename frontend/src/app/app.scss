@@ -232,11 +232,12 @@
 
 // Profile is an <a>, and a browser's own default :visited colour has higher specificity
 // than a plain class - so once you have actually been to /profile, that default silently
-// wins over the color set above no matter what it is set to. Both states pinned explicitly
-// so history never changes how this reads.
+// wins over the color set above no matter what it is set to. !important because a
+// specificity fight against the user agent's own :visited rule is exactly the case that
+// warrants it - same reasoning as the sign-in card's password-toggle icon.
 .app-header__menu-option:link,
 .app-header__menu-option:visited {
-  color: var(--colour-text);
+  color: var(--colour-text) !important;
 }
 
 .app-header__menu-option:hover {
