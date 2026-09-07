@@ -26,5 +26,14 @@ public sealed record GetPublicEventsQuery(
     EventStatus? Status = null,
     DateTimeOffset? StartingFrom = null,
     DateTimeOffset? StartingBefore = null,
+
+    /// <summary>
+    /// Inclusive price bounds, in lira. A range rather than named bands - see the query
+    /// handler for why. Either end may stand alone: <c>maxPrice=0</c> is "free events only",
+    /// which is the one people will actually reach for.
+    /// </summary>
+    decimal? MinPrice = null,
+    decimal? MaxPrice = null,
+
     int Page = 1,
     int PageSize = 20) : IRequest<PagedResult<EventListItemDto>>;
