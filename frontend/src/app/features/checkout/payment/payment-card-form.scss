@@ -4,13 +4,17 @@
   gap: 0.75rem;
   max-width: 26rem;
 
+  // `--colour-info*` rather than a warning pair, because there is no warning pair: the theme
+  // defines success, danger, neutral and info, and inventing `--colour-warning-surface` here
+  // would have silently fallen back to a hard-coded light value on every dark-mode screen.
+  // Found by looking at it in a browser - jsdom resolves neither the variable nor the theme.
   &__simulation {
     margin: 0;
     padding: 0.6rem 0.75rem;
-    border: 1px solid var(--colour-warning-border, #d9a441);
+    border: 1px solid var(--colour-info);
     border-radius: 6px;
-    background: var(--colour-warning-surface, #fdf6e6);
-    color: var(--colour-warning-text, #6b4f14);
+    background: var(--colour-info-surface);
+    color: var(--colour-info);
     font-size: 0.875rem;
     line-height: 1.4;
   }
@@ -49,7 +53,7 @@
     }
 
     &[aria-invalid='true'] {
-      border-color: var(--colour-danger-border, #c0392b);
+      border-color: var(--colour-danger);
     }
 
     &:disabled {
@@ -69,7 +73,7 @@
 
   &__error {
     margin: -0.35rem 0 0;
-    color: var(--colour-danger-text, #c0392b);
+    color: var(--colour-danger);
     font-size: 0.8125rem;
   }
 
