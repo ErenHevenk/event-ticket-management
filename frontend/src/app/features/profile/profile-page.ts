@@ -9,7 +9,7 @@ import { TranslationService } from '../../core/i18n/translation.service';
 /** In the order offered - see ADR-0104 for why the vocabulary itself is fixed here. */
 export const GENDERS: readonly Gender[] = ['Female', 'Male', 'PreferNotToSay'];
 export const NATIONALITIES: readonly Nationality[] =
-  ['UnitedKingdom', 'Turkiye', 'Deutschland', 'Russia', 'Italia', 'Other'];
+  ['UnitedKingdom', 'Turkiye', 'Deutschland', 'Russia', 'Italia', 'France', 'Other'];
 
 // Mirrors ChangePasswordCommandValidator on the backend - see sign-up-page.ts, which mirrors
 // the same rule for RegisterCommandValidator.

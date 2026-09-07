@@ -8,7 +8,14 @@ export type Gender = 'Female' | 'Male' | 'PreferNotToSay';
  * plus a catch-all, not an exhaustive country list. Named to match the dashboard's own
  * `dashboard.slice.*` keys (#79) rather than inventing a second vocabulary for the same idea.
  */
-export type Nationality = 'UnitedKingdom' | 'Turkiye' | 'Deutschland' | 'Russia' | 'Italia' | 'Other';
+export type Nationality =
+  | 'UnitedKingdom'
+  | 'Turkiye'
+  | 'Deutschland'
+  | 'Russia'
+  | 'Italia'
+  | 'France'
+  | 'Other';
 
 export interface RegisterRequest {
   name: string;

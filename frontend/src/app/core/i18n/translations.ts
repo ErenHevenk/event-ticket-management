@@ -104,6 +104,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Deutschland',
     'profile.nationality.Russia': 'Russia',
     'profile.nationality.Italia': 'Italia',
+    'profile.nationality.France': 'France',
     'profile.nationality.Other': 'Other',
 
     'password.title': 'Password',
@@ -573,6 +574,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Almanya',
     'profile.nationality.Russia': 'Rusya',
     'profile.nationality.Italia': 'İtalya',
+    'profile.nationality.France': 'Fransa',
     'profile.nationality.Other': 'Diğer',
 
     'password.title': 'Şifre',
@@ -1035,6 +1037,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Deutschland',
     'profile.nationality.Russia': 'Russland',
     'profile.nationality.Italia': 'Italia',
+    'profile.nationality.France': 'Frankreich',
     'profile.nationality.Other': 'Andere',
 
     'password.title': 'Passwort',
@@ -1518,6 +1521,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Deutschland',
     'profile.nationality.Russia': 'Россия',
     'profile.nationality.Italia': 'Italia',
+    'profile.nationality.France': 'Франция',
     'profile.nationality.Other': 'Другое',
 
     'password.title': 'Пароль',
@@ -1993,6 +1997,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Deutschland',
     'profile.nationality.Russia': 'Russia',
     'profile.nationality.Italia': 'Italia',
+    'profile.nationality.France': 'Francia',
     'profile.nationality.Other': 'Altro',
 
     'password.title': 'Password',
@@ -2465,6 +2470,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality.Deutschland': 'Deutschland',
     'profile.nationality.Russia': 'Russie',
     'profile.nationality.Italia': 'Italia',
+    'profile.nationality.France': 'France',
     'profile.nationality.Other': 'Autre',
 
     'password.title': 'Mot de passe',
