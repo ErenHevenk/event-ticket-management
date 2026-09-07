@@ -212,4 +212,29 @@ public class EventRulesTests
         Assert.True(EventRules.IsEditable(EventStatus.Published));
         Assert.False(EventRules.RequiredFieldsAreMutable(EventStatus.Published));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(0.01, true)]
+    [InlineData(150, true)]
+    [InlineData(-0.01, false)]
+    [InlineData(-1, false)]
+    public void A_price_is_zero_or_more(decimal price, bool valid) =>
+        Assert.Equal(valid, EventRules.IsPriceValid(price));
+
+    [Fact]
+    public void Zero_is_a_legal_price_where_zero_capacity_is_not()
+    {
+        // The two look like the same rule and are not. An event for nobody is refused; an
+        // event that costs nothing is the normal case and what every row had before ADR-0020.
+        Assert.True(EventRules.IsPriceValid(0));
+        Assert.False(EventRules.IsCapacityValid(0));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(0.01, true)]
+    [InlineData(150, true)]
+    public void Only_a_price_above_zero_makes_an_event_paid(decimal price, bool paid) =>
+        Assert.Equal(paid, EventRules.IsPaid(price));
 }

@@ -368,4 +368,68 @@ public class EventQueryHandlerTests
 
         return context;
     }
+
+    [Fact]
+    public async Task Filters_to_events_at_or_above_a_minimum_price()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Free", status: EventStatus.Published, price: 0m, startHour: 9, endHour: 10),
+            EventWorld.NewEvent(title: "Cheap", status: EventStatus.Published, price: 50m, startHour: 11, endHour: 12),
+            EventWorld.NewEvent(title: "Dear", status: EventStatus.Published, price: 500m, startHour: 13, endHour: 14));
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(MinPrice: 50m, PageSize: 100), CancellationToken.None);
+
+        Assert.Equal(["Cheap", "Dear"], result.Items.Select(e => e.Title).Order());
+    }
+
+    [Fact]
+    public async Task Both_ends_are_inclusive()
+    {
+        // A range that excluded its own bounds would drop the event somebody typed the number
+        // of, which is the one they were most likely looking for.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Exactly fifty", status: EventStatus.Published, price: 50m, startHour: 9, endHour: 10),
+            EventWorld.NewEvent(title: "Exactly two hundred", status: EventStatus.Published, price: 200m, startHour: 11, endHour: 12));
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(MinPrice: 50m, MaxPrice: 200m, PageSize: 100), CancellationToken.None);
+
+        Assert.Equal(2, result.Items.Count);
+    }
+
+    [Fact]
+    public async Task A_maximum_of_zero_is_how_somebody_asks_for_free_events()
+    {
+        // The case the filter exists for, and it works only because free is a price of zero
+        // rather than a separate flag (ADR-0020 §3). A `free=true` parameter would have been
+        // a second way to say the same thing, and the two would eventually disagree.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Free", status: EventStatus.Published, price: 0m, startHour: 9, endHour: 10),
+            EventWorld.NewEvent(title: "A lira", status: EventStatus.Published, price: 1m, startHour: 11, endHour: 12));
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(MaxPrice: 0m, PageSize: 100), CancellationToken.None);
+
+        Assert.Equal(["Free"], result.Items.Select(e => e.Title));
+    }
+
+    [Fact]
+    public async Task Price_bounds_do_not_disturb_the_draft_filter()
+    {
+        // Every filter on this endpoint composes with rule 1 rather than replacing it. A price
+        // bound that widened the result to drafts would be the worst kind of regression here.
+        await using var context = EventWorld.Create();
+        context.Seed(
+            EventWorld.NewEvent(title: "Draft one", status: EventStatus.Draft, price: 10m, startHour: 9, endHour: 10),
+            EventWorld.NewEvent(title: "Published one", status: EventStatus.Published, price: 10m, startHour: 11, endHour: 12));
+
+        var result = await new GetPublicEventsQueryHandler(context)
+            .Handle(new GetPublicEventsQuery(MinPrice: 0m, PageSize: 100), CancellationToken.None);
+
+        Assert.Equal(["Published one"], result.Items.Select(e => e.Title));
+    }
 }

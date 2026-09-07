@@ -22,7 +22,7 @@ import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
-import { Category } from '../../categories/categories.models';
+import { Category, categoryLabel } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { Venue } from '../../venues/venues.models';
 import { EventsApiService } from '../events-api.service';
@@ -53,7 +53,8 @@ type ValidatedField =
   | 'endDate'
   | 'registrationStartDate'
   | 'registrationEndDate'
-  | 'capacity';
+  | 'capacity'
+  | 'price';
 
 /**
  * Mirrors `EventRules.HasCoherentSchedule`, which the API enforces in
@@ -142,6 +143,9 @@ export class EventForm {
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
 
+  /** ADR-0208: the shipped ten read in the chosen language, anything typed reads as typed. */
+  protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
+
   protected readonly attendeeFields = ATTENDEE_FIELDS;
   protected readonly isAttendeeFieldOptional = isAttendeeFieldOptional;
 
@@ -191,6 +195,10 @@ export class EventForm {
     registrationStartDate: ['', [Validators.required]],
     registrationEndDate: ['', [Validators.required]],
     capacity: [50, [Validators.required, Validators.min(1)]],
+
+    // Zero is the default and means free, which is what every event was before ADR-0020 -
+    // so min(0), not min(1). Required all the same: an empty box is not a price.
+    price: [0, [Validators.required, Validators.min(0)]],
 
     // The attendee details registration will collect. A nested group rather than a signal
     // beside the form, so one getRawValue() still produces the whole request.
@@ -505,6 +513,7 @@ export class EventForm {
             registrationStartDate: toInputValue(event.registrationStartDate),
             registrationEndDate: toInputValue(event.registrationEndDate),
             capacity: event.capacity,
+            price: event.price,
           });
 
           // Ticks come from the event, not from the defaults, so an edit shows what this
@@ -614,6 +623,7 @@ export class EventForm {
       registrationStartDate: toIso(value.registrationStartDate)!,
       registrationEndDate: toIso(value.registrationEndDate)!,
       capacity: Number(value.capacity),
+      price: Number(value.price),
       requiredAttendeeFields: this.selectedAttendeeFields(),
     };
   }

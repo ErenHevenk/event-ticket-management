@@ -85,6 +85,7 @@ internal static class EventWorld
         EventStatus status = EventStatus.Draft,
         int startHour = 10,
         int endHour = 14,
+        decimal price = 0m,
         IReadOnlyList<AttendeeField>? requiredFields = null)
     {
         var start = At(startHour);
@@ -97,6 +98,7 @@ internal static class EventWorld
             CategoryId = categoryId ?? SoftwareId,
             Title = title,
             Capacity = capacity,
+            Price = price,
             Status = status,
             StartDate = start,
             EndDate = At(endHour),

@@ -67,6 +67,7 @@ public sealed class CreateEventCommandHandler(
             RegistrationStartDate = request.RegistrationStartDate,
             RegistrationEndDate = request.RegistrationEndDate,
             Capacity = request.Capacity,
+            Price = request.Price,
             Status = EventStatus.Draft,
             CreatedDate = clock.UtcNow,
             RequiredFields = [.. AttendeeFieldRules

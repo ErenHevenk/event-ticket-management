@@ -27,6 +27,18 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasConversion<string>()
             .HasMaxLength(30);
 
+        builder.Property(user => user.Gender)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(user => user.Nationality)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        // A national ID or passport number - long enough for either, never returned in full.
+        builder.Property(user => user.NationalIdNumber)
+            .HasMaxLength(50);
+
         // One account per address. Registration lower-cases with the invariant culture
         // before it gets here, so this index is what actually enforces uniqueness.
         builder.HasIndex(user => user.Email)

@@ -10,8 +10,9 @@ import { Category } from '../categories.models';
 describe('CategoryManagement', () => {
   const url = `${environment.apiBaseUrl}/api/categories`;
 
-  const SOFTWARE: Category = { id: 'c1', name: 'Software' };
-  const MUSIC: Category = { id: 'c2', name: 'Music' };
+  // An Admin-added category: no slug, so it reads exactly as typed (ADR-0208).
+  const SOFTWARE: Category = { id: 'c1', name: 'Software', slug: null };
+  const MUSIC: Category = { id: 'c2', name: 'Music', slug: null };
 
   let fixture: ComponentFixture<CategoryManagement>;
   let http: HttpTestingController;

@@ -22,7 +22,7 @@ public class UpdateCurrentUserCommandHandlerTests
             context, new FakeCurrentUser(UserId, UserRole.Participant), auditTrail);
 
         var result = await handler.Handle(
-            new UpdateCurrentUserCommand("New Name", "New@Example.com"), CancellationToken.None);
+            new UpdateCurrentUserCommand("New Name", "New@Example.com", null, null, null, null), CancellationToken.None);
 
         Assert.Equal("New Name", result.Name);
         Assert.Equal("new@example.com", result.Email);
@@ -37,6 +37,54 @@ public class UpdateCurrentUserCommandHandlerTests
     }
 
     [Fact]
+    public async Task Saves_the_profile_fields_and_reports_the_profile_complete()
+    {
+        await using var context = Arrange();
+        var handler = new UpdateCurrentUserCommandHandler(
+            context, new FakeCurrentUser(UserId, UserRole.Participant), new AuditTrail());
+
+        var result = await handler.Handle(
+            new UpdateCurrentUserCommand(
+                "Pat Participant",
+                "participant@example.com",
+                new DateOnly(1995, 6, 1),
+                Gender.Female,
+                Nationality.UnitedKingdom,
+                "12345678901"),
+            CancellationToken.None);
+
+        Assert.Equal(new DateOnly(1995, 6, 1), result.DateOfBirth);
+        Assert.Equal(Gender.Female, result.Gender);
+        Assert.Equal(Nationality.UnitedKingdom, result.Nationality);
+        Assert.Equal("•••• 8901", result.NationalIdNumberMasked);
+        Assert.True(result.IsProfileComplete);
+    }
+
+    [Fact]
+    public async Task A_blank_national_id_number_leaves_the_stored_one_unchanged()
+    {
+        await using var context = Arrange();
+        var user = context.Users.Single(u => u.Id == UserId);
+        user.DateOfBirth = new DateOnly(1995, 6, 1);
+        user.Gender = Gender.Male;
+        user.Nationality = Nationality.Turkiye;
+        user.NationalIdNumber = "11223344556";
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = new UpdateCurrentUserCommandHandler(
+            context, new FakeCurrentUser(UserId, UserRole.Participant), new AuditTrail());
+
+        var result = await handler.Handle(
+            new UpdateCurrentUserCommand(
+                "Pat Participant", "participant@example.com",
+                new DateOnly(1995, 6, 1), Gender.Male, Nationality.Turkiye, null),
+            CancellationToken.None);
+
+        Assert.Equal("•••• 4556", result.NationalIdNumberMasked);
+    }
+
+    [Fact]
     public async Task Keeping_the_same_email_is_not_a_conflict_with_itself()
     {
         await using var context = Arrange();
@@ -44,7 +92,7 @@ public class UpdateCurrentUserCommandHandlerTests
             context, new FakeCurrentUser(UserId, UserRole.Participant), new AuditTrail());
 
         var result = await handler.Handle(
-            new UpdateCurrentUserCommand("Pat Participant", "participant@example.com"), CancellationToken.None);
+            new UpdateCurrentUserCommand("Pat Participant", "participant@example.com", null, null, null, null), CancellationToken.None);
 
         Assert.Equal("participant@example.com", result.Email);
     }
@@ -68,7 +116,7 @@ public class UpdateCurrentUserCommandHandlerTests
             context, new FakeCurrentUser(UserId, UserRole.Participant), auditTrail);
 
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
-            new UpdateCurrentUserCommand("Pat Participant", "taken@example.com"), CancellationToken.None));
+            new UpdateCurrentUserCommand("Pat Participant", "taken@example.com", null, null, null, null), CancellationToken.None));
 
         Assert.Empty(auditTrail.Entries);
     }

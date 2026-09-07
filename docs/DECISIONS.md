@@ -460,6 +460,166 @@ consistent seam, since that is already where the room is claimed), and whether r
 starts broadcasting over SignalR so the charts move live, or the charts are accurate as of page
 load and say so (Interns 3 and 4, #78 and #79).
 
+## ADR-0020 - Selling tickets: price, cart, checkout, and the nine rulings that cross people
+
+**Status:** accepted
+
+Tickets stop being free registrations and start being bought. Around that sit favourites,
+a replaced category vocabulary, a price filter, and a past/upcoming split - handed down together
+and divided five ways, so what follows is only the part that **crosses more than one person**.
+Everything else belongs to whoever owns the module.
+
+Three corrections to the brief were made before the split, and they are worth recording because
+each of them would have produced wasted work:
+
+- **Filtering by category and city already exists**, end to end, and has since the event list
+  landed - `GET /api/events` takes `search`, `categoryId`, `venueId`, `city`, `status`,
+  `startingFrom` and `startingBefore`, and `event-list` sends all of them. What is missing is
+  **price**, which does not exist anywhere yet, and the date row of the discovery panel, which
+  was built deliberately unwired because the query had no parameter to send it to.
+- **"Buying for several people" is #78**, already Intern 3's, already specified down to the
+  all-or-nothing seat claim. It is extended, not reopened.
+- **Category names live in the database**, so `translations.ts` cannot reach them, and
+  `sceneFor` matches on what a category name *contains*. Replacing the vocabulary moves three
+  things, not one.
+
+### 1. Price lives on the event; the ticket snapshots what was paid
+
+`Event.Price`, and `Ticket.PricePaid` written at the moment the ticket is issued.
+
+**Never join to the event to find out what a ticket cost.** This is the same seam #78 already
+draws for attendee details and it fails the same way: an organizer who raises the price in March
+would otherwise silently rewrite every ticket bought in January, and the revenue figures would
+change under Intern 4 without a single row being touched. A ticket is a record of what was true
+when it was issued.
+
+`numeric(10,2)`. Not a floating-point type, in the database or in C# - money that does not add
+up exactly is a bug that surfaces in a total nobody can reconcile.
+
+### 2. One currency, as a constant, not a column
+
+Everything is in Turkish lira. There is no currency column, no per-event currency, and no
+conversion.
+
+A currency column with one value in every row is worse than no column: it looks like support for
+several and is not, so the first person to add a second currency finds the arithmetic, the
+formatting and the totals all assume otherwise anyway. When there is a second currency, that is
+the change - and it will be a real one either way.
+
+The symbol and the format belong to the frontend and follow the chosen language.
+
+### 3. Free is a price of zero, not a separate concept
+
+`Price >= 0`. Zero means free.
+
+A free event **skips checkout entirely** and registers exactly the way it does today. No cart
+line, no payment step, no order reference - the participant presses the button they already
+press and gets the ticket they already get.
+
+This is what keeps the migration honest. Every existing event gets `0`, so every flow that works
+today keeps working today, and "we added payments" does not mean "we broke registration". A
+nullable price would have said "we do not know", which is not true of any row.
+
+### 4. The cart holds no seats
+
+Adding to the cart reserves nothing. The seat is claimed at checkout, inside the
+`SELECT ... FOR UPDATE` on the event row that ADR-0300 and ADR-0204 already established.
+
+**The consequence has to be designed rather than discovered: checkout can fail on an event that
+filled up while the cart sat there, and the screen has to say which line failed and what is left
+of the order.** A cart that silently drops a line, or a generic "something went wrong" over a
+five-line order, is worse than the race.
+
+The alternative - reserve on add, with a time-to-live - is a reservation subsystem: an expiry
+job, a held-seat count that capacity has to subtract, a cart that can expire while it is being
+looked at, and a second way to oversell. That is a larger feature than everything above it.
+
+The ten-tickets-per-person cap from ADR-0019 is checked in the same place for the same reason:
+at checkout, under the lock, counting what the person already holds plus what the order asks
+for. Not at add-to-cart, where the answer goes stale immediately.
+
+### 5. An order is all or nothing
+
+Five tickets in one checkout either all exist or none do, in one transaction, under one lock.
+
+Identical reasoning to #78's three friends: a loop that issues them one at a time can
+half-succeed against a nearly-full event and leave somebody holding two of the five they paid
+for, with a payment that matched neither number.
+
+**`docs/TESTING.md` asks for this to be raced both ways and it means it here.** Two multi-line
+checkouts at a nearly-full event, fired from one process, both started before either is awaited,
+and the seats never oversell. Paste the two columns into the pull request.
+
+### 6. Payment is simulated, and the card number never leaves the browser
+
+There is no payment provider and no merchant account. The checkout screen carries a real card
+form - number, expiry, CVV, with Luhn validation, masking and formatting - because a checkout
+that does not look like one teaches nothing and demonstrates nothing.
+
+**The number is validated in the browser and stays there.** The request that completes an order
+carries the order and its total; it does not carry a PAN, an expiry or a CVV. Nothing about a
+card is logged, stored, put in the audit trail, or sent to the assist. There is no column for it
+because there is no moment at which the server has it.
+
+The outcome is chosen by well-known test numbers, so the failure paths are rehearsable the way
+`tools/ai-stub.mjs` makes the assist's rehearsable:
+
+| Number | Outcome |
+| --- | --- |
+| `4242 4242 4242 4242` | approved |
+| `4000 0000 0000 0002` | declined |
+| `4000 0000 0000 0069` | expired card |
+| `4000 0000 0000 0119` | provider error |
+
+The screen says it is a simulation, in every language. Nobody should be able to reach this
+form and be unsure.
+
+### 7. "Past" is derived from the end date, not from the status
+
+An event is past when `EndDate` has passed. That is the filter, and it is one comparison against
+a column that is always right.
+
+Status is not the same question. `Completed` is set by a transition that can lag, `Cancelled`
+says something else entirely, and an event that ended an hour ago is in the past whatever its
+row currently says. Feedback stays gated on `Completed` - that gate is about whether the event
+happened, not about whether the date passed, and the two only look alike.
+
+### 8. Replacing the category vocabulary moves three things
+
+Categories are rows, not an enum, and two things reach into them by name:
+
+- **`sceneFor`** (`ticket-intro.scenes.ts`) matches on what a category name contains. A category
+  with no scene falls through to `celebration`, which is a working fallback and not an excuse -
+  the new vocabulary wants its scenes.
+- **The names themselves are not translatable by `translations.ts`**, because a static key file
+  cannot reach a database row. Either each seeded category gets a key and the screens resolve it,
+  or category names stay in one language and we say so. **This is Intern 2's call and it needs
+  making explicitly rather than by default**, because defaulting means the discovery panel is in
+  six languages with a category grid in one.
+
+Existing rows are the third thing, and today they are free: the seed carries four categories and
+no events. That will not be true next week.
+
+### 9. Tickets bought together share a purchase reference
+
+`Ticket.PurchaseId`, one value across every ticket from one checkout, null on tickets issued by
+free registration.
+
+Enough to show a receipt and to group "these five were one purchase" on My tickets, and enough
+for Intern 4 to report an order rather than a row. **Deliberately not an `Order` table**: nothing
+in the brief asks for order history, cancellation is already per-ticket, and a table exists to
+answer questions somebody has. When one has them, the reference is what it hangs off.
+
+### What this does not settle
+
+Left to whoever owns them: where the cart lives and how long it survives (Intern 5); whether the
+price filter is a range or a set of bands, and whether past events are a tab, a toggle or a
+separate route (Intern 2); whether the receipt is a screen or a section of My tickets (Interns 3
+and 5); and whether revenue on the live dashboard moves over SignalR or is accurate as of page
+load and says so (Intern 4) - the same question ADR-0019 left open for the distribution charts.
+**Answered in #109: page load, same as the pies.** `GET /api/events/{id}/dashboard/revenue` is
+a separate HTTP load; `DashboardUpdated` stays door counters.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -906,6 +1066,51 @@ one has no constraint behind it. Whether these rows may change depends on a colu
 table, which is a trigger's job rather than a check constraint's, and the race it would guard
 is not reachable: the event has to be a `Draft`, and only its own organizer - or an Admin -
 can move it out of one. If a second way out of `Draft` ever appears, this needs revisiting.
+
+## ADR-0208 - Seeded categories carry a slug, so the shipped ones can be translated and the rest stay as typed
+
+**Status:** accepted
+
+`categories.slug` - a stable machine key on the ten categories we ship, null on any an Admin
+adds later. Screens resolve `category.<slug>` through `translations.ts` and **fall back to the
+stored name** when there is no slug or no key for it.
+
+ADR-0020 §8 replaced the category vocabulary and #107 left this open: category names live in
+the database, so `translations.ts` cannot reach them, and a discovery panel in six languages
+above a category grid in one is the outcome nobody would choose on purpose.
+
+**The problem is not translation. It is that two different kinds of thing are in one table.**
+
+`Stand-up` and `Concert` are a vocabulary this product ships - fixed, ours, and interface text
+by every test except where they happen to be stored. A category an Admin types next March is
+data somebody chose, in whatever language they chose it, and translating it would mean a
+translation table per row and a screen to maintain six versions of it. Both are `categories`
+rows and nothing in the schema tells them apart, so without a key the system has to treat all
+categories as one kind or the other - and either answer is wrong for half of them.
+
+The slug is what makes the question answerable. It is not a translation mechanism; it is the
+thing that says *this row is one of ours*.
+
+**Why not key off the name.** `category.Concert` needs no migration and works until somebody
+renames a category on the management screen, at which point the label silently falls back to
+the new name in every language and nobody finds out. It also cannot survive the rename it is
+most likely to meet: fixing a typo in one of the ten.
+
+**Why not leave the names untranslated and say so.** It is honest and it is cheap, and it was
+the alternative #107 offered. It loses to the slug on one specific ground: the discovery panel
+is the most prominent surface in the app, and a grid of ten English words under a fully
+translated header is the first thing a Turkish user sees. Saying so out loud does not make it
+read any better.
+
+**The side effect is worth as much as the decision.** Two functions already match on what a
+category name *contains* - `categoryIcon` in the discovery panel and `sceneFor` on the ticket -
+and both were written that way because a name was the only stable thing available. Neither is:
+renaming `Concert` to `Konser` silently drops the icon and the scene. Both should read the slug,
+and once they do, the vocabulary can be renamed freely in any language.
+
+**What this does not do.** It does not give Admin-created categories translations, deliberately.
+They show as typed, in one language, and that is the correct behaviour for data somebody chose
+rather than a limitation to fix later.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
@@ -1669,3 +1874,49 @@ runs during host startup, rather than an approximation of it - over every retry 
 range accepts. The mutations: putting `[Range(0, 5)]` back turns exactly the zero test red;
 setting the total budget equal to the attempt budget, and again to twice it, turns exactly the
 budget-shape test red.
+
+## ADR-0104 - The profile gate is one flag on the account, not a per-event check
+
+**Status:** accepted
+
+`AttendeeField` (#77) is the vocabulary an *event* asks from: an organizer picks a subset,
+and #78 will collect exactly that subset onto each ticket, including for a friend with no
+profile of their own to draw from. This ADR is a different, narrower thing: whether the
+*account* doing the registering may register for anything at all.
+
+**Four fields, on `User` directly, not a side table.** `DateOfBirth`, `Gender`, `Nationality`
+and `NationalIdNumber`, all nullable until set. A side table would suit a value collected
+once and read rarely; these are read on every registration attempt, by the same query that
+already has the user row, so a join buys nothing a nullable column does not already give for
+free.
+
+**`Gender` and `Nationality` are enums with a short, fixed vocabulary, not free text - and
+the vocabulary is not this ADR's to invent.** The dashboard (#79) already charts by
+`dashboard.slice.Female` / `.Male` / `.PreferNotToSay` and `.UnitedKingdom` / `.Turkiye` /
+`.Deutschland` / `.Russia` / `.Italia` / `.Other` on the frontend - one nationality per
+language the product ships in, plus a catch-all, rather than an exhaustive country list
+nobody downstream asked for. Both enums are named to match those keys exactly, so a value
+stored here resolves on the chart without a translation table standing between them. Stored
+as strings, per ADR-0006.
+
+**`IsComplete` reads all four together, and there is no partial credit.** A profile with
+three of four set registers for nothing, the same as one with none set - `ProfileRules` is
+one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
+that never opens a database all agree on the same answer. The alternative - only requiring
+whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
+it would make the same account's own completeness depend on which event it is registering
+for, which is a harder rule to explain to a participant than "finish your profile once."
+
+**The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
+place a `User` becomes the response shape, and it is where the last-four-digits mask is
+applied - see `AttendeeField.IdNumber`'s own doc comment for why the number is treated as a
+different class of data from the rest of the profile. `PUT /api/auth/me` treats a blank or
+missing value as "leave it as it is" rather than "clear it", since a client that only ever
+receives the masked form has nothing genuine to round-trip back unedited the way it does for
+every other field on the same request.
+
+**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
+lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
+read, not `IRowLock`, because a profile finishing between the check and the insert is not a
+race anything downstream needs serialized against.

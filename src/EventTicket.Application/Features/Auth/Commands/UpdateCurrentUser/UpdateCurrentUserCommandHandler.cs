@@ -33,11 +33,21 @@ public sealed class UpdateCurrentUserCommandHandler(
 
         user.Name = request.Name.Trim();
         user.Email = email;
+        user.DateOfBirth = request.DateOfBirth;
+        user.Gender = request.Gender;
+        user.Nationality = request.Nationality;
+
+        // Blank leaves it as it was - see the command's own doc comment for why this one
+        // field does not simply overwrite like the rest of them do.
+        if (!string.IsNullOrWhiteSpace(request.NationalIdNumber))
+        {
+            user.NationalIdNumber = request.NationalIdNumber.Trim();
+        }
 
         auditTrail.Record("UserProfileUpdated", nameof(User), user.Id);
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return new CurrentUserDto(user.Id, user.Name, user.Email, user.Role, user.CreatedDate);
+        return CurrentUserDto.FromUser(user);
     }
 }

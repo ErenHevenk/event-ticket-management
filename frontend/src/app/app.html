@@ -172,55 +172,118 @@
 
   @if (auth.isSignedIn()) {
     <form class="app-header__discovery" (ngSubmit)="submitSearch()">
-      <div class="app-header__discovery-pill">
-        <select
-          class="app-header__discovery-category"
-          (change)="selectedCategoryId.set($any($event.target).value)">
-          <option value="" [selected]="selectedCategoryId() === ''">
-            {{ i18n.t('header.allCategories') }}
-          </option>
-          @for (category of categories(); track category.id) {
-            <option [value]="category.id" [selected]="category.id === selectedCategoryId()">
-              {{ category.name }}
-            </option>
-          }
-        </select>
-
-        <div class="app-header__discovery-search-wrap">
-          <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-            <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
-          <input
-            type="search"
-            class="app-header__discovery-search"
-            [placeholder]="i18n.t('header.searchPlaceholder')"
-            [attr.aria-label]="i18n.t('header.search')"
-            [value]="searchTerm()"
-            (input)="searchTerm.set($any($event.target).value)" />
-        </div>
-
-        <select
-          class="app-header__discovery-select"
-          (change)="selectedCity.set($any($event.target).value)">
-          <option value="" [selected]="selectedCity() === ''">
-            {{ i18n.t('header.allCities') }}
-          </option>
-          @for (city of cities(); track city) {
-            <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
-          }
-        </select>
-
+      <div class="app-header__discovery-trigger-wrap">
         <button
-          type="submit"
-          class="app-header__discovery-submit"
-          [attr.aria-label]="i18n.t('header.search')">
-          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-            <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          type="button"
+          class="app-header__discovery-trigger"
+          [attr.aria-expanded]="discoveryPanelOpen()"
+          (click)="toggleDiscoveryPanel()">
+          {{ i18n.t('header.categories') }}
+          <svg class="app-header__discovery-trigger-caret" viewBox="0 0 12 8" fill="none" aria-hidden="true">
+            <path d="M1 1.5 6 6.5 11 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
+
+        @if (discoveryPanelOpen()) {
+          <button
+            type="button"
+            class="app-header__menu-backdrop"
+            [attr.aria-label]="'Close'"
+            (click)="discoveryPanelOpen.set(false)"
+          ></button>
+
+          <div class="app-header__discovery-panel">
+            <span class="app-header__discovery-label">{{ i18n.t('header.whatLabel') }}</span>
+            <div class="app-header__discovery-grid">
+              <button
+                type="button"
+                class="app-header__discovery-tile"
+                [class.app-header__discovery-tile--active]="selectedCategoryId() === ''"
+                (click)="selectedCategoryId.set('')">
+                <svg class="app-header__discovery-tile-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>{{ i18n.t('header.allCategories') }}</span>
+              </button>
+              @for (category of categories(); track category.id) {
+                <button
+                  type="button"
+                  class="app-header__discovery-tile"
+                  [class.app-header__discovery-tile--active]="selectedCategoryId() === category.id"
+                  (click)="selectedCategoryId.set(category.id)">
+                  <span class="app-header__discovery-tile-icon" [innerHTML]="categoryIcon(category)"></span>
+                  <span>{{ categoryLabel(category) }}</span>
+                </button>
+              }
+            </div>
+
+            <span class="app-header__discovery-label">{{ i18n.t('header.whereLabel') }}</span>
+            <div class="app-header__discovery-tabs">
+              <button
+                type="button"
+                class="app-header__discovery-tab"
+                [class.app-header__discovery-tab--active]="selectedCity() === ''"
+                (click)="selectedCity.set('')">
+                {{ i18n.t('header.allCities') }}
+              </button>
+              @for (city of cities(); track city) {
+                <button
+                  type="button"
+                  class="app-header__discovery-tab"
+                  [class.app-header__discovery-tab--active]="selectedCity() === city"
+                  (click)="selectedCity.set(city)">
+                  {{ city }}
+                </button>
+              }
+            </div>
+
+            <span class="app-header__discovery-label">{{ i18n.t('header.whenLabel') }}</span>
+            <div class="app-header__discovery-tabs">
+              @for (option of dateFilterOptions; track option) {
+                <button
+                  type="button"
+                  class="app-header__discovery-tab"
+                  [class.app-header__discovery-tab--active]="selectedDateFilter() === option"
+                  (click)="selectedDateFilter.set(option)">
+                  {{ i18n.t('header.dateFilter.' + option) }}
+                </button>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="app-header__discovery-submit-panel"
+              (click)="discoveryPanelOpen.set(false)">
+              {{ i18n.t('header.search') }}
+            </button>
+          </div>
+        }
       </div>
+
+      <div class="app-header__discovery-search-wrap">
+        <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          class="app-header__discovery-search"
+          [placeholder]="i18n.t('header.searchPlaceholder')"
+          [attr.aria-label]="i18n.t('header.search')"
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value)" />
+      </div>
+
+      <button
+        type="submit"
+        class="app-header__discovery-submit"
+        [attr.aria-label]="i18n.t('header.search')">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+          <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
     </form>
   }
 </header>

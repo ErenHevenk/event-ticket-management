@@ -48,7 +48,7 @@
           [attr.aria-invalid]="isBad('categoryId') ? 'true' : null">
           <option value="">{{ i18n.t('eventForm.chooseCategory') }}</option>
           @for (category of categories(); track category.id) {
-            <option [value]="category.id">{{ category.name }}</option>
+            <option [value]="category.id">{{ categoryLabel(category) }}</option>
           }
         </select>
         @if (isBad('categoryId')) {
@@ -221,6 +221,31 @@
         }
       </div>
 
+      <div class="field">
+        <label class="field__label" for="price">{{ i18n.t('eventForm.price') }}</label>
+        <input
+          id="price"
+          class="field__control"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="price"
+          [attr.aria-invalid]="isBad('price') ? 'true' : null" />
+        @if (isBad('price')) {
+          <p class="field__error">{{ i18n.t('eventForm.priceError') }}</p>
+        } @else {
+          <p class="field__hint">
+            {{
+              form.controls.price.value > 0
+                ? i18n.t('eventForm.priceHint')
+                : i18n.t('eventForm.priceFree')
+            }}
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="form__row">
       <div class="field">
         <label class="field__label" for="imageUrl">{{ i18n.t('eventForm.imageUrl') }}</label>
         <input id="imageUrl" class="field__control" type="url" formControlName="imageUrl" />

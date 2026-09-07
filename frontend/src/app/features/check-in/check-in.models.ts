@@ -27,6 +27,13 @@ export interface EventDashboardDistributions {
   charts: DistributionChart[];
 }
 
+/** Mirrors EventDashboardRevenueDto. */
+export interface EventDashboardRevenue {
+  eventId: string;
+  ticketsSold: number;
+  grossRevenue: number;
+}
+
 export type DistributionMetric = 'Gender' | 'Age' | 'Nationality';
 
 export interface DistributionChart {
