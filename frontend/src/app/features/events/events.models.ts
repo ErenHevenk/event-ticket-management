@@ -39,6 +39,13 @@ export interface EventDetail extends EventListItem {
   venueAddress: string;
   venueCapacity: number;
   createdDate: string;
+
+  /**
+   * What registration collects for this event. A set, sorted by stored name rather than by
+   * the vocabulary, so ask whether a field is in it and not where. Never empty: the two
+   * names are always in it.
+   */
+  requiredAttendeeFields: AttendeeField[];
 }
 
 /** Mirrors CreateEventRequest and UpdateEventRequest, which have the same shape. */
@@ -53,6 +60,9 @@ export interface EventWriteRequest {
   registrationStartDate: string;
   registrationEndDate: string;
   capacity: number;
+
+  /** The two names are added by the API if they are not here, so this is never rejected. */
+  requiredAttendeeFields: AttendeeField[];
 }
 
 export interface PublicEventFilters {
@@ -146,4 +156,56 @@ export function overlaps(
     new Date(startA).getTime() < new Date(endB).getTime() &&
     new Date(startB).getTime() < new Date(endA).getTime()
   );
+}
+
+/**
+ * Mirrors AttendeeField - the closed vocabulary of details registration may collect.
+ * Enums travel as their names, so these are the wire values.
+ */
+export type AttendeeField =
+  | 'FirstName'
+  | 'Surname'
+  | 'DateOfBirth'
+  | 'Gender'
+  | 'Nationality'
+  | 'IdNumber';
+
+/**
+ * Mirrors AttendeeFieldRules.All: the order the picker offers them in.
+ *
+ * The API answers with the set sorted by stored name instead, which is deliberate on that
+ * side - it is a set, and there the point is that the same event always answers the same
+ * way. Presentation order is this list's job.
+ */
+export const ATTENDEE_FIELDS: readonly AttendeeField[] = [
+  'FirstName',
+  'Surname',
+  'DateOfBirth',
+  'Gender',
+  'Nationality',
+  'IdNumber',
+];
+
+/**
+ * Mirrors AttendeeFieldRules.AlwaysCollected. Shown ticked and locked: a ticket bought for
+ * a friend has no profile to take a name from, and a ticket with nobody's name on it is of
+ * no use at the door.
+ */
+export const ALWAYS_COLLECTED_ATTENDEE_FIELDS: readonly AttendeeField[] = [
+  'FirstName',
+  'Surname',
+];
+
+export function isAttendeeFieldOptional(field: AttendeeField): boolean {
+  return !ALWAYS_COLLECTED_ATTENDEE_FIELDS.includes(field);
+}
+
+/**
+ * Mirrors EventRules.RequiredFieldsAreMutable: the set is fixed once the event is submitted,
+ * because tickets are issued against it (ADR-0207).
+ *
+ * Narrower than `isEditable` on purpose - a Published event can still be renamed.
+ */
+export function attendeeFieldsAreMutable(status: EventStatus): boolean {
+  return status === 'Draft';
 }

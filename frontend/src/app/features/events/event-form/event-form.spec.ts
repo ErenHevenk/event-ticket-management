@@ -489,5 +489,233 @@ describe('EventForm', () => {
         .flush({ id: 'event-1', status: 'Draft' });
     });
   });
-});
 
+  describe('the attendee details the organizer ticks', () => {
+    function box(field: string): HTMLInputElement {
+      return element<HTMLInputElement>(`input[data-field="${field}"]`);
+    }
+
+    function tick(field: string): void {
+      const checkbox = box(field);
+      checkbox.click();
+      fixture.detectChanges();
+    }
+
+    function fillTheForm(): void {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+    }
+
+    function saveAsDraft(): void {
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .find((candidate) => /save as draft/i.test(candidate.textContent ?? ''))!
+        .click();
+    }
+
+    it('offers the whole vocabulary, and only that', () => {
+      const offered = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+          'input[data-field]',
+        ),
+      ].map((checkbox) => checkbox.dataset['field']);
+
+      expect(offered).toEqual([
+        'FirstName',
+        'Surname',
+        'DateOfBirth',
+        'Gender',
+        'Nationality',
+        'IdNumber',
+      ]);
+    });
+
+    it('shows the two names ticked and not tickable', () => {
+      for (const name of ['FirstName', 'Surname']) {
+        expect(box(name).checked, name).toBe(true);
+        expect(box(name).disabled, name).toBe(true);
+      }
+    });
+
+    it('leaves the other four unticked and tickable on a new event', () => {
+      for (const field of ['DateOfBirth', 'Gender', 'Nationality', 'IdNumber']) {
+        expect(box(field).checked, field).toBe(false);
+        expect(box(field).disabled, field).toBe(false);
+      }
+    });
+
+    it('sends the two names even though nobody ticked them', () => {
+      fillTheForm();
+      saveAsDraft();
+
+      const request = http.expectOne(
+        (r) => r.method === 'POST' && r.url === `${api}/api/events`,
+      );
+
+      expect(request.request.body.requiredAttendeeFields).toEqual(['FirstName', 'Surname']);
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('sends what was ticked, in vocabulary order rather than click order', () => {
+      fillTheForm();
+      tick('IdNumber');
+      tick('Gender');
+
+      saveAsDraft();
+
+      const request = http.expectOne(
+        (r) => r.method === 'POST' && r.url === `${api}/api/events`,
+      );
+
+      expect(request.request.body.requiredAttendeeFields).toEqual([
+        'FirstName',
+        'Surname',
+        'Gender',
+        'IdNumber',
+      ]);
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('unticking takes a field back off the request', () => {
+      fillTheForm();
+      tick('Gender');
+      tick('Gender');
+
+      saveAsDraft();
+
+      const request = http.expectOne(
+        (r) => r.method === 'POST' && r.url === `${api}/api/events`,
+      );
+
+      expect(request.request.body.requiredAttendeeFields).not.toContain('Gender');
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('marks the ID number out from the other five', () => {
+      // Ticking it is the only thing that asks anyone for a TC or passport number, so the
+      // row that does it should not look like the row that asks for a first name.
+      const row = box('IdNumber').closest('.details__item');
+      const other = box('Gender').closest('.details__item');
+
+      expect(row?.classList.contains('details__item--sensitive')).toBe(true);
+      expect(other?.classList.contains('details__item--sensitive')).toBe(false);
+    });
+  });
+
+  describe('the attendee details of an event being edited', () => {
+    function box(field: string): HTMLInputElement {
+      return element<HTMLInputElement>(`input[data-field="${field}"]`);
+    }
+
+    /** Loads an event into the form, the way the edit page does. */
+    function load(status: string, requiredAttendeeFields: string[]): void {
+      fixture.componentRef.setInput('eventId', 'event-1');
+      fixture.detectChanges();
+
+      http.expectOne(`${api}/api/events/event-1`).flush({
+        id: 'event-1',
+        title: 'Istanbul Angular Summit',
+        description: 'A day of talks.',
+        imageUrl: null,
+        organizerId: 'user-1',
+        organizerName: 'Olivia Organizer',
+        categoryId: 'category-1',
+        categoryName: 'Software',
+        venueId: 'venue-1',
+        venueName: 'Main Auditorium',
+        venueAddress: 'Teknopark',
+        venueCapacity: 250,
+        startDate: '2026-10-15T10:00:00Z',
+        endDate: '2026-10-15T14:00:00Z',
+        registrationStartDate: '2026-09-15T00:00:00Z',
+        registrationEndDate: '2026-10-15T10:00:00Z',
+        capacity: 100,
+        status,
+        rejectionReason: null,
+        requiredAttendeeFields,
+        createdDate: '2026-09-01T00:00:00Z',
+      });
+
+      fixture.detectChanges();
+    }
+
+    it('ticks what the event actually asks for, not the defaults', () => {
+      load('Draft', ['FirstName', 'Surname', 'Nationality']);
+
+      expect(box('Nationality').checked).toBe(true);
+      expect(box('Gender').checked).toBe(false);
+      expect(box('IdNumber').checked).toBe(false);
+    });
+
+    it('leaves them tickable while the event is still a draft', () => {
+      load('Draft', ['FirstName', 'Surname']);
+
+      expect(box('Gender').disabled).toBe(false);
+      expect(element('.note--info')).toBeNull();
+    });
+
+    it('locks them once the event has left the draft, and says why', () => {
+      // ADR-0207: the set is fixed at submission, so offering a change here would offer a
+      // 409. Unlike the save buttons there is nothing to find out by pressing.
+      load('Published', ['FirstName', 'Surname', 'Gender']);
+
+      for (const field of ['DateOfBirth', 'Gender', 'Nationality', 'IdNumber']) {
+        expect(box(field).disabled, field).toBe(true);
+      }
+
+      expect(element('.note--info').textContent).toMatch(/fixed when the event was submitted/i);
+    });
+
+    it('still shows what a locked event collects', () => {
+      // Locked is not hidden: "what does this event ask for" is the question the organizer
+      // opened the form to answer.
+      load('Published', ['FirstName', 'Surname', 'Gender']);
+
+      expect(box('Gender').checked).toBe(true);
+      expect(box('Nationality').checked).toBe(false);
+    });
+
+    it('sends the unchanged set back on a save, so the API does not read a rename as a change', () => {
+      // The whole form is posted on every save. If the locked fields were dropped from the
+      // request the API would see the set change and answer 409 on a rename.
+      load('Published', ['FirstName', 'Surname', 'Gender']);
+
+      element<HTMLInputElement>('input#title').value = 'Renamed Summit';
+      element<HTMLInputElement>('input#title').dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .find((candidate) => /save/i.test(candidate.textContent ?? ''))!
+        .click();
+
+      const request = http.expectOne(
+        (r) => r.method === 'PUT' && r.url === `${api}/api/events/event-1`,
+      );
+
+      expect(request.request.body.requiredAttendeeFields).toEqual([
+        'FirstName',
+        'Surname',
+        'Gender',
+      ]);
+
+      request.flush({ id: 'event-1', status: 'Published' });
+    });
+
+    it('ticks the two names even if the response leaves them out', () => {
+      // They are always collected, so a payload without them is malformed rather than a
+      // legal state. Showing them unticked would show something the organizer cannot fix.
+      load('Draft', ['Gender']);
+
+      expect(box('FirstName').checked).toBe(true);
+      expect(box('Surname').checked).toBe(true);
+    });
+  });
+});

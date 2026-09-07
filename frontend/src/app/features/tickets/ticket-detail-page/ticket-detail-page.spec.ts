@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { TicketDetailPage } from './ticket-detail-page';
 import { TicketDetails } from '../ticket.models';
@@ -56,13 +56,6 @@ describe('TicketDetailPage', () => {
   const abortButton = (): HTMLButtonElement =>
     fixture.nativeElement.querySelector('.ticket-detail__confirm-actions button:nth-child(2)');
   const intro = (): HTMLElement | null => fixture.nativeElement.querySelector('.ticket-intro');
-  const introSkipButton = (): HTMLButtonElement | null =>
-    fixture.nativeElement.querySelector('.ticket-intro__skip');
-
-  async function skipIntro(): Promise<void> {
-    introSkipButton()!.click();
-    await fixture.whenStable();
-  }
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -88,7 +81,6 @@ describe('TicketDetailPage', () => {
 
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     expect(text()).toContain('Angular and .NET Meetup');
     expect(text()).toContain('EVT-2026-482913');
@@ -103,7 +95,6 @@ describe('TicketDetailPage', () => {
 
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     expect(text()).toContain('Main Auditorium');
     expect(text()).toContain('Teknopark Istanbul, Pendik');
@@ -121,7 +112,6 @@ describe('TicketDetailPage', () => {
       venueAddress: 'Teknopark Istanbul, Pendik, Istanbul',
     });
     await fixture.whenStable();
-    await skipIntro();
 
     expect(text()).toContain('Teknopark Istanbul, Pendik, Istanbul');
     expect(text()).not.toContain('Istanbul, Istanbul');
@@ -132,7 +122,6 @@ describe('TicketDetailPage', () => {
 
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     // The time is rendered in the reader's own zone, so the expected string is computed the
     // same way rather than written as a literal - a hard-coded '09:00' passes in UTC and
@@ -146,7 +135,6 @@ describe('TicketDetailPage', () => {
 
     http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, status: 'CheckedIn' });
     await fixture.whenStable();
-    await skipIntro();
 
     expect(qrImage()).toBeNull();
     expect(cancelButton()).toBeNull();
@@ -166,7 +154,6 @@ describe('TicketDetailPage', () => {
     await createFor(TICKET_ID);
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     cancelButton()!.click();
     await fixture.whenStable();
@@ -181,7 +168,6 @@ describe('TicketDetailPage', () => {
     await createFor(TICKET_ID);
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     cancelButton()!.click();
     await fixture.whenStable();
@@ -201,7 +187,6 @@ describe('TicketDetailPage', () => {
     await createFor(TICKET_ID);
     http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     cancelButton()!.click();
     await fixture.whenStable();
@@ -231,26 +216,21 @@ describe('TicketDetailPage', () => {
     // The abandoned first request resolves after the second one already landed.
     staleRequest.flush(ACTIVE_TICKET);
     await fixture.whenStable();
-    await skipIntro();
 
     expect(text()).toContain('EVT-2026-000002');
     expect(text()).not.toContain(ACTIVE_TICKET.ticketNumber);
   });
 
-  describe('the category intro', () => {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it('plays a scene for the ticket\'s category before the ticket itself is visible', async () => {
+  describe('the reveal burst', () => {
+    it('plays over the ticket rather than in front of it - both are visible together', async () => {
       await createFor(TICKET_ID);
       http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
       await fixture.whenStable();
 
       expect(intro()).not.toBeNull();
       expect(intro()?.className).toContain('ticket-intro--software');
-      expect(text()).not.toContain('Angular and .NET Meetup');
-      expect(qrImage()).toBeNull();
+      expect(text()).toContain('Angular and .NET Meetup');
+      expect(qrImage()).not.toBeNull();
     });
 
     it('picks a different scene for a different category', async () => {
@@ -269,60 +249,26 @@ describe('TicketDetailPage', () => {
       expect(intro()?.className).toContain('ticket-intro--celebration');
     });
 
-    it('reveals the ticket immediately when the intro is skipped', async () => {
+    it('plays again for the next ticket rather than carrying the first one\'s over', async () => {
+      // A changed class alone would not prove much - Angular can update a binding on a
+      // component instance it never tore down, and a CSS animation does not restart just
+      // because a class name changed under it. The element itself has to be a fresh node for
+      // the burst to actually replay, so that is what this asserts.
       await createFor(TICKET_ID);
       http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
       await fixture.whenStable();
-
-      await skipIntro();
-
-      expect(intro()).toBeNull();
-      expect(text()).toContain('Angular and .NET Meetup');
-      expect(qrImage()).not.toBeNull();
-    });
-
-    // Fake timers stop `fixture.whenStable()` from ever resolving - zoneless Angular's own
-    // stability tracking leans on a real `setTimeout` internally, which a fake clock that
-    // nobody drives never fires. `detectChanges()` sidesteps it: a synchronous pass that
-    // reads the same signals, without waiting on the promise that hangs.
-    it('reveals the ticket on its own once the scene has played out', async () => {
-      await createFor(TICKET_ID);
-      vi.useFakeTimers();
-      http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
-      fixture.detectChanges();
-
-      expect(intro()).not.toBeNull();
-
-      vi.advanceTimersByTime(5000);
-      fixture.detectChanges();
-
-      expect(intro()).toBeNull();
-      expect(text()).toContain('Angular and .NET Meetup');
-    });
-
-    it('shows a fresh intro for the next ticket instead of the old one\'s leftover timer', async () => {
-      await createFor(TICKET_ID);
-      vi.useFakeTimers();
-      http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
-      fixture.detectChanges();
-
-      // Most of the way through the first ticket's timer, not past it.
-      vi.advanceTimersByTime(3000);
+      const firstIntroElement = intro();
 
       fixture.componentRef.setInput('id', OTHER_ID);
-      fixture.detectChanges();
+      await fixture.whenStable();
       http
         .expectOne(`${environment.apiBaseUrl}/api/tickets/${OTHER_ID}`)
         .flush({ ...ACTIVE_TICKET, id: OTHER_ID, eventCategory: 'Sports' });
-      fixture.detectChanges();
+      await fixture.whenStable();
 
-      // If the first timer had survived, this is well past the moment it would have fired.
-      vi.advanceTimersByTime(3000);
-      fixture.detectChanges();
-
-      // The new ticket's own 5s from when it loaded hasn't elapsed yet.
-      expect(intro()).not.toBeNull();
+      expect(intro()).not.toBe(firstIntroElement);
       expect(intro()?.className).toContain('ticket-intro--sports');
+      expect(intro()?.className).not.toContain('ticket-intro--software');
     });
   });
 });

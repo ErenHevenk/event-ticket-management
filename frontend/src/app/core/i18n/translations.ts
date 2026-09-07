@@ -116,6 +116,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'What events are filed under, and what participants filter by.',
     'nav.profile.label': 'Profile',
     'nav.profile.description': 'Your name and email address.',
+    'nav.reports.label': 'Reports',
+    'nav.reports.description': 'Totals across every event you run: attendees, occupancy, feedback.',
 
     'home.welcome': 'Welcome back, {name}',
     'home.signedInAs': 'Signed in as {role}',
@@ -158,6 +160,23 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       'Nothing was saved: some details are missing or invalid. They are marked below.',
     'eventForm.imageUrl': 'Image URL',
+
+    'eventForm.attendeeDetails': 'Details to collect at registration',
+    'eventForm.attendeeDetailsIntro':
+      'Everyone registering for this event — including anyone registering a friend — will be asked for these.',
+    'eventForm.attendeeDetailsLocked':
+      'These were fixed when the event was submitted, because tickets are issued against them. An admin sending the event back to draft makes them editable again.',
+    'eventForm.attendeeAlways': 'Always collected — a ticket needs a name on it.',
+    'eventForm.attendeeDateOfBirthNote': 'Collected as a date of birth, so the age is never out of date.',
+    'eventForm.attendeeIdNumberNote':
+      'Ticking this is the only thing that asks anyone for an ID number. It is stored for this event only, never shown in full, and never included in charts or exports.',
+
+    'attendeeField.FirstName': 'First name',
+    'attendeeField.Surname': 'Surname',
+    'attendeeField.DateOfBirth': 'Date of birth',
+    'attendeeField.Gender': 'Gender',
+    'attendeeField.Nationality': 'Nationality',
+    'attendeeField.IdNumber': 'National ID or passport number',
     'eventForm.save': 'Save',
     'eventForm.saveAsDraft': 'Save as draft',
     'eventForm.saveAndSubmitForApproval': 'Save and submit for approval',
@@ -513,6 +532,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
+    'nav.reports.label': 'Raporlar',
+    'nav.reports.description': 'Yönettiğin tüm etkinliklerin toplamları: katılımcılar, doluluk, geri bildirim.',
 
     'home.welcome': 'Tekrar hoş geldin, {name}',
     'home.signedInAs': '{role} olarak giriş yaptın',
@@ -554,6 +575,23 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
     'eventForm.imageUrl': "Görsel URL'si",
+
+    'eventForm.attendeeDetails': 'Kayıtta toplanacak bilgiler',
+    'eventForm.attendeeDetailsIntro':
+      'Bu etkinliğe kayıt olan herkesten — arkadaşını kaydedenler dahil — bu bilgiler istenir.',
+    'eventForm.attendeeDetailsLocked':
+      'Bu seçim, etkinlik onaya gönderildiğinde sabitlendi; biletler bu bilgilere göre üretiliyor. Yönetici etkinliği taslağa geri gönderirse yeniden düzenlenebilir.',
+    'eventForm.attendeeAlways': 'Her zaman toplanır — biletin üzerinde bir isim olmalı.',
+    'eventForm.attendeeDateOfBirthNote': 'Doğum tarihi olarak toplanır, böylece yaş hiç eskimez.',
+    'eventForm.attendeeIdNumberNote':
+      'Kimlik numarasını yalnızca bu kutu işaretlendiğinde isteriz. Sadece bu etkinlik için saklanır, tam hâliyle hiç gösterilmez, grafiklere ve dışa aktarmalara girmez.',
+
+    'attendeeField.FirstName': 'Ad',
+    'attendeeField.Surname': 'Soyad',
+    'attendeeField.DateOfBirth': 'Doğum tarihi',
+    'attendeeField.Gender': 'Cinsiyet',
+    'attendeeField.Nationality': 'Uyruk',
+    'attendeeField.IdNumber': 'TC kimlik veya pasaport numarası',
     'eventForm.save': 'Kaydet',
     'eventForm.saveAsDraft': 'Taslak olarak kaydet',
     'eventForm.saveAndSubmitForApproval': 'Kaydet ve onaya gönder',
@@ -908,6 +946,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
+    'nav.reports.label': 'Berichte',
+    'nav.reports.description':
+      'Summen über alle von Ihnen durchgeführten Veranstaltungen: Teilnehmer, Auslastung, Feedback.',
 
     'home.welcome': 'Willkommen zurück, {name}',
     'home.signedInAs': 'Angemeldet als {role}',
@@ -951,6 +992,23 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       'Nichts gespeichert: Einige Angaben fehlen oder sind ungültig. Sie sind unten markiert.',
     'eventForm.imageUrl': 'Bild-URL',
+
+    'eventForm.attendeeDetails': 'Bei der Anmeldung zu erfassende Angaben',
+    'eventForm.attendeeDetailsIntro':
+      'Alle, die sich für diese Veranstaltung anmelden — auch wer eine Begleitung anmeldet —, werden danach gefragt.',
+    'eventForm.attendeeDetailsLocked':
+      'Diese Auswahl wurde mit dem Einreichen der Veranstaltung festgelegt, denn die Tickets werden darauf ausgestellt. Schickt eine Administratorin oder ein Administrator die Veranstaltung zurück in den Entwurf, ist sie wieder änderbar.',
+    'eventForm.attendeeAlways': 'Wird immer erfasst — auf einem Ticket muss ein Name stehen.',
+    'eventForm.attendeeDateOfBirthNote': 'Wird als Geburtsdatum erfasst, damit das Alter nie veraltet.',
+    'eventForm.attendeeIdNumberNote':
+      'Nur dieses Häkchen führt dazu, dass überhaupt jemand nach einer Ausweisnummer gefragt wird. Sie wird nur für diese Veranstaltung gespeichert, nie vollständig angezeigt und weder in Diagrammen noch in Exporten verwendet.',
+
+    'attendeeField.FirstName': 'Vorname',
+    'attendeeField.Surname': 'Nachname',
+    'attendeeField.DateOfBirth': 'Geburtsdatum',
+    'attendeeField.Gender': 'Geschlecht',
+    'attendeeField.Nationality': 'Staatsangehörigkeit',
+    'attendeeField.IdNumber': 'Ausweis- oder Passnummer',
     'eventForm.save': 'Speichern',
     'eventForm.saveAsDraft': 'Als Entwurf speichern',
     'eventForm.saveAndSubmitForApproval': 'Speichern und zur Freigabe einreichen',
@@ -1316,6 +1374,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'К чему относятся события и по чему фильтруют участники.',
     'nav.profile.label': 'Профиль',
     'nav.profile.description': 'Ваше имя и адрес электронной почты.',
+    'nav.reports.label': 'Отчёты',
+    'nav.reports.description':
+      'Итоги по всем проводимым вами мероприятиям: участники, заполняемость, отзывы.',
 
     'home.welcome': 'С возвращением, {name}',
     'home.signedInAs': 'Вы вошли как {role}',
@@ -1359,6 +1420,23 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
     'eventForm.imageUrl': 'URL изображения',
+
+    'eventForm.attendeeDetails': 'Данные, собираемые при регистрации',
+    'eventForm.attendeeDetailsIntro':
+      'Эти данные запрашиваются у каждого, кто регистрируется на событие, — в том числе у тех, кто регистрирует друга.',
+    'eventForm.attendeeDetailsLocked':
+      'Набор зафиксирован в момент отправки события на согласование: билеты выпускаются именно по нему. Если администратор вернёт событие в черновик, набор снова можно будет изменить.',
+    'eventForm.attendeeAlways': 'Собирается всегда — на билете должно быть имя.',
+    'eventForm.attendeeDateOfBirthNote': 'Собирается как дата рождения, поэтому возраст никогда не устаревает.',
+    'eventForm.attendeeIdNumberNote':
+      'Только этот флажок приводит к тому, что у кого-либо запрашивают номер документа. Он хранится только для этого события, никогда не показывается целиком и не попадает ни в диаграммы, ни в выгрузки.',
+
+    'attendeeField.FirstName': 'Имя',
+    'attendeeField.Surname': 'Фамилия',
+    'attendeeField.DateOfBirth': 'Дата рождения',
+    'attendeeField.Gender': 'Пол',
+    'attendeeField.Nationality': 'Гражданство',
+    'attendeeField.IdNumber': 'Номер удостоверения личности или паспорта',
     'eventForm.save': 'Сохранить',
     'eventForm.saveAsDraft': 'Сохранить как черновик',
     'eventForm.saveAndSubmitForApproval': 'Сохранить и отправить на утверждение',
@@ -1719,6 +1797,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.categories.description': 'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
+    'nav.reports.label': 'Report',
+    'nav.reports.description':
+      'Totali su tutti gli eventi che gestisci: partecipanti, occupazione, feedback.',
 
     'home.welcome': 'Bentornato, {name}',
     'home.signedInAs': 'Accesso effettuato come {role}',
@@ -1762,6 +1843,23 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       'Nulla è stato salvato: alcuni dati mancano o non sono validi. Sono segnalati sotto.',
     'eventForm.imageUrl': 'URL immagine',
+
+    'eventForm.attendeeDetails': 'Dati da raccogliere in fase di iscrizione',
+    'eventForm.attendeeDetailsIntro':
+      'Verranno chiesti a chiunque si iscriva a questo evento, comprese le persone che iscrivono un amico.',
+    'eventForm.attendeeDetailsLocked':
+      "La selezione è stata fissata quando l'evento è stato inviato per l'approvazione, perché i biglietti vengono emessi in base a essa. Se un amministratore riporta l'evento in bozza, torna modificabile.",
+    'eventForm.attendeeAlways': 'Sempre raccolto: su un biglietto ci deve essere un nome.',
+    'eventForm.attendeeDateOfBirthNote': "Si raccoglie la data di nascita, così l'età non è mai obsoleta.",
+    'eventForm.attendeeIdNumberNote':
+      "Solo questa casella fa sì che venga chiesto un numero di documento. Viene conservato solo per questo evento, non è mai mostrato per intero e non entra né nei grafici né nelle esportazioni.",
+
+    'attendeeField.FirstName': 'Nome',
+    'attendeeField.Surname': 'Cognome',
+    'attendeeField.DateOfBirth': 'Data di nascita',
+    'attendeeField.Gender': 'Genere',
+    'attendeeField.Nationality': 'Cittadinanza',
+    'attendeeField.IdNumber': 'Numero di documento o passaporto',
     'eventForm.save': 'Salva',
     'eventForm.saveAsDraft': 'Salva come bozza',
     'eventForm.saveAndSubmitForApproval': 'Salva e invia per approvazione',
@@ -2122,6 +2220,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ce sous quoi les événements sont classés, et ce par quoi les participants filtrent.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Votre nom et votre adresse e-mail.',
+    'nav.reports.label': 'Rapports',
+    'nav.reports.description':
+      'Totaux pour tous les événements que vous organisez : participants, occupation, retours.',
 
     'home.welcome': 'Bon retour, {name}',
     'home.signedInAs': 'Connecté en tant que {role}',
@@ -2165,6 +2266,24 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.formInvalid':
       "Rien n'a été enregistré : certains détails sont manquants ou invalides. Ils sont indiqués ci-dessous.",
     'eventForm.imageUrl': "URL de l'image",
+
+    'eventForm.attendeeDetails': "Informations à recueillir lors de l'inscription",
+    'eventForm.attendeeDetailsIntro':
+      "Elles seront demandées à toute personne qui s'inscrit à cet événement, y compris à celles qui inscrivent un ami.",
+    'eventForm.attendeeDetailsLocked':
+      "La sélection a été figée au moment où l'événement a été soumis, car les billets sont émis sur cette base. Si un administrateur le renvoie au brouillon, elle redevient modifiable.",
+    'eventForm.attendeeAlways': 'Toujours recueilli — un billet doit porter un nom.',
+    'eventForm.attendeeDateOfBirthNote':
+      "Recueillie comme date de naissance, pour que l'âge ne soit jamais périmé.",
+    'eventForm.attendeeIdNumberNote':
+      "Cocher cette case est la seule chose qui fait demander un numéro de pièce d'identité. Il n'est conservé que pour cet événement, n'est jamais affiché en entier et n'entre ni dans les graphiques ni dans les exports.",
+
+    'attendeeField.FirstName': 'Prénom',
+    'attendeeField.Surname': 'Nom',
+    'attendeeField.DateOfBirth': 'Date de naissance',
+    'attendeeField.Gender': 'Genre',
+    'attendeeField.Nationality': 'Nationalité',
+    'attendeeField.IdNumber': "Numéro de pièce d'identité ou de passeport",
     'eventForm.save': 'Enregistrer',
     'eventForm.saveAsDraft': 'Enregistrer comme brouillon',
     'eventForm.saveAndSubmitForApproval': 'Enregistrer et soumettre pour validation',
