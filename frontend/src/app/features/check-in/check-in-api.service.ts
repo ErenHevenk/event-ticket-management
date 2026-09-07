@@ -26,7 +26,7 @@ function readProblem(error: HttpErrorResponse): CheckInProblem {
   const body = error.error as { detail?: string; errorCode?: string } | null;
   return {
     status: error.status,
-    detail: body?.detail ?? 'The ticket could not be checked in.',
+    detail: body?.detail ?? 'checkIn.failed',
     errorCode: body?.errorCode ?? null,
   };
 }

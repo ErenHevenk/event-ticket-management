@@ -130,6 +130,35 @@ so a stolen but still-valid token cannot silently lock the real owner out. `204 
 | `400` | the new password fails validation |
 | `401` | the current password is wrong |
 
+### `POST /api/auth/forgot-password`
+
+```json
+{ "email": "pat@example.com" }
+```
+
+`204 No Content` **whether or not the address is registered** - see ADR-0103. Nothing in the
+response says which; the only difference an unknown address makes is that no row is written
+and no mail is sent. Rate limited to 3 requests per 15 minutes per client IP.
+
+| Status | When |
+| --- | --- |
+| `400` | the field is missing or not a valid email |
+| `429` | the caller has already made 3 requests in the last 15 minutes |
+
+### `POST /api/auth/reset-password`
+
+```json
+{ "token": "9c1f4b2a...", "newPassword": "NewPassw0rd" }
+```
+
+The token from the link the forgot-password email carries. Single-use - see ADR-0103.
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the token is unknown, expired, or was already used |
+
 ---
 
 ## Events, venues, categories - Intern 2
@@ -888,6 +917,76 @@ room is, not how sold-out the event is. `recentCheckIns` is the newest 20, newes
 | `404` | no such event |
 
 The live half is in `docs/SIGNALR_CONTRACTS.md`.
+
+### `GET /api/events/{eventId}/dashboard/distributions`
+
+Gender, age and nationality counts for the live dashboard pies. **The organizer of that
+event, or an Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the pies do not move until Intern 3 and Intern 4 agree
+that they should — say so in `docs/SIGNALR_CONTRACTS.md` if that changes.
+
+A chart is present **only when that metric is among the fields this event asked
+registration to collect** (Situation 101). An event that never asked for nationality has
+no nationality chart — not an empty one, not a "no data" card. An event that asked for
+nothing returns `"charts": []`, and the dashboard draws no area at all.
+
+The identity number is never in this payload. If a future source can return it, that is a
+bug in the source, not a missing filter here.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "charts": [
+    {
+      "metric": "Gender",
+      "title": "Gender",
+      "slices": [
+        { "key": "Female", "label": "Female", "count": 12 },
+        { "key": "Male", "label": "Male", "count": 8 },
+        { "key": "PreferNotToSay", "label": "Prefer not to say", "count": 2 }
+      ]
+    },
+    {
+      "metric": "Age",
+      "title": "Age",
+      "slices": [
+        { "key": "Age25to34", "label": "25–34", "count": 14 },
+        { "key": "Age35to44", "label": "35–44", "count": 8 }
+      ]
+    },
+    {
+      "metric": "Nationality",
+      "title": "Nationality",
+      "slices": [
+        { "key": "Turkiye", "label": "Türkiye", "count": 11 },
+        { "key": "UnitedKingdom", "label": "United Kingdom", "count": 6 },
+        { "key": "Other", "label": "Other", "count": 5 }
+      ]
+    }
+  ]
+}
+```
+
+`metric` is `Gender`, `Age` or `Nationality`. Charts appear in that order when all three
+were asked for. Zero-count vocabulary entries are omitted from `slices`. A collected
+metric with nobody registered yet is still a chart, with `"slices": []`.
+
+Age is derived from date of birth at aggregation time, in bands: Under 18, 18–24, 25–34,
+35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
+the five languages the app offers plus `Other`.
+
+Until Intern 2's field set and Intern 3's ticket snapshots exist, every event answers
+with an empty `charts` array. That is Situation 101, not a stub pie.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
 
 ---
 

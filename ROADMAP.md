@@ -38,7 +38,7 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 434 backend tests and 273 Angular tests, every negative suite mutation-checked.
+- 492 backend tests and 339 Angular tests, every negative suite mutation-checked.
 
 ## Task board
 
@@ -59,28 +59,20 @@ Every item is one branch and one pull request. Tick them as they merge.
       one line in that handler, not a rebuild of this one. See the shared board below
 - [x] Angular sign-in and sign-up screens, and the sign-out path
 - [x] **Remove `tools/dev-token.ps1`** in the pull request that lands login (ADR-0014)
-- [ ] **Signing out leaves you on the page you were on.** `App.signOut()` calls
-      `AuthService.signOut()` and navigates nowhere, so the screen stays put — on a page the
-      signed-out user can no longer load. Send them to `/sign-in`. The interceptor calls the
-      same method on a failed refresh, so fix it where both paths meet
-- [ ] **Signing in lands on `/profile`.** `sign-in-page.ts` defaults `returnUrl` to
-      `'/profile'`; it should be `'/'`. The home page is the screen that offers each role
-      what that role actually does, which is why it exists (#37). An explicit `returnUrl`
-      must still win
-- [ ] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
-      a reset screen. Two things not to get wrong: the response must be identical whether or
-      not the address exists, or it becomes an account-enumeration oracle, and the request
-      endpoint needs a rate limit. **Delivery is decided — ADR-0017.** It goes through
-      `IEmailSender`, which you build because you need it first: an interface in Application
-      and one implementation in Infrastructure that writes each message to disk as a `.eml`
-      rather than sending it. Two later callers depend on the shape, so keep the interface
-      about *what* is being sent, never about how
-- [ ] **The auth screens speak Turkish.** `sign-in-page.ts`, `sign-up-page.ts`,
-      `auth.service.ts`, `access-denied-page.html` and both sign-in and sign-up templates
-      carry Turkish user-facing strings. `docs/TEAM_SYNC.md` **Language** says everything
-      inside the repository is English, these documents and the UI included. Sweep them in
-      one pass rather than one at a time, and do it in the same branch as the forgot-password
-      work if it touches the same files
+- [x] **Signing out leaves you on the page you were on.** Fixed — `App.signOut()` now
+      navigates to `/` after clearing the session, which self-selects sign-in vs. the event
+      list based on auth state either way
+- [x] **Signing in lands on `/profile`.** Fixed — `sign-in-page.ts` now defaults `returnUrl`
+      to `'/'` instead. An explicit `returnUrl` still wins
+- [x] **Forgot password.** A request form on the sign-in screen, a single-use expiring token,
+      a reset screen. The response is identical whether or not the address exists, so it is
+      not an account-enumeration oracle, and the request endpoint carries a rate limit.
+      Delivery goes through `IEmailSender` (ADR-0017): an interface in Application, and an
+      Infrastructure implementation that writes each message to disk as a `.eml` rather than
+      sending it. See ADR-0103 for the token design
+- [x] **The auth screens speak Turkish.** Swept — sign-in, sign-up and access-denied are
+      English by default; a language switcher covers five languages for the screens this
+      module owns (#48, #61)
 
 - [ ] **Attendee details: the profile and the gate (#76).** Date of birth, gender and
       nationality picked from fixed lists, ID number masked in responses; nobody registers for
@@ -157,6 +149,11 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Dashboard counters endpoint
 - [x] Define the `DashboardUpdated` and `CheckInRecorded` payloads and fill in `docs/SIGNALR_CONTRACTS.md`
 - [x] Angular check-in screen and the live organizer dashboard
+- [x] **Attendee distribution charts on the live dashboard** (#79). One paging area
+      between the counters and Recent check-ins; a chart exists only when that event
+      asked for the metric. Counts come from a documented endpoint; live updates wait
+      on Intern 3 broadcasting registration. Until ticket snapshots exist the endpoint
+      returns no charts, which is the correct empty state rather than a fake pie
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
@@ -167,10 +164,6 @@ Every item is one branch and one pull request. Tick them as they merge.
       (ADR-0017). You are a caller, not a builder — send the decision and its reason through
       the interface and let the transport be somebody else's problem. Blocked until that
       lands, so do the endpoints and the queue screen first
-
-- [ ] **Attendee details: the distribution charts (#79).** A wide area between the counters
-      and Recent check-ins, holding one paging chart region — gender, age bands and
-      nationality, each drawn only if the event asked for that field. Never the ID number
 
 ### Intern 5 - Feedback, rating and the assists
 
@@ -195,9 +188,15 @@ Every item is one branch and one pull request. Tick them as they merge.
       waiting for approval so the admin queue is not empty on a first run, and keep the
       "no events, no tickets" rule for everything else — a demo should still show the real
       flow rather than rows somebody inserted
-- [ ] **Run the whole thing end to end before the demo** — every screen, both themes, all
+- [x] **Run the whole thing end to end before the demo** — every screen, both themes, all
       four roles, on the current `develop`. Half the items on this board came from opening
-      the app and looking at it rather than from a failing test
+      the app and looking at it rather than from a failing test. **Done 2026-09-04**: 4 roles ×
+      15 routes × 2 themes, plus the ten-step script and four failure scenarios against the
+      real API. Guards correct in all 60 combinations, no console errors and no blank renders.
+      It produced five findings — the assist envelope (ADR-0504), `Ai:MaxRetryAttempts: 0`
+      taking the API down at startup, #71, #72 and #83 — and a second pass with the lead
+      watching produced five more. **Worth repeating before the demo itself**, since none of
+      the ten came from a failing test and two of them could not have
 
 ### Shared
 
@@ -309,7 +308,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 434 backend, 273 Angular |
+| Basic unit tests | **done** - 492 backend, 339 Angular |
 
 ### Bonus features
 

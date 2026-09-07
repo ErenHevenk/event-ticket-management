@@ -33,9 +33,23 @@ export class App {
    */
   protected readonly destinations = computed(() => destinationsFor(this.auth.role()));
 
+  /**
+   * The header strip's own copy of the same list, minus Profile - that one lives in the
+   * account menu behind the avatar instead, next to Sign out rather than off on its own in
+   * the destinations row. The home page still reads the unfiltered list above.
+   */
+  protected readonly headerDestinations = computed(() =>
+    this.destinations().filter((destination) => destination.path !== '/profile'),
+  );
+
   protected readonly roleLabel = computed(() => {
     const role = this.auth.role();
     return role ? this.i18n.t(`role.${role}`) : '';
+  });
+
+  protected readonly userInitial = computed(() => {
+    const name = this.auth.currentUser()?.name.trim() ?? '';
+    return name ? name.charAt(0).toUpperCase() : '?';
   });
 
   // Both endpoints require an authenticated caller, so these only load once somebody is
@@ -50,6 +64,7 @@ export class App {
   protected readonly selectedCity = signal('');
 
   protected readonly languageMenuOpen = signal(false);
+  protected readonly accountMenuOpen = signal(false);
 
   protected readonly currentLanguage = computed(
     () => this.languages.find((language) => language.code === this.i18n.language()) ?? this.languages[0],
@@ -104,7 +119,12 @@ export class App {
     this.languageMenuOpen.set(false);
   }
 
+  protected toggleAccountMenu(): void {
+    this.accountMenuOpen.update((open) => !open);
+  }
+
   protected signOut(): void {
+    this.accountMenuOpen.set(false);
     this.auth.signOut();
     this.router.navigateByUrl('/');
   }

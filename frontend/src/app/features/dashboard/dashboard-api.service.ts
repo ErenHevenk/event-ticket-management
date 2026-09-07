@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { EventDashboardMetrics } from '../check-in/check-in.models';
+import { EventDashboardDistributions, EventDashboardMetrics } from '../check-in/check-in.models';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardApiService {
@@ -17,7 +17,23 @@ export class DashboardApiService {
           throwError(
             () =>
               (error.error as { detail?: string } | null)?.detail ??
-              'The dashboard could not be loaded.',
+              'dashboard.loadFailed',
+          ),
+        ),
+      );
+  }
+
+  loadDistributions(eventId: string): Observable<EventDashboardDistributions> {
+    return this.http
+      .get<EventDashboardDistributions>(
+        `${environment.apiBaseUrl}/api/events/${eventId}/dashboard/distributions`,
+      )
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(
+            () =>
+              (error.error as { detail?: string } | null)?.detail ??
+              'The distributions could not be loaded.',
           ),
         ),
       );

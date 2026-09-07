@@ -74,6 +74,6 @@ describe('AttendeeExportApiService', () => {
 
     http.expectOne(EXPORT_URL).flush(new Blob([]), { status: 500, statusText: 'Server Error' });
 
-    await expect(promise).rejects.toContain('could not be exported');
+    await expect(promise).rejects.toBe('dashboard.exportFailed');
   });
 });

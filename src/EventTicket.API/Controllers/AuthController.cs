@@ -1,13 +1,17 @@
+using EventTicket.API.Common;
 using EventTicket.Application.Features.Auth.Commands.ChangePassword;
+using EventTicket.Application.Features.Auth.Commands.ForgotPassword;
 using EventTicket.Application.Features.Auth.Commands.Login;
 using EventTicket.Application.Features.Auth.Commands.Logout;
 using EventTicket.Application.Features.Auth.Commands.Refresh;
 using EventTicket.Application.Features.Auth.Commands.Register;
+using EventTicket.Application.Features.Auth.Commands.ResetPassword;
 using EventTicket.Application.Features.Auth.Commands.UpdateCurrentUser;
 using EventTicket.Application.Features.Auth.Dtos;
 using EventTicket.Application.Features.Auth.Queries.GetCurrentUser;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventTicket.API.Controllers;
 
@@ -58,6 +62,34 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Logout(
         [FromBody] LogoutCommand command, CancellationToken cancellationToken)
+    {
+        await Sender.Send(command, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Always 204, whether or not the address is registered - see ADR-0103. Rate limited per
+    /// caller so it cannot be used to spray reset emails.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimiterPolicies.ForgotPassword)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordCommand command, CancellationToken cancellationToken)
+    {
+        await Sender.Send(command, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Spends a single-use reset token from the forgot-password email.</summary>
+    [HttpPost("reset-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordCommand command, CancellationToken cancellationToken)
     {
         await Sender.Send(command, cancellationToken);
         return NoContent();

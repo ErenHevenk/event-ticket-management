@@ -15,6 +15,10 @@
     <p class="note note--error">{{ message }}</p>
   }
 
+  @if (submitRefused()) {
+    <p class="note note--error">{{ i18n.t('eventForm.formInvalid') }}</p>
+  }
+
   @if (loading()) {
     <p class="note">{{ i18n.t('eventForm.loading') }}</p>
   }
@@ -27,8 +31,9 @@
         class="field__control"
         type="text"
         formControlName="title"
-        [maxlength]="maxTitleLength" />
-      @if (form.controls.title.touched && form.controls.title.invalid) {
+        [maxlength]="maxTitleLength"
+        [attr.aria-invalid]="isBad('title') ? 'true' : null" />
+      @if (isBad('title')) {
         <p class="field__error">{{ i18n.t('eventForm.titleError', { max: maxTitleLength }) }}</p>
       }
     </div>
@@ -36,20 +41,28 @@
     <div class="form__row">
       <div class="field">
         <label class="field__label" for="categoryId">{{ i18n.t('eventForm.category') }}</label>
-        <select id="categoryId" class="field__control" formControlName="categoryId">
+        <select
+          id="categoryId"
+          class="field__control"
+          formControlName="categoryId"
+          [attr.aria-invalid]="isBad('categoryId') ? 'true' : null">
           <option value="">{{ i18n.t('eventForm.chooseCategory') }}</option>
           @for (category of categories(); track category.id) {
             <option [value]="category.id">{{ category.name }}</option>
           }
         </select>
-        @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+        @if (isBad('categoryId')) {
           <p class="field__error">{{ i18n.t('eventForm.categoryError') }}</p>
         }
       </div>
 
       <div class="field">
         <label class="field__label" for="venueId">{{ i18n.t('eventForm.venue') }}</label>
-        <select id="venueId" class="field__control" formControlName="venueId">
+        <select
+          id="venueId"
+          class="field__control"
+          formControlName="venueId"
+          [attr.aria-invalid]="isBad('venueId') ? 'true' : null">
           <option value="">{{ i18n.t('eventForm.chooseVenue') }}</option>
           @for (venue of venues(); track venue.id) {
             <option [value]="venue.id">{{ venue.name }} ({{ venue.capacity }} seats)</option>
@@ -60,7 +73,7 @@
             {{ i18n.t('eventForm.venueHint', { address: venue.address, capacity: venue.capacity }) }}
           </p>
         }
-        @if (form.controls.venueId.touched && form.controls.venueId.invalid) {
+        @if (isBad('venueId')) {
           <p class="field__error">{{ i18n.t('eventForm.venueError') }}</p>
         }
       </div>
@@ -116,12 +129,31 @@
     <div class="form__row">
       <div class="field">
         <label class="field__label" for="startDate">{{ i18n.t('eventForm.starts') }}</label>
-        <input id="startDate" class="field__control" type="datetime-local" formControlName="startDate" />
+        <input
+          id="startDate"
+          class="field__control"
+          type="datetime-local"
+          formControlName="startDate"
+          [attr.aria-invalid]="isBad('startDate') ? 'true' : null" />
+        @if (isBad('startDate')) {
+          <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
       </div>
 
       <div class="field">
         <label class="field__label" for="endDate">{{ i18n.t('eventForm.ends') }}</label>
-        <input id="endDate" class="field__control" type="datetime-local" formControlName="endDate" />
+        <input
+          id="endDate"
+          class="field__control"
+          type="datetime-local"
+          formControlName="endDate"
+          [attr.aria-invalid]="isBad('endDate') || endsBeforeStart() ? 'true' : null" />
+        @if (isBad('endDate')) {
+          <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
+        @if (endsBeforeStart()) {
+          <p class="field__error">{{ i18n.t('eventForm.endsBeforeStart') }}</p>
+        }
       </div>
     </div>
 
@@ -134,7 +166,11 @@
           id="registrationStartDate"
           class="field__control"
           type="datetime-local"
-          formControlName="registrationStartDate" />
+          formControlName="registrationStartDate"
+          [attr.aria-invalid]="isBad('registrationStartDate') ? 'true' : null" />
+        @if (isBad('registrationStartDate')) {
+          <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
       </div>
 
       <div class="field">
@@ -145,7 +181,19 @@
           id="registrationEndDate"
           class="field__control"
           type="datetime-local"
-          formControlName="registrationEndDate" />
+          formControlName="registrationEndDate"
+          [attr.aria-invalid]="
+            isBad('registrationEndDate') || registrationClosesBadly() ? 'true' : null
+          " />
+        @if (isBad('registrationEndDate')) {
+          <p class="field__error">{{ i18n.t('eventForm.requiredError') }}</p>
+        }
+        @if (registrationClosesBeforeItOpens()) {
+          <p class="field__error">{{ i18n.t('eventForm.registrationClosesBeforeItOpens') }}</p>
+        }
+        @if (registrationClosesAfterStart()) {
+          <p class="field__error">{{ i18n.t('eventForm.registrationClosesAfterStart') }}</p>
+        }
         <p class="field__hint">{{ i18n.t('eventForm.registrationClosesHint') }}</p>
       </div>
     </div>
@@ -153,7 +201,16 @@
     <div class="form__row">
       <div class="field">
         <label class="field__label" for="capacity">{{ i18n.t('eventForm.capacity') }}</label>
-        <input id="capacity" class="field__control" type="number" min="1" formControlName="capacity" />
+        <input
+          id="capacity"
+          class="field__control"
+          type="number"
+          min="1"
+          formControlName="capacity"
+          [attr.aria-invalid]="isBad('capacity') || exceedsVenue() ? 'true' : null" />
+        @if (isBad('capacity')) {
+          <p class="field__error">{{ i18n.t('eventForm.capacityRequiredError') }}</p>
+        }
         @if (exceedsVenue()) {
           <p class="field__error">
             {{ i18n.t('eventForm.capacityError', {

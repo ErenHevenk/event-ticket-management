@@ -25,7 +25,7 @@
 
   @if (auth.isSignedIn()) {
     <nav class="app-header__destinations" aria-label="Main">
-      @for (destination of destinations(); track destination.path) {
+      @for (destination of headerDestinations(); track destination.path) {
         <a
           [routerLink]="destination.path"
           routerLinkActive="app-header__destination--current"
@@ -40,11 +40,45 @@
 
   <nav class="app-header__nav">
     @if (auth.isSignedIn()) {
-      <span class="app-header__role">{{ roleLabel() }}</span>
-      <span class="app-header__name">{{ auth.currentUser()?.name }}</span>
-      <button type="button" class="app-header__link-button" (click)="signOut()">
-        {{ i18n.t('header.signOut') }}
-      </button>
+      <div class="app-header__account">
+        <button
+          type="button"
+          class="app-header__avatar"
+          [attr.aria-label]="auth.currentUser()?.name"
+          [attr.aria-expanded]="accountMenuOpen()"
+          (click)="toggleAccountMenu()">
+          {{ userInitial() }}
+        </button>
+
+        @if (accountMenuOpen()) {
+          <button
+            type="button"
+            class="app-header__menu-backdrop"
+            [attr.aria-label]="'Close'"
+            (click)="accountMenuOpen.set(false)"
+          ></button>
+
+          <ul class="app-header__menu app-header__menu--account">
+            <li class="app-header__menu-account-header">
+              <span class="app-header__menu-account-name">{{ auth.currentUser()?.name }}</span>
+              <span class="app-header__menu-account-role">{{ roleLabel() }}</span>
+            </li>
+            <li>
+              <a
+                routerLink="/profile"
+                class="app-header__menu-option"
+                (click)="accountMenuOpen.set(false)">
+                {{ i18n.t('nav.profile.label') }}
+              </a>
+            </li>
+            <li>
+              <button type="button" class="app-header__menu-option" (click)="signOut()">
+                {{ i18n.t('header.signOut') }}
+              </button>
+            </li>
+          </ul>
+        }
+      </div>
     } @else {
       <a routerLink="/sign-in">{{ i18n.t('header.signIn') }}</a>
       <a routerLink="/sign-up">{{ i18n.t('header.signUp') }}</a>
@@ -64,18 +98,18 @@
       @if (languageMenuOpen()) {
         <button
           type="button"
-          class="app-header__language-backdrop"
+          class="app-header__menu-backdrop"
           [attr.aria-label]="'Close'"
           (click)="languageMenuOpen.set(false)"
         ></button>
 
-        <ul class="app-header__language-menu">
+        <ul class="app-header__menu">
           @for (language of languages; track language.code) {
             <li>
               <button
                 type="button"
-                class="app-header__language-option"
-                [class.app-header__language-option--active]="language.code === i18n.language()"
+                class="app-header__menu-option"
+                [class.app-header__menu-option--active]="language.code === i18n.language()"
                 (click)="chooseLanguage(language.code)">
                 <span class="app-header__flag"><app-flag-icon [code]="language.code" /></span>
                 {{ language.nativeName }}
@@ -113,61 +147,55 @@
 
   @if (auth.isSignedIn()) {
     <form class="app-header__discovery" (ngSubmit)="submitSearch()">
-      <select
-        class="app-header__discovery-category"
-        (change)="selectedCategoryId.set($any($event.target).value)">
-        <option value="" [selected]="selectedCategoryId() === ''">
-          {{ i18n.t('header.allCategories') }}
-        </option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id" [selected]="category.id === selectedCategoryId()">
-            {{ category.name }}
+      <div class="app-header__discovery-pill">
+        <select
+          class="app-header__discovery-category"
+          (change)="selectedCategoryId.set($any($event.target).value)">
+          <option value="" [selected]="selectedCategoryId() === ''">
+            {{ i18n.t('header.allCategories') }}
           </option>
-        }
-      </select>
-
-      <div class="app-header__discovery-center">
-        <div class="app-header__discovery-pill">
-          <div class="app-header__discovery-search-wrap">
-            <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-              <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-            <input
-              type="search"
-              class="app-header__discovery-search"
-              [placeholder]="i18n.t('header.searchPlaceholder')"
-              [attr.aria-label]="i18n.t('header.search')"
-              [value]="searchTerm()"
-              (input)="searchTerm.set($any($event.target).value)" />
-          </div>
-
-          <select
-            class="app-header__discovery-select"
-            (change)="selectedCity.set($any($event.target).value)">
-            <option value="" [selected]="selectedCity() === ''">
-              {{ i18n.t('header.allCities') }}
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id" [selected]="category.id === selectedCategoryId()">
+              {{ category.name }}
             </option>
-            @for (city of cities(); track city) {
-              <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
-            }
-          </select>
+          }
+        </select>
 
-          <button
-            type="submit"
-            class="app-header__discovery-submit"
-            [attr.aria-label]="i18n.t('header.search')">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
-              <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-          </button>
+        <div class="app-header__discovery-search-wrap">
+          <svg class="app-header__discovery-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+            <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            class="app-header__discovery-search"
+            [placeholder]="i18n.t('header.searchPlaceholder')"
+            [attr.aria-label]="i18n.t('header.search')"
+            [value]="searchTerm()"
+            (input)="searchTerm.set($any($event.target).value)" />
         </div>
-      </div>
 
-      <!-- Balances the category control's width so the pill above centers on the row
-           itself, not on the leftover space after category eats into it. -->
-      <div class="app-header__discovery-spacer" aria-hidden="true"></div>
+        <select
+          class="app-header__discovery-select"
+          (change)="selectedCity.set($any($event.target).value)">
+          <option value="" [selected]="selectedCity() === ''">
+            {{ i18n.t('header.allCities') }}
+          </option>
+          @for (city of cities(); track city) {
+            <option [value]="city" [selected]="city === selectedCity()">{{ city }}</option>
+          }
+        </select>
+
+        <button
+          type="submit"
+          class="app-header__discovery-submit"
+          [attr.aria-label]="i18n.t('header.search')">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6.25" stroke="currentColor" stroke-width="1.6" />
+            <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
     </form>
   }
 </header>

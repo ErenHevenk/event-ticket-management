@@ -115,7 +115,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const options = Array.from(
-      element.querySelectorAll<HTMLButtonElement>('.app-header__language-option'),
+      element.querySelectorAll<HTMLButtonElement>('.app-header__menu-option'),
     );
     const turkish = options.find((option) => option.textContent?.includes('Türkçe'))!;
     turkish.click();
@@ -123,7 +123,7 @@ describe('App', () => {
 
     expect(element.querySelector('a[href="/sign-in"]')?.textContent).toBe('Giriş yap');
     // Choosing an option also closes the menu, rather than leaving it open over the page.
-    expect(element.querySelector('.app-header__language-menu')).toBeNull();
+    expect(element.querySelector('.app-header__menu')).toBeNull();
   });
 
   it('shows a flag badge for the current language and closes the menu on the backdrop', async () => {
@@ -140,12 +140,41 @@ describe('App', () => {
 
     element.querySelector<HTMLButtonElement>('.app-header__language-toggle')!.click();
     await fixture.whenStable();
-    expect(element.querySelector('.app-header__language-menu')).not.toBeNull();
+    expect(element.querySelector('.app-header__menu')).not.toBeNull();
 
-    element.querySelector<HTMLButtonElement>('.app-header__language-backdrop')!.click();
+    element.querySelector<HTMLButtonElement>('.app-header__menu-backdrop')!.click();
     await fixture.whenStable();
 
-    expect(element.querySelector('.app-header__language-menu')).toBeNull();
+    expect(element.querySelector('.app-header__menu')).toBeNull();
+  });
+
+  it('shows an avatar with the user\'s initial instead of a bare name and role', async () => {
+    signIn('Organizer');
+    const element = await render();
+
+    expect(element.querySelector('.app-header__avatar')?.textContent?.trim()).toBe('T');
+  });
+
+  it('lists Profile and Sign out in the account menu behind the avatar, not loose in the header', async () => {
+    // Both used to sit in their own separate spot in the header - Profile in the
+    // destinations row, Sign out as a bare text link - which is the complaint that sent
+    // them both behind one avatar instead.
+    signIn('Organizer');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('a[href="/profile"]')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.app-header__avatar')!.click();
+    await fixture.whenStable();
+
+    const options = Array.from(
+      element.querySelectorAll<HTMLElement>('.app-header__menu-option'),
+    ).map((option) => option.textContent?.trim());
+
+    expect(options).toContain('Profile');
+    expect(options.some((text) => text?.includes('Sign out'))).toBe(true);
   });
 
   it('offers a participant their tickets, and not the scanner', async () => {
@@ -197,9 +226,15 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-    const signOutButton: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.app-header__link-button',
-    );
+    // Sign out lives behind the account menu now, next to Profile - opening it is part of
+    // reaching the button, not a detail this test can skip past.
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLButtonElement>('.app-header__avatar')!.click();
+    await fixture.whenStable();
+
+    const signOutButton = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.app-header__menu-option'),
+    ).find((button) => button.textContent?.includes('Sign out'))!;
     signOutButton.click();
 
     expect(navigateByUrl).toHaveBeenCalledWith('/');

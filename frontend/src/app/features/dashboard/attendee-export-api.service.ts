@@ -9,7 +9,7 @@ export interface AttendeeExport {
 }
 
 const DEFAULT_FILE_NAME = 'attendees.csv';
-const GENERIC_ERROR = 'The attendee list could not be exported.';
+const GENERIC_ERROR = 'dashboard.exportFailed';
 
 @Injectable({ providedIn: 'root' })
 export class AttendeeExportApiService {

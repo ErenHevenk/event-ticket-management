@@ -9,6 +9,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { ReportsApiService } from '../reports-api.service';
 import { OrganizerReport } from '../reports.models';
 
@@ -22,6 +23,7 @@ import { OrganizerReport } from '../reports.models';
 export class OrganizerReports {
   private readonly api = inject(ReportsApiService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly report = signal<OrganizerReport | null>(null);
   protected readonly loading = signal(true);

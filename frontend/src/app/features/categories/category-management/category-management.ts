@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../categories-api.service';
 import { Category } from '../categories.models';
 
@@ -32,6 +33,7 @@ export class CategoryManagement {
   private readonly api = inject(CategoriesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly categories = signal<Category[]>([]);
   protected readonly loading = signal(false);
@@ -88,9 +90,7 @@ export class CategoryManagement {
         this.saving.set(false);
         // A duplicate name is the common refusal and the API names it, so its wording is
         // shown rather than replaced with something vaguer.
-        this.errorDetail.set(
-          error?.error?.detail ?? 'The category could not be saved. Try again in a moment.',
-        );
+        this.errorDetail.set(error?.error?.detail ?? this.i18n.t('categories.saveFailed'));
       },
     });
   }
