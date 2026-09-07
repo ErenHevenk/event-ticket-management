@@ -500,6 +500,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.failureNothingToProcess': 'There are no comments to summarise yet.',
 
     'assistant.failureGeneric': 'The assistant could not help this time. Your work is unaffected.',
+
+    'starRating.defaultLabel': 'Rating',
+
+    'starRating.value': '{value} out of 5',
+
+    'starRating.labelledValue': '{label}: {value} out of 5',
   },
 
   tr: {
@@ -990,6 +996,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.failureNothingToProcess': 'Henüz özetlenecek yorum yok.',
 
     'assistant.failureGeneric': 'Asistan bu sefer yardımcı olamadı. Çalışmanız etkilenmedi.',
+
+    'starRating.defaultLabel': 'Puan',
+
+    'starRating.value': '5 üzerinden {value}',
+
+    'starRating.labelledValue': '{label}: 5 üzerinden {value}',
   },
 
   de: {
@@ -1507,6 +1519,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'assistant.failureGeneric':
       'Der Assistent konnte diesmal nicht helfen. Ihre Arbeit ist davon nicht betroffen.',
+
+    'starRating.defaultLabel': 'Bewertung',
+
+    'starRating.value': '{value} von 5',
+
+    'starRating.labelledValue': '{label}: {value} von 5',
   },
 
   ru: {
@@ -2005,6 +2023,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'assistant.failureGeneric':
       'На этот раз помощник не смог помочь. На вашу работу это не влияет.',
+
+    'starRating.defaultLabel': 'Оценка',
+
+    'starRating.value': '{value} из 5',
+
+    'starRating.labelledValue': '{label}: {value} из 5',
   },
 
   it: {
@@ -2507,6 +2531,12 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'assistant.failureGeneric':
       "L'assistente non è riuscito ad aiutarti questa volta. Il tuo lavoro non è stato toccato.",
+
+    'starRating.defaultLabel': 'Valutazione',
+
+    'starRating.value': '{value} su 5',
+
+    'starRating.labelledValue': '{label}: {value} su 5',
   },
 
   fr: {
@@ -3019,5 +3049,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'assistant.failureGeneric':
       "L'assistant n'a pas pu vous aider cette fois. Votre travail n'est pas affecté.",
+
+    'starRating.defaultLabel': 'Note',
+
+    'starRating.value': '{value} sur 5',
+
+    'starRating.labelledValue': '{label} : {value} sur 5',
   },
 };
