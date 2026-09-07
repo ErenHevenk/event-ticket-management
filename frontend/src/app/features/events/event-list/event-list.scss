@@ -35,7 +35,10 @@
 .events__filters {
   display: flex;
   align-items: stretch;
-  max-width: 42rem;
+  /* Five controls now, not three. At 42rem the last one was clipped by the overflow that
+     rounds the pill - visible only in the browser, and only in the languages with the longer
+     words: German lost "Jederzeit" entirely. */
+  max-width: 54rem;
   margin: 0 auto 2rem;
   background: var(--colour-surface);
   border: 1px solid var(--colour-border);
@@ -89,6 +92,35 @@
   cursor: text;
 }
 
+/* The two bounds are one control, so they sit in one cell with a dash between them rather
+   than as two pill segments a reader has to work out belong together. */
+.events__filter--price {
+  align-items: center;
+  padding-right: 0.4rem;
+}
+
+.events__filter-control--price {
+  width: 5.5rem;
+  padding-right: 0.3rem;
+  cursor: text;
+}
+
+/* The spinners are useless at these widths and steal the room the number needs. */
+.events__filter-control--price::-webkit-outer-spin-button,
+.events__filter-control--price::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.events__filter-control--price {
+  appearance: textfield;
+}
+
+.events__filter-dash {
+  color: var(--colour-text-muted);
+  font-size: 0.88rem;
+}
+
 .events__filter-control::placeholder {
   color: var(--colour-text-muted);
 }
@@ -101,7 +133,9 @@
   box-shadow: 0 0 0 3px rgb(47 111 235 / 25%), 0 4px 16px rgb(0 0 0 / 6%);
 }
 
-@media (max-width: 40rem) {
+/* Raised with the pill: below this the five controls no longer fit on one row, and stacking
+   is the answer rather than clipping. */
+@media (max-width: 56rem) {
   .events__filters {
     flex-wrap: wrap;
     max-width: none;
