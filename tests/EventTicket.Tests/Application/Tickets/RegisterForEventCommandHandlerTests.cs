@@ -1,10 +1,13 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
+using NSubstitute;
 using Xunit;
 
 namespace EventTicket.Tests.Application.Tickets;
@@ -296,20 +299,62 @@ public class RegisterForEventCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    // --- the confirmation email -------------------------------------------------------------
+
+    [Fact]
+    public async Task Emails_the_registrant_a_link_to_their_new_ticket()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var result = await HandlerFor(context, emailSender: emailSender)
+            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "participant@eventticket.local"
+                && message.Body.Contains(result.TicketNumber)
+                && message.Body.Contains($"http://localhost:4200/tickets/{result.Id}")
+                // Not the waitlist-promotion wording - direct registration is not a promotion.
+                && !message.Body.Contains("waitlist")),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sends_no_email_when_registration_is_refused()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, emailSender: emailSender)
+                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static RegisterForEventCommandHandler HandlerFor(
         ApplicationDbContext context,
         FakeTicketNumberGenerator? ticketNumberGenerator = null,
         FakeRowLock? rowLock = null,
-        AuditTrail? auditTrail = null) =>
-        new(context,
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null)
+    {
+        var appUrls = Substitute.For<IAppUrlProvider>();
+        appUrls.FrontendBaseUrl.Returns("http://localhost:4200");
+
+        return new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
             ticketNumberGenerator ?? new FakeTicketNumberGenerator(),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            appUrls);
+    }
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,

@@ -1585,6 +1585,84 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
+## ADR-0306 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
+
+**Status:** accepted
+
+The **Ticket email** bonus (`ROADMAP.md`), claimed in #136. Both places a ticket is ever
+handed out for free - `RegisterForEventCommandHandler` and the waitlist promotion inside
+`CancelTicketCommandHandler` (ADR-0302) - now send one through `IEmailSender` (ADR-0017), the
+same interface forgot-password already uses.
+
+### After the commit, not before it
+
+`emailSender.SendAsync` is the last thing either handler does, strictly after
+`context.SaveChangesAsync` and `@lock.CommitAsync` have both returned. A participant told "you
+have a ticket" by an email that then rolls back with the transaction - a concurrency conflict
+on the ticket being cancelled, say - would be worse than no email at all: it would be a false
+promise nothing downstream could make good on. `TicketIssuer.IssueAsync` itself (ADR-0302)
+stays exactly as thin as it already was - it does not know whether its caller's surrounding
+transaction will actually commit, so it is not where a side effect like this can safely live.
+
+**Not wrapped for failure.** A thrown `SendAsync` propagates like anything else in the
+handler, matching `ForgotPasswordCommandHandler`'s own precedent exactly - there is no
+existing "log and swallow a side effect" pattern in this codebase to extend, and inventing one
+for a bonus feature was more scope than the feature needed. The one implementation that exists
+today, `FileEmailSender`, writes a local file and essentially cannot fail in a way worth
+designing around; a real transport arriving later is exactly the case ADR-0017 already
+isolated behind the interface.
+
+### One template, a shared function, and a sentence that knows which door it came through
+
+`TicketConfirmationEmail.Build` is the one place either handler reaches for. Both doors are
+functionally the same event for the recipient - a ticket now exists that did not a moment ago
+- so one subject line and one body shape, not two messages that drift apart the first time
+either is edited.
+
+**`wasPromoted` changes exactly one sentence.** Someone who registered directly is told their
+ticket is ready; someone who was queued is told *why* one suddenly exists - "a seat opened up
+... you've been moved off the waitlist" - because a ticket nobody asked for arriving
+unexplained is a worse experience than the extra clause costs. Everything else - the ticket
+number, the link, the sign-off - is identical, and is why this is one function taking a flag
+rather than two independently-written templates.
+
+### What sends it, and what does not
+
+Only the two free-issuing doors send anything. A participant who cancels their own ticket gets
+no email about the cancellation - out of this bonus's scope, not an oversight; the feature is
+called "Ticket email," and giving one back is not receiving one. Checkout (#108, once it
+exists) will need its own call to `TicketConfirmationEmail.Build` with a real `purchaseId`
+where free registration passes none - not built here, since checkout itself is not built yet.
+
+**Verified**: `dotnet test` - 594 backend tests, six new ones (a registrant is emailed a link
+containing their own ticket number, with wording that is *not* the promotion sentence; nothing
+is emailed on a refused registration; the promoted participant - not the person who cancelled
+- is emailed with the promotion sentence and their own new ticket's number; nothing is emailed
+when the waitlist is empty or the cancellation itself is refused). Mutation-checked: swapping
+`wasPromoted: false` to `true` in the registration path turns the "not the promotion sentence"
+assertion red immediately, confirming the two templates are actually distinguished rather than
+happening to look different by accident.
+
+Exercised against the real API and the real `FileEmailSender`, not only the in-memory suite: a
+temporary free event, a direct registration, and a waitlist promotion, both `.eml` files read
+back afterward -
+
+```
+To: participant1@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Pat Participant,
+You're going to Email Verification Meetup. Your ticket number is EVT-2026-733453 ...
+
+To: participant2@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Robin Participant,
+A seat opened up at Email Verification Meetup, and you've been moved off the waitlist
+onto a ticket for it. Your ticket number is EVT-2026-343090 ...
+```
+
+- matching this ADR exactly, not just the generated C#. Event, tickets, waitlist entry and
+both `.eml` files removed afterward.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

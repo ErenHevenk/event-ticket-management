@@ -17,7 +17,9 @@ public sealed class RegisterForEventCommandHandler(
     IRowLock rowLock,
     IQrCodeGenerator qrCodeGenerator,
     ITicketNumberGenerator ticketNumberGenerator,
-    IAuditTrail auditTrail)
+    IAuditTrail auditTrail,
+    IEmailSender emailSender,
+    IAppUrlProvider appUrls)
     : IRequestHandler<RegisterForEventCommand, TicketDetailsDto>
 {
     public async Task<TicketDetailsDto> Handle(RegisterForEventCommand request, CancellationToken cancellationToken)
@@ -92,6 +94,15 @@ public sealed class RegisterForEventCommandHandler(
         // A ticket cannot be un-issued through the API - cancelling leaves a Cancelled row,
         // not a deleted one - so this is the only record of who claimed the seat and when.
         auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
+
+        // After the commit, not before it (ADR-0306) - a participant told "you have a ticket"
+        // by an email that then rolled back with the transaction would be worse than no email
+        // at all.
+        await emailSender.SendAsync(
+            TicketConfirmationEmail.Build(
+                registrant.Email, registrant.Name, @event.Title, ticket.Id, ticket.TicketNumber,
+                wasPromoted: false, appUrls),
+            cancellationToken);
 
         return new TicketDetailsDto(
             ticket.Id,
