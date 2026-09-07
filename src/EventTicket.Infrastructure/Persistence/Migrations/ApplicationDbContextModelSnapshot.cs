@@ -81,12 +81,22 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("Slug")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("slug");
+
                     b.HasKey("Id")
                         .HasName("pk_categories");
 
                     b.HasIndex("Name")
                         .IsUnique()
                         .HasDatabaseName("ix_categories_name");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_categories_slug")
+                        .HasFilter("slug IS NOT NULL");
 
                     b.ToTable("categories", (string)null);
                 });

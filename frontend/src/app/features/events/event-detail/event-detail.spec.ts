@@ -58,7 +58,8 @@ describe('EventDetail', () => {
       organizerId: 'user-1',
       organizerName: 'Olivia Organizer',
       categoryId: 'category-1',
-      categoryName: 'Software',
+      categoryName: 'Cinema',
+      categorySlug: 'cinema',
       venueId: 'venue-1',
       venueName: 'Main Auditorium',
       venueAddress: 'Teknopark Istanbul',
@@ -94,7 +95,7 @@ describe('EventDetail', () => {
   it('names the category and the organizer together', () => {
     load();
 
-    expect(text()).toContain('Software · organised by Olivia Organizer');
+    expect(text()).toContain('Cinema · organised by Olivia Organizer');
   });
 
   it('leaves no English label behind when the language changes', () => {
@@ -142,5 +143,28 @@ describe('EventDetail', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('could not be loaded');
+  });
+
+  it('translates the category, so the detail agrees with the tile that led here', () => {
+    // ADR-0208. The discovery panel says Sinema; without this the page it opens says Cinema,
+    // which is the mixed-language outcome the decision exists to avoid, one click later.
+    load();
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Sinema');
+    expect(text()).not.toContain('Cinema');
+  });
+
+  it('shows an Admin-added category exactly as it was typed', () => {
+    // No slug means data somebody chose, in the language they chose it. Falling back to the
+    // name is the correct behaviour here rather than a gap.
+    load({ categoryName: 'Yoga on the roof', categorySlug: null });
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Yoga on the roof');
   });
 });

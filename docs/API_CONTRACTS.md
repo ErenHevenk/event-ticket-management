@@ -631,10 +631,29 @@ dropdown and a filter bar, and paging it would only make both harder to use.
 
 ```json
 [
-  { "id": "01a05bd7-0000-7000-8000-000000000020", "name": "Business" },
-  { "id": "01a05bd7-0000-7000-8000-000000000021", "name": "Music" }
+  { "id": "01a05bd7-0000-7000-8000-000000000020", "name": "Cinema", "slug": "cinema" },
+  { "id": "01a05bd7-0000-7000-8000-000000000021", "name": "Yoga on the roof", "slug": null }
 ]
 ```
+
+The ten the product ships are the vocabulary ADR-0020 §8 named — **Stand-up · Festival ·
+Concert · Nature walk · Theatre · Workshop · Sports · Exhibition · Cinema · Conference** — and
+each carries a `slug`. Anything an Admin adds has `slug: null`.
+
+That distinction is the point (ADR-0208): the ten are interface text that happens to live in a
+table, so a screen resolves `category.{slug}` and they read in the viewer's language. A
+category somebody typed is data they chose, shown exactly as typed, in one language. Nothing
+else in the schema tells the two apart.
+
+```json
+{ "id": "…", "name": "Nature walk", "slug": "nature-walk" }
+{ "id": "…", "name": "Yoga on the roof", "slug": null }
+```
+
+`categorySlug` rides along on the event shapes beside `categoryName` for the same reason.
+Clients should resolve the slug and fall back to the name — a slug this build has no label for
+is what a newer server talking to an older client looks like, and the name is always right.
+
 
 ### `POST /api/categories`
 

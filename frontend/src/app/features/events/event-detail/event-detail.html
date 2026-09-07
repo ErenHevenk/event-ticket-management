@@ -23,7 +23,7 @@
       <p class="detail__meta">
         {{
           i18n.t('eventDetail.organisedBy', {
-            category: item.categoryName,
+            category: categoryLabel(item),
             organizer: item.organizerName
           })
         }}

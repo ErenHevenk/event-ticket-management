@@ -144,6 +144,7 @@ describe('OrganizerEvents', () => {
       title: `Event ${index}`,
       categoryId: 'category-1',
       categoryName: 'Software',
+      categorySlug: null,
       venueId: 'venue-1',
       venueName: 'Main Auditorium',
       startDate: '2026-10-15T10:00:00Z',

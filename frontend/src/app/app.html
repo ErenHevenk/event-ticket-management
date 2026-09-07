@@ -212,8 +212,8 @@
                   class="app-header__discovery-tile"
                   [class.app-header__discovery-tile--active]="selectedCategoryId() === category.id"
                   (click)="selectedCategoryId.set(category.id)">
-                  <span class="app-header__discovery-tile-icon" [innerHTML]="categoryIcon(category.name)"></span>
-                  <span>{{ category.name }}</span>
+                  <span class="app-header__discovery-tile-icon" [innerHTML]="categoryIcon(category)"></span>
+                  <span>{{ categoryLabel(category) }}</span>
                 </button>
               }
             </div>
