@@ -152,8 +152,9 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] **Attendee distribution charts on the live dashboard** (#79). One paging area
       between the counters and Recent check-ins; a chart exists only when that event
       asked for the metric. Counts come from a documented endpoint; live updates wait
-      on Intern 3 broadcasting registration. Until ticket snapshots exist the endpoint
-      returns no charts, which is the correct empty state rather than a fake pie
+      on Intern 3 broadcasting registration. Until ticket snapshots exist, collected
+      metrics still appear as empty pies rather than being omitted; an event that
+      asked for none of the three still returns no chart area at all
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a

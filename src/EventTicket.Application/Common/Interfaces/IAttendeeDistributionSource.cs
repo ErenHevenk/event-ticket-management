@@ -4,9 +4,10 @@ namespace EventTicket.Application.Common.Interfaces;
 
 /// <summary>
 /// Who is holding a seat at an event, and which of gender / age / nationality that event
-/// asked registration to collect. Intern 4 charts from this; Intern 3 fills it once
-/// attendee snapshots live on the ticket (#78). Until then the registered implementation
-/// returns nothing collected, which is the honest Situation 101 state for every event.
+/// asked registration to collect. Intern 4 charts from this; Intern 3 fills the snapshots
+/// once they live on the ticket (#78). Until then the registered implementation reads the
+/// field set and returns no attendees, so a collected metric is an empty pie rather than a
+/// missing chart.
 /// </summary>
 public interface IAttendeeDistributionSource
 {
