@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Race concurrent registrations against a running API + Postgres container (ADR-0306).
 
-Two scenarios, both fired with both requests started before either is awaited:
+Three scenarios, all fired with both requests started before either is awaited:
 
-  A. oversell   - two different participants racing for the last seat of a
-                  capacity-1 event.
-  B. cap-exceed - one participant racing themselves with two multi-attendee
-                  registrations that together would pass the ten-ticket cap.
+  A. oversell       - two different participants racing for the last seat of a
+                      capacity-1 event.
+  B. cap-exceed     - one participant racing themselves with two multi-attendee
+                      registrations that together would pass the ten-ticket cap.
+  C. party-oversell - two different participants, each registering a party of
+                      three, racing for a five-seat event - together they ask
+                      for six, so exactly one party fits (#78).
 
 Usage:
   python3 tools/race-registration.py
@@ -224,6 +227,39 @@ def scenario_b_cap_exceeded(organizer_token, admin_token, participant1_token, ve
     return clean == TRIALS
 
 
+def scenario_c_party_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id) -> bool:
+    print()
+    print(f"party-oversell, {TRIALS} trials (two participants, three-attendee parties, five seats)")
+    print()
+    clean = 0
+
+    for trial in range(1, TRIALS + 1):
+        event_id = create_published_event(
+            organizer_token, admin_token, f"Party race {int(time.time())}-{trial}", capacity=5, venue_id=venue_id, category_id=category_id
+        )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            left = pool.submit(register, participant1_token, event_id, 3)
+            right = pool.submit(register, participant2_token, event_id, 3)
+            (s1, b1), (s2, b2) = left.result(), right.result()
+
+        active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
+        loser_body = b1 if s1 == 409 else b2
+        loser_code = loser_body.get("errorCode") if isinstance(loser_body, dict) else None
+
+        ok = sorted([s1, s2]) == [201, 409] and active_tickets == 3 and loser_code == "NOT_ENOUGH_SEATS_FOR_PARTY"
+        if ok:
+            clean += 1
+
+        print(f"  {s1}/{s2} -> {active_tickets} ticket(s) held, loser errorCode={loser_code!r}  {'ok' if ok else '** unexpected **'}")
+
+        cleanup(event_id)
+
+    print()
+    print(f"... {clean} of {TRIALS} clean, no party half-succeeded" if clean == TRIALS else f"... {clean} of {TRIALS} clean")
+    return clean == TRIALS
+
+
 def main() -> int:
     signing_key = jwt_signing_key()
 
@@ -244,8 +280,9 @@ def main() -> int:
 
     a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
     b_clean = scenario_b_cap_exceeded(organizer_token, admin_token, participant1_token, venue_id, category_id)
+    c_clean = scenario_c_party_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
 
-    return 0 if a_clean and b_clean else 2
+    return 0 if a_clean and b_clean and c_clean else 2
 
 
 if __name__ == "__main__":

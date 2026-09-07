@@ -1494,21 +1494,21 @@ shape attendee data is stored and capped in, which does not depend on knowing wh
 it any one event actually required. Over-collecting into nullable columns now costs nothing
 that gating later cannot fix.
 
-**The My tickets screen does not yet group by event**, and the multi-attendee registration
-form does not yet exist on the frontend - `TicketApiService.register()` still sends an empty
-body and reads a single ticket back. `TicketListItemDto` and the registration response both
-already carry `attendeeName`/the six snapshot fields so that frontend work has something to
-render; wiring it up is the next slice, not this one.
+**The frontend has since caught up** (`RegisterButton` collects one attendee card per seat
+wanted rather than posting an empty body, and My tickets groups by event) - see the pull
+request that landed it. Recorded here as history rather than rewritten: this ADR is about the
+data-model half, and that half did not change to make the frontend work land.
 
 **Verified**: `dotnet test` - 532 backend tests, all mutation-checked claims above re-run and
 confirmed red for the right reason, green again after reverting. The migration applies
 cleanly against the real Postgres container (`dotnet ef database update`, host-side
 connection string against the mapped port) - `\d tickets` afterward shows all six columns
 nullable and `ix_tickets_event_user_active` as a plain, non-unique partial index, matching
-this ADR exactly, not just the generated C#. Both races `docs/TESTING.md` asks for -
-oversell, and the personal cap - run clean at 6 of 6 against the real API and container via
-the new `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than
-duplicated here.
+this ADR exactly, not just the generated C#. All three races `docs/TESTING.md` asks for -
+oversell, the personal cap, and (once the frontend gave it a caller) two different parties
+racing each other for scarce seats - run clean at 6 of 6 against the real API and container
+via `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than duplicated
+here.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 

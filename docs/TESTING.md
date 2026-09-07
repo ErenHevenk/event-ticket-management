@@ -121,6 +121,27 @@ it is `IRowLock.OnEventAsync`, the identical lock ADR-0300 already measured with
 What is new is that a *count*, not a unique index, sits behind Rule 5 now, and this is what
 proves the count itself is read and compared inside the lock rather than racing it.
 
+**Registering several people at once is raced too (#78)** - not a new mechanism (the same
+`SELECT ... FOR UPDATE` capacity check above), but a new shape of caller: two *different*
+participants, each registering a party of three, for a five-seat event. Together they ask for
+six, so exactly one party has to fit and the other has to fail whole, not half - `tools/
+race-registration.py`'s third scenario, same method as the two above.
+
+```
+party-oversell, 6 trials (three-attendee parties, five seats)
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  ... 6 of 6 clean, no party half-succeeded
+```
+
+Never four tickets (one party's three plus a stray from the loser), never zero - the loser's
+whole party rolls back together, which is what "all or none" has to mean for a party racing a
+stranger's, not just a party racing itself the way the cap-exceeded column above does.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
