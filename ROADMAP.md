@@ -152,8 +152,9 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] **Attendee distribution charts on the live dashboard** (#79). One paging area
       between the counters and Recent check-ins; a chart exists only when that event
       asked for the metric. Counts come from a documented endpoint; live updates wait
-      on Intern 3 broadcasting registration. Until ticket snapshots exist the endpoint
-      returns no charts, which is the correct empty state rather than a fake pie
+      on Intern 3 broadcasting registration. Until ticket snapshots exist, collected
+      metrics still appear as empty pies rather than being omitted; an event that
+      asked for none of the three still returns no chart area at all
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a
@@ -199,6 +200,17 @@ Every item is one branch and one pull request. Tick them as they merge.
       the ten came from a failing test and two of them could not have
 
 ### Shared
+
+- [ ] **Selling tickets — the whole feature (#105).** Events carry a price, participants
+      filter by it, favourite what they like, fill a cart, buy for several people at once and
+      pay on a checkout screen; past events get their own view; the category vocabulary is
+      replaced. **Split five ways, one item in each owner's section above** — #106 to #110.
+      The nine cross-cutting rulings the lead made are **ADR-0020**; **#107's price field is
+      the critical path**, since four of the other five build against it, so it wants to land
+      first and small — one field, one migration, the contract entry, nothing else.
+      Three things the brief asked for that were already done or already assigned, checked
+      before the split rather than after: category and city filtering exist end to end, buying
+      for several people is #78, and the discovery panel's date row is wired, not built
 
 - [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may

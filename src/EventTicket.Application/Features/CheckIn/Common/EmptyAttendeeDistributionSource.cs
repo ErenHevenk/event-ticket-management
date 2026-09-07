@@ -1,17 +1,46 @@
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.CheckIn.Dtos;
+using EventTicket.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.CheckIn.Common;
 
 /// <summary>
-/// The stand-in until Intern 3's ticket snapshots and Intern 2's field set exist. Every
-/// event looks like it asked for nothing, so the dashboard draws no chart area at all —
-/// Situation 101, not a fake pie. Intern 3 replaces this registration; last <c>AddScoped</c>
-/// in Infrastructure wins.
+/// Reads the event's required-field set so Situation 101 is real. Attendees stay empty
+/// until Intern 3's ticket snapshots exist, so a collected metric is an empty pie
+/// ("nobody registered") rather than a missing chart. Intern 3 replaces this
+/// registration; last <c>AddScoped</c> in Infrastructure wins.
 /// </summary>
-public sealed class EmptyAttendeeDistributionSource : IAttendeeDistributionSource
+public sealed class EmptyAttendeeDistributionSource(IApplicationDbContext context)
+    : IAttendeeDistributionSource
 {
-    public Task<AttendeeDistributionInput> GetAsync(
+    /// <summary>
+    /// Chartable members in the contract order: Gender, Age, Nationality.
+    /// FirstName, Surname and IdNumber are collected but never aggregated.
+    /// </summary>
+    private static readonly (AttendeeField Field, CollectedAttendeeMetric Metric)[] Chartable =
+    [
+        (AttendeeField.Gender, CollectedAttendeeMetric.Gender),
+        (AttendeeField.DateOfBirth, CollectedAttendeeMetric.Age),
+        (AttendeeField.Nationality, CollectedAttendeeMetric.Nationality)
+    ];
+
+    public async Task<AttendeeDistributionInput> GetAsync(
         Guid eventId,
-        CancellationToken cancellationToken) =>
-        Task.FromResult(new AttendeeDistributionInput([], []));
+        CancellationToken cancellationToken)
+    {
+        var asked = await context.EventRequiredFields
+            .AsNoTracking()
+            .Where(row => row.EventId == eventId)
+            .Select(row => row.Field)
+            .ToListAsync(cancellationToken);
+
+        var askedSet = asked.ToHashSet();
+        var metrics = Chartable
+            .Where(pair => askedSet.Contains(pair.Field))
+            .Select(pair => pair.Metric)
+            .ToArray();
+
+        return new AttendeeDistributionInput(metrics, []);
+    }
 }

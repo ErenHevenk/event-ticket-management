@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { UserRole } from '../auth/user-role';
+import { AttendeeField } from '../../features/events/events.models';
+import { LANGUAGES } from './languages';
+import { TRANSLATIONS } from './translations';
+
+/**
+ * The rest of the vocabularies whose label keys are built by an expression rather than
+ * written out, and so are invisible to any check that reads templates for literal keys.
+ *
+ * `event-status-labels.spec.ts` beside this one covers `eventStatus.*` and says why that
+ * class of bug survives review: `PendingApproval` arrived with the approval gate, its label
+ * did not, and the badge rendered the literal string `eventStatus.PendingApproval` in every
+ * language because the English fallback was missing too.
+ *
+ * This is the same guard for the two remaining vocabularies that have labels today:
+ *
+ * - `attendeeField.*` - the six details an organizer can require at registration
+ * - `role.*` - shown on the profile screen
+ *
+ * They are here rather than folded into that file only because it is somebody else's and
+ * works; one spec covering all three would be better and is a rename away, if its author
+ * would rather have it that way.
+ *
+ * **`ticketStatus.*` is deliberately not here.** It has no labels in any language at all, so
+ * a guard over it would fail rather than protect - the ticket screens print `{{ ticket.status }}`
+ * straight from the DTO and a checked-in ticket reads `CheckedIn`. That is the open half of
+ * #72 and Intern 3's to land; when the labels exist, this file wants one more entry and
+ * nothing else.
+ *
+ * The `Record<Union, true>` shape is what keeps each list honest: adding a member to the
+ * union without adding it here **fails to compile**, so a list cannot silently fall behind
+ * the type it covers. Do not replace them with plain arrays.
+ */
+describe('labels for keys built by expression', () => {
+  const EVERY_ATTENDEE_FIELD: Record<AttendeeField, true> = {
+    FirstName: true,
+    Surname: true,
+    DateOfBirth: true,
+    Gender: true,
+    Nationality: true,
+    IdNumber: true,
+  };
+
+  const EVERY_ROLE: Record<UserRole, true> = {
+    Admin: true,
+    Organizer: true,
+    Staff: true,
+    Participant: true,
+  };
+
+  const vocabularies = [
+    { prefix: 'attendeeField', members: Object.keys(EVERY_ATTENDEE_FIELD) },
+    { prefix: 'role', members: Object.keys(EVERY_ROLE) },
+  ];
+
+  for (const { prefix, members } of vocabularies) {
+    describe(`${prefix}.*`, () => {
+      it.each(LANGUAGES.map((language) => language.code))(
+        '%s has a label for every member',
+        (code) => {
+          const missing = members.filter((member) => !TRANSLATIONS[code][`${prefix}.${member}`]);
+
+          expect(missing, `${code} is missing: ${missing.join(', ')}`).toEqual([]);
+        },
+      );
+
+      it('never falls through to the raw key', () => {
+        // English is the fallback, so a member missing there has nothing behind it and the
+        // key itself reaches the screen. That is the failure this guard is named after.
+        for (const member of members) {
+          const label = TRANSLATIONS.en[`${prefix}.${member}`];
+
+          expect(label, `en is missing ${prefix}.${member}`).toBeTruthy();
+          expect(label).not.toContain(`${prefix}.`);
+        }
+      });
+    });
+  }
+});
