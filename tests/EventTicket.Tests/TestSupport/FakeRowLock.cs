@@ -22,6 +22,8 @@ public sealed class FakeRowLock : IRowLock
 
     public List<Guid> LockedRefreshTokens { get; } = [];
 
+    public List<Guid> LockedPasswordResetTokens { get; } = [];
+
     public int Commits { get; private set; }
 
     public Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken)
@@ -41,6 +43,14 @@ public sealed class FakeRowLock : IRowLock
     public Task<IRowLockScope> OnRefreshTokenAsync(Guid refreshTokenId, CancellationToken cancellationToken)
     {
         LockedRefreshTokens.Add(refreshTokenId);
+
+        return Task.FromResult<IRowLockScope>(new Scope(this));
+    }
+
+    public Task<IRowLockScope> OnPasswordResetTokenAsync(
+        Guid passwordResetTokenId, CancellationToken cancellationToken)
+    {
+        LockedPasswordResetTokens.Add(passwordResetTokenId);
 
         return Task.FromResult<IRowLockScope>(new Scope(this));
     }

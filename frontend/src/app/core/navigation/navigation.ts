@@ -60,9 +60,15 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     path: '/organizer/reports',
-    label: 'Reports',
-    description: 'Totals across every event you run: attendees, occupancy, feedback.',
+    label: 'nav.reports.label',
+    description: 'nav.reports.description',
     roles: ['Organizer', 'Admin'],
+  },
+  {
+    path: '/admin/approvals',
+    label: 'nav.approvals.label',
+    description: 'nav.approvals.description',
+    roles: ['Admin'],
   },
   {
     path: '/check-in',

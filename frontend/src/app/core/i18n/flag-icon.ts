@@ -55,6 +55,13 @@ import { Language } from './languages';
           <rect x="13.33" width="6.67" height="20" fill="#CE2B37" />
         </svg>
       }
+      @case ('fr') {
+        <svg viewBox="0 0 20 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="6.67" height="20" fill="#0055A4" />
+          <rect x="6.67" width="6.67" height="20" fill="#fff" />
+          <rect x="13.33" width="6.67" height="20" fill="#EF4135" />
+        </svg>
+      }
     }
   `,
   styles: `

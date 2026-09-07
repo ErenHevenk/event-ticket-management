@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { VenuesApiService } from '../venues-api.service';
 import { Venue } from '../venues.models';
 
@@ -32,6 +33,7 @@ export class VenueManagement {
   private readonly api = inject(VenuesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly venues = signal<Venue[]>([]);
   protected readonly loading = signal(false);
@@ -105,9 +107,7 @@ export class VenueManagement {
         this.saving.set(false);
         // The API's detail is written for a person - "Capacity cannot be set below the 40
         // seats an event already holds" - so it is shown rather than replaced.
-        this.errorDetail.set(
-          error?.error?.detail ?? 'The venue could not be saved. Try again in a moment.',
-        );
+        this.errorDetail.set(error?.error?.detail ?? this.i18n.t('venues.saveFailed'));
       },
     });
   }

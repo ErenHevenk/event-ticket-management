@@ -1,5 +1,6 @@
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 
 namespace EventTicket.Tests.TestSupport;
@@ -83,7 +84,8 @@ internal static class EventWorld
         int capacity = 100,
         EventStatus status = EventStatus.Draft,
         int startHour = 10,
-        int endHour = 14)
+        int endHour = 14,
+        IReadOnlyList<AttendeeField>? requiredFields = null)
     {
         var start = At(startHour);
 
@@ -100,6 +102,10 @@ internal static class EventWorld
             EndDate = At(endHour),
             RegistrationStartDate = Now,
             RegistrationEndDate = start,
+            // Normalized, so a seeded event carries the two names the way a real one does.
+            RequiredFields = [.. AttendeeFieldRules
+                .Normalize(requiredFields)
+                .Select(field => new EventRequiredField { Field = field })],
             CreatedDate = Now
         };
     }

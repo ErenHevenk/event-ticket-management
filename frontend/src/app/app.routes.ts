@@ -20,6 +20,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/sign-up/sign-up-page').then((m) => m.SignUpPage),
   },
   {
+    path: 'forgot-password',
+    title: 'Forgot password',
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password-page').then(
+        (m) => m.ForgotPasswordPage,
+      ),
+  },
+  {
+    path: 'reset-password',
+    title: 'Reset password',
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password-page').then((m) => m.ResetPasswordPage),
+  },
+  {
     path: 'access-denied',
     title: 'Access denied',
     loadComponent: () =>
@@ -89,6 +103,15 @@ export const routes: Routes = [
       import('./features/reports/organizer-reports/organizer-reports').then(
         (m) => m.OrganizerReports,
       ),
+  },
+
+  // --- Approval queue (Intern 4) -----------------------------------------------------
+  {
+    path: 'admin/approvals',
+    title: 'Approvals',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () =>
+      import('./features/approvals/admin-approvals').then((m) => m.AdminApprovals),
   },
 
   // --- Tickets and QR (Intern 3) ------------------------------------------------------

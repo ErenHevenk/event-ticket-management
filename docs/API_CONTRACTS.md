@@ -130,6 +130,35 @@ so a stolen but still-valid token cannot silently lock the real owner out. `204 
 | `400` | the new password fails validation |
 | `401` | the current password is wrong |
 
+### `POST /api/auth/forgot-password`
+
+```json
+{ "email": "pat@example.com" }
+```
+
+`204 No Content` **whether or not the address is registered** - see ADR-0103. Nothing in the
+response says which; the only difference an unknown address makes is that no row is written
+and no mail is sent. Rate limited to 3 requests per 15 minutes per client IP.
+
+| Status | When |
+| --- | --- |
+| `400` | the field is missing or not a valid email |
+| `429` | the caller has already made 3 requests in the last 15 minutes |
+
+### `POST /api/auth/reset-password`
+
+```json
+{ "token": "9c1f4b2a...", "newPassword": "NewPassw0rd" }
+```
+
+The token from the link the forgot-password email carries. Single-use - see ADR-0103.
+`204 No Content`.
+
+| Status | When |
+| --- | --- |
+| `400` | the new password fails validation |
+| `401` | the token is unknown, expired, or was already used |
+
 ---
 
 ## Events, venues, categories - Intern 2
@@ -217,6 +246,7 @@ One event in full. **Any signed-in user**, with one exception.
   "capacity": 100,
   "status": "Draft",
   "rejectionReason": null,
+  "requiredAttendeeFields": ["FirstName", "Gender", "Surname"],
   "createdDate": "2026-09-01T07:30:01.52+00:00"
 }
 ```
@@ -244,7 +274,8 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "endDate": "2026-10-15T14:00:00+00:00",
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
-  "capacity": 100
+  "capacity": 100,
+  "requiredAttendeeFields": ["Gender", "Nationality"]
 }
 ```
 
@@ -252,7 +283,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, or registration still open after the start |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -265,20 +296,84 @@ so an organizer is told now rather than after filling in a draft that can never 
 
 Rewrites the details. **Its organizer, or an Admin.** The status is not changed here.
 
-Same body as the create, without the id.
+Same body as the create, without the id. `requiredAttendeeFields` must match what the event
+already collects unless it is still a `Draft` - see below.
 
 | Status | When |
 | --- | --- |
 | `400` | the same field rules as the create |
 | `403` | the caller does not run this event |
 | `404` | no such event, venue or category |
-| `409` | not editable, the capacity exceeds the venue, the capacity is below the tickets already held, or the venue is taken |
+| `409` | not editable, the capacity exceeds the venue, the capacity is below the tickets already held, the venue is taken, or the attendee details would change on an event that is no longer a `Draft` |
 
 A `Completed` or `Cancelled` event is not rewritten: one is a record of what happened and
 the other is closed.
 
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
+
+
+### The attendee details an event collects
+
+**This is the shape #78 and #79 read.** Every event carries a set of attendee details that
+registration must collect. The organizer chooses it on the event form; it is the only thing
+that causes a participant to be asked for any of them.
+
+The vocabulary is fixed and closed:
+
+| Value | Collected as | Notes |
+| --- | --- | --- |
+| `FirstName` | text | always collected |
+| `Surname` | text | always collected |
+| `DateOfBirth` | a date | **not an age.** The age is derived where it is shown, and the dashboard's age-band chart is gated on this member |
+| `Gender` | a small enum, including a "prefer not to say" | |
+| `Nationality` | a fixed list of five plus `Other` | |
+| `IdNumber` | text, **write-only** | a TC kimlik or passport number; see below |
+
+`requiredAttendeeFields` appears on `GET /api/events/{id}` and on the body of `POST` and
+`PUT /api/events`. It is **not** on the list shapes - `GET /api/events` and
+`GET /api/events/mine` - because a list row has no use for it and it costs a join per row.
+Ask for the event.
+
+**Reading it.** Treat it as a set: ask whether a field is in it, not where. The order is
+stable but is the stored name's, not the vocabulary's, so it comes back alphabetically:
+`["FirstName", "Gender", "IdNumber", "Nationality", "Surname"]`.
+
+**Writing it.** Send the fields you want. Anything outside the vocabulary is `400`, whether
+it arrives as an unknown number or an unknown string.
+
+`FirstName` and `Surname` are **always collected**, and are added to whatever you send, so:
+
+- an absent or empty `requiredAttendeeFields` stores `["FirstName", "Surname"]`, never nothing;
+- the set is never empty, and both names are always in it;
+- sending them explicitly changes nothing, and sending one twice stores it once.
+
+They are not optional because a ticket bought for a friend has no profile to take a name
+from, and a ticket with nobody's name on it is of no use at the door. The form shows them
+ticked and locked.
+
+**The set is fixed once the event leaves `Draft`** - see ADR-0207. Submission is the seam,
+the same one that claims the venue (ADR-0206), because it is the last moment the organizer
+is the only person affected. A `PUT` that would change the set on anything but a `Draft` is
+`409`:
+
+| Status | When |
+| --- | --- |
+| `409` | the `PUT` changes the set and the event is no longer a `Draft` |
+
+Re-sending the **same** set is not a change, so an organizer renaming a published event is
+not refused - order and duplicates are ignored in that comparison. A rejected event returns
+to `Draft` and its set becomes editable again, which is what makes "collect an ID number
+too" something an Admin can ask for and an organizer can act on.
+
+**The ID number is the sensitive one**, and three things about it are settled (ADR-0019):
+
+- **Never collected unless the event asked for it.** Not collected-and-hidden - never sent,
+  never stored. Ticking this box is the only thing in the system that causes anyone to be
+  asked for one.
+- **Masked in responses**, last four digits only, and never read back unmasked by the API.
+- **Never charted, never logged or in the audit trail, and not in the CSV export**
+  (ADR-0303).
 
 ### The four lifecycle actions an organizer has
 
@@ -291,10 +386,9 @@ All four answer `200 OK` with the event, and all four are **its organizer, or an
 | `POST` | `/api/events/{id}/complete` | `Completed` |
 | `POST` | `/api/events/{id}/cancel` | `Cancelled` |
 
-**There is no publish endpoint.** An event reaches `Published` only through an Admin
-approving it - `POST /api/events/{id}/approve`, which is Intern 4's and documented under the
-admin section when it lands. ADR-0016 is the decision; this table is what it looks like from
-the organizer's side.
+**There is no organizer-facing publish endpoint.** An event reaches `Published` only through
+an Admin approving it - `POST /api/events/{id}/approve`, documented under Intern 4 below.
+ADR-0016 is the decision; this table is what it looks like from the organizer's side.
 
 The transitions the lifecycle allows:
 
@@ -681,6 +775,60 @@ trust a number it cannot check. See ADR-0304.
 
 ## Check-in and dashboard - Intern 4
 
+### The approval queue
+
+**Admin only.** An organizer who submitted the event still cannot let it through themselves -
+that is the whole of ADR-0016. Approving does not take a venue lock and does not re-check
+occupancy: the room was claimed at submit (ADR-0206).
+
+### `GET /api/events/pending-approval`
+
+Every event in `PendingApproval`, soonest first. The **detail** shape, so the queue can show
+who submitted it and what they wrote without a second fetch.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100).
+
+`200 OK` with `PagedResult<EventDetailDto>`. An empty queue is an empty page, not a `404`.
+
+| Status | When |
+| --- | --- |
+| `400` | page below 1, or pageSize outside 1–100 |
+| `401` | no token |
+| `403` | the caller is not an Admin |
+
+### `POST /api/events/{id}/approve`
+
+`PendingApproval → Published`. No body. Answers `200 OK` with the event.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not an Admin, **including the organizer who submitted it** |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventApproved`. Does not touch the venue, and does not clear a room: a published
+event still holds it.
+
+### `POST /api/events/{id}/reject`
+
+`PendingApproval → Draft`. The reason is required, non-empty, and at most 500 characters
+(`events.rejection_reason`). Answers `200 OK` with the event, now a draft carrying
+`rejectionReason`.
+
+```json
+{ "reason": "The room is too small for this." }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | missing, empty, or over-long reason |
+| `403` | the caller is not an Admin |
+| `404` | no such event |
+| `409` | the event is not `PendingApproval` |
+
+Writes `EventRejected`. Landing in Draft gives the room back, the same way cancelling does.
+A later resubmit clears `rejectionReason`.
+
 ### `POST /api/check-ins`
 
 Validates a QR token and admits the holder. **Staff or Admin.** The scanner is taken from
@@ -769,6 +917,76 @@ room is, not how sold-out the event is. `recentCheckIns` is the newest 20, newes
 | `404` | no such event |
 
 The live half is in `docs/SIGNALR_CONTRACTS.md`.
+
+### `GET /api/events/{eventId}/dashboard/distributions`
+
+Gender, age and nationality counts for the live dashboard pies. **The organizer of that
+event, or an Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the pies do not move until Intern 3 and Intern 4 agree
+that they should — say so in `docs/SIGNALR_CONTRACTS.md` if that changes.
+
+A chart is present **only when that metric is among the fields this event asked
+registration to collect** (Situation 101). An event that never asked for nationality has
+no nationality chart — not an empty one, not a "no data" card. An event that asked for
+nothing returns `"charts": []`, and the dashboard draws no area at all.
+
+The identity number is never in this payload. If a future source can return it, that is a
+bug in the source, not a missing filter here.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "charts": [
+    {
+      "metric": "Gender",
+      "title": "Gender",
+      "slices": [
+        { "key": "Female", "label": "Female", "count": 12 },
+        { "key": "Male", "label": "Male", "count": 8 },
+        { "key": "PreferNotToSay", "label": "Prefer not to say", "count": 2 }
+      ]
+    },
+    {
+      "metric": "Age",
+      "title": "Age",
+      "slices": [
+        { "key": "Age25to34", "label": "25–34", "count": 14 },
+        { "key": "Age35to44", "label": "35–44", "count": 8 }
+      ]
+    },
+    {
+      "metric": "Nationality",
+      "title": "Nationality",
+      "slices": [
+        { "key": "Turkiye", "label": "Türkiye", "count": 11 },
+        { "key": "UnitedKingdom", "label": "United Kingdom", "count": 6 },
+        { "key": "Other", "label": "Other", "count": 5 }
+      ]
+    }
+  ]
+}
+```
+
+`metric` is `Gender`, `Age` or `Nationality`. Charts appear in that order when all three
+were asked for. Zero-count vocabulary entries are omitted from `slices`. A collected
+metric with nobody registered yet is still a chart, with `"slices": []`.
+
+Age is derived from date of birth at aggregation time, in bands: Under 18, 18–24, 25–34,
+35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
+the five languages the app offers plus `Other`.
+
+Until Intern 2's field set and Intern 3's ticket snapshots exist, every event answers
+with an empty `charts` array. That is Situation 101, not a stub pie.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
 
 ---
 

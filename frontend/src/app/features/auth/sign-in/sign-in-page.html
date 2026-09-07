@@ -47,12 +47,16 @@
       }
     </label>
 
+    <p class="auth-card__forgot-password">
+      <a routerLink="/forgot-password">{{ i18n.t('signIn.forgotPassword') }}</a>
+    </p>
+
     <button type="submit" [disabled]="submitting()">
       {{ submitting() ? i18n.t('signIn.submitting') : i18n.t('signIn.submit') }}
     </button>
 
-    <p class="switch-link">
-      {{ i18n.t('signIn.switchPrompt') }} <a routerLink="/sign-up">{{ i18n.t('signIn.switchLink') }}</a>
-    </p>
+    <a routerLink="/sign-up" class="auth-card__secondary-action">
+      {{ i18n.t('signIn.createAccount') }}
+    </a>
   </form>
 </div>

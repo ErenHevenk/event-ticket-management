@@ -1,12 +1,15 @@
 using EventTicket.API.Common;
 using EventTicket.Application.Common.Models;
+using EventTicket.Application.Features.Events.Commands.ApproveEvent;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 using EventTicket.Application.Features.Events.Commands.CreateEvent;
+using EventTicket.Application.Features.Events.Commands.RejectEvent;
 using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 using EventTicket.Application.Features.Events.Commands.UpdateEvent;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
+using EventTicket.Application.Features.Events.Queries.GetPendingApprovalEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
 using EventTicket.Domain.Enums;
 using MediatR;
@@ -69,6 +72,26 @@ public sealed class EventsController : ApiControllerBase
     }
 
     /// <summary>
+    /// Events waiting for a decision, soonest first. Admin only. The detail shape, so the
+    /// queue can show who submitted and what they wrote without a second fetch.
+    /// </summary>
+    [HttpGet("pending-approval")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(PagedResult<EventDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<PagedResult<EventDetailDto>>> GetPendingApproval(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await Sender.Send(
+            new GetPendingApprovalEventsQuery(page, pageSize), cancellationToken);
+
+        return Ok(result);
+    }
+
+    /// <summary>
     /// One event. A draft answers 404 to anybody but its organizer and an admin, so that a
     /// status code cannot be used to discover that a draft exists.
     /// </summary>
@@ -108,7 +131,8 @@ public sealed class EventsController : ApiControllerBase
                 request.EndDate,
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
-                request.Capacity),
+                request.Capacity,
+                request.RequiredAttendeeFields),
             cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
@@ -116,7 +140,7 @@ public sealed class EventsController : ApiControllerBase
 
     /// <summary>
     /// Rewrites an event's details. Its organizer, or an Admin. The status is not changed
-    /// here; the four actions below do that.
+    /// here; the lifecycle actions below do that.
     /// </summary>
     [HttpPut("{id:guid}")]
     [Authorize(Roles = Roles.OrganizerOrAdmin)]
@@ -142,7 +166,8 @@ public sealed class EventsController : ApiControllerBase
                 request.EndDate,
                 request.RegistrationStartDate,
                 request.RegistrationEndDate,
-                request.Capacity),
+                request.Capacity,
+                request.RequiredAttendeeFields),
             cancellationToken);
 
         return Ok(result);
@@ -164,6 +189,36 @@ public sealed class EventsController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<ActionResult<EventDetailDto>> SubmitForApproval(Guid id, CancellationToken cancellationToken) =>
         SendStatusChange(new SubmitForApprovalCommand(id), cancellationToken);
+
+    /// <summary>
+    /// Lets a submitted event through. Admin only. The room was claimed at submit, so this
+    /// does not take a venue code and does not re-check occupancy (ADR-0206).
+    /// </summary>
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(EventDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<EventDetailDto>> Approve(Guid id, CancellationToken cancellationToken) =>
+        SendStatusChange(new ApproveEventCommand(id), cancellationToken);
+
+    /// <summary>
+    /// Sends a submitted event back to Draft with a reason the organizer can act on.
+    /// Admin only. A rejection with no reason is a dead end (ADR-0016).
+    /// </summary>
+    [HttpPost("{id:guid}/reject")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(EventDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<EventDetailDto>> Reject(
+        Guid id,
+        [FromBody] RejectEventRequest request,
+        CancellationToken cancellationToken) =>
+        SendStatusChange(new RejectEventCommand(id, request.Reason ?? ""), cancellationToken);
 
     /// <summary>Stops new registrations without ending the event.</summary>
     [HttpPost("{id:guid}/close-registration")]
@@ -195,7 +250,7 @@ public sealed class EventsController : ApiControllerBase
     public Task<ActionResult<EventDetailDto>> Cancel(Guid id, CancellationToken cancellationToken) =>
         SendStatusChange(new ChangeEventStatusCommand(id, EventStatus.Cancelled), cancellationToken);
 
-    /// <summary>The four lifecycle actions differ only in the command they send.</summary>
+    /// <summary>The lifecycle actions differ only in the command they send.</summary>
     private async Task<ActionResult<EventDetailDto>> SendStatusChange(
         IRequest<EventDetailDto> command,
         CancellationToken cancellationToken)
@@ -217,7 +272,13 @@ public sealed record CreateEventRequest(
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
-    int Capacity);
+    int Capacity,
+
+    /// <summary>
+    /// The attendee details registration must collect. Absent or empty means the two names
+    /// only - they are always collected, and are added to whatever is sent.
+    /// </summary>
+    IReadOnlyList<AttendeeField>? RequiredAttendeeFields);
 
 /// <summary>The update body. The event comes from the route, so there is no id in here.</summary>
 public sealed record UpdateEventRequest(
@@ -230,4 +291,13 @@ public sealed record UpdateEventRequest(
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
     DateTimeOffset RegistrationEndDate,
-    int Capacity);
+    int Capacity,
+
+    /// <summary>
+    /// The attendee details registration must collect. Absent or empty means the two names
+    /// only - they are always collected, and are added to whatever is sent.
+    /// </summary>
+    IReadOnlyList<AttendeeField>? RequiredAttendeeFields);
+
+/// <summary>Why the submission is coming back. Required, and at most 500 characters.</summary>
+public sealed record RejectEventRequest(string Reason);

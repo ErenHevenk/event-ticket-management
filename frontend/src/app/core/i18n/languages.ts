@@ -4,7 +4,7 @@ export interface LanguageOption {
   readonly nativeName: string;
 }
 
-export type Language = 'en' | 'tr' | 'de' | 'ru' | 'it';
+export type Language = 'en' | 'tr' | 'de' | 'ru' | 'it' | 'fr';
 
 export const DEFAULT_LANGUAGE: Language = 'en';
 
@@ -14,6 +14,7 @@ export const LANGUAGES: readonly LanguageOption[] = [
   { code: 'de', nativeName: 'Deutsch' },
   { code: 'ru', nativeName: 'Русский' },
   { code: 'it', nativeName: 'Italiano' },
+  { code: 'fr', nativeName: 'Français' },
 ];
 
 export function isLanguage(value: string): value is Language {

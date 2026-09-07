@@ -6,6 +6,7 @@
   display: flex;
   justify-content: center;
   padding-block: 3rem;
+  padding-inline: 1.5rem;
 }
 
 .auth-card {
@@ -136,4 +137,49 @@
   font-size: 0.85rem;
   color: var(--colour-text-muted);
   text-align: center;
+}
+
+.auth-card__forgot-password {
+  margin: -0.5rem 0 0;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.auth-card__forgot-password a {
+  color: var(--colour-text-muted);
+}
+
+.auth-card__forgot-password a:hover {
+  color: var(--colour-primary);
+}
+
+// A real button rather than a plain link - the sign-in screen's other exit, styled to read
+// as a deliberate second choice rather than a footnote under the primary one.
+.auth-card__secondary-action {
+  display: block;
+  text-align: center;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--colour-border);
+  background: transparent;
+  color: var(--colour-text);
+  text-decoration: none;
+}
+
+.auth-card__secondary-action:hover {
+  background: var(--colour-background);
+  border-color: var(--colour-border-strong, var(--colour-border));
+}
+
+.auth-card__instructions {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--colour-text-muted);
+}
+
+.auth-card__success {
+  background: var(--colour-success-surface) !important;
+  color: var(--colour-success) !important;
 }

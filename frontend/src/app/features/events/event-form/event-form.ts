@@ -2,14 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
 import {
+  AbstractControl,
   FormBuilder,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { KeyValuePipe } from '@angular/common';
@@ -24,14 +27,85 @@ import { VenuesApiService } from '../../venues/venues-api.service';
 import { Venue } from '../../venues/venues.models';
 import { EventsApiService } from '../events-api.service';
 import {
+  ATTENDEE_FIELDS,
+  AttendeeField,
   EventDetail,
   EventWriteRequest,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
+  attendeeFieldsAreMutable,
   holdsTheVenue,
+  isAttendeeFieldOptional,
   isEditable,
   overlaps,
 } from '../events.models';
+
+/**
+ * The controls that complain when they are wrong. Spelled out rather than derived from the
+ * form so that a name mistyped in the template is a build error and not a field that
+ * quietly never reports anything.
+ */
+type ValidatedField =
+  | 'title'
+  | 'categoryId'
+  | 'venueId'
+  | 'startDate'
+  | 'endDate'
+  | 'registrationStartDate'
+  | 'registrationEndDate'
+  | 'capacity';
+
+/**
+ * Mirrors `EventRules.HasCoherentSchedule`, which the API enforces in
+ * `CreateEventCommandValidator` and `UpdateEventCommandValidator`.
+ *
+ * These three were the last rules on this form not checked here, so a save had to reach the
+ * API to discover them - and the API answers in English **on purpose**: ADR-0012 pins
+ * FluentValidation to the invariant culture so an identical request cannot answer differently
+ * depending on whose machine started it. Right for the API, wrong for the person reading it.
+ * An organizer with the interface in Turkish got `EndDate: An event must end after it starts.`
+ * - the server's sentence with a C# property name in front of it.
+ *
+ * Checking here is not about distrusting the API, which still decides. It is that the message
+ * no longer has to come back from a layer that is deliberately never translated.
+ *
+ * A group validator rather than three computed signals, because `submit` already refuses on
+ * `form.invalid` - so the refusal note, the focus move and the early return all work with no
+ * change to any of them.
+ */
+function coherentSchedule(group: AbstractControl): ValidationErrors | null {
+  const { startDate, endDate, registrationStartDate, registrationEndDate } =
+    group.value as Record<string, string>;
+
+  const at = (value: string): number | null => {
+    const time = new Date(value).getTime();
+    return value && !Number.isNaN(time) ? time : null;
+  };
+
+  const start = at(startDate);
+  const end = at(endDate);
+  const opens = at(registrationStartDate);
+  const closes = at(registrationEndDate);
+
+  const errors: ValidationErrors = {};
+
+  // Each is checked only once both of its dates are there. Half a comparison is an
+  // incomplete form, not an incoherent one, and `requiredError` already covers that -
+  // complaining earlier would mean arguing with somebody mid-type.
+  if (start !== null && end !== null && end <= start) {
+    errors['endsBeforeStart'] = true;
+  }
+
+  if (opens !== null && closes !== null && closes <= opens) {
+    errors['registrationClosesBeforeItOpens'] = true;
+  }
+
+  if (start !== null && closes !== null && closes > start) {
+    errors['registrationClosesAfterStart'] = true;
+  }
+
+  return Object.keys(errors).length > 0 ? errors : null;
+}
 
 /**
  * Create and edit, in one screen, because the two differ only in whether an id was supplied.
@@ -55,6 +129,7 @@ export class EventForm {
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
   protected readonly i18n = inject(TranslationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
    * Passed by the page component that hosts this form; null means "creating".
@@ -66,6 +141,23 @@ export class EventForm {
 
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
+
+  protected readonly attendeeFields = ATTENDEE_FIELDS;
+  protected readonly isAttendeeFieldOptional = isAttendeeFieldOptional;
+
+  /**
+   * Whether the picker still accepts changes. Mirrors EventRules.RequiredFieldsAreMutable:
+   * only a Draft. On anything else the API answers 409, so the controls go dead rather than
+   * offering a change that cannot land - unlike the save buttons, where pressing is how the
+   * organizer finds out what is missing. There is nothing to find out here: the answer is
+   * "not any more", and it is written beside the group.
+   *
+   * Creating counts as mutable - there is no event yet, so it starts as a Draft.
+   */
+  protected readonly attendeeFieldsLocked = computed(() => {
+    const current = this.existing();
+    return current !== null && !attendeeFieldsAreMutable(current.status);
+  });
 
   protected readonly venues = signal<Venue[]>([]);
   protected readonly categories = signal<Category[]>([]);
@@ -81,6 +173,13 @@ export class EventForm {
 
   protected readonly clash = signal<string | null>(null);
 
+  /**
+   * Set when a press was refused because the form is not fit to send, and cleared by the
+   * next press that gets through. Without it the refusal is invisible: the early return in
+   * `submit` sends nothing, says nothing, and leaves the page exactly as it was.
+   */
+  protected readonly submitRefused = signal(false);
+
   protected readonly form = this.builder.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(MAX_TITLE_LENGTH)]],
     description: ['', [Validators.maxLength(MAX_DESCRIPTION_LENGTH)]],
@@ -93,12 +192,56 @@ export class EventForm {
     registrationEndDate: ['', [Validators.required]],
     capacity: [50, [Validators.required, Validators.min(1)]],
 
+    // The attendee details registration will collect. A nested group rather than a signal
+    // beside the form, so one getRawValue() still produces the whole request.
+    //
+    // The two names are disabled rather than absent: getRawValue() reads disabled controls,
+    // so they stay in the request, and a disabled checkbox is exactly what "always collected,
+    // not your choice" looks like on screen.
+    attendeeDetails: this.builder.nonNullable.group({
+      FirstName: [{ value: true, disabled: true }],
+      Surname: [{ value: true, disabled: true }],
+      DateOfBirth: [false],
+      Gender: [false],
+      Nationality: [false],
+      IdNumber: [false],
+    }),
+
     // The last two are not event fields and are never sent to the API. The brief asks the
     // organizer for a target audience and a few notes when generating a description, so they
     // live on the form as inputs to that and nowhere else.
     targetAudience: [''],
     notes: [''],
+  }, { validators: coherentSchedule });
+
+  /**
+   * What the schedule validator found, re-read whenever the form changes.
+   *
+   * `form.errors` is a plain property rather than a signal, so reading `formValue()` first is
+   * what makes these appear and clear as the dates are corrected - the same dependency
+   * `exceedsVenue` relies on.
+   */
+  private readonly scheduleErrors = computed<ValidationErrors>(() => {
+    this.formValue();
+    return this.form.errors ?? {};
   });
+
+  protected readonly endsBeforeStart = computed(
+    () => this.scheduleErrors()['endsBeforeStart'] === true,
+  );
+
+  protected readonly registrationClosesBeforeItOpens = computed(
+    () => this.scheduleErrors()['registrationClosesBeforeItOpens'] === true,
+  );
+
+  protected readonly registrationClosesAfterStart = computed(
+    () => this.scheduleErrors()['registrationClosesAfterStart'] === true,
+  );
+
+  /** Whether registration closes at a time the schedule cannot accept, for either reason. */
+  protected readonly registrationClosesBadly = computed(
+    () => this.registrationClosesBeforeItOpens() || this.registrationClosesAfterStart(),
+  );
 
   protected readonly isEditing = computed(() => this.eventId() !== null);
 
@@ -139,9 +282,16 @@ export class EventForm {
     return Math.round((end - start) / 3_600_000);
   });
 
-  protected readonly canSubmit = computed(
-    () => !this.saving() && !this.exceedsVenue(),
-  );
+  /**
+   * Whether the buttons are live. Only a save in flight puts them out.
+   *
+   * They deliberately do not go dead on an invalid form. Nothing is marked until something
+   * is touched, so a disabled button on a fresh form is a dead end - eleven fields and no
+   * sign of which one is wanted. Pressing is how the organizer asks what is missing, and
+   * `submit` answers: it marks every control, shows the message under each bad one, and
+   * puts the cursor in the first. The capacity check moved there for the same reason.
+   */
+  protected readonly canSubmit = computed(() => !this.saving());
 
   /** Only a draft can be sent for approval, so on anything else the button goes away. */
   protected readonly canSubmitForApproval = computed(() => {
@@ -203,6 +353,44 @@ export class EventForm {
     this.form.controls.description.markAsDirty();
   }
 
+  /**
+   * Puts the cursor on the first field the form is unhappy about. On a form this long the
+   * offending field is often below the fold, so a message at the top on its own tells the
+   * organizer that something is wrong and not where.
+   *
+   * Capacity over the venue is checked separately because the control itself is valid -
+   * 500 is a fine number, it is the room that is too small - so it never carries ng-invalid.
+   */
+  private focusFirstProblem(): void {
+    const element = this.host.nativeElement;
+
+    // A control that is wrong on its own terms first, then the rules no single control
+    // carries. Capacity against the room was the first of those; the three schedule rules
+    // are the same shape, since each compares two dates and so lives on the group - which
+    // means none of their controls is ever `ng-invalid` for the selector above to find.
+    const selectors = [
+      '.field__control.ng-invalid',
+      this.exceedsVenue() ? '#capacity' : null,
+      this.endsBeforeStart() ? '#endDate' : null,
+      this.registrationClosesBadly() ? '#registrationEndDate' : null,
+    ];
+
+    for (const selector of selectors) {
+      const target = selector ? element.querySelector<HTMLElement>(selector) : null;
+
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
+  }
+
+  /** Whether a control should be showing its complaint: it is wrong and has been visited. */
+  protected isBad(name: ValidatedField): boolean {
+    const control = this.form.controls[name];
+    return control.touched && control.invalid;
+  }
+
   protected saveDraft(): void {
     this.submit(false);
   }
@@ -217,9 +405,12 @@ export class EventForm {
     this.fieldErrors.set({});
 
     if (this.form.invalid || this.exceedsVenue()) {
+      this.submitRefused.set(true);
+      this.focusFirstProblem();
       return;
     }
 
+    this.submitRefused.set(false);
     this.saving.set(true);
 
     const body = this.toRequest();
@@ -255,7 +446,16 @@ export class EventForm {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          void this.router.navigate(['/events', saved.id]);
+
+          // Back to the list rather than to the event's own page. A submission is the point
+          // where the organizer stops being able to do anything with it - it is waiting on
+          // an Admin, it is invisible to participants (rule 1), and its detail page offers
+          // no move they are allowed to make. The list at least shows it sitting in the
+          // queue among the rest of their work, which is the question they now have.
+          //
+          // Saving a draft still goes to the detail page, and deliberately: a draft is
+          // something they are still working on, and that page is where Edit is.
+          void this.router.navigate(['/organizer/events']);
         },
         error: (error: { error?: { detail?: string } }) => {
           this.saving.set(false);
@@ -306,6 +506,29 @@ export class EventForm {
             registrationEndDate: toInputValue(event.registrationEndDate),
             capacity: event.capacity,
           });
+
+          // Ticks come from the event, not from the defaults, so an edit shows what this
+          // event actually asks for. Driven off the vocabulary rather than written out field
+          // by field, so adding a member later needs no change here.
+          // The two names are ticked because they are always collected, not because the
+          // payload said so. Reading them straight off the response would let a malformed
+          // one show them unticked - a state the API will not accept and the organizer
+          // cannot fix, because that checkbox is disabled.
+          const collected = event.requiredAttendeeFields ?? [];
+
+          for (const field of ATTENDEE_FIELDS) {
+            this.form.controls.attendeeDetails.controls[field].setValue(
+              !isAttendeeFieldOptional(field) || collected.includes(field),
+            );
+          }
+
+          // Fixed once the event leaves Draft (ADR-0207). Only the optional five are
+          // touched: the two names are already disabled and must stay that way.
+          if (!attendeeFieldsAreMutable(event.status)) {
+            for (const field of ATTENDEE_FIELDS.filter(isAttendeeFieldOptional)) {
+              this.form.controls.attendeeDetails.controls[field].disable();
+            }
+          }
 
           if (!isEditable(event.status)) {
             this.form.disable();
@@ -367,6 +590,16 @@ export class EventForm {
       });
   }
 
+
+  /**
+   * The ticked details, in vocabulary order. Reads the raw value so the two disabled
+   * always-collected controls are in it - they are part of the request, not decoration.
+   */
+  private selectedAttendeeFields(): AttendeeField[] {
+    const ticked = this.form.getRawValue().attendeeDetails;
+    return ATTENDEE_FIELDS.filter((field) => ticked[field]);
+  }
+
   private toRequest(): EventWriteRequest {
     const value = this.form.getRawValue();
 
@@ -381,6 +614,7 @@ export class EventForm {
       registrationStartDate: toIso(value.registrationStartDate)!,
       registrationEndDate: toIso(value.registrationEndDate)!,
       capacity: Number(value.capacity),
+      requiredAttendeeFields: this.selectedAttendeeFields(),
     };
   }
 }

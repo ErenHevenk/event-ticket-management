@@ -358,6 +358,108 @@ is also unavailable, merging `develop` into your branch and letting CI run again
 for a merge is a manual step nobody can skip for you. The #48 breakage is the case it catches:
 a semantic conflict between two branches that never touch the same line.
 
+## ADR-0019 - What registration collects, and the five rulings that shape it
+
+**Status:** accepted
+
+The project lead's rulings on the attendee-details feature (#75). One entry rather than five,
+because the five are not independent - three of them exist to make the pie charts on the live
+dashboard mean something, and the other two exist because the same feature asks us to hold a
+national identity number.
+
+The feature itself: an organizer chooses, while creating an event, which attendee details
+registration must collect from a fixed vocabulary - **first name, surname, date of birth,
+gender, nationality, national ID or passport number**. A participant fills in their own profile
+once and may then autofill from it, or register friends by entering theirs. The live dashboard
+charts the distributions of what was collected.
+
+### 1. The required-field set is a child table
+
+`event_required_fields (event_id, field)`, `field` stored as a string.
+
+Readable in `psql`, which is the whole reason ADR-0006 stores enums as strings, and cheap to
+answer the question two other modules ask constantly: *did this event ask for nationality?*
+
+The alternative worth naming, because it will look like an obvious simplification later: a
+`[Flags]` enum in one column. It stores as an integer, which is unreadable in `psql` and
+silently reinterprets every existing row if anybody reorders the enum - the two failures
+ADR-0006 exists to prevent. Six boolean columns would have been defensible; the child table
+wins because adding a seventh field is then a row rather than a migration on a wide table.
+
+### 2. Ten tickets per person per event
+
+Rule 5 was *"no second registration for the same event"*. Registering friends makes that rule
+impossible, so it is **replaced rather than removed**: one account may hold at most **ten**
+tickets for one event, counting only tickets that still occupy a seat. Handing one back frees
+the right to register again, exactly as Rule 5 behaved.
+
+**The guarantee changes shape, and that is the part worth knowing.** Rule 5 was enforced by a
+partial unique index, `ux_tickets_event_user_active` - the database made a second row
+impossible, so no race could get past it. **A unique index cannot express "at most ten."** The
+cap therefore has to be a count read and then written against, which is a
+time-of-check-to-time-of-use race by construction, and ADR-0011 is explicit that a rule which
+can be raced is enforced twice.
+
+The row lock that already guards capacity (ADR-0300) is on the same row, taken for the same
+reason, at the same moment. Counting inside it is almost certainly the answer rather than
+inventing a second mechanism beside it - but the point of recording this is that **dropping the
+index removes a guarantee, and something has to take its place**, not merely a handler check.
+
+### 3. Date of birth, not age
+
+An age stored as an integer is wrong the following year, and nothing about the stored value
+says whether it is stale. There is no repair either: a 24 written eighteen months ago and a 24
+written yesterday are the same row.
+
+So the profile and the ticket both carry a **date of birth**, and every age - the chart bands
+included - is derived where it is shown. The cost is that we hold a birth date rather than a
+rounder number; the benefit is that the data is still true in a year without anybody
+maintaining it.
+
+### 4. Gender and nationality are picked, never typed
+
+Free text does not chart. *"Erkek"*, *"erkek"*, *"M"* and *"Male"* are four slices of a pie
+that should have had two, and no amount of tidying afterwards recovers what the person meant.
+
+**Gender** is a small enum selected from a control, and it includes **"prefer not to say"**.
+That is a real answer rather than an absent one, it charts as its own slice, and it means
+declining is not the same as an event failing to collect the field.
+
+**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+
+`Other` is not padding. Without it a French participant cannot select a nationality at all, so
+an event that requires the field becomes an event they cannot register for - which turns a
+presentation choice into a wall in front of a paying attendee. It charts as one slice.
+
+### 5. The identity number is collected only when asked for, and masked when returned
+
+A TC kimlik or passport number is a different class of data from everything else on the list,
+and the two rulings on it are both about holding less of it rather than holding it more
+carefully.
+
+**It is not collected unless the event asked for it.** Not collected and hidden, not collected
+and ignored - never sent and never stored. The organizer's field selection is the only thing
+that causes any participant to be asked for one.
+
+**It is masked in API responses**, last four only. Written, never read back. Masking belongs at
+the DTO boundary rather than at each screen: if the unmasked value cannot leave the handler,
+nothing downstream can leak it by forgetting, and there are already three consumers of ticket
+data - my tickets, check-in, the attendee export - that would each have to remember.
+
+Three things follow and are not open for revisiting: it is **never charted**, **never written
+to a log or the audit trail**, and **never in the CSV export** (ADR-0303). The dashboard's
+Situation 101 gating covers gender, age and nationality only; there is no distribution of
+passport numbers worth seeing, and a chart of one would be the worst version of this feature.
+
+### What this does not settle
+
+Two questions belong to the module that owns them and are deliberately not decided here:
+whether an event's field set may change after tickets exist (Intern 2, #77 - submission is the
+consistent seam, since that is already where the room is claimed), and whether registration
+starts broadcasting over SignalR so the charts move live, or the charts are accurate as of page
+load and say so (Interns 3 and 4, #78 and #79).
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -471,6 +573,73 @@ someone at the door and an assist call failing all read as critical by the same 
 module's two operations were picked with, but marking another intern's handler is that
 intern's call to make, not this branch's to make for them. Left for whoever owns each of
 those to add one `Record` call where the brief already asks for one.
+
+## ADR-0103 - Forgot-password is the same token shape as refresh rotation, spent through `IRowLock`
+
+**Status:** accepted
+
+ADR-0017 decided mail goes through `IEmailSender`, writing a `.eml` file until a real
+transport exists. This is the flow built on top of it, and the two pieces worth writing down
+separately from that ADR are the token and the rate limit.
+
+**The token is `PasswordResetToken`, not a reuse of `RefreshToken`.** Both are 64 random
+bytes, base64url, looked up by exact value, single-use, expiring - `ADR-0100`'s shape,
+copied rather than shared. They were kept as two tables rather than one polymorphic one on
+purpose: a refresh token and a reset token answer different questions when found active - "is
+this session still good" against "has this password reset request been spent" - and folding
+them into one row with a `Purpose` column would mean every query answering either question
+has to filter on it, forever, to avoid a reset token accidentally working as a session or the
+reverse. Two small tables that never have to ask "which kind am I" is worth the duplication.
+
+**Spending one is serialized the same way rotating one is (ADR-0101).** Two requests
+presenting the same reset token at once both reading it active and both resetting the
+password is the identical race refresh rotation already had, so `IRowLock` gained
+`OnPasswordResetTokenAsync` rather than a new mechanism - find the id, lock it, re-read and
+re-check only once the lock is held. `PostgresRowLock`'s side of it is not yet re-raced
+against a running container for the same reason ADR-0101's was not: `docs/TESTING.md` asks
+for that to be watched fail, not inferred from `OnRefreshTokenAsync` being the same shape.
+
+**Using one spends every other outstanding one for the account.** Not required by the brief,
+but cheap once the row is already being written, and closes a real gap: two reset emails
+requested minutes apart, the first one used, the second still sitting in the same inbox and
+still working. `ResetPasswordCommandHandler` marks every other active token for the user
+`UsedAt` in the same transaction.
+
+**Thirty minutes.** Long enough that finding the email and clicking the link is not a race,
+short enough that a link sitting unread in an inbox is a small window rather than a standing
+one. `PasswordResetRules.TokenLifetimeMinutes`, next to the rule the way `EventRules` and
+`VenueRules` already keep theirs.
+
+**The response is identical whether or not the address exists**, the same requirement ADR-0016
+and this ADR's own instructions both name as the one thing not to get wrong: `void`, `204`,
+nothing else, matching the rule `LogoutCommandHandler` already follows for an unknown or
+already-revoked refresh token. What is *not* claimed here is constant time - a known address
+does a write and queues an email, an unknown one returns immediately, and that timing
+difference is real. Matching it would mean padding every response to the slower path's
+duration, which the codebase does nowhere else and which the brief does not ask for; the
+requirement being satisfied is "the answer does not say which," not "the clock does not."
+
+**The frontend's own base URL needed a source, and `IConfiguration` is not one Application
+is allowed to reach for directly** - every other place a setting crosses that boundary does
+it through an interface Application defines and Infrastructure implements, `IDateTimeProvider`
+being the smallest example. `IAppUrlProvider` is that interface for the one address the reset
+link has to be built against, read from `App:FrontendBaseUrl` on the Infrastructure side.
+
+**Rate limiting is `Microsoft.AspNetCore.RateLimiting`, partitioned per client IP, three
+requests per fifteen minutes.** A fixed window rather than a token bucket or sliding window:
+this endpoint does not need smoothing, only a ceiling, and a fixed window is the one a
+reviewer can check by reading the two numbers. Partitioned rather than one global bucket, so
+one caller hammering it cannot exhaust everybody else's three requests along with their own.
+The policy lives on the endpoint alone (`[EnableRateLimiting]` on `POST
+/api/auth/forgot-password`) - `reset-password` spends a token an attacker would first have to
+have intercepted, which is a different problem the rate limit on the request side does not
+need to also solve.
+
+**Where the `.eml` files land is git-ignored**, per ADR-0017's own instruction that the
+output directory needed one and did not have it yet - `src/EventTicket.API/App_Data/` under
+`.gitignore`. Every file `FileEmailSender` writes carries whatever a caller put in the
+message, which for this flow is a live reset link, so it is generated output the same way
+build output is, not something to commit.
 
 ## ADR-0200 - Case-insensitive search lowercases the term invariantly, the column in the database
 
@@ -679,6 +848,64 @@ resubmit" is not actionable without it.
 reading it in order to decide, and an organizer moving the date or the venue underneath them
 would leave the Admin approving something that no longer exists. The way out is to cancel, or
 to wait.
+
+## ADR-0207 - The attendee details an event collects are fixed when it is submitted
+
+**Status:** accepted
+
+The set of attendee details an event requires may be changed while it is a `Draft`, and not
+afterwards. `EventRules.RequiredFieldsAreMutable` is the predicate; `UpdateEventCommandHandler`
+answers `409` when a `PUT` would change the set on anything else.
+
+**Decision 1 on #75 settled the storage** - a child table, `event_required_fields (event_id,
+field)`. It did not settle when the set may change, which was left to this module. This is
+that answer.
+
+**Submission is the seam, not approval and not publication.** It is the same seam that claims
+the venue (ADR-0206), and for the same reason: it is the last moment at which the organizer is
+the only person affected by a change. After it, an Admin is reading the event in order to
+decide about it, and shortly after that participants are registering against it.
+
+**Why the set cannot move once tickets exist.** Attendee details are copied onto the ticket
+when it is issued, so the set is effectively a schema for every ticket the event will produce:
+
+- **Adding** a field to an event with forty registrations means forty tickets that do not
+  carry it, and no honest way to fill them in. A detail nobody was asked for cannot be
+  recovered later, and a door or a chart reading those tickets gets forty blanks that look
+  like data.
+- **Dropping** one is no better and is worse in a specific way: the tickets already hold the
+  answers, so removing the field from the event does not remove what it collected. It would
+  read as a retraction and would not be one - which matters most for the field it matters
+  most for, the ID number.
+
+**The alternatives, and why not.**
+
+*Fixed at approval.* One status later, and it hands an organizer a window in which they can
+change the set underneath an Admin who has already read it - the same problem ADR-0206 solved
+for the venue, reintroduced for a different field.
+
+*Fixed at the first ticket.* It is the most permissive rule that is still safe, and it was
+tempting. It is rejected because it makes the form's behaviour depend on something the
+organizer cannot see: the same event, the same screen, refuses today what it allowed
+yesterday, because somebody registered overnight. A rule an organizer can predict is worth
+more than the extra freedom.
+
+*Never fixed, and rewrite the tickets.* There is nothing to rewrite them from.
+
+**A rejection gives the set back,** because rejection returns the event to `Draft`. That is
+what makes "this ought to collect an ID number too" something an Admin can ask for and an
+organizer can act on, rather than a reason to cancel the event and write it again.
+
+**Re-sending the same set is not a change.** The form posts every field on every save, so the
+comparison is between sets - order and duplicates ignored - and against the *normalized*
+request rather than the raw one. Without that, renaming a published event would be a `409`,
+and eight existing update tests said so when the comparison was mutated out.
+
+**Guaranteed in the handler, not in the database.** Unlike most of our rules (ADR-0011) this
+one has no constraint behind it. Whether these rows may change depends on a column in another
+table, which is a trigger's job rather than a check constraint's, and the race it would guard
+is not reachable: the event has to be a `Draft`, and only its own organizer - or an Admin -
+can move it out of one. If a second way out of `Draft` ever appears, this needs revisiting.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 

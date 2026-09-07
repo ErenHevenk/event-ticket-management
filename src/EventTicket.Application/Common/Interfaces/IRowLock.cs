@@ -16,6 +16,9 @@ namespace EventTicket.Application.Common.Interfaces;
 ///   <item>ADR-0100, refresh rotation: two requests presenting the same refresh token both
 ///   see it active and both rotate it, handing out two fresh pairs for one presented token.
 ///   The refresh token row is what they contend on. See PR #12 review.</item>
+///   <item>ADR-0103, password reset: the same shape as refresh rotation - two requests
+///   presenting the same reset token both see it active and both spend it. The reset token
+///   row is what they contend on.</item>
 /// </list>
 ///
 /// Nothing in this interface says how the lock is taken; that is what lets a handler test
@@ -37,6 +40,9 @@ public interface IRowLock
 
     /// <summary>Locks the refresh token, for rotating it.</summary>
     Task<IRowLockScope> OnRefreshTokenAsync(Guid refreshTokenId, CancellationToken cancellationToken);
+
+    /// <summary>Locks the password reset token, for spending it.</summary>
+    Task<IRowLockScope> OnPasswordResetTokenAsync(Guid passwordResetTokenId, CancellationToken cancellationToken);
 }
 
 /// <summary>

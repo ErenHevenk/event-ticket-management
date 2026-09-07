@@ -21,3 +21,107 @@
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
+
+/* --- the attendee details the organizer ticks ----------------------------- */
+
+.details {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+}
+
+.details__legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.details__intro {
+  margin: 0 0 0.75rem;
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+.details__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 40rem) {
+  .details__list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.details__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* A locked row is not a broken one: it still reads, it just does not invite a click. */
+.details__label:has(.details__checkbox:disabled) {
+  cursor: default;
+  color: var(--colour-text-muted);
+}
+
+.details__label:has(.details__checkbox:focus-visible) {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 1px;
+}
+
+.details__checkbox {
+  margin-top: 0.15rem;
+  accent-color: var(--colour-primary);
+  flex: none;
+}
+
+.details__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.details__name {
+  font-size: 0.9rem;
+}
+
+.details__note {
+  color: var(--colour-text-muted);
+  font-size: 0.78rem;
+}
+
+/*
+  The ID number reads differently from the other five on purpose. Ticking it is the only
+  thing in the system that causes anyone to be asked for a TC or passport number, so the row
+  that does it should not look like the row that asks for a first name.
+
+  Its own tint rather than a colour: --colour-danger would say "something is wrong here",
+  and nothing is - it is a legitimate thing to collect, it just deserves a deliberate press.
+*/
+/*
+  Its own row rather than sharing one. Sitting beside an untinted single-line option, the
+  tint read as a rendering accident and left the last row ragged; across the full width it
+  reads as the deliberate separation it is.
+*/
+.details__item--sensitive {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+}
+
+.details__item--sensitive .details__label {
+  background: var(--colour-info-surface);
+  border: 1px solid var(--colour-info);
+}
+
+.details__item--sensitive .details__note {
+  color: var(--colour-info);
+}

@@ -173,6 +173,78 @@ public class CreateEventCommandHandlerTests
         Assert.Equal(EventWorld.SmallRoomId, result.VenueId);
     }
 
+
+    [Fact]
+    public async Task Stores_the_attendee_details_the_organizer_asked_for()
+    {
+        await using var context = EventWorld.Create();
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(
+            Command(requiredFields: [AttendeeField.Gender, AttendeeField.Nationality]),
+            CancellationToken.None);
+
+        Assert.Equal(
+            [
+                AttendeeField.FirstName,
+                AttendeeField.Gender,
+                AttendeeField.Nationality,
+                AttendeeField.Surname
+            ],
+            result.RequiredAttendeeFields.OrderBy(field => field.ToString()));
+    }
+
+    [Fact]
+    public async Task An_event_that_asks_for_nothing_still_collects_the_two_names()
+    {
+        // A ticket bought for a friend has no profile to take a name from, and a ticket with
+        // nobody's name on it is of no use at the door.
+        await using var context = EventWorld.Create();
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(
+            Command(requiredFields: []),
+            CancellationToken.None);
+
+        Assert.Equal(
+            [AttendeeField.FirstName, AttendeeField.Surname],
+            result.RequiredAttendeeFields);
+    }
+
+    [Fact]
+    public async Task Asking_for_the_id_number_is_what_puts_it_on_the_event_and_nothing_else()
+    {
+        await using var context = EventWorld.Create();
+        var handler = HandlerFor(context);
+
+        var asked = await handler.Handle(
+            Command(requiredFields: [AttendeeField.IdNumber]),
+            CancellationToken.None);
+
+        var notAsked = await handler.Handle(
+            Command(startHour: 16, endHour: 18) with { Title = "Second" },
+            CancellationToken.None);
+
+        Assert.Contains(AttendeeField.IdNumber, asked.RequiredAttendeeFields);
+        Assert.DoesNotContain(AttendeeField.IdNumber, notAsked.RequiredAttendeeFields);
+    }
+
+    [Fact]
+    public async Task Writes_one_row_per_field_and_no_duplicates()
+    {
+        await using var context = EventWorld.Create();
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(
+            Command(requiredFields: [AttendeeField.Gender, AttendeeField.Gender, AttendeeField.FirstName]),
+            CancellationToken.None);
+
+        var rows = context.EventRequiredFields.Where(row => row.EventId == result.Id).ToList();
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(rows.Count, rows.Select(row => row.Field).Distinct().Count());
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static CreateEventCommandHandler HandlerFor(ApplicationDbContext context) =>
@@ -180,7 +252,10 @@ public class CreateEventCommandHandlerTests
             new FakeCurrentUser(EventWorld.OrganizerId, UserRole.Organizer),
             new FakeClock());
 
-    private static CreateEventCommand Command(int startHour = 10, int endHour = 14) =>
+    private static CreateEventCommand Command(
+        int startHour = 10,
+        int endHour = 14,
+        IReadOnlyList<AttendeeField>? requiredFields = null) =>
         new(
             VenueId: EventWorld.MainHallId,
             CategoryId: EventWorld.SoftwareId,
@@ -191,5 +266,6 @@ public class CreateEventCommandHandlerTests
             EndDate: EventWorld.At(endHour),
             RegistrationStartDate: EventWorld.Now,
             RegistrationEndDate: EventWorld.At(startHour),
-            Capacity: 100);
+            Capacity: 100,
+            RequiredAttendeeFields: requiredFields);
 }

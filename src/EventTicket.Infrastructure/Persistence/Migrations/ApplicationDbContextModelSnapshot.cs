@@ -221,6 +221,23 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.EventRequiredField", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("field");
+
+                    b.HasKey("EventId", "Field")
+                        .HasName("pk_event_required_fields");
+
+                    b.ToTable("event_required_fields", (string)null);
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.Feedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -263,6 +280,48 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_feedbacks_rating_range", "rating >= 1 AND rating <= 5");
                         });
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("token");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_password_reset_tokens");
+
+                    b.HasIndex("Token")
+                        .IsUnique()
+                        .HasDatabaseName("ix_password_reset_tokens_token");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_password_reset_tokens_user_id");
+
+                    b.ToTable("password_reset_tokens", (string)null);
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.RefreshToken", b =>
@@ -558,6 +617,18 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.Navigation("Venue");
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.EventRequiredField", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
+                        .WithMany("RequiredFields")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_required_fields_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.Feedback", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.Event", "Event")
@@ -575,6 +646,18 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_feedbacks_users_user_id");
 
                     b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_reset_tokens_users_user_id");
 
                     b.Navigation("User");
                 });
@@ -641,6 +724,8 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EventTicket.Domain.Entities.Event", b =>
                 {
                     b.Navigation("Feedbacks");
+
+                    b.Navigation("RequiredFields");
 
                     b.Navigation("Tickets");
                 });

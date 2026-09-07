@@ -1,4 +1,8 @@
 :host {
   display: block;
   max-width: 40rem;
+  // A max-width on its own pins the screen to the left edge while every other screen is
+  // centred. The rest of the app writes this pair together on a wrapper class; a host
+  // element needs it just as much.
+  margin: 0 auto;
 }
