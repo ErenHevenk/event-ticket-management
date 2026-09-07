@@ -216,6 +216,7 @@ matches nothing.
       "registrationStartDate": "2026-09-15T00:00:00+00:00",
       "registrationEndDate": "2026-10-15T10:00:00+00:00",
       "capacity": 100,
+      "price": 0,
       "status": "Published",
       "rejectionReason": null,
       "imageUrl": null
@@ -271,6 +272,7 @@ One event in full. **Any signed-in user**, with one exception.
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "status": "Draft",
   "rejectionReason": null,
   "requiredAttendeeFields": ["FirstName", "Gender", "Surname"],
@@ -302,6 +304,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
   "registrationEndDate": "2026-10-15T10:00:00+00:00",
   "capacity": 100,
+  "price": 249.50,
   "requiredAttendeeFields": ["Gender", "Nationality"]
 }
 ```
@@ -310,7 +313,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, or an attendee detail outside the vocabulary |
+| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -339,6 +342,48 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
+
+### The ticket price
+
+**This is the field #108, #109 and #110 build against.** Every event carries one, and it is on
+the list shape as well as the detail one — a scalar column, so no join per row, unlike
+`requiredAttendeeFields`.
+
+```json
+"price": 249.50
+```
+
+| | |
+| --- | --- |
+| Type | `numeric(10,2)` in the database, `decimal` in C#, a JSON number on the wire |
+| Range | `>= 0`. **Zero means free** |
+| Nullable | **No.** "We do not know the price" is not true of any event |
+| Currency | Turkish lira, always. There is no currency field (ADR-0020 §2) |
+
+**Zero is free, and free is not a special case.** A free event skips checkout entirely and
+registers exactly the way it did before tickets were sold — no cart line, no payment step, no
+order reference (ADR-0020 §3). Every event that existed before this field was added has
+`price: 0`, which is what keeps every flow that works today working.
+
+**Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
+add up exactly becomes a total nobody can reconcile — and the reconciling happens on the live
+dashboard and the organizer reports, two modules away from where the mistake would be made.
+
+**A ticket does not read this to find out what it cost.** It carries its own `pricePaid`,
+written when it was issued (ADR-0020 §1, Intern 3's column). Joining to the event instead would
+mean an organizer raising the price in March silently rewrites what somebody paid in January,
+and the revenue figures change without a row being touched. Same seam as the attendee details,
+failing the same way.
+
+**Formatting belongs to the client.** The API sends a number; the symbol, the grouping and the
+decimal separator follow the chosen language.
+
+| Status | When |
+| --- | --- |
+| `400` | a negative price, or more than two decimal places |
+
+Two decimal places are rejected rather than rounded: `10.005` silently becoming `10.01` is a
+price the organizer never typed and would never be told about.
 
 ### The attendee details an event collects
 
@@ -788,6 +833,7 @@ parameters; the organizer is taken from the token. See ADR-0304.
   "overallOccupancyRatePercentage": 41.7,
   "averageRating": 4.25,
   "totalFeedbackCount": 4,
+  "totalGrossRevenue": 0.00,
   "events": [
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000030",
@@ -798,7 +844,8 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 5,
       "occupancyRatePercentage": 25.0,
       "averageRating": 4.25,
-      "feedbackCount": 4
+      "feedbackCount": 4,
+      "grossRevenue": 0.00
     },
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000031",
@@ -809,7 +856,16 @@ parameters; the organizer is taken from the token. See ADR-0304.
       "checkedInCount": 0,
       "occupancyRatePercentage": 0.0,
       "averageRating": null,
-      "feedbackCount": 0
+      "feedbackCount": 0,
+      "grossRevenue": 0.00
+    }
+  ],
+  "categories": [
+    {
+      "categoryId": "01a05bd7-0000-7000-8000-000000000010",
+      "categoryName": "Software",
+      "ticketsSold": 10,
+      "grossRevenue": 0.00
     }
   ]
 }
@@ -824,6 +880,18 @@ first and divided once, not a mean of each event's own row, for the same reason
 denominator - the counted capacity, not every event's - so `100 * totalCheckedIn /
 totalCapacity` reproduces `overallOccupancyRatePercentage` rather than asking a caller to
 trust a number it cannot check. See ADR-0304.
+
+`totalGrossRevenue` and each row's `grossRevenue` are `decimal` (ADR-0020 §1). They sum
+`Ticket.PricePaid` for tickets that still occupy a seat (`TicketRules.OccupiesSeat`: Active
+and CheckedIn). **A cancelled ticket is not revenue** — this feature has no refunds, and a
+cancelled paid ticket must not keep inflating the total. Until Intern 3's `PricePaid` column
+exists the figure is `0.00`, which is also the honest answer for a free event (ADR-0020 §3):
+zero is shown, not omitted. Never `Event.Price × count`. One currency, no currency field
+(ADR-0020 §2); the frontend formats TRY in the chosen language.
+
+`categories` is a table, not a pie: money does not slice the way gender does. Rows are
+ordered by category name. Tickets sold on a category row is the same OccupiesSeat count as
+`ticketsIssued` on the event rows it rolls up.
 
 ---
 
@@ -1037,6 +1105,37 @@ the five languages the app offers plus `Other`.
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
 that only asked for names (or an identity number) still answers `"charts": []`.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not this event's organizer and not an Admin |
+| `404` | no such event |
+
+### `GET /api/events/{eventId}/dashboard/revenue`
+
+Tickets still holding a seat, and what they paid. **The organizer of that event, or an
+Admin.** Same gate as the counters.
+
+These numbers describe **everyone holding a seat**, not who has been checked in. They are
+accurate **as of this request**. Registration does not broadcast today (`DashboardUpdated`
+still fires on admission only), so the figure does not move — the same answer the pies
+already give. Say so on the screen.
+
+`ticketsSold` is `TicketRules.OccupiesSeat` (Active + CheckedIn). A cancelled ticket is
+not sold and is not revenue. `grossRevenue` sums `Ticket.PricePaid` for those same rows,
+never `Event.Price × count` (ADR-0020 §1). Until Intern 3's column exists the money is
+`0.00`, which is also correct for a free event (ADR-0020 §3): the card shows zero, it
+does not disappear.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "ticketsSold": 20,
+  "grossRevenue": 0.00
+}
+```
 
 | Status | When |
 | --- | --- |

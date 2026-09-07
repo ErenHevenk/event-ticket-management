@@ -163,6 +163,11 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organizer_id");
 
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
                     b.Property<DateTimeOffset>("RegistrationEndDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registration_end_date");
@@ -216,6 +221,8 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_events_capacity_positive", "capacity > 0");
 
                             t.HasCheckConstraint("ck_events_end_after_start", "end_date > start_date");
+
+                            t.HasCheckConstraint("ck_events_price_not_negative", "price >= 0");
 
                             t.HasCheckConstraint("ck_events_registration_window", "registration_end_date > registration_start_date");
                         });

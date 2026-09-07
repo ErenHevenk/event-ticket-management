@@ -156,6 +156,12 @@ Every item is one branch and one pull request. Tick them as they merge.
       on Intern 3 broadcasting registration. Until ticket snapshots exist, collected
       metrics still appear as empty pies rather than being omitted; an event that
       asked for none of the three still returns no chart area at all
+- [x] **Selling tickets: revenue on the live dashboard and the organizer reports (#109).**
+      Tickets sold and gross taken beside the door counters; the same per event in the
+      reports, plus a per-category table. Sum `Ticket.PricePaid`, never
+      `Event.Price × count`. Shape built against `EmptyTicketRevenueSource` (`0.00`)
+      until Intern 3's column exists. Cancelled tickets are not revenue. Free shows
+      `0.00`, not an empty card. Page-load HTTP, not SignalR — the same answer as the pies
 - [x] **The approval gate, admin half.** Approve and reject endpoints, Admin only, on the
       statuses Intern 2 defines. A rejection carries a reason, the reason reaches the
       organizer, and the event goes back to `Draft` so it can be fixed and resubmitted; a

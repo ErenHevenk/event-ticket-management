@@ -9,7 +9,17 @@ export interface OrganizerReport {
   overallOccupancyRatePercentage: number;
   averageRating: number | null;
   totalFeedbackCount: number;
+  totalGrossRevenue: number;
+  categories: CategoryReportRow[];
   events: EventReportRow[];
+}
+
+/** Mirrors CategoryReportRowDto. */
+export interface CategoryReportRow {
+  categoryId: string;
+  categoryName: string;
+  ticketsSold: number;
+  grossRevenue: number;
 }
 
 /** Mirrors EventReportRowDto. */
@@ -23,4 +33,5 @@ export interface EventReportRow {
   occupancyRatePercentage: number;
   averageRating: number | null;
   feedbackCount: number;
+  grossRevenue: number;
 }
