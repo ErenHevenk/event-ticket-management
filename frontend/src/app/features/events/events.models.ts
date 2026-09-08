@@ -1,3 +1,6 @@
+import { formatTry } from '../../core/i18n/format-try';
+import { Language } from '../../core/i18n/languages';
+
 /** Mirrors EventStatus. Enums travel as their names, so these are the wire values. */
 export type EventStatus =
   | 'Draft'
@@ -250,4 +253,24 @@ export function isAttendeeFieldOptional(field: AttendeeField): boolean {
  */
 export function attendeeFieldsAreMutable(status: EventStatus): boolean {
   return status === 'Draft';
+}
+
+/**
+ * What a ticket costs, on screen.
+ *
+ * Zero is not `0,00 ₺`. Free is a different answer to "what does this cost" rather than a
+ * small number, and printing the formatted zero makes a participant read a price before
+ * realising there is not one (ADR-0020 §3, where free is a price of zero on the wire
+ * precisely so that the screens can say this in one place).
+ *
+ * One implementation for the card, the detail and the organizer grid, the same reason
+ * `eventCategoryLabel` has one: the three are read one click apart, and a card saying
+ * `0,00 ₺` over a detail saying Free is the mixed answer that costs trust. The symbol and
+ * the grouping stay in `formatTry`, which the dashboard and the reports already share.
+ */
+export function eventPriceLabel(
+  i18n: { t: (key: string) => string; language: () => Language },
+  price: number,
+): string {
+  return price === 0 ? i18n.t('event.free') : formatTry(price, i18n.language());
 }

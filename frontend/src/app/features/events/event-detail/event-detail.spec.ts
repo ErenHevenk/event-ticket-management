@@ -69,6 +69,7 @@ describe('EventDetail', () => {
       registrationStartDate: '2026-09-15T00:00:00Z',
       registrationEndDate: '2026-10-15T10:00:00Z',
       capacity: 100,
+      price: 250,
       status: 'Published',
       rejectionReason: null,
       requiredAttendeeFields: ['FirstName', 'Surname'],
@@ -98,6 +99,50 @@ describe('EventDetail', () => {
     expect(text()).toContain('Cinema · organised by Olivia Organizer');
   });
 
+
+  it('shows what a ticket costs', () => {
+    load();
+
+    expect(text()).toContain('Price');
+    expect(text()).toContain('250.00 ₺');
+  });
+
+  it('says free rather than a formatted zero', () => {
+    // Zero is a different answer to "what does this cost", not a small number. Printed as
+    // `0,00 ₺` a participant reads a price before noticing there is not one.
+    load({ price: 0 });
+
+    expect(text()).toContain('Free');
+    // No lira sign at all, rather than 'not 0.00' - which would still pass if the screen
+    // found some other way to print a zero amount.
+    expect(text()).not.toContain('₺');
+  });
+
+  it('formats the price for the chosen language', () => {
+    // The grouping and the decimal separator move with the language; the lira sign does not,
+    // because there is one currency and no column for it (ADR-0020 §2).
+    load({ price: 1234.5 });
+
+    expect(text()).toContain('1,234.50 ₺');
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('1.234,50 ₺');
+  });
+
+  it('translates free, so it does not survive the switch either', () => {
+    // The one part of the price that is a label rather than a number, and so the one part
+    // that can silently stay English.
+    load({ price: 0 });
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
+    expect(text()).toContain('Ücretsiz');
+  });
+
   it('leaves no English label behind when the language changes', () => {
     // The guard this screen wanted. Each of these is a label that was written straight into
     // the template before, and each would survive the switch unchanged if it still were.
@@ -113,6 +158,7 @@ describe('EventDetail', () => {
       'Registration',
       'Venue',
       'Capacity',
+      'Price',
       'organised by',
       'seats in the room',
     ]) {
