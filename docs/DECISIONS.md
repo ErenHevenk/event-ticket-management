@@ -1019,6 +1019,37 @@ paths, including that a *refused* handler holds the lock and never commits.
 No behaviour changed. Both races were re-run against the real container after the fold; the
 numbers are in `docs/TESTING.md`.
 
+## ADR-0205 - Withdrawn, never landed
+
+**Status:** withdrawn, number retired
+
+This number was claimed by `feature/i2-organizer-reports` (#46) on 3 September and never
+reached `develop`. The pull request was closed unmerged four minutes after it opened: Intern 2
+and Intern 3 took the same item off the bonus list the same morning, #43 opened thirty-five
+minutes earlier, and it was #43 that merged. The shipped decision for that feature is
+**ADR-0304**, in a different block, by the other author. `ROADMAP.md` already records the
+incident as the reason a bonus is claimed on the board before it is built.
+
+**The number is retired rather than reused.** #46's branch still exists and still carries its
+own ADR-0205 under this heading, so minting a second one would leave two different decisions
+answering to the same number for anyone who reads that pull request. Numbers are cheaper than
+that ambiguity. The next decision in this block takes the next free number and skips this one.
+
+This placeholder exists because a bare gap is read two different ways and both are wrong:
+somebody scanning only this file sees 0205 free and mints a phantom collision with a dead
+branch, and somebody scanning every branch - which is what this file asks for - sees 0205
+claimed and skips it forever without knowing why.
+
+**One thing in #46 is worth reading before the report is next touched.** Its argument was that
+fill and turnout are two questions and belong in two columns: seats held over capacity, and
+checked in over seats held. An event that sold half its seats and had all of those people turn
+up, and an event that sold out and had half of them not bother, both report the same single
+figure. ADR-0304 chose one number deliberately and for a good reason - agreeing with the
+dashboard's own formula, so the two screens cannot quote different occupancies for the same
+event - but it weighed *which* single formula to use, not whether one was enough. That is not a
+reopening and nothing is being asked for here; it is a pointer, so the argument is found on
+purpose next time rather than rediscovered by accident.
+
 ## ADR-0206 - Submitting for approval is what claims the venue, not approving
 
 **Status:** accepted
