@@ -310,11 +310,41 @@ describe('EventList', () => {
     });
   });
 
-  describe('the timeframe', () => {
-    it('sends nothing when no timeframe is chosen', () => {
+  describe('what the list opens on', () => {
+    it('asks for upcoming events without being told to', () => {
+      // #107: somebody who has chosen nothing should be looking at what they can still
+      // register for. The first version of this filter defaulted to no filter, so the list
+      // opened on finished events mixed in with the rest - and because it is soonest-first,
+      // the finished ones came first.
+      fixture.detectChanges();
+
+      http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+      http.expectOne((r) => r.url === `${api}/api/venues`).flush(emptyPage());
+
+      const request = http.expectOne((r) => r.url === `${api}/api/events`);
+
+      expect(request.request.params.get('timeframe')).toBe('Upcoming');
+      request.flush(emptyPage());
+      fixture.detectChanges();
+    });
+
+    it('still lets somebody ask for all of time', () => {
+      // "Any time" is a thing that can be asked for; it is just not what somebody is given
+      // without asking.
       load();
 
-      expect(paramsOf(applyFilters({ minPrice: '' })).has('timeframe')).toBe(false);
+      expect(paramsOf(applyFilters({ timeframe: '' })).has('timeframe')).toBe(false);
+    });
+  });
+
+  describe('the timeframe', () => {
+    it('sends Upcoming when nothing has been chosen, and nothing once it is cleared', () => {
+      // This asserted "no timeframe" until #107's default landed. Both halves matter: the
+      // list opens on upcoming, and "any time" is still reachable and still means no filter.
+      load();
+
+      expect(paramsOf(applyFilters({ minPrice: '' })).get('timeframe')).toBe('Upcoming');
+      expect(paramsOf(applyFilters({ timeframe: '' })).has('timeframe')).toBe(false);
     });
 
     it('sends the timeframe that was chosen', () => {
@@ -354,7 +384,11 @@ describe('EventList', () => {
 
       expect(queryParams()['minPrice']).toBe('50');
       expect(queryParams()['maxPrice']).toBeUndefined();
-      expect(queryParams()['timeframe']).toBeUndefined();
+
+      // The timeframe is in the address bar even though nobody touched it, because the
+      // list is genuinely filtered to upcoming - a URL that did not say so would not
+      // reproduce the page it came from.
+      expect(queryParams()['timeframe']).toBe('Upcoming');
     });
   });
 });
