@@ -157,6 +157,16 @@
   font-size: 0.9rem;
 }
 
+/* The price is what a participant is deciding on, so it is not another muted meta line.
+   Same size as the title's neighbours, in the body colour rather than the brand one: a card
+   with a coloured price reads as an advert for that card among plain ones. */
+.events__price {
+  margin: 0.45rem 0 0;
+  color: var(--colour-text, #1c2230);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .events__paging {
   display: flex;
   align-items: center;
