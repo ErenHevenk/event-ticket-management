@@ -26,12 +26,26 @@ describe('TicketApiService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('posts to the event to register', () => {
+  it('posts to the event to register a single, unattributed seat by default', () => {
     service.register(EVENT_ID).subscribe();
 
     const request = http.expectOne(`${environment.apiBaseUrl}/api/events/${EVENT_ID}/tickets`);
     expect(request.request.method).toBe('POST');
-    request.flush({});
+    expect(request.request.body).toEqual({ attendees: [] });
+    request.flush([]);
+  });
+
+  it('posts one attendee per ticket claimed', () => {
+    const attendees = [
+      { firstName: 'Pat', surname: 'Participant', dateOfBirth: null, gender: null, nationality: null, idNumber: null },
+      { firstName: 'Alex', surname: 'Friend', dateOfBirth: null, gender: null, nationality: null, idNumber: null },
+    ];
+
+    service.register(EVENT_ID, attendees).subscribe();
+
+    const request = http.expectOne(`${environment.apiBaseUrl}/api/events/${EVENT_ID}/tickets`);
+    expect(request.request.body).toEqual({ attendees });
+    request.flush([]);
   });
 
   it("gets the caller's own tickets", () => {

@@ -12,9 +12,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Venue> Venues => Set<Venue>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<City> Cities => Set<City>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<EventRequiredField> EventRequiredFields => Set<EventRequiredField>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<CheckIn> CheckIns => Set<CheckIn>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

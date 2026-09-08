@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { TranslationService } from '../../../core/i18n/translation.service';
@@ -15,6 +15,26 @@ import { EventList } from './event-list';
  * untranslated category name while the discovery tile that led to it read in the chosen
  * language - ADR-0208's whole point, missed one click away from where it was implemented.
  */
+/**
+ * A slice of the 81, chosen for the ordering trap: Ç and İ sit past Z in Unicode, so a bare
+ * .sort() put Çanakkale and İstanbul below Zonguldak - at the bottom of the dropdown.
+ */
+const CITIES = [
+  { plateCode: 7, name: 'Ankara', slug: 'ankara' },
+  { plateCode: 17, name: 'Çanakkale', slug: 'canakkale' },
+  { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
+  { plateCode: 67, name: 'Samsun', slug: 'samsun' },
+  { plateCode: 81, name: 'Zonguldak', slug: 'zonguldak' },
+];
+
+/** Venues in four of them. Samsun has none, so the filter should not offer it. */
+const VENUES = [
+  { id: 'v1', name: 'A', address: '1', city: 'İstanbul', capacity: 10 },
+  { id: 'v2', name: 'B', address: '2', city: 'Ankara', capacity: 10 },
+  { id: 'v3', name: 'C', address: '3', city: 'Çanakkale', capacity: 10 },
+  { id: 'v4', name: 'D', address: '4', city: 'Zonguldak', capacity: 10 },
+];
+
 describe('EventList', () => {
   const api = environment.apiBaseUrl;
 
@@ -44,8 +64,9 @@ describe('EventList', () => {
     fixture.detectChanges();
 
     http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+    http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
     http.expectOne((r) => r.url === `${api}/api/venues`).flush({
-      items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0,
+      items: VENUES, page: 1, pageSize: 20, totalCount: VENUES.length, totalPages: 1,
       hasPrevious: false, hasNext: false,
     });
 
@@ -78,8 +99,92 @@ describe('EventList', () => {
     fixture.detectChanges();
   }
 
+  const emptyEvents = () => ({
+    items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0,
+    hasPrevious: false, hasNext: false,
+  });
+
   function text(): string {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  function input(selector: string, value: string): void {
+    const element = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    element.value = value;
+    element.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  /**
+   * Fills the boxes and answers whatever that caused.
+   *
+   * Each box fires its own request, so filling two of them fires two - the first with only
+   * one bound set. The assertions are about the last one, which is the state the reader
+   * actually ends up in; the earlier ones are answered so the verify in afterEach stays
+   * meaningful. Returns null when the filters were refused before anything was sent.
+   */
+  function applyFilters(values: { minPrice?: string; maxPrice?: string; timeframe?: string }) {
+    if (values.minPrice !== undefined) {
+      input('#event-min-price', values.minPrice);
+    }
+
+    if (values.maxPrice !== undefined) {
+      input('#event-max-price', values.maxPrice);
+    }
+
+    if (values.timeframe !== undefined) {
+      selectTimeframe(values.timeframe);
+    }
+
+    const requests = http.match((r) => r.url === `${api}/api/events`);
+
+    for (const request of requests) {
+      request.flush(emptyPage());
+    }
+
+    fixture.detectChanges();
+
+    return requests.at(-1) ?? null;
+  }
+
+  /** The parameters the last request actually carried. */
+  function paramsOf(request: ReturnType<typeof applyFilters>) {
+    if (!request) {
+      throw new Error('no request was made');
+    }
+
+    return request.request.params;
+  }
+
+  function selectTimeframe(value: string): void {
+    const select = fixture.nativeElement.querySelector('#event-timeframe') as HTMLSelectElement;
+
+    // Assigning a value the select has no option for leaves it empty, which is not what "the
+    // URL said Yesterday" looks like - so the option is added first.
+    if (!Array.from(select.options).some((option) => option.value === value)) {
+      select.add(new Option(value, value));
+    }
+
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function queryParams(): Record<string, string> {
+    const router = TestBed.inject(Router);
+    return router.parseUrl(router.url).queryParams;
+  }
+
+  function emptyPage() {
+    return {
+      items: [],
+      page: 1,
+      pageSize: 12,
+      totalCount: 0,
+      totalPages: 0,
+      hasPrevious: false,
+      hasNext: false,
+    };
   }
 
   it('lists what the API returned', () => {
@@ -144,5 +249,228 @@ describe('EventList', () => {
 
     expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
     expect(text()).toContain('Ücretsiz');
+  });
+
+  describe('the price range', () => {
+    it('sends neither bound when both boxes are empty', () => {
+      load();
+
+      const params = paramsOf(applyFilters({ minPrice: '' }));
+
+      expect(params.has('minPrice')).toBe(false);
+      expect(params.has('maxPrice')).toBe(false);
+    });
+
+    it('sends only the bound that was filled in', () => {
+      load();
+
+      const params = paramsOf(applyFilters({ minPrice: '50' }));
+
+      expect(params.get('minPrice')).toBe('50');
+      expect(params.has('maxPrice')).toBe(false);
+    });
+
+    it('sends a maximum of zero, which is how somebody asks for free events', () => {
+      // The case a truthiness check would silently drop, and the one the filter is most
+      // likely to be used for.
+      load();
+
+      expect(paramsOf(applyFilters({ maxPrice: '0' })).get('maxPrice')).toBe('0');
+    });
+
+    it('sends both bounds together', () => {
+      load();
+
+      const params = paramsOf(applyFilters({ minPrice: '50', maxPrice: '200' }));
+
+      expect(params.get('minPrice')).toBe('50');
+      expect(params.get('maxPrice')).toBe('200');
+    });
+
+    it('does not ask at all for an inverted range, and says why', () => {
+      // An inverted range can only ever be empty, so sending it would answer a mistake with
+      // something that looks like a result.
+      load();
+      applyFilters({ minPrice: '200' });
+
+      const request = applyFilters({ maxPrice: '50' });
+
+      expect(request).toBeNull();
+      expect(text()).toContain('The highest price cannot be below the lowest.');
+    });
+
+    it('does not ask for a negative bound either', () => {
+      load();
+
+      const request = applyFilters({ minPrice: '-5' });
+
+      expect(request).toBeNull();
+      expect(text()).toContain('A price cannot be negative.');
+    });
+
+    it('asks again as soon as the range makes sense', () => {
+      // The refusal has to be a state the reader can leave, not a dead end.
+      load();
+      applyFilters({ minPrice: '200' });
+      applyFilters({ maxPrice: '50' });
+
+      const params = paramsOf(applyFilters({ maxPrice: '500' }));
+
+      expect(params.get('maxPrice')).toBe('500');
+      expect(text()).not.toContain('cannot be below');
+    });
+
+    it('blames the filters rather than the server when the API refuses them', () => {
+      // A bound typed straight into the URL reaches the API without passing these boxes.
+      // Reporting that as "could not load" would send somebody looking for a broken server.
+      load();
+
+      input('#event-min-price', '10');
+      http
+        .expectOne((r) => r.url === `${api}/api/events`)
+        .flush({ title: 'Bad Request' }, { status: 400, statusText: 'Bad Request' });
+      fixture.detectChanges();
+
+      expect(text()).toContain('These filters were refused');
+      expect(text()).not.toContain('Could not load');
+    });
+  });
+
+  describe('what the list opens on', () => {
+    it('asks for upcoming events without being told to', () => {
+      // #107: somebody who has chosen nothing should be looking at what they can still
+      // register for. The first version of this filter defaulted to no filter, so the list
+      // opened on finished events mixed in with the rest - and because it is soonest-first,
+      // the finished ones came first.
+      fixture.detectChanges();
+
+      http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+      http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
+      http.expectOne((r) => r.url === `${api}/api/venues`).flush(emptyPage());
+
+      const request = http.expectOne((r) => r.url === `${api}/api/events`);
+
+      expect(request.request.params.get('timeframe')).toBe('Upcoming');
+      request.flush(emptyPage());
+      fixture.detectChanges();
+    });
+
+    it('still lets somebody ask for all of time', () => {
+      // "Any time" is a thing that can be asked for; it is just not what somebody is given
+      // without asking.
+      load();
+
+      expect(paramsOf(applyFilters({ timeframe: '' })).has('timeframe')).toBe(false);
+    });
+  });
+
+  describe('the timeframe', () => {
+    it('sends Upcoming when nothing has been chosen, and nothing once it is cleared', () => {
+      // This asserted "no timeframe" until #107's default landed. Both halves matter: the
+      // list opens on upcoming, and "any time" is still reachable and still means no filter.
+      load();
+
+      expect(paramsOf(applyFilters({ minPrice: '' })).get('timeframe')).toBe('Upcoming');
+      expect(paramsOf(applyFilters({ timeframe: '' })).has('timeframe')).toBe(false);
+    });
+
+    it('sends the timeframe that was chosen', () => {
+      load();
+
+      expect(paramsOf(applyFilters({ timeframe: 'Past' })).get('timeframe')).toBe('Past');
+    });
+
+    it('drops a timeframe that is not one of the two, rather than passing it on', () => {
+      // Anything can arrive in a query parameter, and the API answers 400 for a timeframe it
+      // does not know. Dropping it here means a mangled link still shows the list.
+      load();
+
+      expect(paramsOf(applyFilters({ timeframe: 'Yesterday' })).has('timeframe')).toBe(false);
+    });
+  });
+
+  describe('the address bar', () => {
+    it('carries the filters, so a reload keeps them', async () => {
+      // The screen always read these on the way in - that is how the header's search opens it
+      // filtered - but nothing wrote them back, so a refresh dropped every one.
+      load();
+
+      applyFilters({ minPrice: '50', maxPrice: '200', timeframe: 'Upcoming' });
+      await fixture.whenStable();
+
+      expect(queryParams()['minPrice']).toBe('50');
+      expect(queryParams()['maxPrice']).toBe('200');
+      expect(queryParams()['timeframe']).toBe('Upcoming');
+    });
+
+    it('leaves out a filter that is not set rather than carrying an empty one', async () => {
+      load();
+
+      applyFilters({ minPrice: '50' });
+      await fixture.whenStable();
+
+      expect(queryParams()['minPrice']).toBe('50');
+      expect(queryParams()['maxPrice']).toBeUndefined();
+
+      // The timeframe is in the address bar even though nobody touched it, because the
+      // list is genuinely filtered to upcoming - a URL that did not say so would not
+      // reproduce the page it came from.
+      expect(queryParams()['timeframe']).toBe('Upcoming');
+    });
+  });
+
+  describe('the city filter', () => {
+    const cityOptions = (): string[] =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('#event-city option') as NodeListOf<HTMLOptionElement>,
+      ).map((option) => option.textContent!.trim());
+
+    const chooseCity = (value: string): void => {
+      const select = fixture.nativeElement.querySelector('#event-city') as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    it('offers only the provinces something is actually scheduled in', () => {
+      // Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse
+      // filter than one with four, and the API would answer each of them with an empty page.
+      load();
+
+      expect(cityOptions()).not.toContain('Samsun');
+      expect(cityOptions()).toHaveLength(5); // the four in use, plus "all cities"
+    });
+
+    it('orders them the way somebody scanning the list would expect', () => {
+      // The bug this replaces: a bare .sort() is code-point order, so Çanakkale and İstanbul
+      // came out after Zonguldak, at the bottom.
+      load();
+
+      expect(cityOptions().slice(1)).toEqual(['Ankara', 'Çanakkale', 'İstanbul', 'Zonguldak']);
+    });
+
+    it('sends the canonical name the API stores', () => {
+      load();
+
+      chooseCity('İstanbul');
+
+      expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.get('city'))
+        .toBe('İstanbul');
+    });
+
+    it('sends no city parameter at all for "all cities"', () => {
+      // An empty string is not the same as no filter: the API would refuse it as a city that
+      // names no province.
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      chooseCity('');
+
+      expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.has('city'))
+        .toBe(false);
+    });
   });
 });

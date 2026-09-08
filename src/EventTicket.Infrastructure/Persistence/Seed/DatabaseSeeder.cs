@@ -33,11 +33,12 @@ public static class DatabaseSeeder
         ILogger logger,
         CancellationToken cancellationToken = default)
     {
+        var seededCities = await SeedCitiesAsync(context, cancellationToken);
         var seededCategories = await SeedCategoriesAsync(context, cancellationToken);
         var seededVenues = await SeedVenuesAsync(context, cancellationToken);
         var seededUsers = await SeedUsersAsync(context, passwordHasher, clock, cancellationToken);
 
-        if (seededCategories + seededVenues + seededUsers == 0)
+        if (seededCities + seededCategories + seededVenues + seededUsers == 0)
         {
             logger.LogInformation("Seed data is already present; nothing was inserted.");
             return;
@@ -46,10 +47,36 @@ public static class DatabaseSeeder
         await context.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
-            "Seeded {Categories} categories, {Venues} venues and {Users} users.",
+            "Seeded {Cities} cities, {Categories} categories, {Venues} venues and {Users} users.",
+            seededCities,
             seededCategories,
             seededVenues,
             seededUsers);
+    }
+
+    private static async Task<int> SeedCitiesAsync(
+        ApplicationDbContext context,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Cities.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        // The whole table, from the one source the validator reads too (ADR-0210). Venues have
+        // a foreign key into this, so it is seeded before them.
+        var cities = TurkiyeProvinces.All
+            .Select(province => new City
+            {
+                Name = province.Name,
+                PlateCode = province.PlateCode,
+                Slug = province.Slug
+            })
+            .ToArray();
+
+        context.Cities.AddRange(cities);
+
+        return cities.Length;
     }
 
     private static async Task<int> SeedCategoriesAsync(
@@ -85,15 +112,15 @@ public static class DatabaseSeeder
             new()
             {
                 Name = "Main Auditorium",
-                Address = "Teknopark Istanbul, Pendik, Istanbul",
-                City = "Istanbul",
+                Address = "Teknopark İstanbul, Pendik, İstanbul",
+                City = "İstanbul",
                 Capacity = 250
             },
             new()
             {
                 Name = "Workshop Room B",
-                Address = "Teknopark Istanbul, Pendik, Istanbul",
-                City = "Istanbul",
+                Address = "Teknopark İstanbul, Pendik, İstanbul",
+                City = "İstanbul",
                 Capacity = 40
             }
         ];

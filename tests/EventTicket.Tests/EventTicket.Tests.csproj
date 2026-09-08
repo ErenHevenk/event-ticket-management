@@ -11,6 +11,15 @@
     <ProjectReference Include="..\..\src\EventTicket.Infrastructure\EventTicket.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!--
+    The province list's one source (ADR-0210), copied so a test can compare the generated C#
+    against it. Without this the generator and the code it generates could drift and only
+    tools/provinces.mjs would notice - and that runs by hand.
+  -->
+  <ItemGroup>
+    <None Include="..\..\data\turkiye-provinces.json" Link="turkiye-provinces.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -22,6 +22,7 @@ import {
   organizerActions,
 } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * The statuses an **organizer** can move an event to from this grid.
@@ -35,7 +36,7 @@ type ActionTarget = 'PendingApproval' | 'RegistrationClosed' | 'Completed' | 'Ca
 @Component({
   selector: 'app-organizer-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
   templateUrl: './organizer-events.html',
   styleUrl: './organizer-events.scss',
 })

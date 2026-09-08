@@ -1,0 +1,113 @@
+<form class="payment-card" (submit)="submit($event)" novalidate>
+  <!-- Not decoration, and not removable: a form asking for a card number has to say out loud
+       that it is a simulation. ADR-0020 6. -->
+  <p class="payment-card__simulation" role="note">
+    {{ i18n.t('checkout.payment.simulationNotice') }}
+  </p>
+
+  <h2 class="payment-card__heading">{{ i18n.t('checkout.payment.title') }}</h2>
+
+  <label class="payment-card__field">
+    <span class="payment-card__label">{{ i18n.t('checkout.payment.cardNumber') }}</span>
+    <input
+      type="text"
+      inputmode="numeric"
+      autocomplete="cc-number"
+      [value]="cardNumber()"
+      (input)="onCardNumberInput($any($event.target).value)"
+      [disabled]="busy()"
+      [attr.aria-invalid]="submitted() && cardNumberError() ? 'true' : null"
+      [attr.aria-label]="i18n.t('checkout.payment.cardNumber')"
+      placeholder="4242 4242 4242 4242"
+    />
+  </label>
+  @if (submitted() && cardNumberError(); as error) {
+    <p class="payment-card__error">{{ i18n.t(error) }}</p>
+  }
+
+  <label class="payment-card__field">
+    <span class="payment-card__label">{{ i18n.t('checkout.payment.cardholder') }}</span>
+    <input
+      type="text"
+      autocomplete="cc-name"
+      [value]="cardholder()"
+      (input)="onCardholderInput($any($event.target).value)"
+      [disabled]="busy()"
+      [attr.aria-invalid]="submitted() && cardholderError() ? 'true' : null"
+      [attr.aria-label]="i18n.t('checkout.payment.cardholder')"
+    />
+  </label>
+  @if (submitted() && cardholderError(); as error) {
+    <p class="payment-card__error">{{ i18n.t(error) }}</p>
+  }
+
+  <div class="payment-card__row">
+    <div class="payment-card__half">
+      <label class="payment-card__field">
+        <span class="payment-card__label">{{ i18n.t('checkout.payment.expiry') }}</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="cc-exp"
+          [value]="expiry()"
+          (input)="onExpiryInput($any($event.target).value)"
+          [disabled]="busy()"
+          [attr.aria-invalid]="submitted() && expiryError() ? 'true' : null"
+          [attr.aria-label]="i18n.t('checkout.payment.expiry')"
+          placeholder="MM/YY"
+        />
+      </label>
+      @if (submitted() && expiryError(); as error) {
+        <p class="payment-card__error">{{ i18n.t(error) }}</p>
+      }
+    </div>
+
+    <div class="payment-card__half">
+      <label class="payment-card__field">
+        <span class="payment-card__label">{{ i18n.t('checkout.payment.cvv') }}</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="cc-csc"
+          [value]="cvv()"
+          (input)="onCvvInput($any($event.target).value)"
+          [disabled]="busy()"
+          [attr.aria-invalid]="submitted() && cvvError() ? 'true' : null"
+          [attr.aria-label]="i18n.t('checkout.payment.cvv')"
+          placeholder="123"
+        />
+      </label>
+      @if (submitted() && cvvError(); as error) {
+        <p class="payment-card__error">{{ i18n.t(error) }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="payment-card__actions">
+    <button type="submit" class="payment-card__pay" [disabled]="busy()">
+      {{ busy() ? i18n.t('checkout.payment.paying') : i18n.t('checkout.payment.pay', { total: formattedTotal() }) }}
+    </button>
+    <button type="button" (click)="cancel()" [disabled]="busy()">
+      {{ i18n.t('checkout.payment.cancel') }}
+    </button>
+  </div>
+
+  <!-- The four numbers that reach the failure paths on purpose. Behind a toggle so the ordinary
+       path is not cluttered by a cheat sheet, and one click so a demo does not need retyping. -->
+  <button type="button" class="payment-card__test-toggle" (click)="toggleTestCards()">
+    {{ showTestCards() ? i18n.t('checkout.payment.hideTestCards') : i18n.t('checkout.payment.showTestCards') }}
+  </button>
+
+  @if (showTestCards()) {
+    <ul class="payment-card__test-cards">
+      @for (card of testCards; track card.number) {
+        <li>
+          <button type="button" (click)="useTestCard(card.number)" [disabled]="busy()">
+            <code>{{ card.number }}</code>
+            <span>{{ i18n.t('checkout.payment.outcome.' + card.outcome) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</form>

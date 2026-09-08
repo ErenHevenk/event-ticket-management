@@ -1,11 +1,9 @@
 # Data model
 
-PostgreSQL 18. Eight migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
-`AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
-`AddEventRequiredFields`, `AddEventPrice`, `AddCategorySlugAndVocabulary`.
+PostgreSQL 18. Twelve migrations, in order: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`, `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`, `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddCities`.
 
-Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
-readable in `psql` without quoting every identifier. .NET keeps PascalCase.
+Counted from the migrations folder itself, not carried forward from whatever the last edit
+said - this line has drifted before.
 
 ## Conventions
 
@@ -41,6 +39,31 @@ accounts differ by a dotted capital I and both slip past the unique index.
 | `name` | varchar(200) | |
 | `address` | varchar(500) | |
 | `capacity` | int | `ck_venues_capacity_positive` |
+
+### cities
+
+The 81 provinces of Türkiye, from the Ministry of the Interior's list. Reference data the
+product ships: seeded whole, never written to by any endpoint, and the only table in the model
+with no create or update path (ADR-0210).
+
+| column | type | notes |
+| --- | --- | --- |
+| `name` | `varchar(100)` | **primary key.** The display form, and the value `venues.city` holds |
+| `plate_code` | `int` | the official 1-81 numbering, unique, `CHECK (1..81)` |
+| `slug` | `varchar(100)` | lower-case ASCII, unique. What a typed value is matched on |
+
+The name is the key rather than a surrogate id, the second such table after
+`event_required_fields`: a province has no identity apart from its name, and an id would put
+a join in front of the five projections that read `venue.City` today. `venues.city` is a
+foreign key to it, `ON DELETE RESTRICT`.
+
+The one source is `data/turkiye-provinces.json`; `tools/provinces.mjs` generates the C# list
+from it and the seed fills the table from that. A test compares all three and names whatever
+drifted.
+
+
+Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
+readable in `psql` without quoting every identifier. .NET keeps PascalCase.
 
 ### categories
 
@@ -119,24 +142,44 @@ move it out of one.
 | --- | --- | --- |
 | `id` | uuid | PK |
 | `event_id` | uuid | FK events, `Cascade` |
-| `user_id` | uuid | FK users, `Restrict` |
+| `user_id` | uuid | FK users, `Restrict` - the account that registered, not necessarily the attendee (see below) |
 | `ticket_number` | varchar(40) | **unique**, human-readable |
 | `qr_token` | varchar(128) | **unique**, the secret the door scans |
 | `status` | varchar(30) | `Active` `Cancelled` `CheckedIn` |
+| `attendee_first_name` | varchar(100) | nullable |
+| `attendee_surname` | varchar(100) | nullable |
+| `attendee_date_of_birth` | date | nullable - a birth date, not an age (ADR-0019 §3) |
+| `attendee_gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` |
+| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `Other` |
+| `attendee_id_number` | varchar(50) | nullable, **raw** - masked only at the DTO boundary, never at rest (ADR-0019 §5) |
 | `created_date` | timestamptz | |
 | `xmin` | system column | concurrency token, mapped to `Version` |
 
-Two indexes carry rules rather than just speed:
+**The six `attendee_*` columns are the attendee this ticket was issued to, snapshotted at
+that moment - never joined against `users` later (ADR-0306).** A ticket bought for a friend
+has no profile to join against, and a profile edited afterward must not rewrite a ticket
+already issued. All six are nullable regardless of what an event's own `event_required_fields`
+set asks for, because that set is not known at this table's level - a column has no way to
+say "not applicable to this row" other than null. `attendee_first_name`/`attendee_surname`
+being null (an old ticket issued before this existed, or a promoted waitlist entry that was
+never asked) falls back to the account's own name wherever a ticket's attendee is displayed.
+
+One index used to carry a rule; it now carries only performance:
 
 ```sql
-CREATE UNIQUE INDEX ux_tickets_event_user_active
+CREATE INDEX ix_tickets_event_user_active
   ON tickets (event_id, user_id)
   WHERE status <> 'Cancelled';
 ```
 
-A user may hold at most one ticket per event **that still occupies a seat**. Handing a
-ticket back frees both the seat and the right to register again. A partial index says
-exactly that; a plain unique index would also block re-registration after a cancellation.
+Until ADR-0306 this was `ux_tickets_event_user_active`, **unique** - a user could hold at
+most one ticket per event that still occupied a seat, the partial filter being what let
+re-registration after a cancellation through where a plain unique index would not.
+Registering friends needed several tickets per person per event, capped at ten rather than
+one, which a unique index cannot express - the cap is now counted (`TicketRules.
+IsWithinPersonalCap`) inside the same row lock that already guards capacity (ADR-0300),
+guaranteed by the lock rather than by this index. The index survives, minus `IsUnique()`,
+purely so that count query still has one to use.
 
 `xmin` as the concurrency token means an update carries the row version it read. Two doors
 updating the same ticket at the same moment: the second `UPDATE` matches zero rows and
@@ -251,13 +294,62 @@ in the application log, where `GeminiAiService` writes it with the status code. 
 ever needs to carry it, that is a nullable `detail` column and a migration, not a longer
 `action`.
 
+### `cart_items` - Intern 5
+
+What a participant intends to buy, one row per participant per event.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `user_id` | uuid | FK users, `Cascade` |
+| `event_id` | uuid | FK events, **`Cascade`** |
+| `quantity` | integer | 1-10, by check constraint |
+| `updated_date` | timestamptz | when the line last **changed**, not when it was created |
+
+```sql
+ALTER TABLE cart_items
+  ADD CONSTRAINT ck_cart_items_quantity_range CHECK (quantity BETWEEN 1 AND 10);
+CREATE UNIQUE INDEX ux_cart_items_user_event ON cart_items (user_id, event_id);
+CREATE INDEX ix_cart_items_user_id_updated_date ON cart_items (user_id, updated_date);
+```
+
+**A row here holds no seat.** Nothing in this table is reserved or counted against capacity;
+the seat is claimed at checkout under the event row lock (ADR-0020 §4). A line can therefore
+point at an event that filled up an hour ago, and that is discovered at checkout rather than
+prevented here.
+
+**`Cascade` on the event, where `tickets` restricts.** The two are opposites on purpose: a
+ticket is a record and a record of a deleted event is still a record, while a cart line for an
+event that no longer exists is nothing anybody wants and should not block its owner.
+
+**The unique index is the handler check's backstop**, the same way `ux_waitlist_entries_event_user`
+backstops the waitlist's - adding an event already in the cart changes the quantity, and two
+taps on a slow connection is the ordinary way to try to write two rows.
+
+`updated_date` rather than a created date because a cart is ordered by what its owner touched
+most recently, and changing a quantity is touching it.
+
+The check constraint's bound mirrors ADR-0019's ten tickets per person per event. It is input
+validation rather than that rule: the real cap counts tickets already held and is enforced at
+checkout (#108). Both were watched rejecting a row against the container - `0`, `11`, and a
+duplicate `(user_id, event_id)`.
+
 ## Seed data
 
 Applied on startup outside Production, and skipped entirely when the tables already have
-rows. Five users (one per role, plus a second participant), four categories, two venues.
+rows. Five users (one per role, plus a second participant), the ten shipped categories,
+two venues, and all 81 provinces.
+
+The cities are seeded before the venues, because `venues.city` is a foreign key into them
+(ADR-0210). They are the one seeded table that is not sample data: the other rows are there
+so a demo has something to click, and these are the product.
 
 No events and no tickets: those are created through the API during a demo, so what gets
 shown is the real flow rather than rows somebody inserted.
 
-Seed state is therefore: `users=5 categories=4 venues=2 events=0 tickets=0 feedbacks=0`.
+Seed state is therefore:
+`users=5 cities=81 categories=10 venues=2 events=0 tickets=0 feedbacks=0 cart_items=0`.
+
+(`categories` said 4 here until now. The vocabulary became ten in ADR-0208 and this line was
+not updated with it - counted from `CategoryVocabulary.All` rather than carried forward.)
 Leave the database that way when you finish probing.

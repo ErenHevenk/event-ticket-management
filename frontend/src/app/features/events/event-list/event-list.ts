@@ -6,11 +6,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PagedResult } from '../../../core/api/paged-result';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
@@ -19,10 +20,13 @@ import {
   categoryLabel,
   eventCategoryLabel,
 } from '../../categories/categories.models';
+import { CitiesApiService } from '../../cities/cities-api.service';
+import { City } from '../../cities/cities.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
-import { EventListItem, eventPriceLabel } from '../events.models';
+import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * The public event list: search, category filter, paging.
@@ -33,7 +37,7 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })
@@ -41,7 +45,9 @@ export class EventList {
   private readonly api = inject(EventsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
   private readonly venuesApi = inject(VenuesApiService);
+  private readonly citiesApi = inject(CitiesApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly i18n = inject(TranslationService);
 
   // load() is also called from a click handler, which is not an injection context, so the
@@ -68,14 +74,79 @@ export class EventList {
   /** Free rather than a formatted zero, and the same answer the detail gives. */
   protected readonly priceLabel = (event: EventListItem) =>
     eventPriceLabel(this.i18n, event.price);
-  protected readonly cities = signal<string[]>([]);
+
+  /** The 81, from the API. The same source the venue form reads (ADR-0210). */
+  private readonly allCities = signal<City[]>([]);
+
+  /** The canonical names of the cities that actually have a venue. */
+  private readonly citiesInUse = signal<Set<string>>(new Set());
+
+  /**
+   * What the filter offers: the provinces something is actually scheduled in, named and
+   * ordered by the canonical list.
+   *
+   * Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse filter
+   * than one with three, and the API would answer every one of them with an empty page.
+   *
+   * The ordering is the part that was wrong before. The list was sorted with a bare .sort(),
+   * which is code-point order: Çanakkale and İstanbul came out **after** Zonguldak, at the
+   * bottom of the list, because Ç and İ sit past Z in Unicode. Turkish collation puts them
+   * where somebody scanning the list would look.
+   */
+  protected readonly cities = computed(() =>
+    this.allCities()
+      .filter((city) => this.citiesInUse().has(city.name))
+      .map((city) => city.name)
+      .sort((a, b) => a.localeCompare(b, 'tr')),
+  );
   protected readonly categoryId = signal(this.initialParams.get('categoryId') ?? '');
   protected readonly city = signal(this.initialParams.get('city') ?? '');
+
+  /**
+   * A price range rather than named bands (ADR-0020 §3): band thresholds would have to be
+   * chosen before there is any spread of real prices to choose them from, and a band that
+   * turns out wrong reads as though somebody decided it. Empty means unbounded on that side.
+   *
+   * Kept as the typed strings rather than numbers so an empty box and a zero stay different
+   * things - `maxPrice=0` is how somebody asks for free events, and a signal of type number
+   * would have to invent a sentinel to tell those apart.
+   */
+  protected readonly minPrice = signal(this.initialParams.get('minPrice') ?? '');
+  protected readonly maxPrice = signal(this.initialParams.get('maxPrice') ?? '');
+
+  /**
+   * The timeframe block. Removing it means deleting this line, its handler and its fieldset.
+   *
+   * **Upcoming unless the URL says otherwise.** #107 asked for this and the first version of
+   * the filter missed it: it defaulted to no filter, so the list a participant landed on mixed
+   * finished events in with the ones they can still register for, ordered by date, with the
+   * past ones first. "Any time" is still in the dropdown - it is a thing somebody can ask for,
+   * just not the thing they are given without asking.
+   *
+   * A link that carries `timeframe=` explicitly still wins, so `?timeframe=Past` opens on the
+   * past and nothing that was linkable stops being linkable.
+   */
+  protected readonly timeframe = signal(
+    this.initialParams.has('timeframe')
+      ? readTimeframe(this.initialParams.get('timeframe'))
+      : ('Upcoming' as EventTimeframe),
+  );
+
   protected readonly page = signal(1);
 
   protected readonly result = signal<PagedResult<EventListItem> | null>(null);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
+
+  /**
+   * Why the last request was refused, as a translation key, or null.
+   *
+   * The client refuses an inverted or negative range before sending it, and the API refuses
+   * the same thing with a 400. Both paths land here: the client check is there so the reader
+   * is told immediately rather than after a round trip, and the server check is there because
+   * it is the one that actually holds - a filter bar is not a validator.
+   */
+  protected readonly filterError = signal<string | null>(null);
 
   protected readonly items = computed(() => this.result()?.items ?? []);
   protected readonly totalCount = computed(() => this.result()?.totalCount ?? 0);
@@ -101,8 +172,17 @@ export class EventList {
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (result) =>
-          this.cities.set([...new Set(result.items.map((venue) => venue.city))].sort()),
-        error: () => this.cities.set([]),
+          this.citiesInUse.set(new Set(result.items.map((venue) => venue.city))),
+        error: () => this.citiesInUse.set(new Set()),
+      });
+
+    this.citiesApi
+      .list()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (cities) => this.allCities.set(cities),
+        // A filter that failed to load is not a reason to hide the list.
+        error: () => this.allCities.set([]),
       });
 
     this.search.valueChanges
@@ -127,20 +207,61 @@ export class EventList {
     this.load();
   }
 
+  protected onMinPriceChange(value: string): void {
+    this.minPrice.set(value);
+    this.page.set(1);
+    this.load();
+  }
+
+  protected onMaxPriceChange(value: string): void {
+    this.maxPrice.set(value);
+    this.page.set(1);
+    this.load();
+  }
+
+  /** The timeframe block. */
+  protected onTimeframeChange(value: string): void {
+    this.timeframe.set(readTimeframe(value));
+    this.page.set(1);
+    this.load();
+  }
+
   protected goTo(page: number): void {
     this.page.set(page);
     this.load();
   }
 
   private load(): void {
+    const minPrice = parsePrice(this.minPrice());
+    const maxPrice = parsePrice(this.maxPrice());
+
+    // Refused here as well as by the API, and for the same reason the API refuses it rather
+    // than answering an empty page: an inverted range can only ever be empty, so an empty
+    // list would look like an answer instead of a mistake. The API is still the one that
+    // decides - this only saves the round trip and says so sooner.
+    const problem = describeRangeProblem(this.minPrice(), this.maxPrice(), minPrice, maxPrice);
+
+    if (problem) {
+      this.filterError.set(problem);
+      this.result.set(null);
+      this.loading.set(false);
+      this.syncUrl();
+      return;
+    }
+
+    this.filterError.set(null);
     this.loading.set(true);
     this.failed.set(false);
+    this.syncUrl();
 
     this.api
       .list({
         search: this.search.value.trim() || null,
         categoryId: this.categoryId() || null,
         city: this.city() || null,
+        minPrice,
+        maxPrice,
+        timeframe: this.timeframe(),
         page: this.page(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -149,10 +270,80 @@ export class EventList {
           this.result.set(result);
           this.loading.set(false);
         },
-        error: () => {
-          this.failed.set(true);
+        error: (error: unknown) => {
+          // A 400 here is a filter the API refused - a bound this screen let through, or one
+          // typed straight into the URL. Saying "could not load" for that would send somebody
+          // looking for a broken server instead of at the boxes they filled in.
+          if (error instanceof HttpErrorResponse && error.status === 400) {
+            this.filterError.set('eventList.filterRefused');
+          } else {
+            this.failed.set(true);
+          }
+
           this.loading.set(false);
         },
       });
   }
+
+  /**
+   * Puts the filters in the address bar, so a reload keeps them and the list can be linked to.
+   *
+   * The screen already read these on the way in - that is how the header's search opens it
+   * filtered - but nothing ever wrote them back, so a refresh silently dropped every one.
+   * `replaceUrl` keeps typing in the search box out of the back button's history.
+   */
+  private syncUrl(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        search: this.search.value.trim() || null,
+        categoryId: this.categoryId() || null,
+        city: this.city() || null,
+        minPrice: this.minPrice().trim() || null,
+        maxPrice: this.maxPrice().trim() || null,
+        timeframe: this.timeframe(),
+      },
+      replaceUrl: true,
+    });
+  }
+}
+
+/** An empty box is no bound; anything else is read as a number and checked by the caller. */
+function parsePrice(value: string): number | null {
+  const trimmed = value.trim();
+
+  if (trimmed === '') {
+    return null;
+  }
+
+  const parsed = Number(trimmed);
+
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+/** The translation key for what is wrong with the range, or null when nothing is. */
+function describeRangeProblem(
+  rawMin: string,
+  rawMax: string,
+  min: number | null,
+  max: number | null,
+): string | null {
+  if (Number.isNaN(min) || Number.isNaN(max)) {
+    return 'eventList.priceNotANumber';
+  }
+
+  if ((min !== null && min < 0) || (max !== null && max < 0)) {
+    return 'eventList.priceNegative';
+  }
+
+  if (min !== null && max !== null && max < min) {
+    return 'eventList.priceRangeInverted';
+  }
+
+  return null;
+}
+
+/** Anything that is not one of the two values is no filter at all, including from the URL. */
+function readTimeframe(value: string | null): EventTimeframe | null {
+  return value === 'Upcoming' || value === 'Past' ? value : null;
 }

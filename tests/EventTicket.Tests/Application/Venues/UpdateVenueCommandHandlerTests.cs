@@ -133,7 +133,7 @@ public class UpdateVenueCommandHandlerTests
             Id = VenueId,
             Name = "Main Auditorium",
             Address = "Teknopark Istanbul",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = venueCapacity
         });
 

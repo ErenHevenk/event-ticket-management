@@ -36,7 +36,8 @@ public sealed class UpdateVenueCommandHandler(IApplicationDbContext context)
 
         venue.Name = request.Name.Trim();
         venue.Address = request.Address.Trim();
-        venue.City = request.City.Trim();
+        // The canonical spelling - see CreateVenueCommandHandler.
+        venue.City = TurkiyeProvinces.CanonicalName(request.City)!;
         venue.Capacity = request.Capacity;
 
         await context.SaveChangesAsync(cancellationToken);

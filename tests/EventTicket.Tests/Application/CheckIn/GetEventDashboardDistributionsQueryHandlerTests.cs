@@ -146,7 +146,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = 250
         });
         context.Categories.Add(new Category { Id = categoryId, Name = "Software" });
