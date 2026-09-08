@@ -1,7 +1,7 @@
 
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GENDER_LABELS, NATIONALITY_LABELS } from '../attendee-value-labels';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
 import { TicketIntro } from './ticket-intro/ticket-intro';
@@ -27,15 +27,13 @@ export class TicketDetailPage {
   readonly id = input.required<string>();
 
   private readonly ticketApi = inject(TicketApiService);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly ticket = signal<TicketDetails | null>(null);
   protected readonly loadError = signal(false);
   protected readonly confirmingCancel = signal(false);
   protected readonly cancelling = signal(false);
   protected readonly cancelError = signal<string | null>(null);
-
-  protected readonly genderLabels = GENDER_LABELS;
-  protected readonly nationalityLabels = NATIONALITY_LABELS;
 
   constructor() {
     // Reacts to the route param changing (e.g. one ticket link to another) without a stale
@@ -102,9 +100,7 @@ export class TicketDetailPage {
       },
       error: () => {
         this.cancelling.set(false);
-        this.cancelError.set(
-          'This ticket could not be cancelled. It may already have been used or given back.',
-        );
+        this.cancelError.set(this.i18n.t('ticketDetail.cancelFailed'));
       },
     });
   }

@@ -148,7 +148,13 @@ export const routes: Routes = [
       import('./features/dashboard/live-dashboard').then((m) => m.LiveDashboard),
   },
 
-  // --- Feedback and the assists (Intern 5) -------------------------------------------
+  // --- Cart, feedback and the assists (Intern 5) -------------------------------------
+  {
+    path: 'cart',
+    title: 'Cart',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () => import('./features/cart/cart-page/cart-page').then((m) => m.CartPage),
+  },
   {
     path: 'events/:eventId/feedback',
     title: 'Leave feedback',

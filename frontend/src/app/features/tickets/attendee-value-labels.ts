@@ -1,32 +1,23 @@
 import { Gender, Nationality } from './ticket.models';
 
 /**
- * Display labels for the Gender and Nationality wire values (Domain/Enums), shared between the
- * registration form's pickers and the ticket detail page's read-only display - one label per
- * value, typed once, rather than a second copy of the vocabulary drifting out of sync with it.
+ * The Gender and Nationality wire values (Domain/Enums), in the order the registration form's
+ * pickers and the ticket detail page's read-only display both use - one list per vocabulary,
+ * typed once, rather than a second copy drifting out of sync with it.
  *
- * English only, matching the rest of the tickets module today - see #83.
+ * No labels here: `profile.gender.*` and `profile.nationality.*` already carry them in all six
+ * languages (the profile screen's own picker reads the same keys), so a value is turned into
+ * display text with `i18n.t('profile.gender.' + value)` at the point it is shown, not by a
+ * second, English-only lookup living beside this one.
  */
-export const GENDER_LABELS: Record<Gender, string> = {
-  Female: 'Female',
-  Male: 'Male',
-  PreferNotToSay: 'Prefer not to say',
-};
+export const GENDER_VALUES: readonly Gender[] = ['Female', 'Male', 'PreferNotToSay'];
 
-export const NATIONALITY_LABELS: Record<Nationality, string> = {
-  UnitedKingdom: 'United Kingdom',
-  Turkiye: 'Türkiye',
-  Deutschland: 'Deutschland',
-  Russia: 'Russia',
-  Italia: 'Italia',
-  France: 'France',
-  Other: 'Other',
-};
-
-export const GENDER_OPTIONS: ReadonlyArray<{ value: Gender; label: string }> = (
-  Object.entries(GENDER_LABELS) as [Gender, string][]
-).map(([value, label]) => ({ value, label }));
-
-export const NATIONALITY_OPTIONS: ReadonlyArray<{ value: Nationality; label: string }> = (
-  Object.entries(NATIONALITY_LABELS) as [Nationality, string][]
-).map(([value, label]) => ({ value, label }));
+export const NATIONALITY_VALUES: readonly Nationality[] = [
+  'UnitedKingdom',
+  'Turkiye',
+  'Deutschland',
+  'Russia',
+  'Italia',
+  'France',
+  'Other',
+];

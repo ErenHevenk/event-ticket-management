@@ -1403,10 +1403,15 @@ the shape cannot drift between what you read and what you get back after changin
 capacity. The seat is claimed at checkout, under the event row lock, and a line can therefore be
 sitting in a cart for an event that filled up an hour ago.
 
-**No prices yet.** `Event.Price` does not exist until #107 lands, so a line reports what it
-intends to buy and not what it will cost. The unit price and the line total arrive with that
-field, and both are computed on the server from the event's current price - never from anything
-the client sends.
+**The money is computed on the server, never sent by the client.** `unitPrice` is read from the
+event and `lineTotal` is that times the quantity; a cart that took a price from the browser would
+be a place to buy a ticket for a price you chose yourself.
+
+**A line does not hold a price any more than it holds a seat.** The figure is the event's price
+*now*, re-read on every call, so an organizer raising a price changes what a line already sitting
+in a cart says it will cost. It is a quote, not a promise: the price is fixed at checkout and
+snapshotted onto the ticket as `PricePaid`. Snapshotting it here would let a cart hold yesterday's
+price open indefinitely, which is a discount nobody granted.
 
 The cart body, shared by every response:
 
@@ -1423,16 +1428,24 @@ The cart body, shared by every response:
       "eventEndDate": "2026-11-10T14:00:00+00:00",
       "eventStatus": "Published",
       "quantity": 2,
+      "unitPrice": 150.00,
+      "lineTotal": 300.00,
       "updatedDate": "2026-09-07T08:42:33.406907+00:00"
     }
   ],
-  "totalQuantity": 2
+  "totalQuantity": 2,
+  "totalPrice": 300.00
 }
 ```
 
 `totalQuantity` is **tickets, not lines** - three lines of two is six, and six is the number a
 participant recognises as what is in their cart. Lines come back most recently touched first,
 and changing a quantity counts as touching.
+
+`totalPrice` is the sum of the line totals, added up on the server for the same reason each line
+is: a client that adds them up itself will disagree with the server the first time a price
+changes between two calls, and the figure it shows is the one the participant will argue with.
+A free event is a price of zero (ADR-0020 §3), not a missing field.
 
 ### `GET /api/cart`
 
