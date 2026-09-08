@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { OrganizerFeedbackPanel } from './organizer-feedback-panel';
 
 const EVENT_A = '0199a1b2-c3d4-7e5f-8a9b-00000000000a';
@@ -76,6 +77,10 @@ describe('OrganizerFeedbackPanel', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+
+    // The choice is persisted, so a spec that changes it would otherwise leak into the next
+    // one. Every assertion below except the two language tests reads English.
+    TestBed.inject(TranslationService).setLanguage('en');
   });
 
   it('shows the average, the distribution and the comments', async () => {
@@ -228,5 +233,51 @@ describe('OrganizerFeedbackPanel', () => {
 
     // '' is falsy, so this used to fall through to the catch-all message with no reason set.
     expect(text()).toContain('The assistant came back with nothing.');
+  });
+
+  it('reads in the chosen language, not the language it was built in', async () => {
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await mount(EVENT_A);
+
+    http.expectOne(summaryUrl(EVENT_A)).flush(summaryOf(EVENT_A, 2, 4.5));
+    listRequests(EVENT_A)[0].flush(pageOf(EVENT_A, 1, ['Worth the afternoon.']));
+    await settle();
+
+    expect(text()).toContain('Yorumlar');
+    expect(text()).toContain('2 yanıt');
+    expect(text()).toContain('Yorumları özetle');
+    expect(text()).not.toContain('Comments');
+    expect(text()).not.toContain('responses');
+    expect(text()).not.toContain('Summarize reviews');
+
+    // The comment itself is what a participant wrote. Translating it would be a bug.
+    expect(text()).toContain('Worth the afternoon.');
+  });
+
+  it('translates an assist failure, which is decided in one language and read in another', async () => {
+    // The reason arrives while English is active and is only rendered after the switch, so
+    // this fails if the message is resolved at the moment of failure rather than at render.
+    await mount(EVENT_A);
+    http.expectOne(summaryUrl(EVENT_A)).flush(summaryOf(EVENT_A, 2, 4.5));
+    listRequests(EVENT_A)[0].flush(pageOf(EVENT_A, 1, ['Something to summarise.']));
+    await settle();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelectorAll('button')
+      .forEach((button) => button.textContent?.includes('Summarize') && button.click());
+    await settle();
+
+    http
+      .expectOne(`${environment.apiBaseUrl}/api/ai/events/${EVENT_A}/feedback-summary`)
+      .flush({ success: false, text: null, failureReason: 'RateLimited' });
+    await settle();
+
+    expect(text()).toContain('The assistant is busy.');
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await settle();
+
+    expect(text()).toContain('Asistan meşgul. Biraz bekleyip tekrar deneyin.');
+    expect(text()).not.toContain('The assistant is busy.');
   });
 });

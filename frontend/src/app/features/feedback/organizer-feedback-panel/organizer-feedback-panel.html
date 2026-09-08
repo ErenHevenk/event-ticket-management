@@ -1,18 +1,26 @@
 <section class="card">
-  <h2 class="card__title">Feedback</h2>
+  <h2 class="card__title">{{ i18n.t('feedback.panel.title') }}</h2>
 
   @if (summaryError(); as message) {
-    <p class="note note--error" role="alert">{{ message }}</p>
+    <p class="note note--error" role="alert">{{ i18n.t(message) }}</p>
   } @else if (summary(); as stats) {
     @if (stats.totalCount === 0) {
-      <p class="note">No feedback yet. It can be left once the event is completed.</p>
+      <p class="note">{{ i18n.t('feedback.panel.empty') }}</p>
     } @else {
       <div class="overview">
         <div class="overview__average">
           <span class="overview__number">{{ stats.averageRating | number: '1.1-2' }}</span>
-          <app-star-rating readonly [value]="stats.averageRating" label="Average rating" />
+          <app-star-rating
+            readonly
+            [value]="stats.averageRating"
+            [label]="i18n.t('feedback.panel.averageRating')"
+          />
           <span class="overview__count">
-            {{ stats.totalCount }} {{ stats.totalCount === 1 ? 'response' : 'responses' }}
+            {{
+              stats.totalCount === 1
+                ? i18n.t('feedback.panel.responseOne', { count: stats.totalCount })
+                : i18n.t('feedback.panel.responseMany', { count: stats.totalCount })
+            }}
           </span>
         </div>
 
@@ -30,29 +38,33 @@
       </div>
     }
   } @else {
-    <p class="note">Loading...</p>
+    <p class="note">{{ i18n.t('feedback.panel.loading') }}</p>
   }
 </section>
 
 @if (hasFeedback()) {
   <section class="card">
-    <h2 class="card__title">Summary</h2>
+    <h2 class="card__title">{{ i18n.t('feedback.panel.summaryTitle') }}</h2>
 
     @switch (assistState()) {
       @case ('ready') {
         <blockquote class="summary">{{ assistText() }}</blockquote>
         <p class="field__hint summary__note">
-          A generated overview of the comments below, which are unchanged.
+          {{ i18n.t('feedback.panel.summaryNote') }}
         </p>
-        <button type="button" class="button" (click)="dismissSummary()">Hide summary</button>
+        <button type="button" class="button" (click)="dismissSummary()">
+          {{ i18n.t('feedback.panel.hideSummary') }}
+        </button>
       }
       @case ('failed') {
-        <p class="note note--error" role="status">{{ assistMessage() }}</p>
-        <button type="button" class="button" (click)="summarise()">Try again</button>
+        <p class="note note--error" role="status">{{ i18n.t(assistMessage()) }}</p>
+        <button type="button" class="button" (click)="summarise()">
+          {{ i18n.t('feedback.panel.tryAgain') }}
+        </button>
       }
       @default {
         <p class="note">
-          Condense the comments into a short read. The originals stay exactly as written.
+          {{ i18n.t('feedback.panel.summaryPitch') }}
         </p>
         <button
           type="button"
@@ -60,7 +72,11 @@
           [disabled]="assistState() === 'working'"
           (click)="summarise()"
         >
-          {{ assistState() === 'working' ? 'Reading the comments...' : 'Summarize reviews' }}
+          {{
+            assistState() === 'working'
+              ? i18n.t('feedback.panel.summarising')
+              : i18n.t('feedback.panel.summarise')
+          }}
         </button>
       }
     }
@@ -68,13 +84,15 @@
 }
 
 <section class="card">
-  <h2 class="card__title">Comments</h2>
+  <h2 class="card__title">{{ i18n.t('feedback.panel.commentsTitle') }}</h2>
 
   @if (listError(); as message) {
-    <p class="note note--error" role="alert">{{ message }}</p>
+    <p class="note note--error" role="alert">{{ i18n.t(message) }}</p>
   } @else if (page(); as result) {
     @if (loading()) {
-      <p class="note" role="status">Loading page {{ currentPage() }}...</p>
+      <p class="note" role="status">
+        {{ i18n.t('feedback.panel.loadingPage', { page: currentPage() }) }}
+      </p>
     }
 
     @if (result.items.length === 0) {
@@ -82,21 +100,27 @@
            organizer looking at an average with no comments and no explanation. -->
       <p class="note">
         @if (result.page > 1) {
-          There is nothing on page {{ result.page }}.
+          {{ i18n.t('feedback.panel.emptyPage', { page: result.page }) }}
         } @else {
-          No comments yet. A participant can leave one once the event is completed.
+          {{ i18n.t('feedback.panel.noComments') }}
         }
       </p>
 
       @if (result.page > 1) {
-        <button type="button" class="button" (click)="goToPage(1)">Back to page 1</button>
+        <button type="button" class="button" (click)="goToPage(1)">
+          {{ i18n.t('feedback.panel.backToFirstPage') }}
+        </button>
       }
     } @else {
       <ul class="comments">
         @for (item of result.items; track item.id) {
           <li class="comment">
             <div class="comment__head">
-              <app-star-rating readonly [value]="item.rating" label="Rating" />
+              <app-star-rating
+                readonly
+                [value]="item.rating"
+                [label]="i18n.t('feedback.panel.ratingLabel')"
+              />
               <span class="comment__author">{{ item.userName }}</span>
               <time class="comment__date" [attr.datetime]="item.createdDate">
                 {{ item.createdDate | date: 'd MMM y' }}
@@ -106,24 +130,30 @@
             @if (item.comment) {
               <p class="comment__body">{{ item.comment }}</p>
             } @else {
-              <p class="comment__body comment__body--empty">Rating only, no comment.</p>
+              <p class="comment__body comment__body--empty">
+                {{ i18n.t('feedback.panel.ratingOnly') }}
+              </p>
             }
           </li>
         }
       </ul>
 
       @if (result.totalPages > 1) {
-        <nav class="pager" aria-label="Comment pages">
+        <nav class="pager" [attr.aria-label]="i18n.t('feedback.panel.commentPages')">
           <button
             type="button"
             class="button"
             [disabled]="!result.hasPrevious"
             (click)="goToPage(result.page - 1)"
           >
-            Previous
+            {{ i18n.t('feedback.panel.previous') }}
           </button>
 
-          <span class="pager__status">Page {{ result.page }} of {{ result.totalPages }}</span>
+          <span class="pager__status">
+            {{
+              i18n.t('feedback.panel.pageStatus', { page: result.page, total: result.totalPages })
+            }}
+          </span>
 
           <button
             type="button"
@@ -131,7 +161,7 @@
             [disabled]="!result.hasNext"
             (click)="goToPage(result.page + 1)"
           >
-            Next
+            {{ i18n.t('feedback.panel.next') }}
           </button>
         </nav>
       }

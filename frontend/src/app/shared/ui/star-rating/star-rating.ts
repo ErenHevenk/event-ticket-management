@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  model,
+} from '@angular/core';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { RATING_RANGE } from '../../../features/feedback/feedback.models';
 
 /**
@@ -18,13 +27,18 @@ import { RATING_RANGE } from '../../../features/feedback/feedback.models';
   },
 })
 export class StarRating {
+  protected readonly i18n = inject(TranslationService);
+
   /** The selected rating, 0 meaning nothing chosen yet. */
   readonly value = model(0);
 
   readonly readonly = input(false, { transform: booleanAttribute });
 
-  /** Announced to screen readers in place of the bare numbers. */
-  readonly label = input('Rating');
+  /**
+   * Announced to screen readers in place of the bare numbers. A translation key, or text
+   * that is already resolved - an unknown key resolves to itself, so both callers work.
+   */
+  readonly label = input('starRating.defaultLabel');
 
   /**
    * How many stars to fill. Rounded, because the value can be a fractional average: at 4.67,
