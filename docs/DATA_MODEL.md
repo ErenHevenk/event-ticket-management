@@ -1,8 +1,33 @@
 # Data model
 
-PostgreSQL 18. Eight migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Ten migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
-`AddEventRequiredFields`, `AddEventPrice`, `AddCategorySlugAndVocabulary`.
+`AddEventRequiredFields`, `AddEventPrice`, `AddProfileFieldsToUsers`,
+`AddCategorySlugAndVocabulary`, `AddCities`.
+
+(`AddProfileFieldsToUsers` was missing from this list, which is the second time the count
+here has gone stale - the same way `AddPasswordResetTokens` did.)
+
+## cities
+
+The 81 provinces of Türkiye, from the Ministry of the Interior's list. Reference data the
+product ships: seeded whole, never written to by any endpoint, and the only table in the model
+with no create or update path (ADR-0210).
+
+| column | type | notes |
+| --- | --- | --- |
+| `name` | `varchar(100)` | **primary key.** The display form, and the value `venues.city` holds |
+| `plate_code` | `int` | the official 1-81 numbering, unique, `CHECK (1..81)` |
+| `slug` | `varchar(100)` | lower-case ASCII, unique. What a typed value is matched on |
+
+The name is the key rather than a surrogate id, the second such table after
+`event_required_fields`: a province has no identity apart from its name, and an id would put
+a join in front of the five projections that read `venue.City` today. `venues.city` is a
+foreign key to it, `ON DELETE RESTRICT`.
+
+The one source is `data/turkiye-provinces.json`; `tools/provinces.mjs` generates the C# list
+from it and the seed fills the table from that. A test compares all three and names whatever
+drifted.
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.

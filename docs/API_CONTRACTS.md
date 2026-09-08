@@ -195,9 +195,15 @@ Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `ci
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
 `timeframe`, `minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
 
-`city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
-list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
-matches nothing.
+`city` names one of the 81 provinces (ADR-0210), and any spelling of one is accepted:
+`city=Istanbul`, `city=İstanbul`, `city=istanbul` and `city=ISTANBUL` are the same query, so
+links written against the form documented here before #97 keep working. It is a filter chosen
+from a list, not a search - `city=Ista` matches nothing, and neither does `city=Konyaaltı`,
+which is a real place and a district of Antalya rather than a province.
+
+A value that names no province is **`400`**, not an empty page - the same shape as an inverted
+date or price range, and for the same reason: no event can ever be in Atlantis, so an empty
+list would read as an answer instead of a typo. `GET /api/cities` is the list.
 
 `timeframe` is `Upcoming` or `Past`, and it splits on the event's **end date, not its
 status** (ADR-0020 §7). `Upcoming` is everything that has not finished, an event running right
@@ -532,6 +538,31 @@ submitted again, which clears it.
 Venue occupancy treats each event as `[start, end)`, so a workshop ending at 12:00 and a
 talk starting at 12:00 do not collide. That is how a room is actually used.
 
+### `GET /api/cities`
+
+The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
+a picker and it is 81 rows.
+
+Reference data the product ships, so this is the whole of it - there is no POST, PUT or
+DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
+somebody is typing without re-implementing the Turkish folding rules.
+
+`200 OK`:
+
+```json
+[
+  { "plateCode": 1, "name": "Adana", "slug": "adana" },
+  { "plateCode": 4, "name": "Ağrı", "slug": "agri" },
+  { "plateCode": 38, "name": "Iğdır", "slug": "igdir" },
+  { "plateCode": 39, "name": "Isparta", "slug": "isparta" },
+  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+]
+```
+
+Those five are worth reading together: `Iğdır` and `Isparta` begin with a dotless capital I
+and `İstanbul` with a dotted one, and all three fold to a slug beginning `i`. That is the
+whole reason the slug is computed by a character table rather than by `ToLower`.
+
 ### `GET /api/venues`
 
 The venue list, alphabetical. **Any signed-in user** - an organizer cannot be offered a
@@ -553,7 +584,7 @@ on the events list is a different thing - `GET /api/events?city=` - and that one
       "id": "01a05bd7-0000-7000-8000-000000000010",
       "name": "Main Auditorium",
       "address": "Teknopark Istanbul, Pendik, Istanbul",
-      "city": "Istanbul",
+      "city": "İstanbul",
       "capacity": 250
     }
   ],
@@ -579,7 +610,7 @@ One venue, with the capacity the event form checks an event against. **Any signe
   "id": "01a05bd7-0000-7000-8000-000000000010",
   "name": "Main Auditorium",
   "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "city": "İstanbul",
   "capacity": 250
 }
 ```
@@ -595,17 +626,24 @@ Adds a venue. **Admin only** - venues are a base definition.
 ```json
 {
   "name": "Rooftop Terrace",
-  "address": "Kadikoy, Istanbul",
-  "city": "Istanbul",
+  "address": "Kadıköy, İstanbul",
+  "city": "İstanbul",
   "capacity": 80
 }
 ```
+
+**`city` must name one of the 81 provinces** (ADR-0210). Any spelling of one is accepted -
+`istanbul`, `ISTANBUL` and `Istanbul` all mean İstanbul - and the **canonical name is what
+gets stored**, so the response and every later read carry `İstanbul` whatever was sent.
+`GET /api/cities` is the list. Anything else is a `400` with its own message, separate from
+"a city is required": those are different mistakes.
 
 `201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
 
 | Status | When |
 | --- | --- |
-| `400` | empty name, address or city, name over 200, address over 500 or city over 100 characters, capacity below 1 |
+| `400` | empty name, address or city, name over 200 or address over 500 characters, capacity below 1 |
+| `400` | a `city` that names no province |
 | `403` | the caller is not an Admin |
 
 Two venues may share an address - one building, two rooms, which is what the seed data
@@ -618,15 +656,18 @@ Corrects a venue. **Admin only.** The venue comes from the route, so the body ca
 ```json
 {
   "name": "Main Hall",
-  "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "address": "Teknopark İstanbul, Pendik, İstanbul",
+  "city": "İstanbul",
   "capacity": 200
 }
 ```
 
+`city` is required here as well, and carries the same province rule as the create - a body
+that leaves it out is a `400` before any capacity rule is reached.
+
 | Status | When |
 | --- | --- |
-| `400` | the same field rules as the create |
+| `400` | the same field rules as the create, including the province list |
 | `403` | the caller is not an Admin |
 | `404` | no such venue |
 | `409` | the new capacity is below an event already standing at this venue |

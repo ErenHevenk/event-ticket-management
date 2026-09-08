@@ -202,8 +202,11 @@ Check "capacity below the tickets held" 409 $belowHeld.Status (Detail $belowHeld
 
 Check "exactly the tickets held is allowed" 200 (Req PUT "/api/events/$busyId" $organizer (EventBody $eventDay "Two seats held" 2 20 22)).Status "the boundary is inclusive"
 
+# city is required on this shape and has been since #48, so leaving it out answered 400
+# rather than the 409 this line is about - the check could not pass. It is one of the 81 now
+# (ADR-0210), spelled the way the column stores it.
 $venueShrink = Req PUT "/api/venues/$venueId" $admin @{
-    name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 5
+    name = "Main Auditorium"; address = "Teknopark İstanbul, Pendik, İstanbul"; city = "İstanbul"; capacity = 5
 }
 Check "the venue cannot shrink under its events" 409 $venueShrink.Status (Detail $venueShrink)
 
@@ -213,7 +216,7 @@ Section "5. Somebody reaches for what is not theirs"
 
 Check "a participant asks for the organizer list" 403 (Req GET "/api/events/mine" $participant1 $null).Status ""
 Check "a participant edits somebody's event" 403 (Req PUT "/api/events/$twiceId" $participant1 (EventBody $eventDay "Hijacked" 10 16 18)).Status ""
-Check "an organizer creates a venue" 403 (Req POST "/api/venues" $organizer @{ name = "Mine now"; address = "Somewhere"; capacity = 10 }).Status "venues are admin only"
+Check "an organizer creates a venue" 403 (Req POST "/api/venues" $organizer @{ name = "Mine now"; address = "Somewhere"; city = "Ankara"; capacity = 10 }).Status "venues are admin only"
 Check "nobody at all" 401 (Req GET "/api/events" $null $null).Status ""
 
 # --- 6. giving a seat back ------------------------------------------------------
@@ -332,8 +335,10 @@ Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events; DELETE FROM
 # ones from this run go - deleting the table would take a colleague's real usage with it,
 # which is the same reasoning that stopped this script pinning the user count.
 Sql "DELETE FROM audit_logs WHERE created_date >= '$startedAt';" | Out-Null
+# Same omission as the shrink above: this restore was answering 400 too, so the venue was
+# never actually put back to 250 and the next run started from whatever the last one left.
 Req PUT "/api/venues/$venueId" $admin @{
-    name = "Main Auditorium"; address = "Teknopark Istanbul, Pendik, Istanbul"; capacity = 250
+    name = "Main Auditorium"; address = "Teknopark İstanbul, Pendik, İstanbul"; city = "İstanbul"; capacity = 250
 } | Out-Null
 
 # What this asserts is that the script left nothing behind, not that the database is
