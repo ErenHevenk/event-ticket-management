@@ -75,9 +75,31 @@ export class CartPage {
    * Free is a different answer to "what does this cost" than zero is, the same distinction
    * `eventPriceLabel` makes on the event screens - a participant should not have to read
    * `0,00 ₺` and work out that it means there is nothing to pay (ADR-0020 §3).
+   *
+   * It applies to all three figures, not only the unit price. A row reading "Free each" over
+   * a line total of `0,00 ₺` makes the reader check whether they are being charged after all,
+   * which is the doubt the rule exists to remove - and it is exactly what this screen did
+   * until it was looked at in a browser.
    */
-  protected unitPriceLabel(line: CartLine): string {
-    return line.unitPrice === 0 ? this.i18n.t('event.free') : this.money(line.unitPrice);
+  protected priceLabel(amount: number): string {
+    return amount === 0 ? this.i18n.t('event.free') : this.money(amount);
+  }
+
+  /**
+   * Singular and plural as two keys picked here rather than one string with an "(s)" in it.
+   * Every language in the switcher needs its own pair anyway, and several of them - Turkish
+   * among them - use the same word for both, which a suffix cannot express.
+   */
+  protected ticketCount(quantity: number): string {
+    return quantity === 1
+      ? this.i18n.t('cart.totalTicketsOne')
+      : this.i18n.t('cart.totalTickets', { quantity });
+  }
+
+  protected quantityLabel(line: CartLine): string {
+    return line.quantity === 1
+      ? this.i18n.t('cart.quantityOfOne', { title: line.eventTitle })
+      : this.i18n.t('cart.quantityOf', { quantity: line.quantity, title: line.eventTitle });
   }
 
   /** The badge takes the typed status; the cart carries it as the string the API sent. */

@@ -103,10 +103,46 @@ describe('CartPage', () => {
     expect(text()).not.toContain('300,00');
   });
 
-  it('prints Free rather than a formatted zero for a free event', async () => {
+  /**
+   * All three figures, not only the unit price. The first version of this test asserted that
+   * "Free" appeared somewhere, which the unit price satisfied on its own while the line total
+   * beside it still read `0.00 ₺` - a row saying "Free each" over a formatted zero, which is
+   * the doubt ADR-0020 §3 exists to remove. A browser found it; this pins it.
+   */
+  it('prints Free rather than a formatted zero, for the unit, the line and the total', async () => {
     await load(cart([line({ unitPrice: 0, lineTotal: 0 })]));
 
-    expect(text()).toContain('Free');
+    const row = rows()[0];
+    expect(row.querySelector('.cart-line__unit')!.textContent).toContain('Free');
+    expect(row.querySelector('.cart-line__total')!.textContent).toContain('Free');
+    expect(root().querySelector('.cart__total')!.textContent).toContain('Free');
+    expect(text()).not.toContain('0.00');
+  });
+
+  it('still shows a real total when only some of the cart is free', async () => {
+    await load(cart([line({ unitPrice: 0, lineTotal: 0 }), line({ eventId: SECOND_EVENT })]));
+
+    // The control for the test above: "Free" must not swallow a cart that does cost something.
+    expect(root().querySelector('.cart__total')!.textContent).toContain('300');
+  });
+
+  it('counts one ticket in the singular', async () => {
+    await load(cart([line({ quantity: 1 })]));
+
+    expect(text()).toContain('1 ticket');
+    expect(text()).not.toContain('1 tickets');
+    expect(rows()[0].querySelector('.stepper__value')!.getAttribute('aria-label')).toBe(
+      '1 ticket for Autumn Live Session',
+    );
+  });
+
+  it('counts more than one in the plural', async () => {
+    await load(cart([line({ quantity: 3 })]));
+
+    expect(text()).toContain('3 tickets');
+    expect(rows()[0].querySelector('.stepper__value')!.getAttribute('aria-label')).toBe(
+      '3 tickets for Autumn Live Session',
+    );
   });
 
   it('sets the new quantity on the wire when the plus is pressed', async () => {

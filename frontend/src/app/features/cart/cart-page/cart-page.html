@@ -49,7 +49,7 @@
             <span
               class="stepper__value"
               [attr.aria-label]="
-                i18n.t('cart.quantityOf', { quantity: line.quantity, title: line.eventTitle })
+                quantityLabel(line)
               "
             >
               {{ line.quantity }}
@@ -68,9 +68,9 @@
 
           <div class="cart-line__money">
             <span class="cart-line__unit">
-              {{ i18n.t('cart.perTicket', { price: unitPriceLabel(line) }) }}
+              {{ i18n.t('cart.perTicket', { price: priceLabel(line.unitPrice) }) }}
             </span>
-            <strong class="cart-line__total">{{ money(line.lineTotal) }}</strong>
+            <strong class="cart-line__total">{{ priceLabel(line.lineTotal) }}</strong>
           </div>
 
           <button
@@ -92,11 +92,11 @@
 
     <div class="cart__summary">
       <p class="cart__count">
-        {{ i18n.t('cart.totalTickets', { quantity: cart()!.totalQuantity }) }}
+        {{ ticketCount(cart()!.totalQuantity) }}
       </p>
       <p class="cart__total">
         <span>{{ i18n.t('cart.total') }}</span>
-        <strong>{{ money(cart()!.totalPrice) }}</strong>
+        <strong>{{ priceLabel(cart()!.totalPrice) }}</strong>
       </p>
 
       <!--

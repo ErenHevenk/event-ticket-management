@@ -54,3 +54,17 @@
 .add-to-cart__note {
   margin: 0;
 }
+
+/*
+ * Nothing in styles.scss gives an anchor a colour, so a link inside a note keeps the browser
+ * default - and `rgb(0, 0, 238)` on the dark theme's success surface measures 1.37:1, which is
+ * not a low contrast so much as an invisible link. Measured in a browser; jsdom resolves no
+ * custom properties and no theme, so the suite could not have seen it.
+ *
+ * Inheriting the note's own colour puts it back on the right side of 4.5:1 in both themes, and
+ * the underline stays so it still reads as a link rather than as emphasised text.
+ */
+.add-to-cart__note a {
+  color: inherit;
+  text-decoration: underline;
+}
