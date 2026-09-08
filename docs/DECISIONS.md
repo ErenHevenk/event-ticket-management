@@ -1694,7 +1694,7 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
-## ADR-0306 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
+## ADR-0307 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
 
 **Status:** accepted
 
@@ -1721,36 +1721,52 @@ today, `FileEmailSender`, writes a local file and essentially cannot fail in a w
 designing around; a real transport arriving later is exactly the case ADR-0017 already
 isolated behind the interface.
 
-### One template, a shared function, and a sentence that knows which door it came through
+### Two functions, not one flag - because a registration is not always one ticket
 
-`TicketConfirmationEmail.Build` is the one place either handler reaches for. Both doors are
-functionally the same event for the recipient - a ticket now exists that did not a moment ago
-- so one subject line and one body shape, not two messages that drift apart the first time
-either is edited.
+`TicketConfirmationEmail` started as one function taking `wasPromoted`. Reviewed against #119
+(registering friends, ADR-0306) before this landed: that PR turns `RegisterForEventCommandHandler`
+into a party of one or more tickets per call, and a single-ticket `Build` has no correct way to
+receive that - the merge would have had to pick, and the natural pick (`tickets[0]`) silently
+emails one ticket number for a party of three.
 
-**`wasPromoted` changes exactly one sentence.** Someone who registered directly is told their
-ticket is ready; someone who was queued is told *why* one suddenly exists - "a seat opened up
-... you've been moved off the waitlist" - because a ticket nobody asked for arriving
-unexplained is a worse experience than the extra clause costs. Everything else - the ticket
-number, the link, the sign-off - is identical, and is why this is one function taking a flag
-rather than two independently-written templates.
+**Decided instead of left to the merge**: `BuildForRegistration` takes the whole list and sends
+**one email either way**, listing every ticket when there is more than one - not one message per
+attendee landing in the same inbox. The registrant is the only recipient regardless of party
+size: a friend registered alongside them has no account and no email on file (ADR-0019), so
+there is nobody else to address. The subject line - `Your ticket for {event}` - stays identical
+whether the party is one or ten; only the body's ticket list grows. `BuildForPromotion` stays
+its own function for the waitlist door: a promotion is exactly one ticket by construction
+(ADR-0302), there is no party to list, and its wording is genuinely different - it has to say
+*why* a ticket exists, not just hand over a link.
+
+`RegisterForEventCommandHandler` on this branch still only ever issues one ticket - `develop`
+has not merged #119 yet - so it calls `BuildForRegistration` with a one-element list today.
+That is deliberate, not a stand-in for a future rewrite: the call site is already correct for
+the day this branch merges after #119, and whoever resolves that merge only has to change what
+list gets built, not decide the email shape under merge pressure.
 
 ### What sends it, and what does not
 
 Only the two free-issuing doors send anything. A participant who cancels their own ticket gets
 no email about the cancellation - out of this bonus's scope, not an oversight; the feature is
 called "Ticket email," and giving one back is not receiving one. Checkout (#108, once it
-exists) will need its own call to `TicketConfirmationEmail.Build` with a real `purchaseId`
-where free registration passes none - not built here, since checkout itself is not built yet.
+exists) will need its own call to `TicketConfirmationEmail.BuildForRegistration` with a real
+`purchaseId` where free registration passes none - not built here, since checkout itself is not
+built yet.
 
-**Verified**: `dotnet test` - 594 backend tests, six new ones (a registrant is emailed a link
-containing their own ticket number, with wording that is *not* the promotion sentence; nothing
-is emailed on a refused registration; the promoted participant - not the person who cancelled
-- is emailed with the promotion sentence and their own new ticket's number; nothing is emailed
-when the waitlist is empty or the cancellation itself is refused). Mutation-checked: swapping
-`wasPromoted: false` to `true` in the registration path turns the "not the promotion sentence"
-assertion red immediately, confirming the two templates are actually distinguished rather than
-happening to look different by accident.
+**Verified**: `dotnet test` - 598 backend tests, ten new ones. Six against the handlers (a
+registrant is emailed a link containing their own ticket number, with wording that is *not* the
+promotion sentence; nothing is emailed on a refused registration; the promoted participant -
+not the person who cancelled - is emailed with the promotion sentence and their own new
+ticket's number; nothing is emailed when the waitlist is empty or the cancellation itself is
+refused), plus four directly against `TicketConfirmationEmail` itself for the case no handler
+on this branch can reach yet - a party of two lists both tickets in one email, each ticket
+number appearing exactly once, the subject unchanged from the single-ticket case, and the
+promotion email keeping its own wording. Mutation-checked: swapping `wasPromoted: false` to
+`true` in the registration path turned the "not the promotion sentence" assertion red;
+replacing the party's `string.Join('\n', lines)` with `string.Join('\n', lines[0])` - joining
+one ticket's characters instead of every ticket's line - turned both party-listing assertions
+red, confirming the multi-ticket path is real and not merely typed. Both reverted after.
 
 Exercised against the real API and the real `FileEmailSender`, not only the in-memory suite: a
 temporary free event, a direct registration, and a waitlist promotion, both `.eml` files read

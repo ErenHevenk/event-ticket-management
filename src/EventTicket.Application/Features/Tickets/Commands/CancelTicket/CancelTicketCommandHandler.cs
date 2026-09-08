@@ -56,7 +56,7 @@ public sealed class CancelTicketCommandHandler(
             .SingleAsync(e => e.Id == ticket.EventId, cancellationToken);
 
         // Captured rather than acted on immediately - the email below has to wait for the
-        // commit two lines down the same way the registration one does (ADR-0306), and there
+        // commit two lines down the same way the registration one does (ADR-0307), and there
         // is nothing left to read from once this transaction has closed.
         (Ticket Ticket, string Email, string Name)? promotion = null;
 
@@ -100,9 +100,8 @@ public sealed class CancelTicketCommandHandler(
         if (promotion is { } p)
         {
             await emailSender.SendAsync(
-                TicketConfirmationEmail.Build(
-                    p.Email, p.Name, @event.Title, p.Ticket.Id, p.Ticket.TicketNumber,
-                    wasPromoted: true, appUrls),
+                TicketConfirmationEmail.BuildForPromotion(
+                    p.Email, p.Name, @event.Title, p.Ticket.Id, p.Ticket.TicketNumber, appUrls),
                 cancellationToken);
         }
     }
