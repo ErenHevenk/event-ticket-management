@@ -1,11 +1,11 @@
 # Data model
 
-PostgreSQL 18. Ten migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Eleven migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
-`AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddEventPrice`,
+`AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`. Counted from the migrations
 folder itself, not carried forward from whatever the last edit said - this line has
-drifted before.
+drifted before, and both sides of this merge said "Ten".
 
 Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
 readable in `psql` without quoting every identifier. .NET keeps PascalCase.
@@ -274,6 +274,46 @@ in the application log, where `GeminiAiService` writes it with the status code. 
 ever needs to carry it, that is a nullable `detail` column and a migration, not a longer
 `action`.
 
+### `cart_items` - Intern 5
+
+What a participant intends to buy, one row per participant per event.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `user_id` | uuid | FK users, `Cascade` |
+| `event_id` | uuid | FK events, **`Cascade`** |
+| `quantity` | integer | 1-10, by check constraint |
+| `updated_date` | timestamptz | when the line last **changed**, not when it was created |
+
+```sql
+ALTER TABLE cart_items
+  ADD CONSTRAINT ck_cart_items_quantity_range CHECK (quantity BETWEEN 1 AND 10);
+CREATE UNIQUE INDEX ux_cart_items_user_event ON cart_items (user_id, event_id);
+CREATE INDEX ix_cart_items_user_id_updated_date ON cart_items (user_id, updated_date);
+```
+
+**A row here holds no seat.** Nothing in this table is reserved or counted against capacity;
+the seat is claimed at checkout under the event row lock (ADR-0020 §4). A line can therefore
+point at an event that filled up an hour ago, and that is discovered at checkout rather than
+prevented here.
+
+**`Cascade` on the event, where `tickets` restricts.** The two are opposites on purpose: a
+ticket is a record and a record of a deleted event is still a record, while a cart line for an
+event that no longer exists is nothing anybody wants and should not block its owner.
+
+**The unique index is the handler check's backstop**, the same way `ux_waitlist_entries_event_user`
+backstops the waitlist's - adding an event already in the cart changes the quantity, and two
+taps on a slow connection is the ordinary way to try to write two rows.
+
+`updated_date` rather than a created date because a cart is ordered by what its owner touched
+most recently, and changing a quantity is touching it.
+
+The check constraint's bound mirrors ADR-0019's ten tickets per person per event. It is input
+validation rather than that rule: the real cap counts tickets already held and is enforced at
+checkout (#108). Both were watched rejecting a row against the container - `0`, `11`, and a
+duplicate `(user_id, event_id)`.
+
 ## Seed data
 
 Applied on startup outside Production, and skipped entirely when the tables already have
@@ -282,5 +322,5 @@ rows. Five users (one per role, plus a second participant), four categories, two
 No events and no tickets: those are created through the API during a demo, so what gets
 shown is the real flow rather than rows somebody inserted.
 
-Seed state is therefore: `users=5 categories=4 venues=2 events=0 tickets=0 feedbacks=0`.
+Seed state is therefore: `users=5 categories=4 venues=2 events=0 tickets=0 feedbacks=0 cart_items=0`.
 Leave the database that way when you finish probing.
