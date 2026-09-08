@@ -46,7 +46,54 @@
         }
       </select>
     </div>
+
+    <div class="events__filter events__filter--price">
+      <input
+        id="event-min-price"
+        class="events__filter-control events__filter-control--price"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        [value]="minPrice()"
+        [placeholder]="i18n.t('eventList.minPrice')"
+        [attr.aria-label]="i18n.t('eventList.minPrice')"
+        (change)="onMinPriceChange($any($event.target).value)" />
+      <span class="events__filter-dash" aria-hidden="true">–</span>
+      <input
+        id="event-max-price"
+        class="events__filter-control events__filter-control--price"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        [value]="maxPrice()"
+        [placeholder]="i18n.t('eventList.maxPrice')"
+        [attr.aria-label]="i18n.t('eventList.maxPrice')"
+        (change)="onMaxPriceChange($any($event.target).value)" />
+    </div>
+
+    <!-- The timeframe block: this fieldset, one signal and one handler. -->
+    <div class="events__filter">
+      <select
+        id="event-timeframe"
+        class="events__filter-control"
+        [attr.aria-label]="i18n.t('eventList.timeframe')"
+        (change)="onTimeframeChange($any($event.target).value)">
+        <option value="" [selected]="timeframe() === null">{{ i18n.t('eventList.anyTime') }}</option>
+        <option value="Upcoming" [selected]="timeframe() === 'Upcoming'">
+          {{ i18n.t('eventList.upcoming') }}
+        </option>
+        <option value="Past" [selected]="timeframe() === 'Past'">
+          {{ i18n.t('eventList.past') }}
+        </option>
+      </select>
+    </div>
   </div>
+
+  @if (filterError(); as problem) {
+    <p class="note note--error">{{ i18n.t(problem) }}</p>
+  }
 
   @if (failed()) {
     <p class="note note--error">{{ i18n.t('eventList.loadFailed') }}</p>
@@ -81,6 +128,7 @@
           }) }}
         </p>
         <p class="events__meta">{{ i18n.t('eventList.seats', { count: event.capacity }) }}</p>
+        <p class="events__price">{{ priceLabel(event) }}</p>
       </li>
     }
   </ul>
