@@ -1,22 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { sceneFor } from './ticket-intro.scenes';
+import { videoFor } from './ticket-intro.videos';
 
 /**
- * A category-themed scene over the ticket, covering the viewport behind it - a one-off burst of
- * sparks firing in from both sides, plus a backdrop, fireworks and per-scene props that keep
- * looping for as long as the ticket stays on screen. It never hides the ticket: it plays on top
- * of it the instant this component mounts, and it is a CSS animation throughout - no timer,
- * nothing to skip, and nothing for `TicketDetailPage` to own. See ADR-0305.
+ * A looping video plays full-viewport behind the ticket the instant this component mounts,
+ * category-tinted via `--intro-accent` on the dark scrim over it - see ADR-0305 for why this
+ * covers the page rather than the ticket's own box, and ADR-0305's video update for why a real
+ * video replaced the hand-drawn CSS scene. It never hides the ticket, and it is not a timer:
+ * `TicketDetailPage` owns nothing here, so a fresh `ticket()` tears this down and remounts it
+ * the same way the rest of the page's content already does.
  */
 @Component({
   selector: 'app-ticket-intro',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-intro.html',
-  // Two files, one component: the props/environment half alone pushed a single stylesheet
-  // past Angular's anyComponentStyle budget (8kB) - see ADR-0305's update log. The split is by
-  // size, not by meaning; both are compiled and scoped to this component exactly as one file
-  // would be.
-  styleUrls: ['./ticket-intro.scss', './ticket-intro-scene.scss'],
+  styleUrl: './ticket-intro.scss',
 })
 export class TicketIntro {
   readonly category = input.required<string>();
@@ -27,4 +25,31 @@ export class TicketIntro {
   protected readonly scene = computed(() =>
     sceneFor({ name: this.category(), slug: this.categorySlug() }),
   );
+
+  /** One of the ten shipped categories' own clip, or null - see ticket-intro.videos.ts. */
+  protected readonly video = computed(() =>
+    videoFor({ name: this.category(), slug: this.categorySlug() }),
+  );
+
+  // Read once, not tracked live: this component is torn down and remounted for every fresh
+  // ticket() anyway (see the class doc above), so there is no case where the OS preference
+  // needs to be caught mid-mount. Checked here rather than left to CSS alone so that under
+  // `reduce` the <video> element never gets created in the first place - no network fetch, no
+  // decode, nothing playing off-screen - matching the point ADR-0305's reduced-motion fix made:
+  // suppress the whole overlay outright rather than trying to freeze it into looking like nothing.
+  protected readonly prefersReducedMotion =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /**
+   * Data Saver, checked the same way and for the same reason as `prefersReducedMotion` above -
+   * an explicit request from the person holding the phone, on the one screen here that fetches
+   * several megabytes of decorative video the instant it mounts. `navigator.connection` is the
+   * Network Information API, unsupported in Safari and Firefox, so this fails safe: nothing
+   * here ever throws on a browser that cannot report it, and an unsupported browser simply
+   * never blocks the video on account of a signal it cannot send.
+   */
+  protected readonly prefersReducedData =
+    typeof navigator !== 'undefined' &&
+    (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
+      true;
 }
