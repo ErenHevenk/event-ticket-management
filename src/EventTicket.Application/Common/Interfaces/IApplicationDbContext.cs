@@ -14,6 +14,7 @@ public interface IApplicationDbContext
     DbSet<Event> Events { get; }
     DbSet<Venue> Venues { get; }
     DbSet<Category> Categories { get; }
+    DbSet<City> Cities { get; }
     DbSet<Ticket> Tickets { get; }
     DbSet<EventRequiredField> EventRequiredFields { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }

@@ -1112,6 +1112,99 @@ and once they do, the vocabulary can be renamed freely in any language.
 They show as typed, in one language, and that is the correct behaviour for data somebody chose
 rather than a limitation to fix later.
 
+## ADR-0210 - A venue's city is one of the 81 provinces, stored by name and backed by a lookup table
+
+**Status:** accepted
+
+`Venue.City` has been free text since #48 made it required, and it shows: the demo database
+holds `Istanbul`, `ankara`, `antalya` and `advad` side by side. Free text means the same city
+sorts into two buckets, a filter misses half its events, and nothing stops a typo becoming a
+permanent value somebody else's screen has to render.
+
+The provinces are **reference data the product ships**, not data a user chooses - the same
+distinction ADR-0208 drew inside `categories`, where a slug is how a row says "I am part of
+the product". Here the whole column is that kind of value, so it is settled once for the
+column rather than row by row.
+
+### One source, and what derives from it
+
+`data/turkiye-provinces.json` carries all 81 rows - plate code, display name, slug - taken
+from the Ministry of the Interior's *Mevcut İller Listesi*. Everything else derives:
+
+- `TurkiyeProvinces.Generated.cs` is produced by `tools/provinces.mjs`, and is what the
+  validator and `GET /api/cities` read at runtime.
+- The `cities` table is seeded from the same list, and is what the database enforces against.
+- **The browser has no list at all.** It asks `GET /api/cities`. A second hand-written 81-row
+  list in TypeScript is exactly the shape of the `Nationality` enum against
+  `NationalityOrder` in #117 - two lists holding one vocabulary in two forms, with no compiler
+  between them, drifting silently. There is no second list to drift.
+
+The two copies that do exist - the generated C# and the seeded table - are pinned together by
+a test, the same way `EventRules.IsVisibleToParticipants` is pinned to the SQL that repeats it.
+
+### Stored by name, with the name as the key
+
+`venues.city` stays a `text` column holding the canonical display name, and gains a foreign
+key to `cities(name)`.
+
+Two alternatives were weighed:
+
+**A surrogate `city_id`, plate code or UUID.** Rejected on cost that lands on other people.
+`venue.City` is projected directly in `VenueDto`, `GetTicketDetailsQueryHandler`,
+`RegisterForEventCommandHandler` and both event list shapes; an id would put a join in each of
+them, two of which are Intern 3's. It would also change `GET /api/events?city=` from a name to
+an id, and that parameter is a documented contract (#97) with links already pointing at it.
+Nothing about a province needs an identity separate from its name: the name is stable, unique,
+and already the value every consumer holds. `event_required_fields` has no surrogate key for
+the same reason (ADR-0207).
+
+**No table at all - a `CHECK (city IN (...))` and a validator.** This enforces just as much,
+and it was close. The table wins on two counts: `\d venues` then says *where* the values come
+from rather than listing eighty-one of them inline, and the list becomes queryable, which is
+what a later "events near me" or a region grouping would need. The migration carries the 81
+values either way, so neither option avoids writing them into SQL once.
+
+The FK is the guarantee, not the error message. ADR-0011 wants both: the validator answers
+`400` with something a caller can read, and the constraint makes a value that skipped the
+validator impossible. A raw `23503` would otherwise surface as a `500`.
+
+### Matching never uses `ToLower()`
+
+`TurkiyeProvinces.ToSlug` folds with an explicit character table. This is ADR-0200's trap
+again and worse:
+
+- `"ISPARTA".ToLower()` under tr-TR is `"ısparta"` - dotless - so an Isparta venue stops
+  matching an Isparta filter on a Turkish machine.
+- `"İSTANBUL".ToLowerInvariant()` is `"i̇stanbul"`: a plain `i` followed by U+0307, a
+  combining dot. It renders identically and is not the same string. Comparing it to
+  `"istanbul"` fails, and it fails invisibly.
+
+The table folds both `I` and `İ` to `i`, because somebody typing `istanbul` and somebody
+typing `ıstanbul` mean the same province. The display forms were written out by hand rather
+than produced by `ToTitleCase`, and `tools/provinces.mjs --check` upper-cases each one back
+with the inverse table and compares it against the Ministry's own spelling - so `Iğdır`,
+`Isparta`, `İstanbul` and `İzmir` are checked rather than trusted.
+
+### Province names are not translated
+
+They are proper nouns, and they read the same in all six languages: `İstanbul` is not
+`Istanbul` in English or `Konstantinopel` in German. So they are **not** i18n keys and are
+deliberately absent from the `computed-label-keys` guard - the same deliberate exclusion
+`ticketStatus.*` has there, and consistent with ADR-0208, where an Admin-typed category is
+shown exactly as typed because it is data somebody chose rather than interface text.
+
+The screens still translate everything *around* them - the field label, the "all cities"
+option, the error - which is where the language actually shows.
+
+### Venues outside the 81
+
+Out of scope, and stated rather than left open. Every venue in the product today is in
+Türkiye, the seed is, and the demo is. If an event abroad is ever wanted, this decision is
+what has to be revisited first: it would need a country beside the city, and a city column
+that is free text again for everywhere the list does not cover. Adding that later is a
+migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
+and a constraint that does not constrain.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

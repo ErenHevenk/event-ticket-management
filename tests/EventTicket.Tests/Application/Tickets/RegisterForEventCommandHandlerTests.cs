@@ -354,7 +354,7 @@ public class RegisterForEventCommandHandlerTests
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = 500
         });
 

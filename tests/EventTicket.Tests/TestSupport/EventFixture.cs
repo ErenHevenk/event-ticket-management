@@ -33,7 +33,7 @@ public sealed class EventFixture : IDisposable
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = 250
         });
 
