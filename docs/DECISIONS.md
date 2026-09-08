@@ -706,9 +706,31 @@ good for - @ziyaberkalas's refinement.
 
 ## ADR-0022 - Two accepted decisions disagree about the identity number, and one of them has to move
 
-**Status:** proposed - **needs a ruling from the lead.** ADR-0019 §5 is a shared ruling and
-ADR-0104 is in the 0100 block; neither can move the other on its own, and this is Intern 2
-writing down a contradiction rather than proposing which way it should go.
+**Status:** accepted - 2026-09-08, ruled by the lead on #134. **Option (a):** `IsComplete`
+narrows to `DateOfBirth` and `Gender`; nationality and the identity number are asked for at
+registration, and only when that event's own `AttendeeField` selection asks for them.
+
+(a) is the only one of the three that leaves both original intents standing. ADR-0019 §5's
+promise is kept exactly as written, and ADR-0104's argument is kept too - completeness stays
+one flag on the account rather than a predicate that changes meaning depending on which event
+is being looked at. ADR-0104 weighed *per-event versus once* and never weighed whether the
+*set* could be smaller; it can, and shrinking it costs that ADR nothing it argued for.
+
+**What moved, and what did not.** ADR-0104 is **amended, not superseded** - its principle
+survives intact and only the enumeration goes from four fields to two; that edit is Intern 1's
+and landed with the implementation in #151. **ADR-0019 §5 and #75 item 2 do not change.** They
+were right; the gate was what had drifted.
+
+**One condition the lead set on the implementation, and it is met.** Once the identity number
+is required per event, a refusal for a missing one is a refusal *about that event*, so it must
+carry `eventId` the way #139 requires of every event-scoped 409 - otherwise a multi-line cart
+can only say that something, somewhere, needs more information. The profile-gate refusal
+correctly carries none, because it refuses the whole basket and is about the caller. Verified
+against the running API rather than read: the profile-gate 409 carries no `eventId`, and
+`MISSING_REQUIRED_ATTENDEE_FIELD` carries the id of the event that asked.
+
+The contradiction it was raised about is recorded below rather than deleted, so a reader who
+finds the gate counting two fields and not four can see why.
 
 ### The contradiction
 
@@ -776,15 +798,22 @@ the registration flow asks for a deferred field when an event needs it. This is 
 faithful reading of #75's "may be deferred" and the most machinery: a third state per field,
 and a completeness answer that is no longer one predicate over four nulls.
 
-### Why this is not being settled here
+### Why it was not settled here
 
+This ADR was raised as `proposed`, deliberately without a recommendation between the three.
 §5 was the lead's ruling and ADR-0104 is Intern 1's; a decision by Intern 2 in the 0200 block
-would be a fourth opinion rather than a resolution. What is being asked for is which of the
-three above becomes `accepted`, so the other can be marked superseded and this note deleted.
+would have been a fourth opinion rather than a resolution. What was asked for was which of the
+three became `accepted` - answered above, on #134.
 
-**Whichever way it goes, the file should stop saying both.** That is the whole point of
-raising it: the contradiction is cheap to fix now and expensive later, when a third decision
-has been built on whichever half somebody happened to read.
+**The point was that the file should stop saying both**, whichever way it went: the
+contradiction was cheap to fix at this size and expensive later, once a third decision had been
+built on whichever half somebody happened to read first.
+
+One note for the next time this shape appears. What made it rulable in a single read was
+**measuring option (a) rather than estimating it** - narrowing the predicate turned three tests
+red, all three restatements of the rule itself, with
+`Refuses_registration_when_the_profile_is_incomplete` still passing. That last one is what said
+the gate kept working and only its enumeration changed, which is the fact the ruling turned on.
 
 
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
