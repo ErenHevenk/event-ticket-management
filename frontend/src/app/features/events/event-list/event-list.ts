@@ -87,8 +87,23 @@ export class EventList {
   protected readonly minPrice = signal(this.initialParams.get('minPrice') ?? '');
   protected readonly maxPrice = signal(this.initialParams.get('maxPrice') ?? '');
 
-  /** The timeframe block. Removing it means deleting this line, its handler and its fieldset. */
-  protected readonly timeframe = signal(readTimeframe(this.initialParams.get('timeframe')));
+  /**
+   * The timeframe block. Removing it means deleting this line, its handler and its fieldset.
+   *
+   * **Upcoming unless the URL says otherwise.** #107 asked for this and the first version of
+   * the filter missed it: it defaulted to no filter, so the list a participant landed on mixed
+   * finished events in with the ones they can still register for, ordered by date, with the
+   * past ones first. "Any time" is still in the dropdown - it is a thing somebody can ask for,
+   * just not the thing they are given without asking.
+   *
+   * A link that carries `timeframe=` explicitly still wins, so `?timeframe=Past` opens on the
+   * past and nothing that was linkable stops being linkable.
+   */
+  protected readonly timeframe = signal(
+    this.initialParams.has('timeframe')
+      ? readTimeframe(this.initialParams.get('timeframe'))
+      : ('Upcoming' as EventTimeframe),
+  );
 
   protected readonly page = signal(1);
 
