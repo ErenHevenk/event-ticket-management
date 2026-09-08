@@ -1160,8 +1160,9 @@ Age is derived from date of birth at aggregation time, in bands: Under 18, 18–
 35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
 the five languages the app offers plus `Other`.
 
-Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
-with an empty `slices` array — "nobody registered yet", not Situation 101. An event
+Holders still occupying a seat (active or checked-in) are counted from the profile on
+their account. Cancelled tickets are not. Until Intern 3 snapshots those fields onto the
+ticket itself (#78), a friend with different details is not a separate slice. An event
 that only asked for names (or an identity number) still answers `"charts": []`.
 
 | Status | When |

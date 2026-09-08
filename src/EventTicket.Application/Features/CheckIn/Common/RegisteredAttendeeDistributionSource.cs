@@ -6,12 +6,13 @@ using Microsoft.EntityFrameworkCore;
 namespace EventTicket.Application.Features.CheckIn.Common;
 
 /// <summary>
-/// Reads the event's required-field set so Situation 101 is real. Attendees stay empty
-/// until Intern 3's ticket snapshots exist, so a collected metric is an empty pie
-/// ("nobody registered") rather than a missing chart. Intern 3 replaces this
-/// registration; last <c>AddScoped</c> in Infrastructure wins.
+/// Situation 101 from the event's required-field set, and one snapshot per seat still held.
+/// Gender, date of birth and nationality come from the account that holds the ticket —
+/// that is what registration stored until Intern 3 snapshots them onto the ticket itself
+/// (#78). A friend with different details is that PR; cancelled tickets are not a seat.
+/// The identity number is never selected.
 /// </summary>
-public sealed class EmptyAttendeeDistributionSource(IApplicationDbContext context)
+public sealed class RegisteredAttendeeDistributionSource(IApplicationDbContext context)
     : IAttendeeDistributionSource
 {
     /// <summary>
@@ -41,6 +42,24 @@ public sealed class EmptyAttendeeDistributionSource(IApplicationDbContext contex
             .Select(pair => pair.Metric)
             .ToArray();
 
-        return new AttendeeDistributionInput(metrics, []);
+        var holders = await context.Tickets
+            .AsNoTracking()
+            .Where(ticket => ticket.EventId == eventId && ticket.Status != TicketStatus.Cancelled)
+            .Select(ticket => new
+            {
+                ticket.User!.Gender,
+                ticket.User.DateOfBirth,
+                ticket.User.Nationality
+            })
+            .ToListAsync(cancellationToken);
+
+        var attendees = holders
+            .Select(holder => new AttendeeSnapshot(
+                holder.Gender?.ToString(),
+                holder.DateOfBirth,
+                holder.Nationality?.ToString()))
+            .ToArray();
+
+        return new AttendeeDistributionInput(metrics, attendees);
     }
 }

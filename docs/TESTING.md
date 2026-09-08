@@ -300,6 +300,8 @@ Check-in (Intern 4), same ritual:
 - `TicketRules.OccupiesSeat` widened to accept `Cancelled`. `A_cancelled_ticket_does_not_count_as_issued`
   went red. The same mutation on the revenue handler turns
   `A_cancelled_ticket_is_not_sold_and_is_not_revenue` red.
+- Dashboard pies: `Status != Cancelled` widened to every ticket.
+  `Each_seat_still_held_becomes_one_snapshot_from_the_holder_account` went red.
 
 Approval gate, organizer half (Intern 2), same ritual:
 

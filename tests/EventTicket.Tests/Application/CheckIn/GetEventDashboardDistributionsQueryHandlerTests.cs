@@ -21,7 +21,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
     public async Task An_event_that_asked_for_nothing_returns_no_charts()
     {
         await using var context = Arrange();
-        var handler = HandlerFor(context, OrganizerId, UserRole.Organizer, new EmptyAttendeeDistributionSource(context));
+        var handler = HandlerFor(context, OrganizerId, UserRole.Organizer, new RegisteredAttendeeDistributionSource(context));
 
         var result = await handler.Handle(
             new GetEventDashboardDistributionsQuery(EventId), CancellationToken.None);
@@ -31,7 +31,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
     }
 
     [Fact]
-    public async Task An_event_that_asked_for_gender_returns_that_chart_with_no_slices_until_snapshots_exist()
+    public async Task An_event_that_asked_for_gender_returns_that_chart_with_no_slices_until_somebody_holds_a_seat()
     {
         await using var context = Arrange();
         context.EventRequiredFields.Add(new EventRequiredField
@@ -46,7 +46,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
             context,
             OrganizerId,
             UserRole.Organizer,
-            new EmptyAttendeeDistributionSource(context));
+            new RegisteredAttendeeDistributionSource(context));
 
         var result = await handler.Handle(
             new GetEventDashboardDistributionsQuery(EventId), CancellationToken.None);
@@ -81,7 +81,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
     public async Task Refuses_another_organizer()
     {
         await using var context = Arrange();
-        var handler = HandlerFor(context, OtherOrganizerId, UserRole.Organizer, new EmptyAttendeeDistributionSource(context));
+        var handler = HandlerFor(context, OtherOrganizerId, UserRole.Organizer, new RegisteredAttendeeDistributionSource(context));
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => handler.Handle(
             new GetEventDashboardDistributionsQuery(EventId), CancellationToken.None));
@@ -91,7 +91,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
     public async Task An_admin_may_read_any_event()
     {
         await using var context = Arrange();
-        var handler = HandlerFor(context, Guid.CreateVersion7(), UserRole.Admin, new EmptyAttendeeDistributionSource(context));
+        var handler = HandlerFor(context, Guid.CreateVersion7(), UserRole.Admin, new RegisteredAttendeeDistributionSource(context));
 
         var result = await handler.Handle(
             new GetEventDashboardDistributionsQuery(EventId), CancellationToken.None);
@@ -103,7 +103,7 @@ public class GetEventDashboardDistributionsQueryHandlerTests
     public async Task Reports_an_unknown_event_as_not_found()
     {
         await using var context = Arrange();
-        var handler = HandlerFor(context, OrganizerId, UserRole.Organizer, new EmptyAttendeeDistributionSource(context));
+        var handler = HandlerFor(context, OrganizerId, UserRole.Organizer, new RegisteredAttendeeDistributionSource(context));
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
             new GetEventDashboardDistributionsQuery(Guid.CreateVersion7()), CancellationToken.None));
