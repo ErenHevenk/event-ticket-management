@@ -16,13 +16,28 @@ name: CI
 on:
   push:
     branches: [develop, main]
+  # No branches filter, deliberately. It matches the **base**, so a pull request stacked on
+  # another feature branch matched nothing and no run was ever created - GitHub renders that as
+  # "no checks reported", which looks exactly like a run that has not finished yet. #113 was
+  # reviewed and approved in that state, and #130 lived its whole life that way.
+  #
+  # It is the same bug this file already warns about one comment down, arrived at through the
+  # base rather than through a path: a check that silently does not run is worse than one that
+  # costs a minute. A prefix list (feature/**, fix/**, chore/**) would be the bug again, one
+  # naming convention later.
   pull_request:
-    branches: [develop]
 
-# A newer push to the same branch makes the run in flight pointless.
+# On a pull request a newer push makes the run in flight pointless: only the tip is being
+# reviewed, and cancelling the old one is the whole reason this block is here.
+#
+# On a protected branch it is the opposite. Every commit that lands on develop is somebody's
+# baseline, so a run cancelled by the next merge leaves that commit unverified - and its
+# breakage then surfaces against whoever merged next. That is not hypothetical: a89f46d was
+# cancelled by a push 44 seconds later, went in unverified, and the app.scss budget error it
+# carried was reported against the following merge (#103).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+
 import { Component, OnDestroy, effect, inject, input, signal } from '@angular/core';
 import { formatTry } from '../../core/i18n/format-try';
 import { TranslationService } from '../../core/i18n/translation.service';
@@ -13,10 +13,11 @@ import {
 import { DashboardApiService } from './dashboard-api.service';
 import { DistributionCharts } from './distribution-charts/distribution-charts';
 import { ExportAttendeesButton } from './export-attendees-button/export-attendees-button';
+import { LocalisedDatePipe } from '../../core/i18n/localised-date.pipe';
 
 @Component({
   selector: 'app-live-dashboard',
-  imports: [DatePipe, ExportAttendeesButton, DistributionCharts],
+  imports: [LocalisedDatePipe, ExportAttendeesButton, DistributionCharts],
   styleUrl: './live-dashboard.scss',
   templateUrl: './live-dashboard.html',
 })

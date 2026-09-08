@@ -66,7 +66,8 @@ public sealed class RegisterForEventCommandHandler(
         // way a closed registration window is, rather than confirming the event exists.
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.");
         }
 
         // ADR-0020 §3 / ADR-0307: a free event registers exactly as it always has. A priced
@@ -75,7 +76,8 @@ public sealed class RegisterForEventCommandHandler(
         // what the event asks a price for.
         if (@event.Price > 0)
         {
-            throw new ConflictException(
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
                 "This event is not free. Buy a ticket from checkout.",
                 TicketErrorCodes.EventNotFree);
         }
@@ -93,7 +95,8 @@ public sealed class RegisterForEventCommandHandler(
 
         if (!TicketRules.IsWithinPersonalCap(existingActiveForUser, attendees.Count))
         {
-            throw new ConflictException(
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
                 $"You already hold {existingActiveForUser} ticket(s) for this event; " +
                 $"registering {attendees.Count} more would pass the " +
                 $"{TicketRules.MaxTicketsPerPersonPerEvent}-ticket limit.",
@@ -114,10 +117,11 @@ public sealed class RegisterForEventCommandHandler(
             // since "fully booked" would be misleading when three of five seats exist.
             if (availableSeats <= 0)
             {
-                throw new ConflictException("This event is fully booked.");
+                throw RegistrationConflicts.ForEvent(@event.Id, "This event is fully booked.");
             }
 
-            throw new ConflictException(
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
                 $"Only {availableSeats} seat(s) are left for this event; you asked for {attendees.Count}.",
                 TicketErrorCodes.NotEnoughSeatsForParty);
         }
@@ -155,6 +159,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Title,
                 @event.StartDate,
                 @event.Category!.Name,
+                @event.Category!.Slug,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
                 @event.Venue!.City,

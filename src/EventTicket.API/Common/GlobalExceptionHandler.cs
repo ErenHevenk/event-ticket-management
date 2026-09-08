@@ -141,6 +141,21 @@ public sealed class GlobalExceptionHandler(
             problem.Extensions["errorCode"] = errorCode;
         }
 
+        // Whatever the feature attached, for a caller that needs to know which subject was
+        // refused rather than only why - a checkout registering several events at once cannot
+        // point at the failing line otherwise. This stays generic on purpose: the handler is
+        // shared, so it copies the keys and never learns what any of them mean.
+        //
+        // errorCode is written first and deliberately not overwritable here, so a feature
+        // cannot quietly redefine the one field every caller already branches on.
+        foreach (var (key, value) in conflict.Extensions)
+        {
+            if (key != "errorCode")
+            {
+                problem.Extensions[key] = value;
+            }
+        }
+
         return problem;
     }
 

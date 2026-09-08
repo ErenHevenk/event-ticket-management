@@ -46,6 +46,9 @@
           {{ item.registrationEndDate | date: 'd MMM y, HH:mm' }}
         </dd>
 
+        <dt>{{ i18n.t('eventDetail.price') }}</dt>
+        <dd>{{ priceLabel(item) }}</dd>
+
         <dt>{{ i18n.t('eventDetail.venue') }}</dt>
         <dd>{{ item.venueName }} — {{ item.venueAddress }}</dd>
 

@@ -42,6 +42,12 @@ export interface TicketDetails {
   eventStartDate: string;
   eventCategory: string;
 
+  /**
+   * The slug of the event's category, or null for one an Admin typed. The reveal scene keys
+   * on this rather than on the name, which is translated on screen (ADR-0208).
+   */
+  eventCategorySlug: string | null;
+
   /** Where to go. The name is what people navigate by; the address is what they paste into a map. */
   venueName: string;
   venueAddress: string;

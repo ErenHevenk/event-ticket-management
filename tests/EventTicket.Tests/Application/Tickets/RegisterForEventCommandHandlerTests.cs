@@ -5,6 +5,7 @@ using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using Xunit;
@@ -493,7 +494,127 @@ public class RegisterForEventCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    /// <summary>
+    /// Every refusal that is <i>about the event</i> names it, so a checkout registering a cart
+    /// of several events in one call can point at the line that failed rather than saying that
+    /// something went wrong somewhere. Registering for one event does not need this - the
+    /// caller put the id in the URL - which is exactly why it is easy to leave out until a
+    /// multi-line caller exists.
+    /// </summary>
+    [Fact]
+    public async Task Every_refusal_about_the_event_carries_its_id()
+    {
+        // Each case is arranged to reach a different one of the five throws.
+        var cases = new (string Name, Func<Task<ConflictException>> Act)[]
+        {
+            ("registration is not open", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+                    registrationEndDate: FakeClock.DefaultNow.AddDays(-1)),
+                [])),
+
+            ("the event is priced", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 250m),
+                [])),
+
+            ("fully booked", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 3, existingActiveTickets: 3),
+                [])),
+
+            ("not enough seats for the party", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 5, existingActiveTickets: 3),
+                [Attendee("A"), Attendee("B"), Attendee("C")])),
+
+            ("already at the personal cap", () => RefusalFrom(
+                AtThePersonalCap(),
+                [Attendee("A")])),
+        };
+
+        foreach (var (name, act) in cases)
+        {
+            var exception = await act();
+
+            Assert.True(
+                exception.Extensions.ContainsKey("eventId"),
+                $"the '{name}' refusal does not say which event it was about");
+            Assert.Equal(EventId, exception.Extensions["eventId"]);
+        }
+    }
+
+    /// <summary>
+    /// And the one that is not. The profile gate is a fact about the caller, not about any
+    /// event - it is checked before the lock is even taken, and in a multi-line checkout it
+    /// refuses the whole purchase rather than one line. Attaching an id here would tell a
+    /// screen to put "complete your profile" against a single row, which is a lie about which
+    /// rows are affected.
+    /// </summary>
+    [Fact]
+    public async Task The_profile_gate_names_no_event_because_it_is_not_about_one()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var participant = context.Users.Single(user => user.Id == ParticipantId);
+        participant.DateOfBirth = null;
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("Complete your profile before registering for an event.", exception.Message);
+        Assert.Empty(exception.Extensions);
+    }
+
+    [Fact]
+    public async Task Naming_the_event_does_not_disturb_the_error_code_a_caller_already_branches_on()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 5, existingActiveTickets: 3);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+            .Handle(
+                new RegisterForEventCommand(EventId, [Attendee("A"), Attendee("B"), Attendee("C")]),
+                CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.NotEnoughSeatsForParty, exception.ErrorCode);
+        Assert.Equal(EventId, exception.Extensions["eventId"]);
+    }
+
     // -----------------------------------------------------------------------------------
+
+    private static AttendeeDetails Attendee(string firstName) =>
+        new(firstName, "Probe", null, null, null, null);
+
+    /// <summary>An event with plenty of room, where the caller already holds all ten.</summary>
+    private static ApplicationDbContext AtThePersonalCap()
+    {
+        var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+
+        for (var i = 0; i < TicketRules.MaxTicketsPerPersonPerEvent; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = ParticipantId,
+                TicketNumber = $"EVT-2026-2000{i:D2}",
+                QrToken = $"at-the-cap-{i}",
+                Status = TicketStatus.Active,
+                CreatedDate = FakeClock.DefaultNow
+            });
+        }
+
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        return context;
+    }
+
+    private static async Task<ConflictException> RefusalFrom(
+        ApplicationDbContext context, AttendeeDetails[] attendees)
+    {
+        await using (context)
+        {
+            return await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+                .Handle(new RegisterForEventCommand(EventId, attendees), CancellationToken.None));
+        }
+    }
 
     private static RegisterForEventCommandHandler HandlerFor(
         ApplicationDbContext context,

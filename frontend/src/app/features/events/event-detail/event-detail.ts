@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -7,9 +7,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { eventCategoryLabel } from '../../categories/categories.models';
 import { EventsApiService } from '../events-api.service';
-import { EventDetail as EventDetailModel, isEditable } from '../events.models';
+import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { RegisterButton } from '../../tickets/register-button/register-button';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * One event in full.
@@ -21,7 +22,7 @@ import { RegisterButton } from '../../tickets/register-button/register-button';
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton],
+  imports: [LocalisedDatePipe, RouterLink, EventStatusBadge, RegisterButton],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -33,6 +34,10 @@ export class EventDetail {
   /** The detail reads the same label as the card that opened it (ADR-0208). */
   protected readonly categoryLabel = (event: EventDetailModel) =>
     eventCategoryLabel(this.i18n, event);
+
+  /** Free rather than a formatted zero, and the same answer the card gives. */
+  protected readonly priceLabel = (event: EventDetailModel) =>
+    eventPriceLabel(this.i18n, event.price);
 
   /** Bound from the route: `events/:id`. */
   readonly id = input.required<string>();

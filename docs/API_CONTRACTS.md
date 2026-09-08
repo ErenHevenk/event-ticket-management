@@ -433,7 +433,7 @@ The vocabulary is fixed and closed:
 | `Surname` | text | always collected |
 | `DateOfBirth` | a date | **not an age.** The age is derived where it is shown, and the dashboard's age-band chart is gated on this member |
 | `Gender` | a small enum, including a "prefer not to say" | |
-| `Nationality` | a fixed list of five plus `Other` | |
+| `Nationality` | a fixed list of the six languages' nationalities plus `Other` (ADR-0019) | |
 | `IdNumber` | text, **write-only** | a TC kimlik or passport number; see below |
 
 `requiredAttendeeFields` appears on `GET /api/events/{id}` and on the body of `POST` and
@@ -787,6 +787,36 @@ once it lands (#113), needs no shape change on this response - only a nonzero va
 | `403` | the caller is not a Participant |
 | `404` | no such event |
 | `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+
+#### Every 409 about the event says which event
+
+A `409` from this endpoint carries **`eventId`** on the `ProblemDetails`, alongside `errorCode`
+where there is one:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 2 seat(s) are left for this event; you asked for 3.",
+  "errorCode": "NOT_ENOUGH_SEATS_FOR_PARTY",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001"
+}
+```
+
+Redundant for this endpoint - the caller put the id in the URL. It is here for **checkout**,
+which registers a cart of several events in one call: a cart line holds no seat (ADR-0020 §4),
+so any one of them can be refused between adding and paying, and without the id "Registration
+is not open for this event" identifies the reason and not the row. All four event-scoped
+refusals carry it: registration not open, fully booked, not enough seats, personal cap.
+
+**The profile gate deliberately does not.** It is a fact about the caller rather than about any
+event - it is checked before the event row is even read - and in a multi-line purchase it
+refuses the whole thing, not one line. A client that sees a `409` with no `eventId` should treat
+it as applying to the request, not to a row.
+
+The two uncoded refusals still have no `errorCode`, only a message. That was left alone
+deliberately: adding codes is a separate decision from saying which event, and `"This event is
+fully booked."` is string-matched by `register-button.ts` today.
 
 ### `GET /api/tickets/mine`
 
@@ -1203,7 +1233,9 @@ metric with nobody registered yet is still a chart, with `"slices": []`.
 
 Age is derived from date of birth at aggregation time, in bands: Under 18, 18–24, 25–34,
 35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
-the five languages the app offers plus `Other`.
+one entry per language the app offers - `UnitedKingdom`, `Turkiye`, `Deutschland`, `Russia`,
+`Italia`, `France` - in that order, plus `Other`. It tracks `languages.ts`, so a new language
+adds a nationality here in the same change (ADR-0019).
 
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
@@ -1325,6 +1357,111 @@ Counts and average. **The organizer of that event, or an Admin.**
 
 Every star from 1 to 5 is present even at zero, so a chart keeps its shape. With no
 feedback at all, `totalCount` is 0 and `averageRating` is 0 - not null.
+
+---
+
+## Cart - Intern 5
+
+The caller's own cart. **Participant only.** Every action acts on the caller's cart and none of
+them takes a user id, so there is no shape of call that reads or edits somebody else's.
+
+**Every action returns the whole cart**, not the line it touched. A client that reassembles the
+cart from a single line gets it wrong the first time two tabs are open, and one projection means
+the shape cannot drift between what you read and what you get back after changing it.
+
+**A cart line holds no seat** (ADR-0020 §4). Nothing here is reserved or counted against
+capacity. The seat is claimed at checkout, under the event row lock, and a line can therefore be
+sitting in a cart for an event that filled up an hour ago.
+
+**No prices yet.** `Event.Price` does not exist until #107 lands, so a line reports what it
+intends to buy and not what it will cost. The unit price and the line total arrive with that
+field, and both are computed on the server from the event's current price - never from anything
+the client sends.
+
+The cart body, shared by every response:
+
+```json
+{
+  "lines": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000030",
+      "eventTitle": "Autumn Live Session",
+      "categoryName": "Concert",
+      "venueName": "Main Auditorium",
+      "venueCity": "Istanbul",
+      "eventStartDate": "2026-11-10T10:00:00+00:00",
+      "eventEndDate": "2026-11-10T14:00:00+00:00",
+      "eventStatus": "Published",
+      "quantity": 2,
+      "updatedDate": "2026-09-07T08:42:33.406907+00:00"
+    }
+  ],
+  "totalQuantity": 2
+}
+```
+
+`totalQuantity` is **tickets, not lines** - three lines of two is six, and six is the number a
+participant recognises as what is in their cart. Lines come back most recently touched first,
+and changing a quantity counts as touching.
+
+### `GET /api/cart`
+
+`200 OK` with the cart. An empty cart is `{"lines": [], "totalQuantity": 0}` rather than a 404 -
+not having added anything yet is not an error.
+
+### `POST /api/cart`
+
+Adds an event, or **increases** the line already there.
+
+```json
+{ "eventId": "01a05bd7-0000-7000-8000-000000000030", "quantity": 2 }
+```
+
+`200 OK` with the whole cart.
+
+| Status | When |
+| --- | --- |
+| `400` | a quantity below 1 or above 10 |
+| `404` | no such event |
+| `409` | registration is not open, or the line would exceed 10 |
+
+**The 409 refuses; it does not clamp.** Adding four to a line of eight is refused with a message
+naming what the line already holds, rather than quietly becoming ten - a cart that holds a number
+you did not ask for has lied to you about your own order.
+
+Ten mirrors ADR-0019's ten tickets per person per event. It is **input validation, not that
+rule**: the real cap counts tickets the person already holds and is checked at checkout, under
+the lock (#108).
+
+### `PUT /api/cart/{eventId}`
+
+**Sets** a line's quantity to exactly this number, for a participant editing it directly.
+
+```json
+{ "quantity": 3 }
+```
+
+`200 OK` with the whole cart.
+
+| Status | When |
+| --- | --- |
+| `400` | a quantity below 1 or above 10 |
+| `404` | that event is not in the caller's cart |
+
+Zero is not "remove the line" - `DELETE` is its own verb, so a stepper that reaches zero calls
+it rather than relying on a quantity meaning something else.
+
+**Registration is not re-checked here, on purpose.** A line whose window closed while it sat in
+the cart can still be reduced or removed; refusing would leave "start again" as the only way out
+of a stale line, and a participant who still wants two of the five would lose the other three
+as well.
+
+### `DELETE /api/cart/{eventId}`
+
+Takes one event out of the cart. `200 OK` with the whole cart, `404` if that event is not in it.
+
+There is no empty-the-whole-cart endpoint yet: checkout will clear what it bought, and until
+there is a checkout nothing needs one.
 
 ---
 
