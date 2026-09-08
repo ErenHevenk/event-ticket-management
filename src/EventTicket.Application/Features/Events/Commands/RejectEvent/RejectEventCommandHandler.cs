@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Events.Common;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Domain.Entities;
@@ -13,7 +14,8 @@ namespace EventTicket.Application.Features.Events.Commands.RejectEvent;
 public sealed class RejectEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
-    IAuditTrail auditTrail)
+    IAuditTrail auditTrail,
+    IEmailSender emailSender)
     : IRequestHandler<RejectEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(RejectEventCommand request, CancellationToken cancellationToken)
@@ -41,10 +43,39 @@ public sealed class RejectEventCommandHandler(
 
         await context.SaveChangesAsync(cancellationToken);
 
+        await TellOrganizerAsync(@event, cancellationToken);
+
         return await context.Events
             .AsNoTracking()
             .Where(e => e.Id == @event.Id)
             .Select(EventProjections.ToDetail)
             .SingleAsync(cancellationToken);
+    }
+
+    private async Task TellOrganizerAsync(Event @event, CancellationToken cancellationToken)
+    {
+        var organizer = await context.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Id == @event.OrganizerId, cancellationToken);
+
+        if (organizer is null)
+        {
+            return;
+        }
+
+        await emailSender.SendAsync(
+            new EmailMessage(
+                organizer.Email,
+                $"\"{@event.Title}\" was sent back",
+                $"""
+                 Hi {organizer.Name},
+
+                 Your event "{@event.Title}" was sent back to draft so you can fix it and submit it again.
+
+                 The reason:
+
+                 {@event.RejectionReason}
+                 """),
+            cancellationToken);
     }
 }
