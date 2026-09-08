@@ -155,7 +155,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Change password',
     'password.submitting': 'Changing…',
     'password.cancel': 'Cancel',
-    'password.success': 'Password changed.',
+    'password.success': 'Password changed. Every session on this account was signed out, including this one — sign in again with your new password.',
     'password.errorWrongCurrent': 'The current password is incorrect.',
     'password.errorGeneric': 'Could not change your password.',
 
@@ -853,7 +853,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Şifreyi değiştir',
     'password.submitting': 'Değiştiriliyor…',
     'password.cancel': 'Vazgeç',
-    'password.success': 'Şifre değiştirildi.',
+    'password.success': 'Şifre değiştirildi. Bu hesaptaki tüm oturumlar kapatıldı, bu oturum dahil — yeni şifrenle tekrar giriş yap.',
     'password.errorWrongCurrent': 'Mevcut şifre hatalı.',
     'password.errorGeneric': 'Şifreniz değiştirilemedi.',
 
@@ -1557,7 +1557,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Passwort ändern',
     'password.submitting': 'Wird geändert…',
     'password.cancel': 'Abbrechen',
-    'password.success': 'Passwort geändert.',
+    'password.success': 'Passwort geändert. Alle Sitzungen dieses Kontos wurden abgemeldet, auch diese — melden Sie sich mit Ihrem neuen Passwort erneut an.',
     'password.errorWrongCurrent': 'Das aktuelle Passwort ist falsch.',
     'password.errorGeneric': 'Ihr Passwort konnte nicht geändert werden.',
 
@@ -2289,7 +2289,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Изменить пароль',
     'password.submitting': 'Изменение…',
     'password.cancel': 'Отмена',
-    'password.success': 'Пароль изменён.',
+    'password.success': 'Пароль изменён. Все сеансы этой учётной записи завершены, включая текущий — войдите снова с новым паролем.',
     'password.errorWrongCurrent': 'Текущий пароль неверен.',
     'password.errorGeneric': 'Не удалось изменить пароль.',
 
@@ -3001,7 +3001,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Cambia password',
     'password.submitting': 'Modifica in corso…',
     'password.cancel': 'Annulla',
-    'password.success': 'Password modificata.',
+    'password.success': 'Password modificata. Tutte le sessioni di questo account sono state disconnesse, inclusa questa — accedi di nuovo con la nuova password.',
     'password.errorWrongCurrent': 'La password attuale non è corretta.',
     'password.errorGeneric': 'Impossibile modificare la password.',
 
@@ -3717,7 +3717,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.submit': 'Changer le mot de passe',
     'password.submitting': 'Modification…',
     'password.cancel': 'Annuler',
-    'password.success': 'Mot de passe modifié.',
+    'password.success': 'Mot de passe modifié. Toutes les sessions de ce compte ont été déconnectées, y compris celle-ci — reconnectez-vous avec votre nouveau mot de passe.',
     'password.errorWrongCurrent': 'Le mot de passe actuel est incorrect.',
     'password.errorGeneric': 'Impossible de changer votre mot de passe.',
 
