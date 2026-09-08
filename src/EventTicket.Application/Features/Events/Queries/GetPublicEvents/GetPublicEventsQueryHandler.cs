@@ -3,6 +3,7 @@ using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Events.Common;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,8 +47,18 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context, I
 
         if (!string.IsNullOrWhiteSpace(request.City))
         {
-            var city = request.City.Trim().ToLowerInvariant();
-            query = query.Where(e => e.Venue!.City.ToLower() == city);
+            // Since ADR-0210 the column holds one of 81 canonical names, so this compares
+            // against that name rather than folding both sides. The caller may still send any
+            // spelling - 'istanbul', 'ISTANBUL', 'Istanbul' - and CanonicalName resolves it
+            // here, which is what keeps the links and bookmarks written against #97's
+            // documented `city=Istanbul` working.
+            //
+            // The old form lower()'d the column in SQL and the term with ToLowerInvariant, and
+            // could not survive this: ToLowerInvariant turns 'İstanbul' into an i followed by a
+            // combining dot, which PostgreSQL's lower() does not produce. The validator has
+            // already refused anything that names no province, so this is never null.
+            var city = TurkiyeProvinces.CanonicalName(request.City);
+            query = query.Where(e => e.Venue!.City == city);
         }
 
         if (request.StartingFrom is { } from)

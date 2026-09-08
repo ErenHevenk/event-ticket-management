@@ -25,6 +25,13 @@ import { TRANSLATIONS } from './translations';
  * works; one spec covering all four would be better and is a rename away, if its author
  * would rather have it that way.
  *
+ * **Province names are deliberately not here, and never will be.** A venue's city is
+ * one of the 81 (ADR-0210) and a proper noun: İstanbul is İstanbul in all six languages, so
+ * there is no `city.*` key to guard and inventing one would mean translating place names. The
+ * screens translate everything around them - the field label, the "all cities" option, the
+ * refusal - which is where the language actually shows. Same reasoning that has an
+ * Admin-typed category printed exactly as typed rather than resolved.
+ *
  * The `Record<Union, true>` shape is what keeps each list honest: adding a member to the
  * union without adding it here **fails to compile**, so a list cannot silently fall behind
  * the type it covers. Do not replace them with plain arrays.
