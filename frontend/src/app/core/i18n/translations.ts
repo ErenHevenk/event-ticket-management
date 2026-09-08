@@ -5,15 +5,39 @@ import { Language } from './languages';
  * key missing from another language falls back to it rather than to the raw key, so a screen
  * that has not been translated yet reads as English, not as `profile.title`.
  *
- * Coverage today is the header, the screens Intern 1 owns (sign-in, sign-up, access-denied,
- * profile), parts of the event screens, and Intern 4's check-in and live dashboard. Tickets,
- * reports and feedback are still English regardless of the language picked, the same way
- * AuditLog started on one module and is being extended one handler at a time. Adding a screen
- * here is adding its keys to all six objects below; nothing else has to change to pick them up.
+ * Coverage today is 21 of 27 templates: the header, the screens Intern 1 owns (sign-in,
+ * sign-up, access-denied, profile), venues, categories, reports, Intern 4's check-in and live
+ * dashboard, the feedback screens, the assist components, and the shared star rating. Still
+ * English regardless of the language picked: the four ticket templates, and two of the five
+ * event ones (`event-detail` and `event-status-badge`) - see #83. The module is extended one
+ * screen at a time, the same way AuditLog started on one module and grew one handler at a
+ * time. Adding a screen here is adding its keys to all six objects below; nothing else has to
+ * change to pick them up.
  */
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   en: {
     'header.searchPlaceholder': 'Search events…',
+
+    'checkout.payment.simulationNotice':
+      'This is a simulation. No real payment is taken and no card details ever leave your browser.',
+    'checkout.payment.title': 'Payment',
+    'checkout.payment.cardNumber': 'Card number',
+    'checkout.payment.cardholder': 'Name on card',
+    'checkout.payment.expiry': 'Expiry (MM/YY)',
+    'checkout.payment.cvv': 'CVV',
+    'checkout.payment.pay': 'Pay {total}',
+    'checkout.payment.paying': 'Paying…',
+    'checkout.payment.cancel': 'Cancel',
+    'checkout.payment.showTestCards': 'Show test cards',
+    'checkout.payment.hideTestCards': 'Hide test cards',
+    'checkout.payment.error.cardNumber': 'That card number is not valid.',
+    'checkout.payment.error.cardholder': 'Enter the name printed on the card.',
+    'checkout.payment.error.expiry': 'Enter a valid expiry date that has not passed.',
+    'checkout.payment.error.cvv': 'The CVV is the three or four digits on the card.',
+    'checkout.payment.outcome.approved': 'Approved',
+    'checkout.payment.outcome.declined': 'Declined',
+    'checkout.payment.outcome.expiredCard': 'Expired card',
+    'checkout.payment.outcome.providerError': 'Provider error',
     'header.search': 'Search',
     'header.allCategories': 'All categories',
     'header.allCities': 'All cities',
@@ -139,8 +163,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.myTickets.label': 'My tickets',
     'nav.myTickets.description': 'The tickets you hold, with the QR code for each one.',
     'nav.myEvents.label': 'My events',
-    'nav.myEvents.description':
-      'The events you run: drafts, published, and everything in between.',
+    'nav.myEvents.description': 'The events you run: drafts, published, and everything in between.',
     'nav.newEvent.label': 'New event',
     'nav.newEvent.description':
       'Start a new event as a draft. Nobody sees it until you publish it.',
@@ -177,8 +200,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.venueHint': '{address} · holds {capacity}',
     'eventForm.targetAudience': 'Target audience',
     'eventForm.targetAudiencePlaceholder': 'Junior developers',
-    'eventForm.targetAudienceHint':
-      'Only used to ask for a description. Not saved with the event.',
+    'eventForm.targetAudienceHint': 'Only used to ask for a description. Not saved with the event.',
     'eventForm.notes': 'Notes for the description',
     'eventForm.notesPlaceholder': 'Hands-on sessions, bring a laptop',
     'eventForm.description': 'Description',
@@ -210,7 +232,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.attendeeDetailsLocked':
       'These were fixed when the event was submitted, because tickets are issued against them. An admin sending the event back to draft makes them editable again.',
     'eventForm.attendeeAlways': 'Always collected — a ticket needs a name on it.',
-    'eventForm.attendeeDateOfBirthNote': 'Collected as a date of birth, so the age is never out of date.',
+    'eventForm.attendeeDateOfBirthNote':
+      'Collected as a date of birth, so the age is never out of date.',
     'eventForm.attendeeIdNumberNote':
       'Ticking this is the only thing that asks anyone for an ID number. It is stored for this event only, never shown in full, and never included in charts or exports.',
 
@@ -237,8 +260,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.suggestedLabel': 'Suggested description — edit it freely before using it',
     'assistant.useThisText': 'Use this text',
     'assistant.discard': 'Discard',
-    'assistant.disclaimer':
-      'Nothing is saved until you use the text and save the event yourself.',
+    'assistant.disclaimer': 'Nothing is saved until you use the text and save the event yourself.',
 
     'eventStatus.Draft': 'Draft',
     'eventStatus.PendingApproval': 'Pending approval',
@@ -310,6 +332,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Venue',
     'eventDetail.price': 'Price',
     'event.free': 'Free',
+    'eventList.minPrice': 'Min ₺',
+    'eventList.maxPrice': 'Max ₺',
+    'eventList.timeframe': 'When',
+    'eventList.anyTime': 'Any time',
+    'eventList.upcoming': 'Upcoming',
+    'eventList.past': 'Past',
+    'eventList.priceRangeInverted': 'The highest price cannot be below the lowest.',
+    'eventList.priceNegative': 'A price cannot be negative.',
+    'eventList.priceNotANumber': 'A price filter has to be a number.',
+    'eventList.filterRefused': 'These filters were refused. Check the price range.',
     'eventDetail.capacity': 'Capacity',
     'eventDetail.capacityValue': '{capacity} of {venueCapacity} seats in the room',
     'eventDetail.edit': 'Edit this event',
@@ -378,13 +410,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Deutschland',
     'dashboard.slice.Russia': 'Russia',
     'dashboard.slice.Italia': 'Italia',
+    'dashboard.slice.France': 'France',
     'dashboard.slice.Other': 'Other',
     'dashboard.slice.Under18': 'Under 18',
     'dashboard.slice.Age18to24': '18–24',
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Your next unforgettable night, one click away.',
+    'dashboard.slice.Age55Plus': '55+',
+    'eventList.slogan': 'Your next unforgettable night, one click away.',
 
     'venues.title': 'Venues',
     'venues.lead':
@@ -468,6 +502,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': 'Position {position}',
     'myTickets.leave': 'Leave',
     'myTickets.leaving': 'Leaving…',
+    'myTickets.ticketCountOne': '{count} ticket',
+    'myTickets.ticketCountOther': '{count} tickets',
     'ticketStatus.Active': 'Active',
     'ticketStatus.Cancelled': 'Cancelled',
     'ticketStatus.CheckedIn': 'Checked in',
@@ -488,7 +524,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'forgotPassword.success':
       "If an account exists for that email, we've sent a link to reset the password. Check your inbox.",
     'forgotPassword.errorGeneric': 'Something went wrong. Please try again shortly.',
-    'forgotPassword.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
+    'forgotPassword.errorRateLimited':
+      'Too many attempts. Please wait a few minutes and try again.',
     'forgotPassword.backToSignIn': 'Back to sign in',
 
     'resetPassword.title': 'Reset password',
@@ -501,16 +538,117 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.submit': 'Reset password',
     'resetPassword.submitting': 'Resetting…',
     'resetPassword.success': 'Your password has been reset. You can now sign in.',
-    'resetPassword.errorInvalidToken': 'This reset link is invalid or has expired. Request a new one.',
+    'resetPassword.errorInvalidToken':
+      'This reset link is invalid or has expired. Request a new one.',
     'resetPassword.errorGeneric': 'Something went wrong. Please try again shortly.',
     'resetPassword.signInLink': 'Sign in',
     'resetPassword.missingToken':
       'This link is missing its reset token. Request a new one from the sign-in page.',
     'resetPassword.requestNewLink': 'Request a new link',
+
+    'feedback.form.title': 'Leave feedback',
+    'feedback.form.unavailable': 'You can review this event once it has finished.',
+    'feedback.form.submitted':
+      'Thank you. Your feedback has been recorded, and an event can only be reviewed once.',
+    'feedback.form.rating': 'Your rating',
+    'feedback.form.ratingRequired': 'Choose between 1 and 5 stars.',
+    'feedback.form.comment': 'Comment (optional)',
+    'feedback.form.commentPlaceholder': 'What worked, and what would you change?',
+    'feedback.form.submit': 'Submit feedback',
+    'feedback.form.submitting': 'Saving...',
+    'feedback.form.errorInvalid':
+      'Please choose a rating between 1 and 5 and keep the comment under 2000 characters.',
+    'feedback.form.errorSessionExpired':
+      'Your session has expired. Sign in again to leave feedback.',
+    'feedback.form.errorNotRegistered':
+      'Only a participant who registered for this event can review it.',
+    'feedback.form.errorEventGone': 'This event no longer exists.',
+    'feedback.form.errorNotAllowed': 'This event cannot be reviewed right now.',
+    'feedback.form.errorOffline':
+      'The server could not be reached. Check your connection and try again.',
+    'feedback.form.errorGeneric':
+      'Something went wrong while saving your feedback. Please try again.',
+
+    'feedback.panel.title': 'Feedback',
+    'feedback.panel.empty': 'No feedback yet. It can be left once the event is completed.',
+    'feedback.panel.averageRating': 'Average rating',
+    'feedback.panel.responseOne': '{count} response',
+    'feedback.panel.responseMany': '{count} responses',
+    'feedback.panel.loading': 'Loading...',
+    'feedback.panel.summaryTitle': 'Summary',
+    'feedback.panel.summaryNote':
+      'A generated overview of the comments below, which are unchanged.',
+    'feedback.panel.hideSummary': 'Hide summary',
+    'feedback.panel.tryAgain': 'Try again',
+    'feedback.panel.summaryPitch':
+      'Condense the comments into a short read. The originals stay exactly as written.',
+    'feedback.panel.summarise': 'Summarize reviews',
+    'feedback.panel.summarising': 'Reading the comments...',
+    'feedback.panel.commentsTitle': 'Comments',
+    'feedback.panel.loadingPage': 'Loading page {page}...',
+    'feedback.panel.emptyPage': 'There is nothing on page {page}.',
+    'feedback.panel.noComments':
+      'No comments yet. A participant can leave one once the event is completed.',
+    'feedback.panel.backToFirstPage': 'Back to page 1',
+    'feedback.panel.ratingLabel': 'Rating',
+    'feedback.panel.ratingOnly': 'Rating only, no comment.',
+    'feedback.panel.commentPages': 'Comment pages',
+    'feedback.panel.previous': 'Previous',
+    'feedback.panel.next': 'Next',
+    'feedback.panel.pageStatus': 'Page {page} of {total}',
+    'feedback.panel.errorSessionExpired': 'Your session has expired. Sign in again.',
+    'feedback.panel.errorNotOrganizer': 'You can only read feedback for events you organize.',
+    'feedback.panel.errorEventGone': 'This event does not exist.',
+    'feedback.panel.errorOffline': 'The server could not be reached.',
+    'feedback.panel.errorGeneric': 'Feedback could not be loaded.',
+
+    'assistant.failureDisabled': 'The writing assistant is not configured on this server.',
+
+    'assistant.failureTimeout':
+      'The assistant took too long to answer. Try again, or write it yourself.',
+
+    'assistant.failureProviderError':
+      'The assistant is unavailable right now. Your work is unaffected.',
+
+    'assistant.failureRateLimited': 'The assistant is busy. Give it a moment and try again.',
+
+    'assistant.failureEmptyResponse':
+      'The assistant came back with nothing. Try again with a few more details.',
+
+    'assistant.failureNothingToProcess': 'There are no comments to summarise yet.',
+
+    'assistant.failureGeneric': 'The assistant could not help this time. Your work is unaffected.',
+
+    'starRating.defaultLabel': 'Rating',
+
+    'starRating.value': '{value} out of 5',
+
+    'starRating.labelledValue': '{label}: {value} out of 5',
   },
 
   tr: {
     'header.searchPlaceholder': 'Etkinlik ara…',
+
+    'checkout.payment.simulationNotice':
+      'Bu bir simülasyondur. Gerçek bir ödeme alınmaz ve kart bilgileriniz tarayıcınızdan hiç çıkmaz.',
+    'checkout.payment.title': 'Ödeme',
+    'checkout.payment.cardNumber': 'Kart numarası',
+    'checkout.payment.cardholder': 'Kart üzerindeki isim',
+    'checkout.payment.expiry': 'Son kullanma (AA/YY)',
+    'checkout.payment.cvv': 'CVV',
+    'checkout.payment.pay': '{total} öde',
+    'checkout.payment.paying': 'Ödeniyor…',
+    'checkout.payment.cancel': 'Vazgeç',
+    'checkout.payment.showTestCards': 'Test kartlarını göster',
+    'checkout.payment.hideTestCards': 'Test kartlarını gizle',
+    'checkout.payment.error.cardNumber': 'Bu kart numarası geçerli değil.',
+    'checkout.payment.error.cardholder': 'Kartın üzerinde yazan ismi girin.',
+    'checkout.payment.error.expiry': 'Geçmemiş, geçerli bir son kullanma tarihi girin.',
+    'checkout.payment.error.cvv': 'CVV, kartın üzerindeki üç veya dört rakamdır.',
+    'checkout.payment.outcome.approved': 'Onaylandı',
+    'checkout.payment.outcome.declined': 'Reddedildi',
+    'checkout.payment.outcome.expiredCard': 'Süresi dolmuş kart',
+    'checkout.payment.outcome.providerError': 'Sağlayıcı hatası',
     'header.search': 'Ara',
     'header.allCategories': 'Tüm kategoriler',
     'header.allCities': 'Tüm şehirler',
@@ -620,8 +758,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.current': 'Mevcut şifre',
     'password.currentRequired': 'Mevcut şifre zorunludur.',
     'password.new': 'Yeni şifre',
-    'password.newRule':
-      'En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.',
+    'password.newRule': 'En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.',
     'password.confirm': 'Yeni şifreyi onayla',
     'password.mismatch': 'Şifreler eşleşmiyor.',
     'password.submit': 'Şifreyi değiştir',
@@ -632,22 +769,27 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.errorGeneric': 'Şifreniz değiştirilemedi.',
 
     'nav.events.label': 'Etkinlikler',
-    'nav.events.description': 'Neler var bir bakın, başlığa göre arayın, kategoriye göre filtreleyin.',
+    'nav.events.description':
+      'Neler var bir bakın, başlığa göre arayın, kategoriye göre filtreleyin.',
     'nav.myTickets.label': 'Biletlerim',
     'nav.myTickets.description': 'Sahip olduğunuz biletler, her biri için QR kodu ile birlikte.',
     'nav.myEvents.label': 'Etkinliklerim',
-    'nav.myEvents.description': 'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
+    'nav.myEvents.description':
+      'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
     'nav.newEvent.label': 'Yeni etkinlik',
-    'nav.newEvent.description': 'Yeni bir etkinliği taslak olarak başlatın. Siz yayınlayana kadar kimse görmez.',
+    'nav.newEvent.description':
+      'Yeni bir etkinliği taslak olarak başlatın. Siz yayınlayana kadar kimse görmez.',
     'nav.checkIn.label': 'Giriş kontrolü',
-    'nav.checkIn.description': 'Bir QR kodu tarayın veya bilet numarası girin, sahibini içeri alın.',
+    'nav.checkIn.description':
+      'Bir QR kodu tarayın veya bilet numarası girin, sahibini içeri alın.',
     'nav.approvals.label': 'Onaylar',
     'nav.approvals.description':
       'Karar bekleyen etkinlikler: onaylayın, veya bir gerekçeyle geri gönderin.',
     'nav.venues.label': 'Mekanlar',
     'nav.venues.description': 'Etkinliklerin yapıldığı salonlar ve her birinin kaç kişi aldığı.',
     'nav.categories.label': 'Kategoriler',
-    'nav.categories.description': 'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
+    'nav.categories.description':
+      'Etkinliklerin altına girdiği başlıklar; katılımcılar bunlarla filtreliyor.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
     'nav.reports.label': 'Raporlar',
@@ -672,7 +814,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.venueHint': '{address} · {capacity} kişi kapasiteli',
     'eventForm.targetAudience': 'Hedef kitle',
     'eventForm.targetAudiencePlaceholder': 'Junior yazılımcılar',
-    'eventForm.targetAudienceHint': 'Sadece açıklama istemek için kullanılır. Etkinlikle birlikte kaydedilmez.',
+    'eventForm.targetAudienceHint':
+      'Sadece açıklama istemek için kullanılır. Etkinlikle birlikte kaydedilmez.',
     'eventForm.notes': 'Açıklama için notlar',
     'eventForm.notesPlaceholder': 'Uygulamalı oturumlar, laptop getirin',
     'eventForm.description': 'Açıklama',
@@ -687,8 +830,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.requiredError': 'Bu alanı doldurun.',
     'eventForm.endsBeforeStart': 'Etkinlik, başladığı andan sonra bitmeli.',
     'eventForm.registrationClosesBeforeItOpens': 'Kayıt, açıldığı andan sonra kapanmalı.',
-    'eventForm.registrationClosesAfterStart':
-      'Etkinlik başladıktan sonra kayıt açık kalamaz.',
+    'eventForm.registrationClosesAfterStart': 'Etkinlik başladıktan sonra kayıt açık kalamaz.',
     'eventForm.capacityRequiredError': 'En az 1 olacak şekilde bir kapasite girin.',
     'eventForm.price': 'Bilet fiyatı (₺)',
     'eventForm.priceError': '0 veya daha büyük bir fiyat girin. 0, etkinliğin ücretsiz olduğu anlamına gelir.',
@@ -718,8 +860,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.saveAsDraft': 'Taslak olarak kaydet',
     'eventForm.saveAndSubmitForApproval': 'Kaydet ve onaya gönder',
     'eventForm.clash': '{venue}, bu saatlerde zaten "{title}" tarafından kullanılıyor.',
-    'eventForm.readOnly': '{status} durumundaki bir etkinlik düzenlenemez. Burada salt okunur gösteriliyor.',
-    'eventForm.submitFailed': 'Değişiklikleriniz taslak olarak kaydedildi, ancak onaya gönderilemedi: {detail}',
+    'eventForm.readOnly':
+      '{status} durumundaki bir etkinlik düzenlenemez. Burada salt okunur gösteriliyor.',
+    'eventForm.submitFailed':
+      'Değişiklikleriniz taslak olarak kaydedildi, ancak onaya gönderilemedi: {detail}',
     'eventForm.submitFailedFallback': 'mekan veya kapasite reddedildi.',
     'eventForm.genericSaveError': 'Etkinlik kaydedilemedi.',
 
@@ -800,6 +944,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Mekan',
     'eventDetail.price': 'Fiyat',
     'event.free': 'Ücretsiz',
+    'eventList.minPrice': 'En az ₺',
+    'eventList.maxPrice': 'En çok ₺',
+    'eventList.timeframe': 'Ne zaman',
+    'eventList.anyTime': 'Her zaman',
+    'eventList.upcoming': 'Yaklaşan',
+    'eventList.past': 'Geçmiş',
+    'eventList.priceRangeInverted': 'En yüksek fiyat, en düşüğün altında olamaz.',
+    'eventList.priceNegative': 'Fiyat negatif olamaz.',
+    'eventList.priceNotANumber': 'Fiyat filtresi sayı olmalı.',
+    'eventList.filterRefused': 'Bu filtreler reddedildi. Fiyat aralığını kontrol edin.',
     'eventDetail.capacity': 'Kapasite',
     'eventDetail.capacityValue': 'Salondaki {venueCapacity} yerin {capacity} tanesi',
     'eventDetail.edit': 'Bu etkinliği düzenle',
@@ -868,13 +1022,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Almanya',
     'dashboard.slice.Russia': 'Rusya',
     'dashboard.slice.Italia': 'İtalya',
+    'dashboard.slice.France': 'Fransa',
     'dashboard.slice.Other': 'Diğer',
     'dashboard.slice.Under18': '18 yaş altı',
     'dashboard.slice.Age18to24': '18–24',
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Unutulmaz bir gece, bir tık uzağında.',
+    'dashboard.slice.Age55Plus': '55+',
+    'eventList.slogan': 'Unutulmaz bir gece, bir tık uzağında.',
 
     'venues.title': 'Mekanlar',
     'venues.lead':
@@ -958,6 +1114,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': '{position}. sırada',
     'myTickets.leave': 'Ayrıl',
     'myTickets.leaving': 'Ayrılıyor…',
+    'myTickets.ticketCountOne': '{count} bilet',
+    'myTickets.ticketCountOther': '{count} bilet',
     'ticketStatus.Active': 'Aktif',
     'ticketStatus.Cancelled': 'İptal edildi',
     'ticketStatus.CheckedIn': 'Giriş yapıldı',
@@ -978,7 +1136,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'forgotPassword.success':
       'Bu e-postaya ait bir hesap varsa, şifreyi sıfırlamanız için bir bağlantı gönderdik. Gelen kutunuzu kontrol edin.',
     'forgotPassword.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
-    'forgotPassword.errorRateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
+    'forgotPassword.errorRateLimited':
+      'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
     'forgotPassword.backToSignIn': 'Girişe dön',
 
     'resetPassword.title': 'Şifreyi sıfırla',
@@ -991,15 +1150,116 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.submit': 'Şifreyi sıfırla',
     'resetPassword.submitting': 'Sıfırlanıyor…',
     'resetPassword.success': 'Şifreniz sıfırlandı. Artık giriş yapabilirsiniz.',
-    'resetPassword.errorInvalidToken': 'Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bir tane isteyin.',
+    'resetPassword.errorInvalidToken':
+      'Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bir tane isteyin.',
     'resetPassword.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
     'resetPassword.signInLink': 'Giriş yap',
     'resetPassword.missingToken':
       'Bu bağlantıda sıfırlama anahtarı eksik. Giriş sayfasından yeni bir tane isteyin.',
-    'resetPassword.requestNewLink': 'Yeni bağlantı iste',  },
+    'resetPassword.requestNewLink': 'Yeni bağlantı iste',
+
+    'feedback.form.title': 'Geri bildirim bırakın',
+    'feedback.form.unavailable': 'Bu etkinliği ancak bittikten sonra değerlendirebilirsiniz.',
+    'feedback.form.submitted':
+      'Teşekkürler. Geri bildiriminiz kaydedildi; bir etkinlik yalnızca bir kez değerlendirilebilir.',
+    'feedback.form.rating': 'Puanınız',
+    'feedback.form.ratingRequired': '1 ile 5 arasında bir yıldız seçin.',
+    'feedback.form.comment': 'Yorum (isteğe bağlı)',
+    'feedback.form.commentPlaceholder': 'Ne iyi gitti, neyi değiştirirdiniz?',
+    'feedback.form.submit': 'Geri bildirimi gönder',
+    'feedback.form.submitting': 'Kaydediliyor...',
+    'feedback.form.errorInvalid':
+      'Lütfen 1 ile 5 arasında bir puan seçin ve yorumu 2000 karakterin altında tutun.',
+    'feedback.form.errorSessionExpired':
+      'Oturumunuz sona erdi. Geri bildirim bırakmak için yeniden giriş yapın.',
+    'feedback.form.errorNotRegistered':
+      'Bu etkinliği yalnızca kayıt olmuş bir katılımcı değerlendirebilir.',
+    'feedback.form.errorEventGone': 'Bu etkinlik artık mevcut değil.',
+    'feedback.form.errorNotAllowed': 'Bu etkinlik şu anda değerlendirilemez.',
+    'feedback.form.errorOffline': 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+    'feedback.form.errorGeneric':
+      'Geri bildiriminiz kaydedilirken bir sorun oluştu. Lütfen tekrar deneyin.',
+
+    'feedback.panel.title': 'Geri bildirim',
+    'feedback.panel.empty': 'Henüz geri bildirim yok. Etkinlik tamamlandığında bırakılabilir.',
+    'feedback.panel.averageRating': 'Ortalama puan',
+    'feedback.panel.responseOne': '{count} yanıt',
+    'feedback.panel.responseMany': '{count} yanıt',
+    'feedback.panel.loading': 'Yükleniyor...',
+    'feedback.panel.summaryTitle': 'Özet',
+    'feedback.panel.summaryNote':
+      'Aşağıdaki yorumların oluşturulmuş bir özeti; yorumlar olduğu gibi duruyor.',
+    'feedback.panel.hideSummary': 'Özeti gizle',
+    'feedback.panel.tryAgain': 'Tekrar dene',
+    'feedback.panel.summaryPitch':
+      'Yorumları kısa bir metne indirin. Orijinaller yazıldığı gibi kalır.',
+    'feedback.panel.summarise': 'Yorumları özetle',
+    'feedback.panel.summarising': 'Yorumlar okunuyor...',
+    'feedback.panel.commentsTitle': 'Yorumlar',
+    'feedback.panel.loadingPage': '{page}. sayfa yükleniyor...',
+    'feedback.panel.emptyPage': '{page}. sayfada hiçbir şey yok.',
+    'feedback.panel.noComments':
+      'Henüz yorum yok. Etkinlik tamamlandığında bir katılımcı yorum bırakabilir.',
+    'feedback.panel.backToFirstPage': '1. sayfaya dön',
+    'feedback.panel.ratingLabel': 'Puan',
+    'feedback.panel.ratingOnly': 'Yalnızca puan, yorum yok.',
+    'feedback.panel.commentPages': 'Yorum sayfaları',
+    'feedback.panel.previous': 'Önceki',
+    'feedback.panel.next': 'Sonraki',
+    'feedback.panel.pageStatus': 'Sayfa {page} / {total}',
+    'feedback.panel.errorSessionExpired': 'Oturumunuz sona erdi. Yeniden giriş yapın.',
+    'feedback.panel.errorNotOrganizer':
+      'Yalnızca kendi düzenlediğiniz etkinliklerin geri bildirimlerini okuyabilirsiniz.',
+    'feedback.panel.errorEventGone': 'Bu etkinlik mevcut değil.',
+    'feedback.panel.errorOffline': 'Sunucuya ulaşılamadı.',
+    'feedback.panel.errorGeneric': 'Geri bildirimler yüklenemedi.',
+
+    'assistant.failureDisabled': 'Yazma asistanı bu sunucuda yapılandırılmamış.',
+
+    'assistant.failureTimeout':
+      'Asistan yanıt vermekte çok gecikti. Tekrar deneyin ya da kendiniz yazın.',
+
+    'assistant.failureProviderError': 'Asistan şu anda kullanılamıyor. Çalışmanız etkilenmedi.',
+
+    'assistant.failureRateLimited': 'Asistan meşgul. Biraz bekleyip tekrar deneyin.',
+
+    'assistant.failureEmptyResponse':
+      'Asistan boş döndü. Birkaç ayrıntı daha ekleyip tekrar deneyin.',
+
+    'assistant.failureNothingToProcess': 'Henüz özetlenecek yorum yok.',
+
+    'assistant.failureGeneric': 'Asistan bu sefer yardımcı olamadı. Çalışmanız etkilenmedi.',
+
+    'starRating.defaultLabel': 'Puan',
+
+    'starRating.value': '5 üzerinden {value}',
+
+    'starRating.labelledValue': '{label}: 5 üzerinden {value}',
+  },
 
   de: {
     'header.searchPlaceholder': 'Veranstaltungen suchen…',
+
+    'checkout.payment.simulationNotice':
+      'Dies ist eine Simulation. Es wird keine echte Zahlung ausgeführt, und Kartendaten verlassen Ihren Browser nie.',
+    'checkout.payment.title': 'Zahlung',
+    'checkout.payment.cardNumber': 'Kartennummer',
+    'checkout.payment.cardholder': 'Name auf der Karte',
+    'checkout.payment.expiry': 'Gültig bis (MM/JJ)',
+    'checkout.payment.cvv': 'Prüfziffer',
+    'checkout.payment.pay': '{total} bezahlen',
+    'checkout.payment.paying': 'Zahlung läuft…',
+    'checkout.payment.cancel': 'Abbrechen',
+    'checkout.payment.showTestCards': 'Testkarten anzeigen',
+    'checkout.payment.hideTestCards': 'Testkarten ausblenden',
+    'checkout.payment.error.cardNumber': 'Diese Kartennummer ist ungültig.',
+    'checkout.payment.error.cardholder': 'Geben Sie den auf der Karte aufgedruckten Namen ein.',
+    'checkout.payment.error.expiry': 'Geben Sie ein gültiges, noch nicht abgelaufenes Datum ein.',
+    'checkout.payment.error.cvv': 'Die Prüfziffer besteht aus drei oder vier Ziffern auf der Karte.',
+    'checkout.payment.outcome.approved': 'Genehmigt',
+    'checkout.payment.outcome.declined': 'Abgelehnt',
+    'checkout.payment.outcome.expiredCard': 'Karte abgelaufen',
+    'checkout.payment.outcome.providerError': 'Anbieterfehler',
     'header.search': 'Suchen',
     'header.allCategories': 'Alle Kategorien',
     'header.allCities': 'Alle Städte',
@@ -1139,9 +1399,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.description':
       'Veranstaltungen, die auf eine Entscheidung warten: freigeben oder mit Begründung zurücksenden.',
     'nav.venues.label': 'Veranstaltungsorte',
-    'nav.venues.description': 'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
+    'nav.venues.description':
+      'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
     'nav.categories.label': 'Kategorien',
-    'nav.categories.description': 'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
+    'nav.categories.description':
+      'Wonach Veranstaltungen eingeordnet und von Teilnehmenden gefiltert werden.',
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ihr Name und Ihre E-Mail-Adresse.',
     'nav.reports.label': 'Berichte',
@@ -1182,8 +1444,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.capacityError': '{venue} fasst {capacity} Personen. Dies wird abgelehnt.',
     'eventForm.requiredError': 'Bitte ausfüllen.',
     'eventForm.endsBeforeStart': 'Eine Veranstaltung muss nach ihrem Beginn enden.',
-    'eventForm.registrationClosesBeforeItOpens':
-      'Die Anmeldung muss nach ihrer Öffnung schließen.',
+    'eventForm.registrationClosesBeforeItOpens': 'Die Anmeldung muss nach ihrer Öffnung schließen.',
     'eventForm.registrationClosesAfterStart':
       'Die Anmeldung darf nach Beginn der Veranstaltung nicht offen bleiben.',
     'eventForm.capacityRequiredError': 'Geben Sie eine Kapazität von mindestens 1 ein.',
@@ -1201,7 +1462,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.attendeeDetailsLocked':
       'Diese Auswahl wurde mit dem Einreichen der Veranstaltung festgelegt, denn die Tickets werden darauf ausgestellt. Schickt eine Administratorin oder ein Administrator die Veranstaltung zurück in den Entwurf, ist sie wieder änderbar.',
     'eventForm.attendeeAlways': 'Wird immer erfasst — auf einem Ticket muss ein Name stehen.',
-    'eventForm.attendeeDateOfBirthNote': 'Wird als Geburtsdatum erfasst, damit das Alter nie veraltet.',
+    'eventForm.attendeeDateOfBirthNote':
+      'Wird als Geburtsdatum erfasst, damit das Alter nie veraltet.',
     'eventForm.attendeeIdNumberNote':
       'Nur dieses Häkchen führt dazu, dass überhaupt jemand nach einer Ausweisnummer gefragt wird. Sie wird nur für diese Veranstaltung gespeichert, nie vollständig angezeigt und weder in Diagrammen noch in Exporten verwendet.',
 
@@ -1307,6 +1569,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Veranstaltungsort',
     'eventDetail.price': 'Preis',
     'event.free': 'Kostenlos',
+    'eventList.minPrice': 'Min ₺',
+    'eventList.maxPrice': 'Max ₺',
+    'eventList.timeframe': 'Wann',
+    'eventList.anyTime': 'Jederzeit',
+    'eventList.upcoming': 'Bevorstehend',
+    'eventList.past': 'Vergangen',
+    'eventList.priceRangeInverted': 'Der Höchstpreis darf nicht unter dem Mindestpreis liegen.',
+    'eventList.priceNegative': 'Ein Preis darf nicht negativ sein.',
+    'eventList.priceNotANumber': 'Der Preisfilter muss eine Zahl sein.',
+    'eventList.filterRefused': 'Diese Filter wurden abgelehnt. Prüfe die Preisspanne.',
     'eventDetail.capacity': 'Kapazität',
     'eventDetail.capacityValue': '{capacity} von {venueCapacity} Plätzen im Raum',
     'eventDetail.edit': 'Diese Veranstaltung bearbeiten',
@@ -1314,11 +1586,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventList.seats': '{count} Plätze',
 
     'checkIn.title': 'Check-in',
-    'checkIn.lead': 'Scannen Sie den Ticket-QR, oder geben Sie den Code ein, wenn keine Kamera da ist.',
+    'checkIn.lead':
+      'Scannen Sie den Ticket-QR, oder geben Sie den Code ein, wenn keine Kamera da ist.',
     'checkIn.completed': 'Check-in abgeschlossen',
     'checkIn.startingCamera': 'Kamera wird gestartet…',
     'checkIn.retryCamera': 'Kamera erneut versuchen',
-    'checkIn.manualLead': 'Geben Sie die Ticketnummer oder das QR-Token ein, um die Person einzulassen.',
+    'checkIn.manualLead':
+      'Geben Sie die Ticketnummer oder das QR-Token ein, um die Person einzulassen.',
     'checkIn.codeLabel': 'Ticketcode',
     'checkIn.codePlaceholder': 'QR-Token oder Ticketnummer',
     'checkIn.admit': 'Einlassen',
@@ -1331,8 +1605,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkIn.error.notAdmitted': 'Nicht eingelassen',
     'checkIn.camera.denied':
       'Kamerazugriff wurde verweigert. Erlauben Sie ihn im Browser, oder geben Sie den Ticketcode unten ein.',
-    'checkIn.camera.missing': 'Auf diesem Gerät wurde keine Kamera gefunden. Geben Sie den Ticketcode unten ein.',
-    'checkIn.camera.failed': 'Die Kamera konnte nicht gestartet werden. Geben Sie den Ticketcode unten ein.',
+    'checkIn.camera.missing':
+      'Auf diesem Gerät wurde keine Kamera gefunden. Geben Sie den Ticketcode unten ein.',
+    'checkIn.camera.failed':
+      'Die Kamera konnte nicht gestartet werden. Geben Sie den Ticketcode unten ein.',
 
     'dashboard.lead': 'Live-Zähler an der Tür. Sie bewegen sich, sobald jemand eincheckt.',
     'dashboard.live': 'Live',
@@ -1357,7 +1633,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.exportPreparing': 'Wird vorbereitet…',
     'dashboard.exportFailed': 'Die Teilnehmendenliste konnte nicht exportiert werden.',
     'dashboard.distLabel': 'Anmeldungsverteilung',
-    'dashboard.distLead': 'Stand dieses Seitenaufrufs. Die Diagramme bewegen sich nicht, wenn sich jemand anmeldet.',
+    'dashboard.distLead':
+      'Stand dieses Seitenaufrufs. Die Diagramme bewegen sich nicht, wenn sich jemand anmeldet.',
     'dashboard.previous': 'Zurück',
     'dashboard.next': 'Weiter',
     'dashboard.previousChart': 'Vorheriges Diagramm',
@@ -1375,13 +1652,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Deutschland',
     'dashboard.slice.Russia': 'Russland',
     'dashboard.slice.Italia': 'Italia',
+    'dashboard.slice.France': 'Frankreich',
     'dashboard.slice.Other': 'Andere',
     'dashboard.slice.Under18': 'Unter 18',
     'dashboard.slice.Age18to24': '18–24',
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Dein nächster unvergesslicher Abend, nur einen Klick entfernt.',
+    'dashboard.slice.Age55Plus': '55+',
+    'eventList.slogan': 'Dein nächster unvergesslicher Abend, nur einen Klick entfernt.',
 
     'venues.title': 'Veranstaltungsorte',
     'venues.lead':
@@ -1403,7 +1682,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'venues.loadFailed':
       'Die Veranstaltungsorte konnten nicht geladen werden. Versuchen Sie es in Kürze erneut.',
     'venues.loading': 'Wird geladen…',
-    'venues.empty': 'Noch keine Veranstaltungsorte. Der erste wird über das Formular oben hinzugefügt.',
+    'venues.empty':
+      'Noch keine Veranstaltungsorte. Der erste wird über das Formular oben hinzugefügt.',
     'venues.captionCount': '{count} {unit}, alphabetisch.',
     'venues.unitSingular': 'Veranstaltungsort',
     'venues.unitPlural': 'Veranstaltungsorte',
@@ -1471,6 +1751,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': 'Platz {position}',
     'myTickets.leave': 'Verlassen',
     'myTickets.leaving': 'Wird verlassen…',
+    'myTickets.ticketCountOne': '{count} Ticket',
+    'myTickets.ticketCountOther': '{count} Tickets',
     'ticketStatus.Active': 'Aktiv',
     'ticketStatus.Cancelled': 'Storniert',
     'ticketStatus.CheckedIn': 'Eingecheckt',
@@ -1490,8 +1772,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'forgotPassword.submitting': 'Wird gesendet…',
     'forgotPassword.success':
       'Falls für diese E-Mail-Adresse ein Konto besteht, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihren Posteingang.',
-    'forgotPassword.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
-    'forgotPassword.errorRateLimited': 'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
+    'forgotPassword.errorGeneric':
+      'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'forgotPassword.errorRateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
     'forgotPassword.backToSignIn': 'Zurück zur Anmeldung',
 
     'resetPassword.title': 'Passwort zurücksetzen',
@@ -1504,15 +1788,122 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.submit': 'Passwort zurücksetzen',
     'resetPassword.submitting': 'Wird zurückgesetzt…',
     'resetPassword.success': 'Ihr Passwort wurde zurückgesetzt. Sie können sich jetzt anmelden.',
-    'resetPassword.errorInvalidToken': 'Dieser Link ist ungültig oder abgelaufen. Fordern Sie einen neuen an.',
-    'resetPassword.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'resetPassword.errorInvalidToken':
+      'Dieser Link ist ungültig oder abgelaufen. Fordern Sie einen neuen an.',
+    'resetPassword.errorGeneric':
+      'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
     'resetPassword.signInLink': 'Anmelden',
     'resetPassword.missingToken':
       'Diesem Link fehlt das Reset-Token. Fordern Sie einen neuen von der Anmeldeseite an.',
-    'resetPassword.requestNewLink': 'Neuen Link anfordern',  },
+    'resetPassword.requestNewLink': 'Neuen Link anfordern',
+
+    'feedback.form.title': 'Feedback geben',
+    'feedback.form.unavailable': 'Sie können diese Veranstaltung bewerten, sobald sie beendet ist.',
+    'feedback.form.submitted':
+      'Vielen Dank. Ihr Feedback wurde gespeichert, und eine Veranstaltung kann nur einmal bewertet werden.',
+    'feedback.form.rating': 'Ihre Bewertung',
+    'feedback.form.ratingRequired': 'Wählen Sie zwischen 1 und 5 Sternen.',
+    'feedback.form.comment': 'Kommentar (optional)',
+    'feedback.form.commentPlaceholder': 'Was hat funktioniert, und was würden Sie ändern?',
+    'feedback.form.submit': 'Feedback senden',
+    'feedback.form.submitting': 'Wird gespeichert...',
+    'feedback.form.errorInvalid':
+      'Bitte wählen Sie eine Bewertung zwischen 1 und 5 und halten Sie den Kommentar unter 2000 Zeichen.',
+    'feedback.form.errorSessionExpired':
+      'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um Feedback zu geben.',
+    'feedback.form.errorNotRegistered':
+      'Nur ein Teilnehmer, der sich für diese Veranstaltung angemeldet hat, kann sie bewerten.',
+    'feedback.form.errorEventGone': 'Diese Veranstaltung existiert nicht mehr.',
+    'feedback.form.errorNotAllowed': 'Diese Veranstaltung kann derzeit nicht bewertet werden.',
+    'feedback.form.errorOffline':
+      'Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    'feedback.form.errorGeneric':
+      'Beim Speichern Ihres Feedbacks ist etwas schiefgegangen. Bitte versuchen Sie es erneut.',
+
+    'feedback.panel.title': 'Feedback',
+    'feedback.panel.empty':
+      'Noch kein Feedback. Es kann abgegeben werden, sobald die Veranstaltung abgeschlossen ist.',
+    'feedback.panel.averageRating': 'Durchschnittliche Bewertung',
+    'feedback.panel.responseOne': '{count} Antwort',
+    'feedback.panel.responseMany': '{count} Antworten',
+    'feedback.panel.loading': 'Wird geladen...',
+    'feedback.panel.summaryTitle': 'Zusammenfassung',
+    'feedback.panel.summaryNote':
+      'Ein generierter Überblick über die Kommentare unten, die unverändert bleiben.',
+    'feedback.panel.hideSummary': 'Zusammenfassung ausblenden',
+    'feedback.panel.tryAgain': 'Erneut versuchen',
+    'feedback.panel.summaryPitch':
+      'Fasst die Kommentare zu einem kurzen Text zusammen. Die Originale bleiben genau so, wie sie geschrieben wurden.',
+    'feedback.panel.summarise': 'Bewertungen zusammenfassen',
+    'feedback.panel.summarising': 'Kommentare werden gelesen...',
+    'feedback.panel.commentsTitle': 'Kommentare',
+    'feedback.panel.loadingPage': 'Seite {page} wird geladen...',
+    'feedback.panel.emptyPage': 'Auf Seite {page} ist nichts.',
+    'feedback.panel.noComments':
+      'Noch keine Kommentare. Ein Teilnehmer kann einen abgeben, sobald die Veranstaltung abgeschlossen ist.',
+    'feedback.panel.backToFirstPage': 'Zurück zu Seite 1',
+    'feedback.panel.ratingLabel': 'Bewertung',
+    'feedback.panel.ratingOnly': 'Nur Bewertung, kein Kommentar.',
+    'feedback.panel.commentPages': 'Kommentarseiten',
+    'feedback.panel.previous': 'Zurück',
+    'feedback.panel.next': 'Weiter',
+    'feedback.panel.pageStatus': 'Seite {page} von {total}',
+    'feedback.panel.errorSessionExpired': 'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an.',
+    'feedback.panel.errorNotOrganizer':
+      'Sie können nur Feedback zu Veranstaltungen lesen, die Sie organisieren.',
+    'feedback.panel.errorEventGone': 'Diese Veranstaltung existiert nicht.',
+    'feedback.panel.errorOffline': 'Der Server war nicht erreichbar.',
+    'feedback.panel.errorGeneric': 'Feedback konnte nicht geladen werden.',
+
+    'assistant.failureDisabled': 'Der Schreibassistent ist auf diesem Server nicht konfiguriert.',
+
+    'assistant.failureTimeout':
+      'Der Assistent hat zu lange gebraucht. Versuchen Sie es erneut, oder schreiben Sie es selbst.',
+
+    'assistant.failureProviderError':
+      'Der Assistent ist derzeit nicht verfügbar. Ihre Arbeit ist davon nicht betroffen.',
+
+    'assistant.failureRateLimited':
+      'Der Assistent ist ausgelastet. Warten Sie einen Moment und versuchen Sie es erneut.',
+
+    'assistant.failureEmptyResponse':
+      'Der Assistent hat nichts zurückgegeben. Versuchen Sie es mit ein paar mehr Angaben erneut.',
+
+    'assistant.failureNothingToProcess': 'Es gibt noch keine Kommentare zum Zusammenfassen.',
+
+    'assistant.failureGeneric':
+      'Der Assistent konnte diesmal nicht helfen. Ihre Arbeit ist davon nicht betroffen.',
+
+    'starRating.defaultLabel': 'Bewertung',
+
+    'starRating.value': '{value} von 5',
+
+    'starRating.labelledValue': '{label}: {value} von 5',
+  },
 
   ru: {
     'header.searchPlaceholder': 'Поиск мероприятий…',
+
+    'checkout.payment.simulationNotice':
+      'Это симуляция. Реальный платёж не проводится, и данные карты никогда не покидают ваш браузер.',
+    'checkout.payment.title': 'Оплата',
+    'checkout.payment.cardNumber': 'Номер карты',
+    'checkout.payment.cardholder': 'Имя на карте',
+    'checkout.payment.expiry': 'Срок действия (ММ/ГГ)',
+    'checkout.payment.cvv': 'CVV',
+    'checkout.payment.pay': 'Оплатить {total}',
+    'checkout.payment.paying': 'Оплата…',
+    'checkout.payment.cancel': 'Отмена',
+    'checkout.payment.showTestCards': 'Показать тестовые карты',
+    'checkout.payment.hideTestCards': 'Скрыть тестовые карты',
+    'checkout.payment.error.cardNumber': 'Этот номер карты недействителен.',
+    'checkout.payment.error.cardholder': 'Введите имя, указанное на карте.',
+    'checkout.payment.error.expiry': 'Введите действительный, ещё не истёкший срок.',
+    'checkout.payment.error.cvv': 'CVV — это три или четыре цифры на карте.',
+    'checkout.payment.outcome.approved': 'Одобрено',
+    'checkout.payment.outcome.declined': 'Отклонено',
+    'checkout.payment.outcome.expiredCard': 'Срок карты истёк',
+    'checkout.payment.outcome.providerError': 'Ошибка провайдера',
     'header.search': 'Поиск',
     'header.allCategories': 'Все категории',
     'header.allCities': 'Все города',
@@ -1565,8 +1956,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'signUp.email': 'Эл. почта',
     'signUp.emailInvalid': 'Введите действительный адрес электронной почты.',
     'signUp.password': 'Пароль',
-    'signUp.passwordRule':
-      'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
+    'signUp.passwordRule': 'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
     'signUp.confirmPassword': 'Подтвердите пароль',
     'signUp.passwordsMismatch': 'Пароли не совпадают.',
     'signUp.submit': 'Зарегистрироваться',
@@ -1623,8 +2013,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.current': 'Текущий пароль',
     'password.currentRequired': 'Текущий пароль обязателен.',
     'password.new': 'Новый пароль',
-    'password.newRule':
-      'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
+    'password.newRule': 'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
     'password.confirm': 'Подтвердите новый пароль',
     'password.mismatch': 'Пароли не совпадают.',
     'password.submit': 'Изменить пароль',
@@ -1713,7 +2102,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.attendeeDetailsLocked':
       'Набор зафиксирован в момент отправки события на согласование: билеты выпускаются именно по нему. Если администратор вернёт событие в черновик, набор снова можно будет изменить.',
     'eventForm.attendeeAlways': 'Собирается всегда — на билете должно быть имя.',
-    'eventForm.attendeeDateOfBirthNote': 'Собирается как дата рождения, поэтому возраст никогда не устаревает.',
+    'eventForm.attendeeDateOfBirthNote':
+      'Собирается как дата рождения, поэтому возраст никогда не устаревает.',
     'eventForm.attendeeIdNumberNote':
       'Только этот флажок приводит к тому, что у кого-либо запрашивают номер документа. Он хранится только для этого события, никогда не показывается целиком и не попадает ни в диаграммы, ни в выгрузки.',
 
@@ -1738,7 +2128,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.generating': 'Пишем черновик...',
     'assistant.fillFirst': 'Сначала заполните название и категорию.',
     'assistant.tryAgain': 'Попробовать снова',
-    'assistant.suggestedLabel': 'Предложенное описание — свободно редактируйте перед использованием',
+    'assistant.suggestedLabel':
+      'Предложенное описание — свободно редактируйте перед использованием',
     'assistant.useThisText': 'Использовать этот текст',
     'assistant.discard': 'Отклонить',
     'assistant.disclaimer':
@@ -1780,7 +2171,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'adminApprovals.lead':
       'Эти мероприятия ждут решения. Утверждение публикует их; возврат отправляет организатору как черновик.',
     'adminApprovals.loading': 'Загрузка…',
-    'adminApprovals.loadFailed': 'Не удалось загрузить очередь. Повторите попытку через некоторое время.',
+    'adminApprovals.loadFailed':
+      'Не удалось загрузить очередь. Повторите попытку через некоторое время.',
     'adminApprovals.empty': 'Нет мероприятий, ожидающих решения.',
     'adminApprovals.submittedBy': 'Отправил(а): {name}',
     'adminApprovals.venueCapacity': '{venue} · {capacity} мест',
@@ -1792,15 +2184,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'adminApprovals.previous': 'Назад',
     'adminApprovals.next': 'Вперёд',
     'adminApprovals.pageOf': 'Страница {page} из {total} мероприятий',
-    'adminApprovals.actionFailedGeneric':
-      'Это не сработало. Обновите страницу и попробуйте снова.',
+    'adminApprovals.actionFailedGeneric': 'Это не сработало. Обновите страницу и попробуйте снова.',
 
     'eventList.title': 'Мероприятия',
     'eventList.search': 'Поиск',
     'eventList.searchPlaceholder': 'Поиск по названию',
     'eventList.category': 'Категория',
     'eventList.city': 'Город',
-    'eventList.loadFailed': 'Не удалось загрузить список мероприятий. Повторите попытку через некоторое время.',
+    'eventList.loadFailed':
+      'Не удалось загрузить список мероприятий. Повторите попытку через некоторое время.',
     'eventList.loading': 'Загрузка мероприятий…',
     'eventList.empty': 'Нет мероприятий, соответствующих вашему запросу.',
 
@@ -1815,6 +2207,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Площадка',
     'eventDetail.price': 'Цена',
     'event.free': 'Бесплатно',
+    'eventList.minPrice': 'От ₺',
+    'eventList.maxPrice': 'До ₺',
+    'eventList.timeframe': 'Когда',
+    'eventList.anyTime': 'Любое время',
+    'eventList.upcoming': 'Предстоящие',
+    'eventList.past': 'Прошедшие',
+    'eventList.priceRangeInverted': 'Верхняя граница цены не может быть ниже нижней.',
+    'eventList.priceNegative': 'Цена не может быть отрицательной.',
+    'eventList.priceNotANumber': 'Фильтр цены должен быть числом.',
+    'eventList.filterRefused': 'Эти фильтры отклонены. Проверьте диапазон цен.',
     'eventDetail.capacity': 'Вместимость',
     'eventDetail.capacityValue': '{capacity} из {venueCapacity} мест в зале',
     'eventDetail.edit': 'Редактировать мероприятие',
@@ -1865,7 +2267,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.exportPreparing': 'Подготовка…',
     'dashboard.exportFailed': 'Не удалось экспортировать список участников.',
     'dashboard.distLabel': 'Распределение регистраций',
-    'dashboard.distLead': 'На момент загрузки страницы. Графики не обновляются при новой регистрации.',
+    'dashboard.distLead':
+      'На момент загрузки страницы. Графики не обновляются при новой регистрации.',
     'dashboard.previous': 'Назад',
     'dashboard.next': 'Далее',
     'dashboard.previousChart': 'Предыдущий график',
@@ -1883,13 +2286,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Deutschland',
     'dashboard.slice.Russia': 'Россия',
     'dashboard.slice.Italia': 'Italia',
+    'dashboard.slice.France': 'Франция',
     'dashboard.slice.Other': 'Другое',
     'dashboard.slice.Under18': 'До 18',
     'dashboard.slice.Age18to24': '18–24',
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'Твой следующий незабываемый вечер — в один клик.',
+    'dashboard.slice.Age55Plus': '55+',
+    'eventList.slogan': 'Твой следующий незабываемый вечер — в один клик.',
 
     'venues.title': 'Площадки',
     'venues.lead':
@@ -1976,6 +2381,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': 'Место {position}',
     'myTickets.leave': 'Покинуть',
     'myTickets.leaving': 'Выход…',
+    'myTickets.ticketCountOne': '{count} билет',
+    'myTickets.ticketCountOther': '{count} билетов',
     'ticketStatus.Active': 'Активен',
     'ticketStatus.Cancelled': 'Отменён',
     'ticketStatus.CheckedIn': 'Отмечен на входе',
@@ -1996,7 +2403,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'forgotPassword.success':
       'Если аккаунт с таким email существует, мы отправили ссылку для сброса пароля. Проверьте почту.',
     'forgotPassword.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
-    'forgotPassword.errorRateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
+    'forgotPassword.errorRateLimited':
+      'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
     'forgotPassword.backToSignIn': 'Назад ко входу',
 
     'resetPassword.title': 'Сброс пароля',
@@ -2012,11 +2420,112 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.errorInvalidToken': 'Эта ссылка недействительна или истекла. Запросите новую.',
     'resetPassword.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
     'resetPassword.signInLink': 'Войти',
-    'resetPassword.missingToken': 'В этой ссылке отсутствует токен сброса. Запросите новую на странице входа.',
-    'resetPassword.requestNewLink': 'Запросить новую ссылку',  },
+    'resetPassword.missingToken':
+      'В этой ссылке отсутствует токен сброса. Запросите новую на странице входа.',
+    'resetPassword.requestNewLink': 'Запросить новую ссылку',
+
+    'feedback.form.title': 'Оставить отзыв',
+    'feedback.form.unavailable': 'Вы сможете оценить это мероприятие после его завершения.',
+    'feedback.form.submitted':
+      'Спасибо. Ваш отзыв сохранён, а мероприятие можно оценить только один раз.',
+    'feedback.form.rating': 'Ваша оценка',
+    'feedback.form.ratingRequired': 'Выберите от 1 до 5 звёзд.',
+    'feedback.form.comment': 'Комментарий (необязательно)',
+    'feedback.form.commentPlaceholder': 'Что удалось, а что вы бы изменили?',
+    'feedback.form.submit': 'Отправить отзыв',
+    'feedback.form.submitting': 'Сохранение...',
+    'feedback.form.errorInvalid':
+      'Выберите оценку от 1 до 5 и не превышайте 2000 символов в комментарии.',
+    'feedback.form.errorSessionExpired': 'Сессия истекла. Войдите снова, чтобы оставить отзыв.',
+    'feedback.form.errorNotRegistered':
+      'Оценить мероприятие может только зарегистрировавшийся участник.',
+    'feedback.form.errorEventGone': 'Это мероприятие больше не существует.',
+    'feedback.form.errorNotAllowed': 'Это мероприятие сейчас нельзя оценить.',
+    'feedback.form.errorOffline':
+      'Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.',
+    'feedback.form.errorGeneric': 'При сохранении отзыва что-то пошло не так. Попробуйте ещё раз.',
+
+    'feedback.panel.title': 'Отзывы',
+    'feedback.panel.empty': 'Отзывов пока нет. Их можно оставить после завершения мероприятия.',
+    'feedback.panel.averageRating': 'Средняя оценка',
+    'feedback.panel.responseOne': '{count} ответ',
+    'feedback.panel.responseMany': '{count} ответов',
+    'feedback.panel.loading': 'Загрузка...',
+    'feedback.panel.summaryTitle': 'Сводка',
+    'feedback.panel.summaryNote':
+      'Сгенерированный обзор комментариев ниже, которые остаются без изменений.',
+    'feedback.panel.hideSummary': 'Скрыть сводку',
+    'feedback.panel.tryAgain': 'Попробовать снова',
+    'feedback.panel.summaryPitch':
+      'Сжать комментарии до короткого текста. Оригиналы остаются в точности такими, как написаны.',
+    'feedback.panel.summarise': 'Обобщить отзывы',
+    'feedback.panel.summarising': 'Читаем комментарии...',
+    'feedback.panel.commentsTitle': 'Комментарии',
+    'feedback.panel.loadingPage': 'Загрузка страницы {page}...',
+    'feedback.panel.emptyPage': 'На странице {page} ничего нет.',
+    'feedback.panel.noComments':
+      'Комментариев пока нет. Участник сможет оставить его после завершения мероприятия.',
+    'feedback.panel.backToFirstPage': 'Назад на страницу 1',
+    'feedback.panel.ratingLabel': 'Оценка',
+    'feedback.panel.ratingOnly': 'Только оценка, без комментария.',
+    'feedback.panel.commentPages': 'Страницы комментариев',
+    'feedback.panel.previous': 'Назад',
+    'feedback.panel.next': 'Вперёд',
+    'feedback.panel.pageStatus': 'Страница {page} из {total}',
+    'feedback.panel.errorSessionExpired': 'Сессия истекла. Войдите снова.',
+    'feedback.panel.errorNotOrganizer':
+      'Вы можете читать отзывы только о мероприятиях, которые организуете.',
+    'feedback.panel.errorEventGone': 'Это мероприятие не существует.',
+    'feedback.panel.errorOffline': 'Не удалось связаться с сервером.',
+    'feedback.panel.errorGeneric': 'Не удалось загрузить отзывы.',
+
+    'assistant.failureDisabled': 'Помощник по написанию не настроен на этом сервере.',
+
+    'assistant.failureTimeout':
+      'Помощник отвечал слишком долго. Попробуйте снова или напишите сами.',
+
+    'assistant.failureProviderError': 'Помощник сейчас недоступен. На вашу работу это не влияет.',
+
+    'assistant.failureRateLimited': 'Помощник занят. Подождите немного и попробуйте снова.',
+
+    'assistant.failureEmptyResponse':
+      'Помощник вернул пустой ответ. Добавьте несколько деталей и попробуйте снова.',
+
+    'assistant.failureNothingToProcess': 'Пока нет комментариев для обобщения.',
+
+    'assistant.failureGeneric':
+      'На этот раз помощник не смог помочь. На вашу работу это не влияет.',
+
+    'starRating.defaultLabel': 'Оценка',
+
+    'starRating.value': '{value} из 5',
+
+    'starRating.labelledValue': '{label}: {value} из 5',
+  },
 
   it: {
     'header.searchPlaceholder': 'Cerca eventi…',
+
+    'checkout.payment.simulationNotice':
+      'Questa è una simulazione. Nessun pagamento reale viene effettuato e i dati della carta non lasciano mai il browser.',
+    'checkout.payment.title': 'Pagamento',
+    'checkout.payment.cardNumber': 'Numero della carta',
+    'checkout.payment.cardholder': 'Nome sulla carta',
+    'checkout.payment.expiry': 'Scadenza (MM/AA)',
+    'checkout.payment.cvv': 'CVV',
+    'checkout.payment.pay': 'Paga {total}',
+    'checkout.payment.paying': 'Pagamento in corso…',
+    'checkout.payment.cancel': 'Annulla',
+    'checkout.payment.showTestCards': 'Mostra le carte di prova',
+    'checkout.payment.hideTestCards': 'Nascondi le carte di prova',
+    'checkout.payment.error.cardNumber': 'Questo numero di carta non è valido.',
+    'checkout.payment.error.cardholder': 'Inserisci il nome stampato sulla carta.',
+    'checkout.payment.error.expiry': 'Inserisci una scadenza valida e non ancora passata.',
+    'checkout.payment.error.cvv': 'Il CVV è composto dalle tre o quattro cifre sulla carta.',
+    'checkout.payment.outcome.approved': 'Approvato',
+    'checkout.payment.outcome.declined': 'Rifiutato',
+    'checkout.payment.outcome.expiredCard': 'Carta scaduta',
+    'checkout.payment.outcome.providerError': 'Errore del fornitore',
     'header.search': 'Cerca',
     'header.allCategories': 'Tutte le categorie',
     'header.allCities': 'Tutte le città',
@@ -2127,8 +2636,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.current': 'Password attuale',
     'password.currentRequired': 'La password attuale è obbligatoria.',
     'password.new': 'Nuova password',
-    'password.newRule':
-      'Almeno 8 caratteri, con una lettera maiuscola, una minuscola e una cifra.',
+    'password.newRule': 'Almeno 8 caratteri, con una lettera maiuscola, una minuscola e una cifra.',
     'password.confirm': 'Conferma nuova password',
     'password.mismatch': 'Le password non coincidono.',
     'password.submit': 'Cambia password',
@@ -2155,9 +2663,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.approvals.description':
       'Eventi in attesa di una decisione: approvali o rimandali indietro con un motivo.',
     'nav.venues.label': 'Sedi',
-    'nav.venues.description': 'Le sale in cui si tengono gli eventi e quante persone ospita ciascuna.',
+    'nav.venues.description':
+      'Le sale in cui si tengono gli eventi e quante persone ospita ciascuna.',
     'nav.categories.label': 'Categorie',
-    'nav.categories.description': 'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
+    'nav.categories.description':
+      'Come sono classificati gli eventi e in base a cosa filtrano i partecipanti.',
     'nav.profile.label': 'Profilo',
     'nav.profile.description': 'Il tuo nome e il tuo indirizzo email.',
     'nav.reports.label': 'Report',
@@ -2195,7 +2705,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationCloses': 'Chiusura iscrizioni',
     'eventForm.registrationClosesHint': "Deve chiudersi entro l'inizio dell'evento.",
     'eventForm.capacity': 'Capienza',
-    'eventForm.capacityError': '{venue} ha una capienza di {capacity} persone. Questo verrà rifiutato.',
+    'eventForm.capacityError':
+      '{venue} ha una capienza di {capacity} persone. Questo verrà rifiutato.',
     'eventForm.requiredError': 'Compila questo campo.',
     'eventForm.endsBeforeStart': 'Un evento deve finire dopo il suo inizio.',
     'eventForm.registrationClosesBeforeItOpens':
@@ -2217,9 +2728,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.attendeeDetailsLocked':
       "La selezione è stata fissata quando l'evento è stato inviato per l'approvazione, perché i biglietti vengono emessi in base a essa. Se un amministratore riporta l'evento in bozza, torna modificabile.",
     'eventForm.attendeeAlways': 'Sempre raccolto: su un biglietto ci deve essere un nome.',
-    'eventForm.attendeeDateOfBirthNote': "Si raccoglie la data di nascita, così l'età non è mai obsoleta.",
+    'eventForm.attendeeDateOfBirthNote':
+      "Si raccoglie la data di nascita, così l'età non è mai obsoleta.",
     'eventForm.attendeeIdNumberNote':
-      "Solo questa casella fa sì che venga chiesto un numero di documento. Viene conservato solo per questo evento, non è mai mostrato per intero e non entra né nei grafici né nelle esportazioni.",
+      'Solo questa casella fa sì che venga chiesto un numero di documento. Viene conservato solo per questo evento, non è mai mostrato per intero e non entra né nei grafici né nelle esportazioni.',
 
     'attendeeField.FirstName': 'Nome',
     'attendeeField.Surname': 'Cognome',
@@ -2234,7 +2746,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.readOnly':
       'Un evento con stato {status} non può essere modificato. Qui è mostrato in sola lettura.',
     'eventForm.submitFailed':
-      "Le modifiche sono state salvate come bozza, ma non è stato possibile inviarle per approvazione: {detail}",
+      'Le modifiche sono state salvate come bozza, ma non è stato possibile inviarle per approvazione: {detail}',
     'eventForm.submitFailedFallback': 'la sede o la capienza sono state rifiutate.',
     'eventForm.genericSaveError': "Impossibile salvare l'evento.",
 
@@ -2280,7 +2792,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'adminApprovals.title': 'Approvazioni',
     'adminApprovals.lead':
-      'Questi eventi aspettano una decisione. Approvare li pubblica; rimandare indietro li restituisce all\'organizzatore come bozza.',
+      "Questi eventi aspettano una decisione. Approvare li pubblica; rimandare indietro li restituisce all'organizzatore come bozza.",
     'adminApprovals.loading': 'Caricamento…',
     'adminApprovals.loadFailed': 'Impossibile caricare la coda. Riprova tra poco.',
     'adminApprovals.empty': 'Nessun evento in attesa di una decisione.',
@@ -2289,7 +2801,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'adminApprovals.approve': 'Approva',
     'adminApprovals.reject': 'Rimanda indietro',
     'adminApprovals.reason': 'Motivo',
-    'adminApprovals.reasonPlaceholder': 'Cosa deve correggere l\'organizzatore?',
+    'adminApprovals.reasonPlaceholder': "Cosa deve correggere l'organizzatore?",
     'adminApprovals.reasonHint': 'Obbligatorio, al massimo {max} caratteri.',
     'adminApprovals.previous': 'Precedente',
     'adminApprovals.next': 'Successivo',
@@ -2316,6 +2828,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Luogo',
     'eventDetail.price': 'Prezzo',
     'event.free': 'Gratuito',
+    'eventList.minPrice': 'Min ₺',
+    'eventList.maxPrice': 'Max ₺',
+    'eventList.timeframe': 'Quando',
+    'eventList.anyTime': 'Sempre',
+    'eventList.upcoming': 'In programma',
+    'eventList.past': 'Passati',
+    'eventList.priceRangeInverted': 'Il prezzo massimo non può essere inferiore al minimo.',
+    'eventList.priceNegative': 'Un prezzo non può essere negativo.',
+    'eventList.priceNotANumber': 'Il filtro prezzo deve essere un numero.',
+    'eventList.filterRefused': 'Questi filtri sono stati rifiutati. Controlla la fascia di prezzo.',
     'eventDetail.capacity': 'Capienza',
     'eventDetail.capacityValue': '{capacity} posti su {venueCapacity} in sala',
     'eventDetail.edit': 'Modifica questo evento',
@@ -2323,11 +2845,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventList.seats': '{count} posti',
 
     'checkIn.title': 'Check-in',
-    'checkIn.lead': 'Scansiona il QR del biglietto, oppure digita il codice se la fotocamera non c’è.',
+    'checkIn.lead':
+      'Scansiona il QR del biglietto, oppure digita il codice se la fotocamera non c’è.',
     'checkIn.completed': 'Check-in completato',
     'checkIn.startingCamera': 'Avvio della fotocamera…',
     'checkIn.retryCamera': 'Riprova la fotocamera',
-    'checkIn.manualLead': 'Digita il numero del biglietto o il token QR per far entrare il titolare.',
+    'checkIn.manualLead':
+      'Digita il numero del biglietto o il token QR per far entrare il titolare.',
     'checkIn.codeLabel': 'Codice biglietto',
     'checkIn.codePlaceholder': 'Token QR o numero biglietto',
     'checkIn.admit': 'Fai entrare',
@@ -2340,8 +2864,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkIn.error.notAdmitted': 'Non ammesso',
     'checkIn.camera.denied':
       'Permesso fotocamera negato. Consenti nel browser, oppure digita il codice del biglietto qui sotto.',
-    'checkIn.camera.missing': 'Nessuna fotocamera su questo dispositivo. Digita il codice del biglietto qui sotto.',
-    'checkIn.camera.failed': 'Impossibile avviare la fotocamera. Digita il codice del biglietto qui sotto.',
+    'checkIn.camera.missing':
+      'Nessuna fotocamera su questo dispositivo. Digita il codice del biglietto qui sotto.',
+    'checkIn.camera.failed':
+      'Impossibile avviare la fotocamera. Digita il codice del biglietto qui sotto.',
 
     'dashboard.lead': 'Conteggi in diretta alla porta. Si muovono quando qualcuno fa il check-in.',
     'dashboard.live': 'Live',
@@ -2366,7 +2892,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.exportPreparing': 'Preparazione…',
     'dashboard.exportFailed': 'Impossibile esportare l’elenco dei partecipanti.',
     'dashboard.distLabel': 'Distribuzioni delle iscrizioni',
-    'dashboard.distLead': 'Al caricamento di questa pagina. I grafici non si muovono quando qualcuno si iscrive.',
+    'dashboard.distLead':
+      'Al caricamento di questa pagina. I grafici non si muovono quando qualcuno si iscrive.',
     'dashboard.previous': 'Precedente',
     'dashboard.next': 'Successivo',
     'dashboard.previousChart': 'Grafico precedente',
@@ -2384,17 +2911,19 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Deutschland',
     'dashboard.slice.Russia': 'Russia',
     'dashboard.slice.Italia': 'Italia',
+    'dashboard.slice.France': 'Francia',
     'dashboard.slice.Other': 'Altro',
     'dashboard.slice.Under18': 'Sotto i 18',
     'dashboard.slice.Age18to24': '18–24',
     'dashboard.slice.Age25to34': '25–34',
     'dashboard.slice.Age35to44': '35–44',
     'dashboard.slice.Age45to54': '45–54',
-    'dashboard.slice.Age55Plus': '55+',    'eventList.slogan': 'La tua prossima serata indimenticabile, a un clic di distanza.',
+    'dashboard.slice.Age55Plus': '55+',
+    'eventList.slogan': 'La tua prossima serata indimenticabile, a un clic di distanza.',
 
     'venues.title': 'Sedi',
     'venues.lead':
-      "Gli spazi in cui può svolgersi un evento. La capienza è il limite massimo oltre il quale un evento non può essere pubblicato, quindi è il numero reale di posti, non un obiettivo.",
+      'Gli spazi in cui può svolgersi un evento. La capienza è il limite massimo oltre il quale un evento non può essere pubblicato, quindi è il numero reale di posti, non un obiettivo.',
     'venues.editVenue': 'Modifica sede',
     'venues.addVenue': 'Aggiungi una sede',
     'venues.name': 'Nome',
@@ -2421,7 +2950,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'categories.title': 'Categorie',
     'categories.lead':
-      "Sotto cosa viene archiviato un evento. I partecipanti sfogliano e filtrano in base a queste, quindi una categoria vale la pena aggiungerla quando più eventi vi rientrerebbero — non una per evento.",
+      'Sotto cosa viene archiviato un evento. I partecipanti sfogliano e filtrano in base a queste, quindi una categoria vale la pena aggiungerla quando più eventi vi rientrerebbero — non una per evento.',
     'categories.renameCategory': 'Rinomina categoria',
     'categories.addCategory': 'Aggiungi una categoria',
     'categories.name': 'Nome',
@@ -2475,6 +3004,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': 'Posizione {position}',
     'myTickets.leave': 'Esci',
     'myTickets.leaving': 'Uscita…',
+    'myTickets.ticketCountOne': '{count} biglietto',
+    'myTickets.ticketCountOther': '{count} biglietti',
     'ticketStatus.Active': 'Attivo',
     'ticketStatus.Cancelled': 'Annullato',
     'ticketStatus.CheckedIn': 'Ingresso registrato',
@@ -2508,16 +3039,119 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.submit': 'Reimposta password',
     'resetPassword.submitting': 'Reimpostazione…',
     'resetPassword.success': 'La tua password è stata reimpostata. Ora puoi accedere.',
-    'resetPassword.errorInvalidToken': 'Questo link non è valido o è scaduto. Richiedine uno nuovo.',
+    'resetPassword.errorInvalidToken':
+      'Questo link non è valido o è scaduto. Richiedine uno nuovo.',
     'resetPassword.errorGeneric': 'Qualcosa è andato storto. Riprova tra poco.',
     'resetPassword.signInLink': 'Accedi',
     'resetPassword.missingToken':
       'A questo link manca il token di reimpostazione. Richiedine uno nuovo dalla pagina di accesso.',
     'resetPassword.requestNewLink': 'Richiedi un nuovo link',
+
+    'feedback.form.title': 'Lascia un feedback',
+    'feedback.form.unavailable': 'Potrai recensire questo evento una volta terminato.',
+    'feedback.form.submitted':
+      'Grazie. Il tuo feedback è stato registrato e un evento può essere recensito una sola volta.',
+    'feedback.form.rating': 'La tua valutazione',
+    'feedback.form.ratingRequired': 'Scegli da 1 a 5 stelle.',
+    'feedback.form.comment': 'Commento (facoltativo)',
+    'feedback.form.commentPlaceholder': 'Cosa ha funzionato e cosa cambieresti?',
+    'feedback.form.submit': 'Invia feedback',
+    'feedback.form.submitting': 'Salvataggio...',
+    'feedback.form.errorInvalid':
+      'Scegli una valutazione da 1 a 5 e mantieni il commento sotto i 2000 caratteri.',
+    'feedback.form.errorSessionExpired':
+      'La tua sessione è scaduta. Accedi di nuovo per lasciare un feedback.',
+    'feedback.form.errorNotRegistered':
+      'Solo un partecipante iscritto a questo evento può recensirlo.',
+    'feedback.form.errorEventGone': 'Questo evento non esiste più.',
+    'feedback.form.errorNotAllowed': 'Questo evento non può essere recensito al momento.',
+    'feedback.form.errorOffline':
+      'Impossibile raggiungere il server. Controlla la connessione e riprova.',
+    'feedback.form.errorGeneric':
+      'Qualcosa è andato storto durante il salvataggio del feedback. Riprova.',
+
+    'feedback.panel.title': 'Feedback',
+    'feedback.panel.empty':
+      "Ancora nessun feedback. Può essere lasciato una volta concluso l'evento.",
+    'feedback.panel.averageRating': 'Valutazione media',
+    'feedback.panel.responseOne': '{count} risposta',
+    'feedback.panel.responseMany': '{count} risposte',
+    'feedback.panel.loading': 'Caricamento...',
+    'feedback.panel.summaryTitle': 'Riepilogo',
+    'feedback.panel.summaryNote':
+      'Una panoramica generata dei commenti qui sotto, che restano invariati.',
+    'feedback.panel.hideSummary': 'Nascondi il riepilogo',
+    'feedback.panel.tryAgain': 'Riprova',
+    'feedback.panel.summaryPitch':
+      'Condensa i commenti in una lettura breve. Gli originali restano esattamente come sono stati scritti.',
+    'feedback.panel.summarise': 'Riassumi le recensioni',
+    'feedback.panel.summarising': 'Lettura dei commenti...',
+    'feedback.panel.commentsTitle': 'Commenti',
+    'feedback.panel.loadingPage': 'Caricamento della pagina {page}...',
+    'feedback.panel.emptyPage': "Non c'è nulla nella pagina {page}.",
+    'feedback.panel.noComments':
+      "Ancora nessun commento. Un partecipante può lasciarne uno una volta concluso l'evento.",
+    'feedback.panel.backToFirstPage': 'Torna alla pagina 1',
+    'feedback.panel.ratingLabel': 'Valutazione',
+    'feedback.panel.ratingOnly': 'Solo valutazione, nessun commento.',
+    'feedback.panel.commentPages': 'Pagine dei commenti',
+    'feedback.panel.previous': 'Precedente',
+    'feedback.panel.next': 'Successiva',
+    'feedback.panel.pageStatus': 'Pagina {page} di {total}',
+    'feedback.panel.errorSessionExpired': 'La tua sessione è scaduta. Accedi di nuovo.',
+    'feedback.panel.errorNotOrganizer': 'Puoi leggere il feedback solo degli eventi che organizzi.',
+    'feedback.panel.errorEventGone': 'Questo evento non esiste.',
+    'feedback.panel.errorOffline': 'Impossibile raggiungere il server.',
+    'feedback.panel.errorGeneric': 'Impossibile caricare il feedback.',
+
+    'assistant.failureDisabled': "L'assistente di scrittura non è configurato su questo server.",
+
+    'assistant.failureTimeout':
+      "L'assistente ha impiegato troppo tempo. Riprova, oppure scrivilo tu.",
+
+    'assistant.failureProviderError':
+      "L'assistente non è disponibile al momento. Il tuo lavoro non è stato toccato.",
+
+    'assistant.failureRateLimited': "L'assistente è occupato. Aspetta un momento e riprova.",
+
+    'assistant.failureEmptyResponse':
+      "L'assistente non ha restituito nulla. Riprova con qualche dettaglio in più.",
+
+    'assistant.failureNothingToProcess': 'Non ci sono ancora commenti da riassumere.',
+
+    'assistant.failureGeneric':
+      "L'assistente non è riuscito ad aiutarti questa volta. Il tuo lavoro non è stato toccato.",
+
+    'starRating.defaultLabel': 'Valutazione',
+
+    'starRating.value': '{value} su 5',
+
+    'starRating.labelledValue': '{label}: {value} su 5',
   },
 
   fr: {
     'header.searchPlaceholder': 'Rechercher des événements…',
+
+    'checkout.payment.simulationNotice':
+      "Ceci est une simulation. Aucun paiement réel n'est effectué et les données de carte ne quittent jamais votre navigateur.",
+    'checkout.payment.title': 'Paiement',
+    'checkout.payment.cardNumber': 'Numéro de carte',
+    'checkout.payment.cardholder': 'Nom sur la carte',
+    'checkout.payment.expiry': "Expiration (MM/AA)",
+    'checkout.payment.cvv': 'Cryptogramme',
+    'checkout.payment.pay': 'Payer {total}',
+    'checkout.payment.paying': 'Paiement en cours…',
+    'checkout.payment.cancel': 'Annuler',
+    'checkout.payment.showTestCards': 'Afficher les cartes de test',
+    'checkout.payment.hideTestCards': 'Masquer les cartes de test',
+    'checkout.payment.error.cardNumber': "Ce numéro de carte n'est pas valide.",
+    'checkout.payment.error.cardholder': 'Saisissez le nom inscrit sur la carte.',
+    'checkout.payment.error.expiry': 'Saisissez une date de validité non expirée.',
+    'checkout.payment.error.cvv': 'Le cryptogramme est le nombre à trois ou quatre chiffres sur la carte.',
+    'checkout.payment.outcome.approved': 'Acceptée',
+    'checkout.payment.outcome.declined': 'Refusée',
+    'checkout.payment.outcome.expiredCard': 'Carte expirée',
+    'checkout.payment.outcome.providerError': 'Erreur du prestataire',
     'header.search': 'Rechercher',
     'header.allCategories': 'Toutes les catégories',
     'header.allCities': 'Toutes les villes',
@@ -2628,8 +3262,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'password.current': 'Mot de passe actuel',
     'password.currentRequired': 'Le mot de passe actuel est requis.',
     'password.new': 'Nouveau mot de passe',
-    'password.newRule':
-      'Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.',
+    'password.newRule': 'Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.',
     'password.confirm': 'Confirmer le nouveau mot de passe',
     'password.mismatch': 'Les mots de passe ne correspondent pas.',
     'password.submit': 'Changer le mot de passe',
@@ -2649,7 +3282,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',
     'nav.newEvent.label': 'Nouvel événement',
     'nav.newEvent.description':
-      "Créez un nouvel événement en brouillon. Personne ne le voit tant que vous ne le publiez pas.",
+      'Créez un nouvel événement en brouillon. Personne ne le voit tant que vous ne le publiez pas.',
     'nav.checkIn.label': 'Check-in',
     'nav.checkIn.description':
       'Scannez un QR code, ou saisissez un numéro de billet, et admettez le détenteur.',
@@ -2737,7 +3370,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.saveAndSubmitForApproval': 'Enregistrer et soumettre pour validation',
     'eventForm.clash': '{venue} est déjà pris par « {title} » à ces horaires.',
     'eventForm.readOnly':
-      "Un événement {status} ne peut pas être modifié. Il est affiché ici en lecture seule.",
+      'Un événement {status} ne peut pas être modifié. Il est affiché ici en lecture seule.',
     'eventForm.submitFailed':
       "Vos modifications ont été enregistrées comme brouillon, mais l'envoi pour validation a échoué : {detail}",
     'eventForm.submitFailedFallback': 'le lieu ou la capacité a été refusé.',
@@ -2747,8 +3380,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'assistant.generating': "Rédaction d'un brouillon...",
     'assistant.fillFirst': "Remplissez d'abord le titre et la catégorie.",
     'assistant.tryAgain': 'Réessayer',
-    'assistant.suggestedLabel':
-      "Description suggérée — modifiez-la librement avant de l'utiliser",
+    'assistant.suggestedLabel': "Description suggérée — modifiez-la librement avant de l'utiliser",
     'assistant.useThisText': 'Utiliser ce texte',
     'assistant.discard': 'Ignorer',
     'assistant.disclaimer':
@@ -2827,6 +3459,16 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventDetail.venue': 'Lieu',
     'eventDetail.price': 'Prix',
     'event.free': 'Gratuit',
+    'eventList.minPrice': 'Min ₺',
+    'eventList.maxPrice': 'Max ₺',
+    'eventList.timeframe': 'Quand',
+    'eventList.anyTime': 'À tout moment',
+    'eventList.upcoming': 'À venir',
+    'eventList.past': 'Passés',
+    'eventList.priceRangeInverted': 'Le prix maximum ne peut pas être inférieur au minimum.',
+    'eventList.priceNegative': 'Un prix ne peut pas être négatif.',
+    'eventList.priceNotANumber': 'Le filtre de prix doit être un nombre.',
+    'eventList.filterRefused': 'Ces filtres ont été refusés. Vérifiez la fourchette de prix.',
     'eventDetail.capacity': 'Capacité',
     'eventDetail.capacityValue': '{capacity} places sur {venueCapacity} dans la salle',
     'eventDetail.edit': 'Modifier cet événement',
@@ -2840,7 +3482,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkIn.completed': 'Check-in terminé',
     'checkIn.startingCamera': 'Démarrage de la caméra…',
     'checkIn.retryCamera': 'Réessayer la caméra',
-    'checkIn.manualLead': 'Saisissez le numéro de billet ou le jeton QR pour admettre le détenteur.',
+    'checkIn.manualLead':
+      'Saisissez le numéro de billet ou le jeton QR pour admettre le détenteur.',
     'checkIn.codeLabel': 'Code du billet',
     'checkIn.codePlaceholder': 'Jeton QR ou numéro de billet',
     'checkIn.admit': 'Admettre',
@@ -2901,6 +3544,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.slice.Deutschland': 'Deutschland',
     'dashboard.slice.Russia': 'Russie',
     'dashboard.slice.Italia': 'Italia',
+    'dashboard.slice.France': 'France',
     'dashboard.slice.Other': 'Autre',
     'dashboard.slice.Under18': 'Moins de 18 ans',
     'dashboard.slice.Age18to24': '18–24',
@@ -2947,13 +3591,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'categories.saveChanges': 'Enregistrer les modifications',
     'categories.addCategoryButton': 'Ajouter la catégorie',
     'categories.cancel': 'Annuler',
-    'categories.loadFailed': "Les catégories n'ont pas pu être chargées. Réessayez dans un instant.",
+    'categories.loadFailed':
+      "Les catégories n'ont pas pu être chargées. Réessayez dans un instant.",
     'categories.loading': 'Chargement…',
     'categories.empty':
       "Aucune catégorie pour l'instant. La première s'ajoute via le formulaire ci-dessus.",
     'categories.rename': 'Renommer',
-    'categories.saveFailed':
-      "La catégorie n'a pas pu être enregistrée. Réessayez dans un instant.",
+    'categories.saveFailed': "La catégorie n'a pas pu être enregistrée. Réessayez dans un instant.",
 
     'reports.title': 'Rapports',
     'reports.lead': 'Totaux pour tous les événements que vous organisez.',
@@ -2994,6 +3638,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.position': 'Position {position}',
     'myTickets.leave': 'Quitter',
     'myTickets.leaving': 'Départ…',
+    'myTickets.ticketCountOne': '{count} billet',
+    'myTickets.ticketCountOther': '{count} billets',
     'ticketStatus.Active': 'Actif',
     'ticketStatus.Cancelled': 'Annulé',
     'ticketStatus.CheckedIn': 'Enregistré',
@@ -3012,7 +3658,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'forgotPassword.submit': 'Envoyer le lien de réinitialisation',
     'forgotPassword.submitting': 'Envoi…',
     'forgotPassword.success':
-      "Si un compte existe pour cet e-mail, nous avons envoyé un lien pour réinitialiser le mot de passe. Vérifiez votre boîte de réception.",
+      'Si un compte existe pour cet e-mail, nous avons envoyé un lien pour réinitialiser le mot de passe. Vérifiez votre boîte de réception.',
     'forgotPassword.errorGeneric': "Une erreur s'est produite. Veuillez réessayer sous peu.",
     'forgotPassword.errorRateLimited':
       'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
@@ -3036,5 +3682,87 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'resetPassword.missingToken':
       "Ce lien n'a pas de jeton de réinitialisation. Demandez-en un nouveau depuis la page de connexion.",
     'resetPassword.requestNewLink': 'Demander un nouveau lien',
+
+    'feedback.form.title': 'Laisser un avis',
+    'feedback.form.unavailable': "Vous pourrez évaluer cet événement une fois qu'il sera terminé.",
+    'feedback.form.submitted':
+      "Merci. Votre avis a été enregistré, et un événement ne peut être évalué qu'une seule fois.",
+    'feedback.form.rating': 'Votre note',
+    'feedback.form.ratingRequired': 'Choisissez entre 1 et 5 étoiles.',
+    'feedback.form.comment': 'Commentaire (facultatif)',
+    'feedback.form.commentPlaceholder': "Qu'est-ce qui a marché, et que changeriez-vous ?",
+    'feedback.form.submit': "Envoyer l'avis",
+    'feedback.form.submitting': 'Enregistrement...',
+    'feedback.form.errorInvalid':
+      'Choisissez une note entre 1 et 5 et limitez le commentaire à 2000 caractères.',
+    'feedback.form.errorSessionExpired':
+      'Votre session a expiré. Reconnectez-vous pour laisser un avis.',
+    'feedback.form.errorNotRegistered':
+      "Seul un participant inscrit à cet événement peut l'évaluer.",
+    'feedback.form.errorEventGone': "Cet événement n'existe plus.",
+    'feedback.form.errorNotAllowed': 'Cet événement ne peut pas être évalué pour le moment.',
+    'feedback.form.errorOffline':
+      'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
+    'feedback.form.errorGeneric':
+      "Une erreur est survenue lors de l'enregistrement de votre avis. Veuillez réessayer.",
+
+    'feedback.panel.title': 'Avis',
+    'feedback.panel.empty':
+      "Aucun avis pour l'instant. Il pourra être laissé une fois l'événement terminé.",
+    'feedback.panel.averageRating': 'Note moyenne',
+    'feedback.panel.responseOne': '{count} réponse',
+    'feedback.panel.responseMany': '{count} réponses',
+    'feedback.panel.loading': 'Chargement...',
+    'feedback.panel.summaryTitle': 'Résumé',
+    'feedback.panel.summaryNote':
+      'Un aperçu généré des commentaires ci-dessous, qui restent inchangés.',
+    'feedback.panel.hideSummary': 'Masquer le résumé',
+    'feedback.panel.tryAgain': 'Réessayer',
+    'feedback.panel.summaryPitch':
+      "Condense les commentaires en une lecture courte. Les originaux restent exactement tels qu'ils ont été écrits.",
+    'feedback.panel.summarise': 'Résumer les avis',
+    'feedback.panel.summarising': 'Lecture des commentaires...',
+    'feedback.panel.commentsTitle': 'Commentaires',
+    'feedback.panel.loadingPage': 'Chargement de la page {page}...',
+    'feedback.panel.emptyPage': "Il n'y a rien sur la page {page}.",
+    'feedback.panel.noComments':
+      "Aucun commentaire pour l'instant. Un participant pourra en laisser un une fois l'événement terminé.",
+    'feedback.panel.backToFirstPage': 'Retour à la page 1',
+    'feedback.panel.ratingLabel': 'Note',
+    'feedback.panel.ratingOnly': 'Note seulement, sans commentaire.',
+    'feedback.panel.commentPages': 'Pages de commentaires',
+    'feedback.panel.previous': 'Précédent',
+    'feedback.panel.next': 'Suivant',
+    'feedback.panel.pageStatus': 'Page {page} sur {total}',
+    'feedback.panel.errorSessionExpired': 'Votre session a expiré. Reconnectez-vous.',
+    'feedback.panel.errorNotOrganizer':
+      'Vous ne pouvez lire que les avis des événements que vous organisez.',
+    'feedback.panel.errorEventGone': "Cet événement n'existe pas.",
+    'feedback.panel.errorOffline': 'Le serveur est injoignable.',
+    'feedback.panel.errorGeneric': 'Impossible de charger les avis.',
+
+    'assistant.failureDisabled': "L'assistant de rédaction n'est pas configuré sur ce serveur.",
+
+    'assistant.failureTimeout':
+      "L'assistant a mis trop de temps à répondre. Réessayez, ou rédigez-le vous-même.",
+
+    'assistant.failureProviderError':
+      "L'assistant est indisponible pour le moment. Votre travail n'est pas affecté.",
+
+    'assistant.failureRateLimited': "L'assistant est occupé. Patientez un instant et réessayez.",
+
+    'assistant.failureEmptyResponse':
+      "L'assistant n'a rien renvoyé. Réessayez avec quelques détails supplémentaires.",
+
+    'assistant.failureNothingToProcess': "Il n'y a pas encore de commentaires à résumer.",
+
+    'assistant.failureGeneric':
+      "L'assistant n'a pas pu vous aider cette fois. Votre travail n'est pas affecté.",
+
+    'starRating.defaultLabel': 'Note',
+
+    'starRating.value': '{value} sur 5',
+
+    'starRating.labelledValue': '{label} : {value} sur 5',
   },
 };

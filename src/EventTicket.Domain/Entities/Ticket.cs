@@ -19,6 +19,32 @@ public class Ticket : BaseEntity
 
     public TicketStatus Status { get; set; } = TicketStatus.Active;
 
+    /// <summary>
+    /// The attendee this ticket is actually for, snapshotted at the moment it is issued -
+    /// never read from <see cref="User"/> later. A ticket bought for a friend has no profile
+    /// to join against, and a profile edited after the fact must not silently rewrite a ticket
+    /// already issued (ADR-0306). All six are nullable regardless of what an event's own
+    /// required-field set (#77) asks for, because that set is not known at this layer and a
+    /// column has no way to say "not applicable to this ticket" other than null.
+    /// </summary>
+    public string? AttendeeFirstName { get; set; }
+
+    public string? AttendeeSurname { get; set; }
+
+    /// <summary>A birth date, not an age - see ADR-0019 decision 3. Age is derived where it is shown.</summary>
+    public DateOnly? AttendeeDateOfBirth { get; set; }
+
+    public Gender? AttendeeGender { get; set; }
+
+    public Nationality? AttendeeNationality { get; set; }
+
+    /// <summary>
+    /// A national ID (TC kimlik) or passport number, raw. Never leaves a handler unmasked -
+    /// masked to its last four digits at the DTO boundary - and never collected unless the
+    /// event's field set asked for it (ADR-0019 decision 5).
+    /// </summary>
+    public string? AttendeeIdNumber { get; set; }
+
     public DateTimeOffset CreatedDate { get; set; }
 
     /// <summary>

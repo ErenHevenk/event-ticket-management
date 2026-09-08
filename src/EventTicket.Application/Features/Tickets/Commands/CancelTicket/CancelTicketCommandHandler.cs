@@ -62,11 +62,43 @@ public sealed class CancelTicketCommandHandler(
 
         if (EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            var promoted = await context.WaitlistEntries
+            var waiting = await context.WaitlistEntries
                 .Where(entry => entry.EventId == ticket.EventId)
                 .OrderBy(entry => entry.CreatedDate)
                 .ThenBy(entry => entry.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
+
+            // Rule 5's replacement applies here as well as at registration (ADR-0306). It has
+            // to be asked, not assumed: registration is not the only door that issues a
+            // ticket, and until this branch it was the only one that counted. The unique index
+            // that used to make a second active ticket impossible was dropped when the rule
+            // became "at most ten" instead of "at most one", which took the backstop off this
+            // path without putting the count on it.
+            //
+            // Reachable rather than theoretical: nothing removes a waitlist entry when the
+            // same account registers directly, and an organizer may raise capacity or extend
+            // the window (UpdateEvent guards only *reducing* capacity). So a waiter can be
+            // sitting at the front of the queue already holding ten.
+            var waitingUserIds = waiting.Select(entry => entry.UserId).ToList();
+
+            var activeHeldByWaiters = await context.Tickets
+                .Where(held => held.EventId == ticket.EventId
+                    && waitingUserIds.Contains(held.UserId)
+                    && held.Status != TicketStatus.Cancelled)
+                .GroupBy(held => held.UserId)
+                .Select(group => new { UserId = group.Key, Count = group.Count() })
+                .ToListAsync(cancellationToken);
+
+            var heldPerWaiter = activeHeldByWaiters.ToDictionary(row => row.UserId, row => row.Count);
+
+            // The seat goes to the first waiter who can actually take it. Skipping past someone
+            // at the cap rather than stopping is deliberate: stopping would waste the seat and
+            // leave them stuck at the head of the queue for good, and dropping their entry
+            // would throw away a place they asked for and may still want once they hand a
+            // ticket back. They keep their position and are passed over while they cannot use it.
+            var promoted = waiting.FirstOrDefault(entry =>
+                TicketRules.IsWithinPersonalCap(
+                    heldPerWaiter.GetValueOrDefault(entry.UserId), partySize: 1));
 
             if (promoted is not null)
             {

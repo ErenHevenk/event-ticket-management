@@ -20,16 +20,18 @@ public sealed class RegisterForEventCommandHandler(
     IAuditTrail auditTrail,
     IEmailSender emailSender,
     IAppUrlProvider appUrls)
-    : IRequestHandler<RegisterForEventCommand, TicketDetailsDto>
+    : IRequestHandler<RegisterForEventCommand, IReadOnlyList<TicketDetailsDto>>
 {
-    public async Task<TicketDetailsDto> Handle(RegisterForEventCommand request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TicketDetailsDto>> Handle(
+        RegisterForEventCommand request, CancellationToken cancellationToken)
     {
         var userId = currentUser.RequireUserId();
 
         // #76's gate: nobody registers for anything - themselves or a friend - until their
         // own profile is complete. Checked first and outside the event lock below: it is a
         // fact about the caller, not the event, so it costs nothing to refuse before a lock
-        // is even taken.
+        // is even taken. Kept rather than re-fetched later - its Name is also the fallback
+        // for a ticket with no snapshotted attendee name, below.
         var registrant = await context.Users
             .AsNoTracking()
             .SingleAsync(user => user.Id == userId, cancellationToken);
@@ -39,8 +41,17 @@ public sealed class RegisterForEventCommandHandler(
             throw new ConflictException("Complete your profile before registering for an event.");
         }
 
-        // Rule 4: the event row stays locked from here until the commit below, so no other
-        // registration for it can slip a ticket in between the count and the insert.
+        // An absent or empty list means exactly one, unattributed ticket - what registration
+        // did before attendee details existed, so a caller that has not been updated to send
+        // any keeps working exactly as it did.
+        var attendees = request.Attendees.Count > 0
+            ? request.Attendees
+            : [new AttendeeDetails(null, null, null, null, null, null)];
+
+        // Rule 4 and Rule 5's replacement both live inside this one lock: the event row stays
+        // locked from here until the commit below, so no other registration for it - self or
+        // friends, this caller or another - can slip a ticket in between either count and the
+        // insert (ADR-0306).
         await using var @lock = await rowLock.OnEventAsync(request.EventId, cancellationToken);
 
         var @event = await context.Events
@@ -57,69 +68,109 @@ public sealed class RegisterForEventCommandHandler(
         // way a closed registration window is, rather than confirming the event exists.
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.");
         }
 
-        // Rule 5 - decided here for a clean, specific 409; ux_tickets_event_user_active
-        // guarantees it even where this check and another request race each other. Checked
-        // before capacity so a participant who already holds the event's last seat is told
-        // they're already registered, not that the event is full.
-        var alreadyRegistered = await context.Tickets
-            .AnyAsync(
+        // Rule 5's replacement: at most ten tickets per person per event, counting only seats
+        // still held. Checked before capacity, the same ordering the old single-ticket rule
+        // used, so a participant already at the cap is told that rather than that the event
+        // is full.
+        var existingActiveForUser = await context.Tickets
+            .CountAsync(
                 ticket => ticket.EventId == request.EventId
                     && ticket.UserId == userId
                     && ticket.Status != TicketStatus.Cancelled,
                 cancellationToken);
 
-        if (alreadyRegistered)
+        if (!TicketRules.IsWithinPersonalCap(existingActiveForUser, attendees.Count))
         {
-            throw new ConflictException("You already have a ticket for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
+                $"You already hold {existingActiveForUser} ticket(s) for this event; " +
+                $"registering {attendees.Count} more would pass the " +
+                $"{TicketRules.MaxTicketsPerPersonPerEvent}-ticket limit.",
+                TicketErrorCodes.PersonalCapExceeded);
         }
 
         var occupiedSeats = await context.Tickets
             .Where(ticket => ticket.EventId == request.EventId && ticket.Status != TicketStatus.Cancelled)
             .CountAsync(cancellationToken);
 
-        if (!TicketRules.HasSeatsLeft(@event.Capacity, occupiedSeats))
+        if (!TicketRules.HasSeatsLeftForParty(@event.Capacity, occupiedSeats, attendees.Count))
         {
-            throw new ConflictException("This event is fully booked.");
+            var availableSeats = @event.Capacity - occupiedSeats;
+
+            // register-button.ts string-matches this exact message (FULLY_BOOKED_DETAIL) to
+            // decide whether to offer the waitlist - reword it and the offer silently stops
+            // appearing. The shortfall case below is new and carries its own code instead,
+            // since "fully booked" would be misleading when three of five seats exist.
+            if (availableSeats <= 0)
+            {
+                throw RegistrationConflicts.ForEvent(@event.Id, "This event is fully booked.");
+            }
+
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
+                $"Only {availableSeats} seat(s) are left for this event; you asked for {attendees.Count}.",
+                TicketErrorCodes.NotEnoughSeatsForParty);
         }
 
-        var ticket = await TicketIssuer.IssueAsync(
-            context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken);
+        var tickets = new List<Ticket>(attendees.Count);
+        foreach (var attendee in attendees)
+        {
+            tickets.Add(await TicketIssuer.IssueAsync(
+                context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken, attendee));
+        }
 
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
 
-        // A ticket cannot be un-issued through the API - cancelling leaves a Cancelled row,
-        // not a deleted one - so this is the only record of who claimed the seat and when.
-        auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
+        // One row per ticket, matching how a single registration was always recorded - not
+        // one combined "party registered" entry.
+        foreach (var ticket in tickets)
+        {
+            // A ticket cannot be un-issued through the API - cancelling leaves a Cancelled
+            // row, not a deleted one - so this is the only record of who claimed the seat and
+            // when. Never the attendee payload itself (ADR-0019 decision 5) - Record only ever
+            // takes an entity name and id, never field values, so there is nothing here that
+            // could carry the ID number even by accident.
+            auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
+        }
 
         // After the commit, not before it (ADR-0308) - a participant told "you have a ticket"
         // by an email that then rolled back with the transaction would be worse than no email
-        // at all. One entry today - this endpoint issues exactly one ticket - but
-        // BuildForRegistration takes the list because a party of friends (ADR-0306) issues
-        // several from the same call, and one email listing all of them beats one per ticket.
+        // at all. Every ticket from this call goes in the one email, not one per ticket -
+        // BuildForRegistration takes the whole party (ADR-0306) for exactly this call.
         await emailSender.SendAsync(
             TicketConfirmationEmail.BuildForRegistration(
                 registrant.Email, registrant.Name, @event.Title,
-                [(ticket.Id, ticket.TicketNumber)], appUrls),
+                tickets.Select(ticket => (ticket.Id, ticket.TicketNumber)).ToList(), appUrls),
             cancellationToken);
 
-        return new TicketDetailsDto(
-            ticket.Id,
-            ticket.EventId,
-            @event.Title,
-            @event.StartDate,
-            @event.Category!.Name,
-            @event.Category!.Slug,
-            @event.Venue!.Name,
-            @event.Venue!.Address,
-            @event.Venue!.City,
-            ticket.TicketNumber,
-            registrant.Name,
-            qrCodeGenerator.ToPngDataUri(ticket.QrToken),
-            ticket.Status,
-            ticket.CreatedDate);
+        // registrant.Name (fetched above for the profile gate) is the fallback for a ticket
+        // with no snapshotted name - an attendee who was never asked (an old caller sending
+        // no attendees, or a promoted waitlist entry).
+        return tickets
+            .Select(ticket => new TicketDetailsDto(
+                ticket.Id,
+                ticket.EventId,
+                @event.Title,
+                @event.StartDate,
+                @event.Category!.Name,
+                @event.Category!.Slug,
+                @event.Venue!.Name,
+                @event.Venue!.Address,
+                @event.Venue!.City,
+                ticket.TicketNumber,
+                AttendeeNaming.Resolve(ticket.AttendeeFirstName, ticket.AttendeeSurname, registrant.Name),
+                ticket.AttendeeDateOfBirth,
+                ticket.AttendeeGender,
+                ticket.AttendeeNationality,
+                AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
+                qrCodeGenerator.ToPngDataUri(ticket.QrToken),
+                ticket.Status,
+                ticket.CreatedDate))
+            .ToList();
     }
 }

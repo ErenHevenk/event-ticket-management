@@ -138,10 +138,19 @@ Every item is one branch and one pull request. Tick them as they merge.
       tokens, never from a hex literal in a component stylesheet. Worth a line in
       `docs/TEAM_SYNC.md` next to the other conventions
 
-- [ ] **Attendee details: on the ticket, friends, and My tickets (#78).** Details snapshotted
+- [x] **Attendee details: on the ticket, friends, and My tickets (#78).** Details snapshotted
       per ticket rather than read from the profile; several tickets per person per event, capped
       at ten; **Rule 5 and `ux_tickets_event_user_active` are replaced, not merely dropped**;
-      My tickets groups by event and drills in
+      My tickets groups by event and drills in. Data-model half: the six snapshot columns, the
+      ten-ticket cap counted inside the capacity lock, atomic all-or-none multi-attendee
+      registration, ID-number masking at the DTO boundary, and `TicketAttendeeDistributionSource`
+      for #79's charts (ADR-0306). Frontend half: `RegisterButton` opens one card per attendee,
+      gated on the event's own `requiredAttendeeFields`; My tickets groups by event and opens to
+      show each ticket. All three races `docs/TESTING.md` asks for - oversell, the personal cap,
+      and two parties racing each other for scarce seats - verified against the real API and
+      Postgres, `tools/race-registration.py`. **Not wired**: the "use my details" autofill
+      checkbox #78 describes - it needs #76's profile fields, which do not exist yet, so every
+      attendee (including the account holder's own first card) is typed by hand for now
 
 ### Intern 4 - Check-in and the live dashboard
 

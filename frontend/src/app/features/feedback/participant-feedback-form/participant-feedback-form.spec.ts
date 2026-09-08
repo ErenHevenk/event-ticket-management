@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { ParticipantFeedbackForm } from './participant-feedback-form';
 
 const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
@@ -41,6 +42,11 @@ describe('ParticipantFeedbackForm', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+
+    // The choice is persisted, so a spec that changes it would otherwise leak into the next
+    // one. Every assertion below except the two language tests reads English.
+    TestBed.inject(TranslationService).setLanguage('en');
+
     fixture = TestBed.createComponent(ParticipantFeedbackForm);
     fixture.componentRef.setInput('eventId', EVENT_ID);
     await fixture.whenStable();
@@ -139,6 +145,47 @@ describe('ParticipantFeedbackForm', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Only a participant who registered for this event can review it.');
+  });
+
+  it('reads in the chosen language, not the language it was built in', async () => {
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(text()).toContain('Geri bildirim bırakın');
+    expect(text()).toContain('Yorum (isteğe bağlı)');
+    expect(text()).toContain('Geri bildirimi gönder');
+    expect(text()).not.toContain('Leave feedback');
+    expect(text()).not.toContain('Submit feedback');
+  });
+
+  it('translates an error the API only gave it a status for', async () => {
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await choose(3);
+    await submit();
+
+    http.expectOne(FEEDBACK_URL).flush(null, { status: 403, statusText: 'Forbidden' });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Bu etkinliği yalnızca kayıt olmuş bir katılımcı değerlendirebilir.');
+    expect(text()).not.toContain('Only a participant who registered');
+  });
+
+  it('passes a message the API worded itself through untranslated', async () => {
+    // The 409 is the one case where the API sends the reason rather than a status to look
+    // up, so it arrives already worded and there is no key to resolve. Resolving it anyway
+    // has to leave it alone rather than blank it or print a key.
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await choose(3);
+    await submit();
+
+    http.expectOne(FEEDBACK_URL).flush(
+      { detail: 'You have already left feedback for this event.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(text()).toContain('You have already left feedback for this event.');
   });
 
   describe('when the host says it cannot be reviewed', () => {

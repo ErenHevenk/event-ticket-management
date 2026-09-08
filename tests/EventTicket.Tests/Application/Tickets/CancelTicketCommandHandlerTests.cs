@@ -5,6 +5,7 @@ using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Tickets.Commands.CancelTicket;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using NSubstitute;
@@ -161,6 +162,144 @@ public class CancelTicketCommandHandlerTests
         var promotedTicket = Assert.Single(context.Tickets, t => t.UserId == firstInLineId);
         Assert.Equal(TicketStatus.Active, promotedTicket.Status);
         Assert.Equal(EventId, promotedTicket.EventId);
+    }
+
+    [Fact]
+    public async Task Promotion_passes_over_a_waiter_who_is_already_at_the_personal_cap()
+    {
+        // Rule 5's replacement is enforced at registration, and this is the other door that
+        // issues a ticket. Before it was asked here, the seat went to the head of the queue
+        // regardless and handed them an eleventh ticket - the unique index that used to make
+        // that impossible was dropped when the rule became "at most ten" (ADR-0306).
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var cappedId = Guid.CreateVersion7();
+        var nextInLineId = Guid.CreateVersion7();
+
+        context.Users.AddRange(
+            new User
+            {
+                Id = cappedId, Name = "Cara Capped", Email = "cara@eventticket.local",
+                PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+            },
+            new User
+            {
+                Id = nextInLineId, Name = "Nils Next", Email = "nils@eventticket.local",
+                PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+            });
+
+        // Waiting since before the other, so FIFO alone would pick them.
+        context.WaitlistEntries.AddRange(
+            new WaitlistEntry
+            {
+                EventId = EventId, UserId = cappedId,
+                CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+            },
+            new WaitlistEntry
+            {
+                EventId = EventId, UserId = nextInLineId,
+                CreatedDate = FakeClock.DefaultNow.AddMinutes(-5)
+            });
+
+        for (var i = 0; i < TicketRules.MaxTicketsPerPersonPerEvent; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId, UserId = cappedId,
+                TicketNumber = $"EVT-2026-71000{i}", QrToken = $"capped-{i}",
+                Status = TicketStatus.Active, CreatedDate = FakeClock.DefaultNow
+            });
+        }
+
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        Assert.Equal(
+            TicketRules.MaxTicketsPerPersonPerEvent,
+            context.Tickets.Count(t => t.UserId == cappedId && t.Status != TicketStatus.Cancelled));
+
+        var promotedTicket = Assert.Single(context.Tickets, t => t.UserId == nextInLineId);
+        Assert.Equal(TicketStatus.Active, promotedTicket.Status);
+
+        // Passed over, not dropped - they keep their place for when they hand a ticket back.
+        var remainingEntry = Assert.Single(context.WaitlistEntries);
+        Assert.Equal(cappedId, remainingEntry.UserId);
+    }
+
+    [Fact]
+    public async Task Nobody_is_promoted_when_every_waiter_is_at_the_personal_cap()
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var cappedId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = cappedId, Name = "Cara Capped", Email = "cara@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = cappedId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+
+        for (var i = 0; i < TicketRules.MaxTicketsPerPersonPerEvent; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId, UserId = cappedId,
+                TicketNumber = $"EVT-2026-72000{i}", QrToken = $"all-capped-{i}",
+                Status = TicketStatus.Active, CreatedDate = FakeClock.DefaultNow
+            });
+        }
+
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        Assert.Equal(
+            TicketRules.MaxTicketsPerPersonPerEvent,
+            context.Tickets.Count(t => t.UserId == cappedId && t.Status != TicketStatus.Cancelled));
+        Assert.Single(context.WaitlistEntries);
+    }
+
+    [Fact]
+    public async Task A_cancelled_ticket_does_not_keep_a_waiter_from_being_promoted()
+    {
+        // The cap counts seats still held, so a waiter with ten *cancelled* tickets is not at
+        // it. Guards the boundary from the other side: a fix that counted every row rather
+        // than the active ones would pass the two tests above and fail this.
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var waiterId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = waiterId, Name = "Wanda Waiting", Email = "wanda@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = waiterId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+
+        for (var i = 0; i < TicketRules.MaxTicketsPerPersonPerEvent; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId, UserId = waiterId,
+                TicketNumber = $"EVT-2026-73000{i}", QrToken = $"handed-back-{i}",
+                Status = TicketStatus.Cancelled, CreatedDate = FakeClock.DefaultNow
+            });
+        }
+
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await HandlerFor(context).Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        Assert.Single(context.Tickets, t => t.UserId == waiterId && t.Status == TicketStatus.Active);
+        Assert.Empty(context.WaitlistEntries);
     }
 
     [Fact]

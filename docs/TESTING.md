@@ -100,6 +100,74 @@ an artificial delay between the read and the write (temporary, for this measurem
 what made the window reliably overlap. A race that doesn't reproduce on the first try is not
 evidence it isn't there.
 
+**The promotion path enforces the personal cap, and that needed measuring rather than
+reasoning about.** Not a race - a plain missing check - but the same discipline applies,
+because the in-memory provider cannot tell you whether the grouped count it happily evaluates
+survives translation to SQL. Run against the container end to end: a one-seat event, `p1`
+holding the seat and `p2` waitlisted, the organizer then raising capacity to twelve, `p2`
+registering a party of ten while their waitlist entry is still sitting there, and finally `p1`
+cancelling.
+
+```
+with the cap check on the promotion       without it
+  204 -> p1 active=0, p2 active=10          204 -> p1 active=0, p2 active=11
+  p2's waitlist entry kept, passed over     ** eleventh ticket, past the ten-cap, silently **
+```
+
+Both columns came from the real endpoints against the real database, the second by deleting
+the check and rebuilding. The setup is worth reading as the finding itself: **nothing removes
+a waitlist entry when that account registers directly, and `UpdateEvent` guards only
+*reducing* capacity**, so "already at the cap and still at the front of the queue" needs no
+concurrency at all - just an organizer adding seats.
+
+The grouped `heldPerWaiter` query is the reason this had to run against Postgres rather than
+stopping at a green handler test: `GroupBy(...).Select(g => new { g.Key, g.Count() })` is
+exactly the shape the in-memory provider evaluates in memory without ever asking whether
+Npgsql can translate it. It can - confirmed by the 204 above, with a non-empty group.
+
+**The ten-ticket personal cap (ADR-0306) is raced too, both ways it can go wrong** -
+`tools/race-registration.py`, the same shape as `race-checkin.py`: real JWTs minted straight
+from the dev signing key, two requests fired from a thread pool both started before either is
+awaited, real rows checked in Postgres afterward rather than trusting the HTTP status alone.
+
+```
+oversell, 6 trials                        cap-exceeded, 6 trials
+  201/409 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  201/409 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  409/201 -> 1 ticket in the database       409/201 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  409/201 -> 1 ticket in the database       201/409 -> 6 tickets held, PERSONAL_CAP_EXCEEDED
+  ... 6 of 6 clean, none oversold           ... 6 of 6 clean, cap never exceeded
+```
+
+No "without the lock" column this time - the mechanism being raced is not new,
+it is `IRowLock.OnEventAsync`, the identical lock ADR-0300 already measured with and without
+(the "without it" column there is the answer for this lock too, since it is the same one).
+What is new is that a *count*, not a unique index, sits behind Rule 5 now, and this is what
+proves the count itself is read and compared inside the lock rather than racing it.
+
+**Registering several people at once is raced too (#78)** - not a new mechanism (the same
+`SELECT ... FOR UPDATE` capacity check above), but a new shape of caller: two *different*
+participants, each registering a party of three, for a five-seat event. Together they ask for
+six, so exactly one party has to fit and the other has to fail whole, not half - `tools/
+race-registration.py`'s third scenario, same method as the two above.
+
+```
+party-oversell, 6 trials (three-attendee parties, five seats)
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  201/409 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  409/201 -> 3 tickets held, loser errorCode=NOT_ENOUGH_SEATS_FOR_PARTY
+  ... 6 of 6 clean, no party half-succeeded
+```
+
+Never four tickets (one party's three plus a stray from the loser), never zero - the loser's
+whole party rolls back together, which is what "all or none" has to mean for a party racing a
+stranger's, not just a party racing itself the way the cap-exceeded column above does.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
@@ -180,6 +248,17 @@ Every negative suite here has been mutation-checked:
   (it kept the colliding number instead of retrying) and
   `Gives_up_after_exhausting_its_attempts_at_a_unique_ticket_number` (nothing ever collided,
   so it never gave up).
+- The same function's new `.Local` check (ADR-0306 - catches a sibling ticket staged earlier
+  in the same multi-attendee batch, not yet saved) deleted, leaving only the database check.
+  `Two_attendees_in_the_same_party_never_draw_the_same_ticket_number` went red - with a
+  generator forced to return the same candidate twice, both attendees drew it, since neither
+  was in the database yet for the other to see.
+- `TicketRules.IsWithinPersonalCap` replaced with a constant `true`. Exactly the two tests
+  that depend on the ten-ticket cap actually refusing went red -
+  `Refuses_a_registration_that_would_pass_the_ten_ticket_personal_cap` and
+  `Registering_a_party_that_would_exceed_the_personal_cap_issues_no_tickets_at_all` - and
+  nothing else, confirming the cap is what those two are testing and not some other guard
+  underneath it.
 - `WaitlistRules.IsFull` loosened from `>=` to `>`. Three tests went red: the boundary case
   in `WaitlistRulesTests`, and the two `JoinWaitlistCommandHandlerTests` that depend on a
   seat-for-seat-full event actually counting as full.
@@ -417,9 +496,13 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- **The rendered pixels.** There is no browser on the machines this was written on. The screen
-  tests assert structure and requests; whether the result looks right is still a job for a
-  person with a browser open.
+- **The rendered pixels.** jsdom has no layout engine and does not evaluate media queries, so
+  "this screen is centred" and "reduced motion stops the animation" are not assertions that can
+  be written here at all - the first passes against the broken version and the second cannot be
+  expressed. The screen tests assert structure and requests. Anything about layout, contrast or
+  motion is checked by driving a real browser over CDP from a scratchpad harness outside the
+  repository, and the pull request says which check was run rather than pointing at a test that
+  could not have failed.
 - Screens that do not exist yet. Each owner covers their own as they land. The event screens
   and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
   `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
@@ -476,3 +559,99 @@ content it is supposed to draw.
   comment at all when only whitespace was typed`.
 
 Each was reverted and the suite went green again.
+
+### Mutations tried on the language tests
+
+A translation test is the easy kind to write green and leave useless: assert that a Turkish
+string is present and it passes whether or not the English one is still there beside it. All
+three of these were run for real.
+
+- One heading in `organizer-feedback-panel.html` put back to a literal `Comments`. `reads in
+  the chosen language` went red on `expected '...' not to contain 'Comments'` - the negative
+  half of the assertion is what caught it, and without it the test would have stayed green.
+- `AI_FAILURE_MESSAGES.RateLimited` put back to its English sentence. `translates an assist
+  failure` went red. That test switches language *after* the failure has already been decided,
+  which is the case a message resolved at failure time cannot pass.
+- The 409 branch of `describeSubmitError` changed from `error.error?.detail ?? key` to the bare
+  key, dropping the reason the API worded itself. Two tests went red, including the pre-existing
+  `shows what the API said when it refuses a second review`.
+
+Each was reverted and the suite went green again.
+
+Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
+not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
+or restore from a copy.
+
+## A vocabulary shared by two sides needs a guard on each
+
+`AttendeeDistributionAggregator`'s nationality list and the frontend's `dashboard.slice.*`
+labels are the same vocabulary written twice, and ADR-0019 binds both of them to a third thing:
+`languages.ts`. Nothing connected the three, and it had already come apart - French shipped as
+the sixth language while the vocabulary still held five, so every French participant would have
+charted as `Other`.
+
+Neither side can be guarded from the other, so both are guarded separately and the specs point
+at each other:
+
+- **Backend**: `The_vocabulary_is_the_six_languages_in_order_plus_Other` asserts the whole list
+  *and its order*, not membership. Removing France from `NationalityOrder` turns it and one
+  other test red; moving France one position turns **only** this one red, which is the check
+  that earns the order half its place - a membership assertion passes a wrongly-ordered list.
+- **Frontend**: `distribution-slice-labels.spec.ts` derives the nationalities from `Language`
+  through a `Record<Language, string>`. Deleting the Turkish `France` label fails it with
+  `tr is missing: France`. Deleting the `fr` entry from the map does not fail the test - it
+  **fails the build**, `TS2741: Property 'fr' is missing`, which was checked with
+  `npx tsc --noEmit -p tsconfig.spec.json` rather than assumed.
+
+The frontend key is built by an expression (`'dashboard.slice.' + slice.key`), so no check that
+reads templates for literal keys can see it and the pie renders happily with the key as a legend
+entry - the same failure `event-status-labels.spec.ts` was written for, which is why it has the
+same shape.
+
+## Mutations tried on the cart
+
+Three of the cart's assertions would sit green forever if the code stopped meaning them, so each
+was broken on purpose and reverted.
+
+- **The refusal turned into a clamp** — `existing.Quantity = Math.Min(combined, Max)` in place of
+  the `ConflictException`. `Going_over_the_line_maximum_is_refused_and_changes_nothing` went red.
+  This is the one worth having: clamping *looks* like defensive coding, would pass a naive
+  "quantity never exceeds ten" test, and quietly hands somebody a different order from the one
+  they asked for.
+- **The ownership filter dropped** — `Where(item => item.UserId == userId)` weakened to
+  `!= Guid.Empty`. `A_cart_holds_only_its_own_owner_s_lines` went red, and it is the only test in
+  the file that would catch a handler starting to trust a user id off the wire.
+- **A registration check added to the edit path**, which is what "tidying up an oversight" would
+  look like. `A_line_can_still_be_edited_after_its_registration_window_closes` went red, which is
+  why it is written: leaving a stale line editable is a decision (ADR-0505), not a gap.
+
+Each was reverted and the suite went green again. **Commit before starting a round of these** -
+`git checkout -- <file>` on work that is not committed yet does not undo the mutation, it throws
+the whole file away.
+
+## Constraints watched rejecting a row - `cart_items`
+
+Against the container, as this document asks:
+
+```
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 0, ...)
+
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 11, ...)
+
+ERROR:  duplicate key value violates unique constraint "ux_cart_items_user_event"
+DETAIL:  Key (user_id, event_id)=(...) already exists.
+```
+
+## The in-memory provider could not have checked the cart's projection
+
+`CartReader` projects through two levels of navigation - `item.Event!.Category!.Name` and
+`item.Event.Venue!.City`. The in-memory provider evaluates that in memory and would pass whether
+or not Npgsql could translate it, which is precisely the trap described further up this page.
+
+So every cart endpoint was driven against the running container, and the responses came back with
+`categoryName` and `venueCity` filled in - which is the evidence the joins were really written
+rather than merely accepted. The refusals were checked there too rather than only in the suite:
+`409` over the line maximum, carrying the message that names what the line already holds; `400`
+on a quantity of zero; `404` on removing a line that is not there.
