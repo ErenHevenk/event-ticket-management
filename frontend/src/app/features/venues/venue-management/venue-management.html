@@ -20,23 +20,50 @@
 
       <div class="field">
         <label class="field__label" for="venue-city">{{ i18n.t('venues.city') }}</label>
-        <!-- A datalist rather than a select: the API takes free text, and a fixed list here
-             would quietly stop somebody adding the first venue in a new city. The suggestions
-             are the cities that already exist, so the second room in Ankara is spelled like
-             the first. -->
-        <input
-          id="venue-city"
-          class="field__control"
-          type="text"
-          list="venue-known-cities"
-          formControlName="city"
-        />
-        <datalist id="venue-known-cities">
-          @for (city of knownCities(); track city) {
-            <option [value]="city"></option>
+        <!-- A combobox rather than the datalist that was here, and rather than a plain select.
+             The list is closed now (ADR-0210), so free text is not an option - but 81 rows is
+             too many to scroll, and a native select's type-ahead matches the displayed text,
+             which means "agri" would never find Ağrı. Typing filters on the slug instead. -->
+        <div class="field__combobox">
+          <input
+            id="venue-city"
+            class="field__control"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-controls="venue-city-list"
+            [attr.aria-expanded]="cityListOpen()"
+            [placeholder]="i18n.t('venues.cityPlaceholder')"
+            [value]="cityQuery()"
+            (input)="onCityInput($any($event.target).value)"
+            (focus)="cityListOpen.set(true)"
+            (keydown.enter)="onCityEnter($event)"
+            (keydown.escape)="closeCityList()" />
+
+          @if (cityListOpen() && cityMatches().length > 0) {
+            <ul id="venue-city-list" class="field__options" role="listbox">
+              @for (city of cityMatches(); track city.plateCode) {
+                <li role="option" [attr.aria-selected]="form.controls.city.value === city.name">
+                  <button
+                    type="button"
+                    class="field__option"
+                    [class.field__option--chosen]="form.controls.city.value === city.name"
+                    (click)="chooseCity(city)">
+                    <span class="field__option-code">{{ city.plateCode }}</span>
+                    {{ city.name }}
+                  </button>
+                </li>
+              }
+            </ul>
           }
-        </datalist>
-        @if (form.controls.city.touched && form.controls.city.invalid) {
+        </div>
+
+        @if (citiesFailed()) {
+          <p class="field__error">{{ i18n.t('venues.cityListFailed') }}</p>
+        } @else if (cityUnknown()) {
+          <p class="field__error">{{ i18n.t('venues.cityNotAProvince') }}</p>
+        } @else if (form.controls.city.touched && form.controls.city.invalid) {
           <p class="field__error">{{ i18n.t('venues.cityError') }}</p>
         }
       </div>

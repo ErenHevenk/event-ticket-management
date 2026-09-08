@@ -15,6 +15,26 @@ import { EventList } from './event-list';
  * untranslated category name while the discovery tile that led to it read in the chosen
  * language - ADR-0208's whole point, missed one click away from where it was implemented.
  */
+/**
+ * A slice of the 81, chosen for the ordering trap: Ç and İ sit past Z in Unicode, so a bare
+ * .sort() put Çanakkale and İstanbul below Zonguldak - at the bottom of the dropdown.
+ */
+const CITIES = [
+  { plateCode: 7, name: 'Ankara', slug: 'ankara' },
+  { plateCode: 17, name: 'Çanakkale', slug: 'canakkale' },
+  { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
+  { plateCode: 67, name: 'Samsun', slug: 'samsun' },
+  { plateCode: 81, name: 'Zonguldak', slug: 'zonguldak' },
+];
+
+/** Venues in four of them. Samsun has none, so the filter should not offer it. */
+const VENUES = [
+  { id: 'v1', name: 'A', address: '1', city: 'İstanbul', capacity: 10 },
+  { id: 'v2', name: 'B', address: '2', city: 'Ankara', capacity: 10 },
+  { id: 'v3', name: 'C', address: '3', city: 'Çanakkale', capacity: 10 },
+  { id: 'v4', name: 'D', address: '4', city: 'Zonguldak', capacity: 10 },
+];
+
 describe('EventList', () => {
   const api = environment.apiBaseUrl;
 
@@ -44,8 +64,9 @@ describe('EventList', () => {
     fixture.detectChanges();
 
     http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+    http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
     http.expectOne((r) => r.url === `${api}/api/venues`).flush({
-      items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0,
+      items: VENUES, page: 1, pageSize: 20, totalCount: VENUES.length, totalPages: 1,
       hasPrevious: false, hasNext: false,
     });
 
@@ -78,6 +99,11 @@ describe('EventList', () => {
     fixture.detectChanges();
   }
 
+  const emptyEvents = () => ({
+    items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0,
+    hasPrevious: false, hasNext: false,
+  });
+
   function text(): string {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
@@ -107,5 +133,60 @@ describe('EventList', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('Yoga on the roof');
+  });
+
+  describe('the city filter', () => {
+    const cityOptions = (): string[] =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('#event-city option') as NodeListOf<HTMLOptionElement>,
+      ).map((option) => option.textContent!.trim());
+
+    const chooseCity = (value: string): void => {
+      const select = fixture.nativeElement.querySelector('#event-city') as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    it('offers only the provinces something is actually scheduled in', () => {
+      // Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse
+      // filter than one with four, and the API would answer each of them with an empty page.
+      load();
+
+      expect(cityOptions()).not.toContain('Samsun');
+      expect(cityOptions()).toHaveLength(5); // the four in use, plus "all cities"
+    });
+
+    it('orders them the way somebody scanning the list would expect', () => {
+      // The bug this replaces: a bare .sort() is code-point order, so Çanakkale and İstanbul
+      // came out after Zonguldak, at the bottom.
+      load();
+
+      expect(cityOptions().slice(1)).toEqual(['Ankara', 'Çanakkale', 'İstanbul', 'Zonguldak']);
+    });
+
+    it('sends the canonical name the API stores', () => {
+      load();
+
+      chooseCity('İstanbul');
+
+      expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.get('city'))
+        .toBe('İstanbul');
+    });
+
+    it('sends no city parameter at all for "all cities"', () => {
+      // An empty string is not the same as no filter: the API would refuse it as a city that
+      // names no province.
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      chooseCity('');
+
+      expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.has('city'))
+        .toBe(false);
+    });
   });
 });
