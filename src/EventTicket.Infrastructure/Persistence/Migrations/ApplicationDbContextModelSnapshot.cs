@@ -432,6 +432,35 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("AttendeeDateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("attendee_date_of_birth");
+
+                    b.Property<string>("AttendeeFirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("attendee_first_name");
+
+                    b.Property<string>("AttendeeGender")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("attendee_gender");
+
+                    b.Property<string>("AttendeeIdNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("attendee_id_number");
+
+                    b.Property<string>("AttendeeNationality")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("attendee_nationality");
+
+                    b.Property<string>("AttendeeSurname")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("attendee_surname");
+
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
@@ -486,8 +515,7 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_tickets_event_id_status");
 
                     b.HasIndex("EventId", "UserId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_tickets_event_user_active")
+                        .HasDatabaseName("ix_tickets_event_user_active")
                         .HasFilter("status <> 'Cancelled'");
 
                     b.ToTable("tickets", (string)null);

@@ -23,6 +23,25 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
             .HasConversion<string>()
             .HasMaxLength(30);
 
+        builder.Property(ticket => ticket.AttendeeFirstName)
+            .HasMaxLength(100);
+
+        builder.Property(ticket => ticket.AttendeeSurname)
+            .HasMaxLength(100);
+
+        builder.Property(ticket => ticket.AttendeeGender)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(ticket => ticket.AttendeeNationality)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        // Raw, not masked - masking happens at the DTO boundary, never at rest (ADR-0019
+        // decision 5). Sized for a passport rather than only a TC kimlik.
+        builder.Property(ticket => ticket.AttendeeIdNumber)
+            .HasMaxLength(50);
+
         // The xmin system column of PostgreSQL is the concurrency token. Two doors updating
         // the same ticket both send the version they read, and the second UPDATE matches
         // zero rows instead of silently overwriting the first.
@@ -46,13 +65,15 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.HasIndex(ticket => ticket.QrToken)
             .IsUnique();
 
-        // Rule 5, enforced by the database rather than by a read-then-write race: a user may
-        // hold at most one ticket per event that still occupies a seat. Handing a ticket back
-        // frees both the seat and the right to register again.
+        // Rule 5 used to be "at most one ticket per event" and this index made a second row
+        // impossible. Registering friends replaced it with "at most ten", which a unique index
+        // cannot express - the cap is now counted inside the same row lock that already guards
+        // capacity (ADR-0300), not guaranteed by a constraint (ADR-0306). The index survives,
+        // minus IsUnique, purely for that count query's performance - it is the same
+        // (event_id, user_id, status <> 'Cancelled') shape a personal-cap count filters on.
         builder.HasIndex(ticket => new { ticket.EventId, ticket.UserId })
-            .IsUnique()
             .HasFilter("status <> 'Cancelled'")
-            .HasDatabaseName("ux_tickets_event_user_active");
+            .HasDatabaseName("ix_tickets_event_user_active");
 
         // Capacity counting and the dashboard both group by (event, status).
         builder.HasIndex(ticket => new { ticket.EventId, ticket.Status });

@@ -1,9 +1,24 @@
 using System.Security.Cryptography;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Tickets.Common;
+
+/// <summary>
+/// What one ticket is snapshotted with at the moment it is issued - never read from
+/// <c>User</c> later (ADR-0306). All six are optional: an event's own required-field set
+/// (#77) decides which of them registration actually asked for, and that is not known at
+/// this layer.
+/// </summary>
+public sealed record AttendeeDetails(
+    string? FirstName,
+    string? Surname,
+    DateOnly? DateOfBirth,
+    Gender? Gender,
+    Nationality? Nationality,
+    string? IdNumber);
 
 /// <summary>
 /// Draws a unique ticket number and QR token and stages a new <see cref="Ticket"/>. Used by
@@ -23,7 +38,8 @@ internal static class TicketIssuer
         Guid eventId,
         Guid userId,
         DateTimeOffset issuedAt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        AttendeeDetails? attendee = null)
     {
         var ticket = new Ticket
         {
@@ -32,7 +48,13 @@ internal static class TicketIssuer
             TicketNumber = await GenerateUniqueTicketNumberAsync(
                 context, ticketNumberGenerator, issuedAt, cancellationToken),
             QrToken = GenerateQrToken(),
-            CreatedDate = issuedAt
+            CreatedDate = issuedAt,
+            AttendeeFirstName = attendee?.FirstName,
+            AttendeeSurname = attendee?.Surname,
+            AttendeeDateOfBirth = attendee?.DateOfBirth,
+            AttendeeGender = attendee?.Gender,
+            AttendeeNationality = attendee?.Nationality,
+            AttendeeIdNumber = attendee?.IdNumber
         };
 
         context.Tickets.Add(ticket);
@@ -57,8 +79,13 @@ internal static class TicketIssuer
         {
             var candidate = ticketNumberGenerator.Generate(issuedAt);
 
-            var taken = await context.Tickets
-                .AnyAsync(ticket => ticket.TicketNumber == candidate, cancellationToken);
+            // Registering several attendees in one request issues them in a loop under one
+            // SaveChangesAsync (ADR-0306), so a sibling drawn earlier in the same loop is
+            // staged here but not yet saved - AnyAsync alone cannot see it, and two attendees
+            // in the same party could otherwise draw the same number and only find out when
+            // the single batched insert fails. .Local is the in-memory check for exactly that.
+            var taken = context.Tickets.Local.Any(ticket => ticket.TicketNumber == candidate)
+                || await context.Tickets.AnyAsync(ticket => ticket.TicketNumber == candidate, cancellationToken);
 
             if (!taken)
             {

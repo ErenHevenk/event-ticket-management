@@ -6,10 +6,11 @@ using Microsoft.EntityFrameworkCore;
 namespace EventTicket.Application.Features.CheckIn.Common;
 
 /// <summary>
-/// Reads the event's required-field set so Situation 101 is real. Attendees stay empty
-/// until Intern 3's ticket snapshots exist, so a collected metric is an empty pie
-/// ("nobody registered") rather than a missing chart. Intern 3 replaces this
-/// registration; last <c>AddScoped</c> in Infrastructure wins.
+/// Was the production registration until ticket snapshots and the event's field set both
+/// existed - see <c>TicketAttendeeDistributionSource</c>, which replaced it in
+/// <c>DependencyInjection.cs</c>. Kept as a fixture: every event still looks like it asked
+/// for nothing, which is Situation 101 exactly, and tests that want that state should
+/// construct this rather than a mock that has to be told to return it.
 /// </summary>
 public sealed class EmptyAttendeeDistributionSource(IApplicationDbContext context)
     : IAttendeeDistributionSource
