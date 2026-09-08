@@ -22,6 +22,13 @@ public sealed record OrganizerReportDto(
 public sealed record CategoryReportRowDto(
     Guid CategoryId,
     string CategoryName,
+
+    /// <summary>
+    /// The category's machine key, or null if an Admin added it. Same field as the event
+    /// shapes, for the same reason (ADR-0208): the table resolves <c>category.{slug}</c>
+    /// and falls back to <see cref="CategoryName"/>.
+    /// </summary>
+    string? CategorySlug,
     int TicketsSold,
     decimal GrossRevenue);
 

@@ -83,7 +83,7 @@
             <tbody>
               @for (row of data.categories; track row.categoryId) {
                 <tr>
-                  <td>{{ row.categoryName }}</td>
+                  <td>{{ categoryLabel(row) }}</td>
                   <td>{{ row.ticketsSold }}</td>
                   <td>{{ money(row.grossRevenue) }}</td>
                 </tr>
