@@ -17,7 +17,9 @@ public sealed class RegisterForEventCommandHandler(
     IRowLock rowLock,
     IQrCodeGenerator qrCodeGenerator,
     ITicketNumberGenerator ticketNumberGenerator,
-    IAuditTrail auditTrail)
+    IAuditTrail auditTrail,
+    IEmailSender emailSender,
+    IAppUrlProvider appUrls)
     : IRequestHandler<RegisterForEventCommand, IReadOnlyList<TicketDetailsDto>>
 {
     public async Task<IReadOnlyList<TicketDetailsDto>> Handle(
@@ -169,6 +171,16 @@ public sealed class RegisterForEventCommandHandler(
             // could carry the ID number even by accident.
             auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
         }
+
+        // After the commit, not before it (ADR-0308) - a participant told "you have a ticket"
+        // by an email that then rolled back with the transaction would be worse than no email
+        // at all. Every ticket from this call goes in the one email, not one per ticket -
+        // BuildForRegistration takes the whole party (ADR-0306) for exactly this call.
+        await emailSender.SendAsync(
+            TicketConfirmationEmail.BuildForRegistration(
+                registrant.Email, registrant.Name, @event.Title,
+                tickets.Select(ticket => (ticket.Id, ticket.TicketNumber)).ToList(), appUrls),
+            cancellationToken);
 
         // registrant.Name (fetched above for the profile gate) is the fallback for a ticket
         // with no snapshotted name - an attendee who was never asked (an old caller sending
