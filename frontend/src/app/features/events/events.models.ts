@@ -1,3 +1,6 @@
+import { formatTry } from '../../core/i18n/format-try';
+import { Language } from '../../core/i18n/languages';
+
 /** Mirrors EventStatus. Enums travel as their names, so these are the wire values. */
 export type EventStatus =
   | 'Draft'
@@ -6,6 +9,12 @@ export type EventStatus =
   | 'RegistrationClosed'
   | 'Completed'
   | 'Cancelled';
+
+/**
+ * Mirrors EventTimeframe. Which side of now an event sits on, derived from its end date
+ * rather than its status (ADR-0020 §7).
+ */
+export type EventTimeframe = 'Upcoming' | 'Past';
 
 /** Mirrors EventListItemDto - one row of a list. */
 export interface EventListItem {
@@ -96,6 +105,19 @@ export interface PublicEventFilters {
   status?: EventStatus | null;
   startingFrom?: string | null;
   startingBefore?: string | null;
+
+  /**
+   * Inclusive price bounds, in lira, and either may stand alone. `maxPrice: 0` is how you ask
+   * for free events - it works because free is a price of zero rather than a flag
+   * (ADR-0020 §3), and it is the reason the query builder tests these against null rather
+   * than for truthiness.
+   */
+  minPrice?: number | null;
+  maxPrice?: number | null;
+
+  /** Which side of now, from the event's end date rather than its status (ADR-0020 §7). */
+  timeframe?: EventTimeframe | null;
+
   page?: number;
   pageSize?: number;
 }
@@ -231,4 +253,24 @@ export function isAttendeeFieldOptional(field: AttendeeField): boolean {
  */
 export function attendeeFieldsAreMutable(status: EventStatus): boolean {
   return status === 'Draft';
+}
+
+/**
+ * What a ticket costs, on screen.
+ *
+ * Zero is not `0,00 ₺`. Free is a different answer to "what does this cost" rather than a
+ * small number, and printing the formatted zero makes a participant read a price before
+ * realising there is not one (ADR-0020 §3, where free is a price of zero on the wire
+ * precisely so that the screens can say this in one place).
+ *
+ * One implementation for the card, the detail and the organizer grid, the same reason
+ * `eventCategoryLabel` has one: the three are read one click apart, and a card saying
+ * `0,00 ₺` over a detail saying Free is the mixed answer that costs trust. The symbol and
+ * the grouping stay in `formatTry`, which the dashboard and the reports already share.
+ */
+export function eventPriceLabel(
+  i18n: { t: (key: string) => string; language: () => Language },
+  price: number,
+): string {
+  return price === 0 ? i18n.t('event.free') : formatTry(price, i18n.language());
 }

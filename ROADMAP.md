@@ -38,7 +38,8 @@ and answers on Swagger, so nobody starts from an empty folder.
 - Venue and category management end to end on the API.
 - Event screens, the ticket screens and the register button on the event detail page.
 - Check-in, the live dashboard, and the feedback screens.
-- 521 backend tests and 355 Angular tests, every negative suite mutation-checked.
+- Both suites green, every negative suite mutation-checked. Run `dotnet test` and
+  `cd frontend && npm test` for the current sizes (ADR-0021).
 
 ## Task board
 
@@ -327,7 +328,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | At least one *working* assist feature, two preferred | **done** - both run against the real provider, verified end to end |
 | Swagger documentation | **done** |
 | Setup and run steps in the README | **done** |
-| Basic unit tests | **done** - 521 backend, 355 Angular |
+| Basic unit tests | **done** - both suites, run them for the sizes (ADR-0021) |
 
 ### Bonus features
 
@@ -340,7 +341,7 @@ reviewing somebody's open pull request.
 | --- | --- |
 | Dark mode | **done** - Intern 3, ADR-0301 |
 | Docker Compose running **the API as well as** PostgreSQL | **done** - Intern 4, ADR-0401 |
-| Ticket email | open |
+| Ticket email | in progress - emirkanktk |
 | Event reminder notifications | open |
 | Waitlist | **done** - Intern 3, ADR-0302 |
 | CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |

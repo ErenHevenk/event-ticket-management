@@ -43,6 +43,22 @@ public sealed class GetPublicEventsQueryValidator : AbstractValidator<GetPublicE
             .When(query => query.MinPrice.HasValue && query.MaxPrice.HasValue)
             .WithMessage("The top of the price range cannot be below its bottom.");
 
+        // Over HTTP this rule never fires, and that was worth measuring rather than assuming:
+        // the scalar enum binder does its own IsDefined check, so timeframe=99 and
+        // timeframe=Yesterday are both refused with 400 before a query object is ever built
+        // (timeframe=1 and timeframe=2 bind, being defined members). The attendee field list
+        // behaved differently - there [99] bound cleanly - because that is a collection, and
+        // element binding does not check.
+        //
+        // It stays because the query is the Application layer's own contract and MediatR is
+        // not only reachable from that one action: an in-process caller can hand over a cast
+        // nobody checked. The same reason the price bounds are validated here rather than
+        // trusted to the controller signature.
+        RuleFor(query => query.Timeframe)
+            .IsInEnum()
+            .When(query => query.Timeframe.HasValue)
+            .WithMessage("Timeframe must be Upcoming or Past.");
+
         RuleFor(query => query.Page).GreaterThanOrEqualTo(1);
         RuleFor(query => query.PageSize).InclusiveBetween(1, 100);
     }
