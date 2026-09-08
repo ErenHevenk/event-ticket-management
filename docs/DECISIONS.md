@@ -1221,6 +1221,89 @@ two named formats should be too: `longDate` on the profile and `medium` on my-ti
 built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
 an error anybody would see.
 
+## ADR-0211 - A map fills the venue address in, and is never the thing that fills it
+
+**Status:** proposed - **the dependency call is the lead's** (#68). Nothing in this ADR is
+implemented; it is the written form of what picking it up would mean, so the decision can be
+made on something concrete rather than on "a map, probably Leaflet".
+
+### The problem, which is not prettiness
+
+`Venue` is `Name`, `Address`, `City`, `Capacity`. Since ADR-0210 the city is one of the 81 and
+has a foreign key; **`Address` is still free text with nothing checking it**, so a venue can be
+created at "asdf, asdf" and nothing notices until somebody tries to drive there. A map is what
+turns the last unverified field into one that came from a place that exists.
+
+### Leaflet and OpenStreetMap, because nobody has to hold a key
+
+Google Maps Platform needs an API key and a card on file even inside the free tier. This team
+already knows what a per-person key does to a five-person project: `Ai:ApiKey` is personal, so
+the assist buttons report themselves unavailable to whoever has not configured one (ADR-0010).
+That is a sane answer for an optional assist and a bad one for the only way to enter an address.
+Leaflet needs no key, and Nominatim's geocoding needs no key either - it asks for a real
+User-Agent and rate limiting instead, which are things this codebase can honour.
+
+### The province the geocoder returns is a suggestion, not an answer
+
+This is the ruling the rest of the feature hangs off.
+
+Reverse geocoding answers with whatever the data has: `İstanbul`, `Istanbul Province`,
+`İstanbul İli`, or a region rather than a province. Only some of those are values
+`venues.city` will accept, and it now has a foreign key that will refuse the rest.
+
+**The geocoder's province is matched against the 81 by slug** (`TurkiyeProvinces.ToSlug`, the
+same fold everything else uses). If it matches, the city field is filled in with the canonical
+name. **If it does not match, the field is left empty and the person picks it.**
+
+Never the nearest guess. A wrong province is invisible in a way an empty one is not: an empty
+field is a question on the screen, and a wrong province is a venue that files itself under a
+city nobody chose, in a column other screens now trust. The same reasoning as ADR-0210's
+migration, which aborts on a value it cannot resolve rather than assigning the closest match.
+
+The address text is treated the same way: it arrives **in** the box as a draft, and stays
+editable. A geocoder's idea of an address is often not the one a person would write on an
+invitation.
+
+### The map is an assist, never the input
+
+Tiles come from somebody else's server, Nominatim rate-limits, and an admin may be offline. In
+every one of those cases the address field stays typeable and the form still saves.
+
+This is rule 12's shape - "the assist failing does not stop the main flow" - and the same
+decision ADR-0007 and ADR-0008 made for the description assist: a helper that can be down is
+never allowed to become a precondition.
+
+### Requests happen when the pin moves, not when a key is pressed
+
+One geocode when the pin is dropped or dragged, and none while somebody types. Nominatim's
+usage policy asks for it, and a keystroke-driven geocoder sends a request per character to a
+free service somebody else pays for. It also means a person editing an address by hand is never
+fighting a map that keeps overwriting them.
+
+### What this needs that is not code
+
+- **CSP.** Tiles are images from a third-party host and Nominatim is an XHR to another. Both
+  have to be allowed explicitly, and a map that renders grey because nobody did is the failure
+  to expect.
+- **The frontend calls Nominatim directly**, and that deserves saying out loud because it sits
+  against ADR-0009, where the browser never talks to the assist provider. The reasoning there
+  was the key: the prompt is built server-side so a secret never reaches the browser. There is
+  no key here, so the rule's *reason* does not apply - but the rule's *shape* does, and if the
+  team would rather proxy it, that is a backend endpoint and a rate limiter and should be
+  decided now rather than after the code exists.
+
+### Deliberately not decided here
+
+**Whether the pin is stored.** Latitude and longitude on `venues` would be a migration and
+would let a later screen show a map; storing only the resolved text keeps the schema as it is
+and throws the precision away. Nothing in this ADR needs coordinates, so it does not ask for
+them - and a nullable pair of columns nobody reads is worse than adding them when something
+does. If they are wanted, that is its own issue and its own migration.
+
+**Anything beyond the venue form.** No map on the event page, the ticket, or any
+participant-facing screen; no "near me" search. Those are separate features that would each
+have their own reasons.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
