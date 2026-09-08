@@ -620,6 +620,67 @@ load and says so (Intern 4) - the same question ADR-0019 left open for the distr
 **Answered in #109: page load, same as the pies.** `GET /api/events/{id}/dashboard/revenue` is
 a separate HTTP load; `DashboardUpdated` stays door counters.
 
+## ADR-0021 - Suite sizes are not written down
+
+**Status:** accepted
+
+The number of tests in each suite lived in three lines - `ROADMAP.md` twice and
+`docs/TESTING.md` once. They are gone. The prose now says to run the suites.
+
+### Why a count in a document is worse than no count
+
+It was the only number in the repository that nothing verified, and it was wrong more often
+than it was right. Every pull request that adds a test has to update it, so every *other* open
+pull request then conflicts on exactly those lines. Over one day the Angular figure went
+211 → 228 → 230 → 234 → 236 → 246 → 263 → 273, several of those wrong when written because two
+branches were open at once. #63, #66, #67 and #70 each paid a merge cycle for it. **No pull
+request that day conflicted on code.**
+
+The cost is not the editing. It is that a conflict on a line with one obvious resolution trains
+everybody to resolve it fast and without thinking, and "take whichever side" is precisely how a
+wrong number lands - which is how the figure was once 17 behind before anyone recounted. On #94
+a parallel merge kept `develop`'s side and shipped `492/339` for a suite of `521/353`. It also
+spends the pre-PR "merge `develop` and let CI re-run" (ADR-0018) on bookkeeping rather than on
+the semantic conflicts it exists to catch.
+
+**The state at the moment this was written makes the case better than the argument does.**
+`ROADMAP.md` claimed 521 and 355; `docs/TESTING.md` claimed 575 and 397; the suites actually
+ran 575 and 399. Three documents, four numbers, one of them right - and none of them able to
+disagree out loud.
+
+### What replaces it
+
+```
+dotnet test                 # the backend
+cd frontend && npm test     # the Angular screens
+```
+
+Thirty seconds, and the answer is true rather than as-of-some-merge. CI runs both on every pull
+request, so a reviewer already sees them pass without either of us writing a figure down.
+
+### The two options not taken
+
+**Print the counts into the CI job summary.** Not rejected on the merits - it is strictly
+better than prose and nobody would have to maintain it. It is simply not needed to close the
+problem, and this ADR is about deleting a liability rather than building a feature. Worth doing
+if anyone wants the number one click away.
+
+**Make CI parse the numbers out of the documents and fail on a mismatch.** Rejected. It ends
+the silent drift and makes everything else worse: every test-adding pull request becomes a
+required documentation edit, and every one of those five conflicts on #91/#94 would have become
+a hard CI failure as well. It fixes accuracy by making the conflicts mandatory.
+
+### What is not covered by this
+
+Measurements stay written down. The two-column race tables in `docs/TESTING.md` are evidence of
+a specific run - "8 of 8 clean, 5 of 6 double-booked" is a finding, not a live figure, and it
+does not go stale when somebody adds a test. The rule is narrow: **a number that changes
+whenever anybody writes a test does not belong in a document.**
+
+Decided in #73, with @ziyaberkalas and @emirkanktk both arriving at the same option from their
+own merge cycles. The sentence keeps the stack and the split, which is what it was actually
+good for - @ziyaberkalas's refinement.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted

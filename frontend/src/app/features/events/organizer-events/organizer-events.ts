@@ -17,6 +17,7 @@ import { EventsApiService } from '../events-api.service';
 import {
   EventListItem,
   EventStatus,
+  eventPriceLabel,
   isEditable,
   organizerActions,
 } from '../events.models';
@@ -43,6 +44,10 @@ export class OrganizerEvents {
   private readonly api = inject(EventsApiService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(TranslationService);
+
+  /** The same answer the participant card and the detail give. */
+  protected readonly priceLabel = (event: EventListItem) =>
+    eventPriceLabel(this.i18n, event.price);
 
   protected readonly statuses: readonly EventStatus[] = [
     'Draft',
