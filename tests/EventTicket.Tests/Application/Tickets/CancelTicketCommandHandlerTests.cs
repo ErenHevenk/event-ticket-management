@@ -1,11 +1,14 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Tickets.Commands.CancelTicket;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
+using NSubstitute;
 using Xunit;
 
 namespace EventTicket.Tests.Application.Tickets;
@@ -376,16 +379,88 @@ public class CancelTicketCommandHandlerTests
         Assert.DoesNotContain(context.Tickets, ticket => ticket.UserId == waitingId);
     }
 
+    // --- the confirmation email -------------------------------------------------------------
+
+    [Fact]
+    public async Task Emails_the_promoted_participant_a_link_to_their_new_ticket()
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var waitingId = Guid.CreateVersion7();
+
+        context.Users.Add(new User
+        {
+            Id = waitingId, Name = "Wanda Waiting", Email = "wanda@eventticket.local",
+            PasswordHash = "hash", Role = UserRole.Participant, CreatedDate = FakeClock.DefaultNow
+        });
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = waitingId, CreatedDate = FakeClock.DefaultNow.AddMinutes(-10)
+        });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await HandlerFor(context, emailSender: emailSender)
+            .Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        var promotedTicket = Assert.Single(context.Tickets, t => t.UserId == waitingId);
+
+        // Not the same email registration sends - somebody who was queued needs to be told
+        // why a ticket suddenly exists, not just handed a link (TicketConfirmationEmail).
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "wanda@eventticket.local"
+                && message.Body.Contains("waitlist")
+                && message.Body.Contains(promotedTicket.TicketNumber)
+                && message.Body.Contains($"http://localhost:4200/tickets/{promotedTicket.Id}")),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sends_no_email_when_the_waitlist_is_empty()
+    {
+        await using var context = Arrange(TicketStatus.Active, ownerId: ParticipantId);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await HandlerFor(context, emailSender: emailSender)
+            .Handle(new CancelTicketCommand(TicketId), CancellationToken.None);
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sends_no_email_when_the_cancellation_is_refused()
+    {
+        await using var context = Arrange(TicketStatus.CheckedIn, ownerId: ParticipantId);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context, emailSender: emailSender)
+            .Handle(new CancelTicketCommand(TicketId), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static CancelTicketCommandHandler HandlerFor(
-        ApplicationDbContext context, FakeRowLock? rowLock = null, AuditTrail? auditTrail = null) =>
-        new(context,
+        ApplicationDbContext context,
+        FakeRowLock? rowLock = null,
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null)
+    {
+        var appUrls = Substitute.For<IAppUrlProvider>();
+        appUrls.FrontendBaseUrl.Returns("http://localhost:4200");
+
+        return new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeTicketNumberGenerator(),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            appUrls);
+    }
 
     private static ApplicationDbContext Arrange(
         TicketStatus status,

@@ -1941,6 +1941,100 @@ racing each other for scarce seats - run clean at 6 of 6 against the real API an
 via `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than duplicated
 here.
 
+## ADR-0308 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
+
+**Status:** accepted
+
+The **Ticket email** bonus (`ROADMAP.md`), claimed in #136. Both places a ticket is ever
+handed out for free - `RegisterForEventCommandHandler` and the waitlist promotion inside
+`CancelTicketCommandHandler` (ADR-0302) - now send one through `IEmailSender` (ADR-0017), the
+same interface forgot-password already uses.
+
+### After the commit, not before it
+
+`emailSender.SendAsync` is the last thing either handler does, strictly after
+`context.SaveChangesAsync` and `@lock.CommitAsync` have both returned. A participant told "you
+have a ticket" by an email that then rolls back with the transaction - a concurrency conflict
+on the ticket being cancelled, say - would be worse than no email at all: it would be a false
+promise nothing downstream could make good on. `TicketIssuer.IssueAsync` itself (ADR-0302)
+stays exactly as thin as it already was - it does not know whether its caller's surrounding
+transaction will actually commit, so it is not where a side effect like this can safely live.
+
+**Not wrapped for failure.** A thrown `SendAsync` propagates like anything else in the
+handler, matching `ForgotPasswordCommandHandler`'s own precedent exactly - there is no
+existing "log and swallow a side effect" pattern in this codebase to extend, and inventing one
+for a bonus feature was more scope than the feature needed. The one implementation that exists
+today, `FileEmailSender`, writes a local file and essentially cannot fail in a way worth
+designing around; a real transport arriving later is exactly the case ADR-0017 already
+isolated behind the interface.
+
+### Two functions, not one flag - because a registration is not always one ticket
+
+`TicketConfirmationEmail` started as one function taking `wasPromoted`. Reviewed against #119
+(registering friends, ADR-0306) before this landed: that PR turns `RegisterForEventCommandHandler`
+into a party of one or more tickets per call, and a single-ticket `Build` has no correct way to
+receive that - the merge would have had to pick, and the natural pick (`tickets[0]`) silently
+emails one ticket number for a party of three.
+
+**Decided instead of left to the merge**: `BuildForRegistration` takes the whole list and sends
+**one email either way**, listing every ticket when there is more than one - not one message per
+attendee landing in the same inbox. The registrant is the only recipient regardless of party
+size: a friend registered alongside them has no account and no email on file (ADR-0019), so
+there is nobody else to address. The subject line - `Your ticket for {event}` - stays identical
+whether the party is one or ten; only the body's ticket list grows. `BuildForPromotion` stays
+its own function for the waitlist door: a promotion is exactly one ticket by construction
+(ADR-0302), there is no party to list, and its wording is genuinely different - it has to say
+*why* a ticket exists, not just hand over a link.
+
+`RegisterForEventCommandHandler` on this branch still only ever issues one ticket - `develop`
+has not merged #119 yet - so it calls `BuildForRegistration` with a one-element list today.
+That is deliberate, not a stand-in for a future rewrite: the call site is already correct for
+the day this branch merges after #119, and whoever resolves that merge only has to change what
+list gets built, not decide the email shape under merge pressure.
+
+### What sends it, and what does not
+
+Only the two free-issuing doors send anything. A participant who cancels their own ticket gets
+no email about the cancellation - out of this bonus's scope, not an oversight; the feature is
+called "Ticket email," and giving one back is not receiving one. Checkout (#108, once it
+exists) will need its own call to `TicketConfirmationEmail.BuildForRegistration` with a real
+`purchaseId` where free registration passes none - not built here, since checkout itself is not
+built yet.
+
+**Verified**: `dotnet test` - 598 backend tests, ten new ones. Six against the handlers (a
+registrant is emailed a link containing their own ticket number, with wording that is *not* the
+promotion sentence; nothing is emailed on a refused registration; the promoted participant -
+not the person who cancelled - is emailed with the promotion sentence and their own new
+ticket's number; nothing is emailed when the waitlist is empty or the cancellation itself is
+refused), plus four directly against `TicketConfirmationEmail` itself for the case no handler
+on this branch can reach yet - a party of two lists both tickets in one email, each ticket
+number appearing exactly once, the subject unchanged from the single-ticket case, and the
+promotion email keeping its own wording. Mutation-checked: swapping `wasPromoted: false` to
+`true` in the registration path turned the "not the promotion sentence" assertion red;
+replacing the party's `string.Join('\n', lines)` with `string.Join('\n', lines[0])` - joining
+one ticket's characters instead of every ticket's line - turned both party-listing assertions
+red, confirming the multi-ticket path is real and not merely typed. Both reverted after.
+
+Exercised against the real API and the real `FileEmailSender`, not only the in-memory suite: a
+temporary free event, a direct registration, and a waitlist promotion, both `.eml` files read
+back afterward -
+
+```
+To: participant1@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Pat Participant,
+You're going to Email Verification Meetup. Your ticket number is EVT-2026-733453 ...
+
+To: participant2@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Robin Participant,
+A seat opened up at Email Verification Meetup, and you've been moved off the waitlist
+onto a ticket for it. Your ticket number is EVT-2026-343090 ...
+```
+
+- matching this ADR exactly, not just the generated C#. Event, tickets, waitlist entry and
+both `.eml` files removed afterward.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
