@@ -3,6 +3,7 @@ using System.Reflection;
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.CheckIn.Common;
+using EventTicket.Application.Features.Tickets.Common;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,9 +41,13 @@ public static class DependencyInjection
         // culture makes the API answer the same way everywhere it is run.
         ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.InvariantCulture;
 
-        // Intern 3 replaces these with readers over ticket snapshots / PricePaid. Last
-        // AddScoped in Infrastructure wins when those land.
-        services.AddScoped<IAttendeeDistributionSource, EmptyAttendeeDistributionSource>();
+        // Was EmptyAttendeeDistributionSource (Situation 101 - every event looked like it
+        // asked for nothing) until both halves it was waiting on existed: the event's own
+        // field set (#77) and ticket attendee snapshots (#78, ADR-0306).
+        services.AddScoped<IAttendeeDistributionSource, TicketAttendeeDistributionSource>();
+
+        // Still Empty: revenue needs Event.Price and Ticket.PricePaid, which is #108's -
+        // replaces this with a reader over PricePaid when that lands.
         services.AddScoped<ITicketRevenueSource, EmptyTicketRevenueSource>();
 
         return services;

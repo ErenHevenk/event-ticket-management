@@ -425,12 +425,35 @@ that should have had two, and no amount of tidying afterwards recovers what the 
 That is a real answer rather than an absent one, it charts as its own slice, and it means
 declining is not the same as an event failing to collect the field.
 
-**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
-Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+**Nationality** is a fixed list of the nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, France, matching `languages.ts` - **plus `Other`**.
 
-`Other` is not padding. Without it a French participant cannot select a nationality at all, so
-an event that requires the field becomes an event they cannot register for - which turns a
-presentation choice into a wall in front of a paying attendee. It charts as one slice.
+`Other` is not padding. Without it a participant whose nationality is outside the list cannot
+select one at all, so an event that requires the field becomes an event they cannot register
+for - which turns a presentation choice into a wall in front of a paying attendee. It charts
+as one slice.
+
+#### Amendment, 2026-09-07: France, and what the rule actually binds to
+
+This section originally named **five** nationalities and used *"a French participant"* as its
+example of somebody the list does not cover. French was added as the sixth language the same
+week, which made the paragraph contradict itself: the rule says the list matches `languages.ts`,
+and by that rule France had become a member while the prose still held it up as the outsider.
+
+**The list is defined by `languages.ts`, not by a count.** That is the half worth keeping,
+because it is the version that stays correct without anyone remembering to come back to it -
+the failure this amendment exists to fix was nobody noticing that adding a language silently
+changed a different rule. The alternative considered and rejected was to decouple the two and
+declare a fixed six: cheaper today, but it re-creates the same trap for the seventh language.
+
+So: **adding a language means adding its nationality, in the same order, in the same change.**
+`AttendeeDistributionAggregator.NationalityOrder` and the `dashboard.slice.*` keys are both
+part of that change. `AttendeeDistributionAggregatorTests` asserts the whole vocabulary and its
+order rather than any one member, so a language added without its nationality fails there.
+
+Settled while the picker did not exist yet. Once a profile field, a registration control and a
+snapshot column all carry the vocabulary, changing it is a migration over rows that already
+mean something, so this was the cheap moment and it was taken deliberately rather than left.
 
 ### 5. The identity number is collected only when asked for, and masked when returned
 
@@ -1221,6 +1244,99 @@ two named formats should be too: `longDate` on the profile and `medium` on my-ti
 built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
 an error anybody would see.
 
+## ADR-0210 - A venue's city is one of the 81 provinces, stored by name and backed by a lookup table
+
+**Status:** accepted
+
+`Venue.City` has been free text since #48 made it required, and it shows: the demo database
+holds `Istanbul`, `ankara`, `antalya` and `advad` side by side. Free text means the same city
+sorts into two buckets, a filter misses half its events, and nothing stops a typo becoming a
+permanent value somebody else's screen has to render.
+
+The provinces are **reference data the product ships**, not data a user chooses - the same
+distinction ADR-0208 drew inside `categories`, where a slug is how a row says "I am part of
+the product". Here the whole column is that kind of value, so it is settled once for the
+column rather than row by row.
+
+### One source, and what derives from it
+
+`data/turkiye-provinces.json` carries all 81 rows - plate code, display name, slug - taken
+from the Ministry of the Interior's *Mevcut İller Listesi*. Everything else derives:
+
+- `TurkiyeProvinces.Generated.cs` is produced by `tools/provinces.mjs`, and is what the
+  validator and `GET /api/cities` read at runtime.
+- The `cities` table is seeded from the same list, and is what the database enforces against.
+- **The browser has no list at all.** It asks `GET /api/cities`. A second hand-written 81-row
+  list in TypeScript is exactly the shape of the `Nationality` enum against
+  `NationalityOrder` in #117 - two lists holding one vocabulary in two forms, with no compiler
+  between them, drifting silently. There is no second list to drift.
+
+The two copies that do exist - the generated C# and the seeded table - are pinned together by
+a test, the same way `EventRules.IsVisibleToParticipants` is pinned to the SQL that repeats it.
+
+### Stored by name, with the name as the key
+
+`venues.city` stays a `text` column holding the canonical display name, and gains a foreign
+key to `cities(name)`.
+
+Two alternatives were weighed:
+
+**A surrogate `city_id`, plate code or UUID.** Rejected on cost that lands on other people.
+`venue.City` is projected directly in `VenueDto`, `GetTicketDetailsQueryHandler`,
+`RegisterForEventCommandHandler` and both event list shapes; an id would put a join in each of
+them, two of which are Intern 3's. It would also change `GET /api/events?city=` from a name to
+an id, and that parameter is a documented contract (#97) with links already pointing at it.
+Nothing about a province needs an identity separate from its name: the name is stable, unique,
+and already the value every consumer holds. `event_required_fields` has no surrogate key for
+the same reason (ADR-0207).
+
+**No table at all - a `CHECK (city IN (...))` and a validator.** This enforces just as much,
+and it was close. The table wins on two counts: `\d venues` then says *where* the values come
+from rather than listing eighty-one of them inline, and the list becomes queryable, which is
+what a later "events near me" or a region grouping would need. The migration carries the 81
+values either way, so neither option avoids writing them into SQL once.
+
+The FK is the guarantee, not the error message. ADR-0011 wants both: the validator answers
+`400` with something a caller can read, and the constraint makes a value that skipped the
+validator impossible. A raw `23503` would otherwise surface as a `500`.
+
+### Matching never uses `ToLower()`
+
+`TurkiyeProvinces.ToSlug` folds with an explicit character table. This is ADR-0200's trap
+again and worse:
+
+- `"ISPARTA".ToLower()` under tr-TR is `"ısparta"` - dotless - so an Isparta venue stops
+  matching an Isparta filter on a Turkish machine.
+- `"İSTANBUL".ToLowerInvariant()` is `"i̇stanbul"`: a plain `i` followed by U+0307, a
+  combining dot. It renders identically and is not the same string. Comparing it to
+  `"istanbul"` fails, and it fails invisibly.
+
+The table folds both `I` and `İ` to `i`, because somebody typing `istanbul` and somebody
+typing `ıstanbul` mean the same province. The display forms were written out by hand rather
+than produced by `ToTitleCase`, and `tools/provinces.mjs --check` upper-cases each one back
+with the inverse table and compares it against the Ministry's own spelling - so `Iğdır`,
+`Isparta`, `İstanbul` and `İzmir` are checked rather than trusted.
+
+### Province names are not translated
+
+They are proper nouns, and they read the same in all six languages: `İstanbul` is not
+`Istanbul` in English or `Konstantinopel` in German. So they are **not** i18n keys and are
+deliberately absent from the `computed-label-keys` guard - the same deliberate exclusion
+`ticketStatus.*` has there, and consistent with ADR-0208, where an Admin-typed category is
+shown exactly as typed because it is data somebody chose rather than interface text.
+
+The screens still translate everything *around* them - the field label, the "all cities"
+option, the error - which is where the language actually shows.
+
+### Venues outside the 81
+
+Out of scope, and stated rather than left open. Every venue in the product today is in
+Türkiye, the seed is, and the demo is. If an event abroad is ever wanted, this decision is
+what has to be revisited first: it would need a country beside the city, and a city column
+that is free text again for everywhere the list does not cover. Adding that later is a
+migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
+and a constraint that does not constrain.
+
 ## ADR-0211 - A map fills the venue address in, and is never the thing that fills it
 
 **Status:** proposed - **the dependency call is the lead's** (#68). Nothing in this ADR is
@@ -1303,6 +1419,7 @@ does. If they are wanted, that is its own issue and its own migration.
 **Anything beyond the venue form.** No map on the event page, the ticket, or any
 participant-facing screen; no "near me" search. Those are separate features that would each
 have their own reasons.
+
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
@@ -1777,6 +1894,136 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
+## ADR-0306 - Attendee details live as columns on the ticket, and the ten-ticket cap is counted inside the capacity lock
+
+**Status:** accepted
+
+Issue #78, completing the two things ADR-0019 left as this module's own call: how attendee
+details are stored, and what replaces Rule 5 now that one account may hold several tickets
+for the same event.
+
+### Columns on `Ticket`, not a child table
+
+Six nullable columns - `attendee_first_name`, `attendee_surname`, `attendee_date_of_birth`,
+`attendee_gender`, `attendee_nationality`, `attendee_id_number` - added directly to
+`tickets`, not a satellite table joined in.
+
+`event_required_fields` (ADR-0019 §1, #77) is a child table for a real reason: an event's
+required-field set is a variable-sized selection from a fixed vocabulary, and "add a
+seventh field" needs to be a row rather than a migration on a wide table. An attendee
+snapshot has no such shape - it is exactly six fields, always, once per ticket, never
+repeated. There is already a precedent for a single nullable column added directly for a
+narrower reason (`events.rejection_reason`), and a 1:1 satellite table here would only be
+indirection: every read site (the registration response, the ticket detail page, My tickets,
+the CSV export, the dashboard's distribution source) would join for data that is
+semantically part of the ticket row itself.
+
+**All six are nullable regardless of which entity shape won.** `event_required_fields` says
+which fields an event asked for, but that is not known at the `Ticket` layer, and #77's own
+field set may not exist for an event created before it did. A column has no way to say "not
+applicable to this ticket" other than null, so nullability was never the design question -
+only where the columns lived was.
+
+**`attendee_date_of_birth` is a `DateOnly`, not a `DateTimeOffset`.** ADR-0004 mandates
+`DateTimeOffset` for an *instant*; a birth date was never one - it is the reason ADR-0019 §3
+exists at all ("date of birth, not age"). `DateOnly` maps to PostgreSQL's `date` natively and
+cannot carry the timezone-ambiguity problem ADR-0004 guards against, because there is no time
+component to be ambiguous. The first `DateOnly` in this codebase; noted here so it reads as a
+deliberate fit rather than an oversight.
+
+**`attendee_gender` and `attendee_nationality` match `AttendeeDistributionAggregator`'s own
+vocabulary character for character** - `Female`/`Male`/`PreferNotToSay`, and `UnitedKingdom`/
+`Turkiye`/`Deutschland`/`Russia`/`Italia`/`Other` (native spelling, matching the aggregator's
+own constants, not the English "Germany"/"Italy" a first draft of this enum used). The
+aggregator string-matches an unrecognised value into "Other" or "prefer not to say" rather
+than erroring, which is exactly the kind of mismatch that goes undetected until a real German
+attendee's chart entry quietly lands in the wrong slice - caught here by reading
+`AttendeeDistributionAggregator.cs` directly rather than re-deriving the vocabulary from
+ADR-0019's prose a second time. There is no "Other" gender for the same reason: the
+aggregator has never had a bucket for one.
+
+### The ten-ticket cap is counted inside the same row lock capacity already uses
+
+Rule 5 was "no second registration for the same event," guaranteed by a partial *unique*
+index, `ux_tickets_event_user_active`. Registering friends replaces it with "at most ten,"
+which a unique index structurally cannot express - a unique index enforces *one*, not *ten*.
+
+**The count lives inside `IRowLock.OnEventAsync` (ADR-0300), the same lock Rule 4 already
+takes on the same row for the same reason - not a second mechanism beside it.** This is not a
+new instinct: Rule 4 (capacity) is guaranteed exactly this way already, by the lock alone,
+with no separate database constraint behind it (`docs/BUSINESS_RULES.md`'s own table says so).
+ADR-0011 ("rules that can be raced are enforced twice") is satisfied the same way for both -
+a handler check for a clean `409`, and the lock making check-then-write atomic so the check
+is never stale by the time the write happens. The lock *is* the second enforcement; it does
+not need a constraint standing in for one.
+
+The old unique index is dropped and replaced with a plain (non-unique) partial index of the
+same shape, `ix_tickets_event_user_active` on `(event_id, user_id) WHERE status <>
+'Cancelled'` - kept purely so the personal-cap count query still has an index to use, since
+dropping it entirely would turn every registration into a sequential scan of the event's
+tickets.
+
+**Registering several attendees at once is all-or-none**, inside that same lock: one count
+against `TicketRules.IsWithinPersonalCap` and one against `TicketRules.HasSeatsLeftForParty`
+(does the *whole* party fit, not "is one more seat free"), then a loop issuing every ticket
+under one `SaveChangesAsync` and one lock commit. A refused party leaves zero tickets, never
+some of them.
+
+**A real bug, found while building the batch loop, not by the suite**: `TicketIssuer`'s
+ticket-number collision check only queried the database. Issuing several tickets in one loop
+under one `SaveChangesAsync` means a sibling drawn earlier in the same loop is staged in this
+`DbContext` but not yet saved - a database-only check cannot see it, so two attendees in the
+same party could draw the same random ticket number and only find out when the single batched
+insert failed. Fixed by also checking `context.Tickets.Local` (EF Core's view over
+not-yet-saved tracked entities) before falling back to the database check - the exact
+`.Local`-vs-database split this project's own testing guidance already names as a common
+blind spot, just discovered in a new place. Mutation-checked: forcing the generator to return
+the same candidate for two attendees in one party reproduces the collision with the fix
+removed, and is caught by asserting the two tickets end up with distinct numbers, not by any
+constraint - the in-memory test provider does not enforce the unique index either way.
+
+**`IAttendeeDistributionSource` (#79's own seam, built by Intern 4 ahead of this) is
+implemented here too, as `TicketAttendeeDistributionSource`**, replacing the
+`EmptyAttendeeDistributionSource` placeholder now that both halves it was waiting on exist -
+the event's field set (#77) and ticket attendee snapshots (this ADR). Its own file has one
+of the two real risks worth naming again: the raw enum columns are projected out of the
+`Select` that gets translated to SQL, and turned into their string form only afterward, in
+memory - calling `.ToString()` on a converted-enum column inside a SQL-translated projection
+is exactly the trap `docs/TESTING.md` warns about, since the in-memory test provider would
+evaluate it happily either way.
+
+### What this deliberately does not do yet
+
+**The identity number's masking (`AttendeeIdentityMasking.MaskLast4`, last four digits, DTO
+boundary only) and the audit trail / CSV export guarantees (ADR-0019 §5) are structural, not
+policy** - `IAuditTrail.Record` only ever takes an entity name and id, never field values, so
+it cannot carry the ID number by construction; `AttendeeCsvFormatter`'s `AttendeeRow` simply
+has no field for it. Both were true before this ADR and remain true after it; nothing here
+added a way for either to leak.
+
+**Registration does not yet gate which of the six fields it asks for against
+`event_required_fields`.** That gate is a frontend/request-shaping concern once the
+multi-attendee registration form exists, not a data-model one - this ADR's own scope is the
+shape attendee data is stored and capped in, which does not depend on knowing which subset of
+it any one event actually required. Over-collecting into nullable columns now costs nothing
+that gating later cannot fix.
+
+**The frontend has since caught up** (`RegisterButton` collects one attendee card per seat
+wanted rather than posting an empty body, and My tickets groups by event) - see the pull
+request that landed it. Recorded here as history rather than rewritten: this ADR is about the
+data-model half, and that half did not change to make the frontend work land.
+
+**Verified**: `dotnet test` - 532 backend tests, all mutation-checked claims above re-run and
+confirmed red for the right reason, green again after reverting. The migration applies
+cleanly against the real Postgres container (`dotnet ef database update`, host-side
+connection string against the mapped port) - `\d tickets` afterward shows all six columns
+nullable and `ix_tickets_event_user_active` as a plain, non-unique partial index, matching
+this ADR exactly, not just the generated C#. All three races `docs/TESTING.md` asks for -
+oversell, the personal cap, and (once the frontend gave it a caller) two different parties
+racing each other for scarce seats - run clean at 6 of 6 against the real API and container
+via `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than duplicated
+here.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
@@ -2091,13 +2338,33 @@ nobody downstream asked for. Both enums are named to match those keys exactly, s
 stored here resolves on the chart without a translation table standing between them. Stored
 as strings, per ADR-0006.
 
-**`IsComplete` reads all four together, and there is no partial credit.** A profile with
-three of four set registers for nothing, the same as one with none set - `ProfileRules` is
-one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
-that never opens a database all agree on the same answer. The alternative - only requiring
-whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
-it would make the same account's own completeness depend on which event it is registering
-for, which is a harder rule to explain to a participant than "finish your profile once."
+**`IsComplete` reads `DateOfBirth` and `Gender` together, and there is no partial credit
+between those two** - a profile with one set and not the other registers for nothing, the
+same as one with neither set. `ProfileRules` stays one pure predicate for this pair
+precisely so the handler and a test that never opens a database agree on the same answer.
+
+`Nationality` and `NationalIdNumber` are **not** part of `IsComplete` any more - this is
+ADR-0022's correction, not this ADR's original design. The first version of this paragraph
+read all four together and rejected a per-event check outright, on the reasoning that it
+would make the same account's own completeness depend on which event it is registering for.
+That reasoning still holds for `DateOfBirth` and `Gender`, which is why they stay here - but
+it was wrong to extend it to the other two, because ADR-0019 §5 already ruled that the ID
+number is asked for only when an event's own selection asks for it, and reading all four
+together in `IsComplete` violated that ruling for every event with a smaller selection, or
+none at all.
+
+Where they moved to is not a second read of the account, either. #78 landed between the two
+ADRs and changed what there is to check: registration now carries a fresh `AttendeeDetails`
+per attendee - the caller's own included - rather than only ever reading the caller's stored
+profile, because a friend has no profile to read. So `RegisterForEventCommandHandler` checks
+`Nationality`/`NationalIdNumber` against **what was submitted for that attendee**, against
+**that event's own `RequiredFields`**, not against the account at all. `AttendeeDetails`'
+own doc comment already said as much - "an event's own required-field set decides which of
+them registration actually asked for, and that is not known at this layer" - this is that
+check, one layer up, in the one place that has both the event's selection and the party being
+registered. The frontend's attendee form (`register-button.ts`) already asks for exactly
+this selection per attendee; this is the server-side check behind it, not a second source of
+truth for what to ask.
 
 **The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
 place a `User` becomes the response shape, and it is where the last-four-digits mask is
@@ -2107,8 +2374,156 @@ missing value as "leave it as it is" rather than "clear it", since a client that
 receives the masked form has nothing genuine to round-trip back unedited the way it does for
 every other field on the same request.
 
-**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
-lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+**The account-level gate lives in `RegisterForEventCommandHandler`, checked before the event's
+row lock is taken.** It is a fact about the caller, not about the event or the seat count, so
 there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
 read, not `IRowLock`, because a profile finishing between the check and the insert is not a
 race anything downstream needs serialized against.
+
+The event-level check ADR-0022 added sits lower in the same handler, after the event (and its
+`RequiredFields`) has been loaded - it cannot run any earlier, since it needs to know what
+that event actually asks for. It is inside the row lock as a consequence of where the event
+load already sits, not because anything about it needs serializing either.
+
+## ADR-0505 - The cart is a server-side wish list, and it is deliberately not a reservation
+
+**Status:** accepted
+
+ADR-0020 §4 rules that the cart holds no seats and leaves two things to this module: where the
+cart lives, and how long it survives. Both are answered here, along with the smaller rulings
+that fell out of building it.
+
+### The cart lives on the server, one row per participant per event
+
+`cart_items (user_id, event_id, quantity, updated_date)`, unique on `(user_id, event_id)`.
+
+The obvious alternative is `localStorage`, and it is cheaper: no table, no migration, no
+endpoints. It loses on three counts, and the third is the one that settles it.
+
+- **It does not follow the participant.** A cart filled on a phone is gone on a laptop, and
+  "where did my basket go" is not a question a ticketing site should produce.
+- **It leaks between accounts on a shared machine.** Browser storage is per-origin, not per
+  user. Signing out and signing in as somebody else inherits their cart unless the client
+  remembers to clear it, and "unless the client remembers" is not a security boundary.
+- **Checkout cannot trust it anyway.** The server has to re-read what is being bought, at the
+  current price, under the event row lock. A client-supplied basket - with a client-supplied
+  price - is the oldest bug in online retail. Once the server must hold the authoritative copy
+  at checkout, keeping the draft anywhere else is two sources of truth for one thing.
+
+It survives until it is checked out or emptied. No expiry: a cart that quietly empties itself
+overnight is a support question, and nothing about a line costs anything to keep.
+
+### A line is refused, never clamped
+
+Adding four to a line of eight asks for twelve. That is refused with a message naming what the
+line already holds - it does not silently become ten.
+
+Clamping is the failure this exists to avoid. A cart that holds ten when eleven were asked for
+has told the participant something untrue about their own order, and they find out at the till.
+`CartRules.CombinedQuantity` returns the requested total rather than a bounded one precisely so
+the caller cannot clamp by accident.
+
+### The line maximum is input validation, not the rule
+
+`CartRules.MaxQuantityPerLine` is ten, mirroring ADR-0019's ten tickets per person per event.
+
+**It is not that rule.** ADR-0019's cap counts tickets the person *already holds* as well as the
+ones being bought, which a cart cannot know without asking a question whose answer is stale
+before it renders - ADR-0020 §4 puts that check at checkout, under the lock, and it is Intern
+3's (#108). This number exists so a line cannot say 5000, and it matches ten so the two never
+disagree where a participant would notice.
+
+**Knowingly duplicated, and it should not stay that way.** When #108 lands the ticket-side cap,
+these two want to become one constant rather than two that happen to agree. Recorded here rather
+than left as a coincidence for somebody to find.
+
+### Adding checks the window; editing and removing do not
+
+Adding an event whose registration has closed is refused - the participant hears it now rather
+than at checkout.
+
+Changing a quantity on a line already in the cart, or removing it, keeps working after the
+window closes. Refusing there would leave "remove it and start again" as the only way out of a
+stale line, so a participant who still wants two of the five loses the other three as well.
+Whether a line can be *bought* is checkout's question, and checkout asks it under the lock.
+
+This is the ruling most likely to look like an oversight later, so it has a test that fails if
+somebody tidies it up.
+
+### Every write returns the whole cart
+
+A command that changes one line answers with the entire cart rather than the line it touched.
+
+One projection, shared by the query and every command, so the shape cannot drift between "the
+cart you read" and "the cart you get back after changing it". And a client that has to
+reassemble the cart from a single line gets it wrong the first time two tabs are open.
+
+### What is deliberately absent
+
+**Prices.** `Event.Price` does not exist until #107 lands, so a line reports what it intends to
+buy and not what it will cost. When the field arrives, the unit price and the line total are
+computed on the server from the event's current price - **never from anything the client sends**.
+
+**An empty-the-cart endpoint.** Checkout will clear what it bought, and until there is a
+checkout there is nothing that needs to. Removing lines one at a time is not a hardship for a
+cart this size.
+
+## ADR-0506 - The simulated payment decides in the browser, and the browser is all it touches
+
+**Status:** accepted
+
+ADR-0020 §6 settles that payment is simulated and that the card number never leaves the
+browser. This records the three decisions taken while building the form, all of which are
+easy to get backwards later.
+
+### There is no request, which is stronger than not putting a card in one
+
+`PaymentCardForm` injects no HTTP client and calls no service. It emits an outcome and the
+last four digits, and that is the whole of its output.
+
+"Do not send the PAN" is a rule somebody has to keep obeying. **A component with nowhere to
+send anything cannot break it**, including by accident, including in six months when somebody
+adds a "save this card" checkbox. The spec asserts it directly with
+`HttpTestingController.verify()` rather than by inspecting a payload - a test that reads the
+request body only fails once the mistake is already made, and only for the field it thought of.
+
+The masked number is `•••• 4242`, and a second test pins the emitted object's keys, so a raw
+number cannot be added later "just for the receipt" without a test going red.
+
+### An unrecognised card number is approved
+
+The opposite of a real gateway, and deliberate.
+
+Refusing everything outside the four test numbers would make the *happy path* reachable only
+by pasting one exact string. A demo where the ordinary case needs a cheat sheet teaches the
+wrong thing about the product, and every reviewer would learn to keep `4242 4242 4242 4242`
+in their clipboard rather than to use the form.
+
+The four known numbers exist to reach the **failures** on purpose - the same job
+`tools/ai-stub.mjs` does for the assist, which is why they are one click each rather than
+something to retype. Anything else that passes Luhn is a card that works.
+
+### Not a `ReactiveFormsModule` form
+
+Three fields, each rewritten on every keystroke by its own formatter, is the case where
+signals plus explicit input handlers read better than a `FormGroup` and three custom
+validators. It also keeps every rule in `payment.ts`, testable with no component at all,
+which is where the boundary cases actually live - a card is good through the *end* of its
+expiry month, and getting that wrong is a month-long window of wrongly refused cards.
+
+**The consequence is worth writing down, because it fails silently.** `(ngSubmit)` is an
+output on a *directive*, not a DOM event. Bound on a `<form>` in a component that imports
+neither forms module, it compiles, renders, and never fires - no error, no warning. This uses
+the native `(submit)` with `preventDefault()`. Seven tests failed on exactly this before the
+cause was obvious.
+
+### Two things found by opening it in a browser, which no test here could have caught
+
+- **`--colour-warning-surface` does not exist.** The theme defines success, danger, neutral
+  and info. A `var(--colour-warning-surface, #fdf6e6)` fallback compiles, passes every test,
+  and renders a hard-coded cream panel in the middle of a dark-mode page. jsdom resolves
+  neither custom properties nor the theme, so the suite cannot see it. The notice uses
+  `--colour-info*` now, which is defined for both themes.
+- The simulation notice is **not optional decoration**. A form asking for a card number
+  without saying it is fake is the one thing this screen must never be mistaken for, so it
+  renders before anything is typed, in all six languages, and a test asserts it in two of them.

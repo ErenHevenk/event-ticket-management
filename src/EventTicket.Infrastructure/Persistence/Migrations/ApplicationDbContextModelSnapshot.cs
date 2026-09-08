@@ -68,6 +68,48 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.CartItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("UpdatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cart_items");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_cart_items_event_id");
+
+                    b.HasIndex("UserId", "EventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cart_items_user_event");
+
+                    b.HasIndex("UserId", "UpdatedDate")
+                        .HasDatabaseName("ix_cart_items_user_id_updated_date");
+
+                    b.ToTable("cart_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_items_quantity_range", "quantity BETWEEN 1 AND 10");
+                        });
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -134,6 +176,40 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_check_ins_ticket_id");
 
                     b.ToTable("check_ins", (string)null);
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.City", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PlateCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("plate_code");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug");
+
+                    b.HasKey("Name")
+                        .HasName("pk_cities");
+
+                    b.HasIndex("PlateCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cities_plate_code");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cities_slug");
+
+                    b.ToTable("cities", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cities_plate_code", "plate_code BETWEEN 1 AND 81");
+                        });
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.Event", b =>
@@ -390,6 +466,35 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("AttendeeDateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("attendee_date_of_birth");
+
+                    b.Property<string>("AttendeeFirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("attendee_first_name");
+
+                    b.Property<string>("AttendeeGender")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("attendee_gender");
+
+                    b.Property<string>("AttendeeIdNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("attendee_id_number");
+
+                    b.Property<string>("AttendeeNationality")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("attendee_nationality");
+
+                    b.Property<string>("AttendeeSurname")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("attendee_surname");
+
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
@@ -444,8 +549,7 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_tickets_event_id_status");
 
                     b.HasIndex("EventId", "UserId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_tickets_event_user_active")
+                        .HasDatabaseName("ix_tickets_event_user_active")
                         .HasFilter("status <> 'Cancelled'");
 
                     b.ToTable("tickets", (string)null);
@@ -602,6 +706,27 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.CartItem", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_items_events_event_id");
+
+                    b.HasOne("EventTicket.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_items_users_user_id");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.CheckIn", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.User", "CheckedInByUser")
@@ -731,6 +856,18 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.Venue", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.City", "CityRef")
+                        .WithMany("Venues")
+                        .HasForeignKey("City")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_venues_cities_city");
+
+                    b.Navigation("CityRef");
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.Event", "Event")
@@ -755,6 +892,11 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EventTicket.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.City", b =>
+                {
+                    b.Navigation("Venues");
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.Event", b =>

@@ -10,6 +10,12 @@ export type EventStatus =
   | 'Completed'
   | 'Cancelled';
 
+/**
+ * Mirrors EventTimeframe. Which side of now an event sits on, derived from its end date
+ * rather than its status (ADR-0020 §7).
+ */
+export type EventTimeframe = 'Upcoming' | 'Past';
+
 /** Mirrors EventListItemDto - one row of a list. */
 export interface EventListItem {
   id: string;
@@ -99,6 +105,19 @@ export interface PublicEventFilters {
   status?: EventStatus | null;
   startingFrom?: string | null;
   startingBefore?: string | null;
+
+  /**
+   * Inclusive price bounds, in lira, and either may stand alone. `maxPrice: 0` is how you ask
+   * for free events - it works because free is a price of zero rather than a flag
+   * (ADR-0020 §3), and it is the reason the query builder tests these against null rather
+   * than for truthiness.
+   */
+  minPrice?: number | null;
+  maxPrice?: number | null;
+
+  /** Which side of now, from the event's end date rather than its status (ADR-0020 §7). */
+  timeframe?: EventTimeframe | null;
+
   page?: number;
   pageSize?: number;
 }

@@ -1,0 +1,80 @@
+import { Component, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslationService } from '../../../core/i18n/translation.service';
+import { CartApiService } from '../cart-api.service';
+import { MAX_QUANTITY_PER_LINE } from '../cart.models';
+
+/**
+ * Puts one event in the participant's cart, from the event detail page.
+ *
+ * This is the only way into the cart, which is why it lives beside `RegisterButton` on
+ * Intern 2's screen rather than on one of mine - the same arrangement that component already
+ * has, and one line in their template.
+ *
+ * <b>Adding is not registering.</b> A cart line holds no seat (ADR-0020 §4), so this claims
+ * nothing and refuses nothing that registration would refuse; the event can fill up while the
+ * line sits there. Registering directly is still the button next to this one, and the two are
+ * deliberately not merged: one takes a seat now, the other says what you intend to buy.
+ */
+@Component({
+  selector: 'app-add-to-cart-button',
+  imports: [RouterLink],
+  templateUrl: './add-to-cart-button.html',
+  styleUrl: './add-to-cart-button.scss',
+})
+export class AddToCartButton {
+  private readonly api = inject(CartApiService);
+  protected readonly i18n = inject(TranslationService);
+
+  readonly eventId = input.required<string>();
+
+  protected readonly quantity = signal(1);
+  protected readonly busy = signal(false);
+  protected readonly added = signal(false);
+
+  /**
+   * The refusal, in the participant's language where we have a key for it, and the server's
+   * own sentence where we do not. A 409 here is a real answer - the window closed, or the
+   * line would go over ten - and inventing one message for all of them would say less than
+   * the server already did.
+   */
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly maxQuantity = MAX_QUANTITY_PER_LINE;
+
+  protected increase(): void {
+    if (this.quantity() < MAX_QUANTITY_PER_LINE) {
+      this.quantity.update((value) => value + 1);
+    }
+  }
+
+  protected decrease(): void {
+    if (this.quantity() > 1) {
+      this.quantity.update((value) => value - 1);
+    }
+  }
+
+  protected add(): void {
+    // The button is disabled while a request is open, and this asks again anyway. Leaving the
+    // disabled attribute as the only guard makes "an impatient double-click cannot add the
+    // line twice" a fact about one template binding rather than about the component.
+    if (this.busy()) {
+      return;
+    }
+
+    this.busy.set(true);
+    this.added.set(false);
+    this.errorMessage.set(null);
+
+    this.api.add(this.eventId(), this.quantity()).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.added.set(true);
+      },
+      error: (error: { error?: { detail?: string } }) => {
+        this.busy.set(false);
+        this.errorMessage.set(error?.error?.detail ?? this.i18n.t('cart.addFailed'));
+      },
+    });
+  }
+}

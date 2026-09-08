@@ -1,11 +1,20 @@
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using MediatR;
 
 namespace EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 
 /// <summary>
-/// A participant claims a seat at a published event. The participant is taken from the
-/// bearer token, never from the request body, so nobody can register on somebody else's
-/// behalf.
+/// A participant claims one seat per entry in <paramref name="Attendees"/>, for themselves
+/// and optionally for friends - registering several is all-or-none, inside one row lock
+/// (ADR-0306). The participant account is always taken from the bearer token, never from the
+/// body, so nobody registers *as* somebody else; who each ticket is actually *for* is what
+/// <see cref="AttendeeDetails"/> carries, and a friend's ticket is never attributed to the
+/// caller's own name.
+///
+/// An empty or absent list is not an error - it means exactly one ticket, unattributed,
+/// preserving what registration did before this existed rather than forcing every existing
+/// caller to start sending attendee data it does not have yet.
 /// </summary>
-public sealed record RegisterForEventCommand(Guid EventId) : IRequest<TicketDetailsDto>;
+public sealed record RegisterForEventCommand(Guid EventId, IReadOnlyList<AttendeeDetails> Attendees)
+    : IRequest<IReadOnlyList<TicketDetailsDto>>;

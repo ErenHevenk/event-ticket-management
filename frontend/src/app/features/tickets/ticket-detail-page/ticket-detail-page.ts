@@ -1,6 +1,7 @@
 
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
 import { TicketIntro } from './ticket-intro/ticket-intro';
@@ -26,6 +27,7 @@ export class TicketDetailPage {
   readonly id = input.required<string>();
 
   private readonly ticketApi = inject(TicketApiService);
+  protected readonly i18n = inject(TranslationService);
 
   protected readonly ticket = signal<TicketDetails | null>(null);
   protected readonly loadError = signal(false);
@@ -98,9 +100,7 @@ export class TicketDetailPage {
       },
       error: () => {
         this.cancelling.set(false);
-        this.cancelError.set(
-          'This ticket could not be cancelled. It may already have been used or given back.',
-        );
+        this.cancelError.set(this.i18n.t('ticketDetail.cancelFailed'));
       },
     });
   }

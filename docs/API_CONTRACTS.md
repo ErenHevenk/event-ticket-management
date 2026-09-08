@@ -195,9 +195,15 @@ Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `ci
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
 `timeframe`, `minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
 
-`city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
-list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
-matches nothing.
+`city` names one of the 81 provinces (ADR-0210), and any spelling of one is accepted:
+`city=Istanbul`, `city=İstanbul`, `city=istanbul` and `city=ISTANBUL` are the same query, so
+links written against the form documented here before #97 keep working. It is a filter chosen
+from a list, not a search - `city=Ista` matches nothing, and neither does `city=Konyaaltı`,
+which is a real place and a district of Antalya rather than a province.
+
+A value that names no province is **`400`**, not an empty page - the same shape as an inverted
+date or price range, and for the same reason: no event can ever be in Atlantis, so an empty
+list would read as an answer instead of a typo. `GET /api/cities` is the list.
 
 `timeframe` is `Upcoming` or `Past`, and it splits on the event's **end date, not its
 status** (ADR-0020 §7). `Upcoming` is everything that has not finished, an event running right
@@ -433,7 +439,7 @@ The vocabulary is fixed and closed:
 | `Surname` | text | always collected |
 | `DateOfBirth` | a date | **not an age.** The age is derived where it is shown, and the dashboard's age-band chart is gated on this member |
 | `Gender` | a small enum, including a "prefer not to say" | |
-| `Nationality` | a fixed list of five plus `Other` | |
+| `Nationality` | a fixed list of the six languages' nationalities plus `Other` (ADR-0019) | |
 | `IdNumber` | text, **write-only** | a TC kimlik or passport number; see below |
 
 `requiredAttendeeFields` appears on `GET /api/events/{id}` and on the body of `POST` and
@@ -532,6 +538,31 @@ submitted again, which clears it.
 Venue occupancy treats each event as `[start, end)`, so a workshop ending at 12:00 and a
 talk starting at 12:00 do not collide. That is how a room is actually used.
 
+### `GET /api/cities`
+
+The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
+a picker and it is 81 rows.
+
+Reference data the product ships, so this is the whole of it - there is no POST, PUT or
+DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
+somebody is typing without re-implementing the Turkish folding rules.
+
+`200 OK`:
+
+```json
+[
+  { "plateCode": 1, "name": "Adana", "slug": "adana" },
+  { "plateCode": 4, "name": "Ağrı", "slug": "agri" },
+  { "plateCode": 38, "name": "Iğdır", "slug": "igdir" },
+  { "plateCode": 39, "name": "Isparta", "slug": "isparta" },
+  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+]
+```
+
+Those five are worth reading together: `Iğdır` and `Isparta` begin with a dotless capital I
+and `İstanbul` with a dotted one, and all three fold to a slug beginning `i`. That is the
+whole reason the slug is computed by a character table rather than by `ToLower`.
+
 ### `GET /api/venues`
 
 The venue list, alphabetical. **Any signed-in user** - an organizer cannot be offered a
@@ -553,7 +584,7 @@ on the events list is a different thing - `GET /api/events?city=` - and that one
       "id": "01a05bd7-0000-7000-8000-000000000010",
       "name": "Main Auditorium",
       "address": "Teknopark Istanbul, Pendik, Istanbul",
-      "city": "Istanbul",
+      "city": "İstanbul",
       "capacity": 250
     }
   ],
@@ -579,7 +610,7 @@ One venue, with the capacity the event form checks an event against. **Any signe
   "id": "01a05bd7-0000-7000-8000-000000000010",
   "name": "Main Auditorium",
   "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "city": "İstanbul",
   "capacity": 250
 }
 ```
@@ -595,17 +626,24 @@ Adds a venue. **Admin only** - venues are a base definition.
 ```json
 {
   "name": "Rooftop Terrace",
-  "address": "Kadikoy, Istanbul",
-  "city": "Istanbul",
+  "address": "Kadıköy, İstanbul",
+  "city": "İstanbul",
   "capacity": 80
 }
 ```
+
+**`city` must name one of the 81 provinces** (ADR-0210). Any spelling of one is accepted -
+`istanbul`, `ISTANBUL` and `Istanbul` all mean İstanbul - and the **canonical name is what
+gets stored**, so the response and every later read carry `İstanbul` whatever was sent.
+`GET /api/cities` is the list. Anything else is a `400` with its own message, separate from
+"a city is required": those are different mistakes.
 
 `201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
 
 | Status | When |
 | --- | --- |
-| `400` | empty name, address or city, name over 200, address over 500 or city over 100 characters, capacity below 1 |
+| `400` | empty name, address or city, name over 200 or address over 500 characters, capacity below 1 |
+| `400` | a `city` that names no province |
 | `403` | the caller is not an Admin |
 
 Two venues may share an address - one building, two rooms, which is what the seed data
@@ -618,15 +656,18 @@ Corrects a venue. **Admin only.** The venue comes from the route, so the body ca
 ```json
 {
   "name": "Main Hall",
-  "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "address": "Teknopark İstanbul, Pendik, İstanbul",
+  "city": "İstanbul",
   "capacity": 200
 }
 ```
 
+`city` is required here as well, and carries the same province rule as the create - a body
+that leaves it out is a `400` before any capacity rule is reached.
+
 | Status | When |
 | --- | --- |
-| `400` | the same field rules as the create |
+| `400` | the same field rules as the create, including the province list |
 | `403` | the caller is not an Admin |
 | `404` | no such venue |
 | `409` | the new capacity is below an event already standing at this venue |
@@ -711,28 +752,58 @@ Correcting only the casing of a category's own name is not a collision with itse
 
 ### `POST /api/events/{eventId}/tickets`
 
-Claims a seat and issues a ticket. **Participant only.** The event row is locked for the
-duration of the transaction, so the capacity count this reads cannot be invalidated by
-another registration racing it - see ADR-0300.
-
-`201 Created`:
+Claims one seat per attendee in the body and issues one ticket each, **all or none** - the
+event row is locked for the whole request (ADR-0300), so the capacity and personal-cap counts
+this reads cannot be invalidated by another registration racing it, self or friends, this
+caller or another.
 
 ```json
 {
-  "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
-  "eventId": "01a05bd7-0000-7000-8000-000000000001",
-  "eventTitle": "Angular and .NET Meetup",
-  "eventStartDate": "2026-10-01T09:00:00+00:00",
-  "eventCategory": "Software",
-  "venueName": "Main Auditorium",
-  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
-  "venueCity": "Istanbul",
-  "ticketNumber": "EVT-2026-482913",
-  "attendeeName": "Pat Participant",
-  "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
-  "status": "Active",
-  "createdDate": "2026-09-01T07:30:01.52+00:00"
+  "attendees": [
+    { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null },
+    { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
+  ]
 }
+```
+
+Every attendee field is optional at this layer's type, but not at this layer's behaviour for
+two of them: `nationality` and `idNumber` are refused with a `409` when the event's own
+`requiredAttendeeFields` (see the events section above) asks for one and this attendee did
+not send it - ADR-0022. `firstName`/`surname`/`dateOfBirth`/`gender` are not re-checked here;
+the attendee form already enforces those client-side and nothing downstream depends on the
+server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
+**`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
+before attendee details existed, so a caller that has not been updated keeps working exactly
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
+does not require `nationality` or an `idNumber` either - if it does, the empty default has
+neither and is refused the same as an attendee who was asked and left it blank.
+
+`idNumber` is written and **never read back** - see the response shape below.
+
+`201 Created`, an array with one entry per attendee, in the same order they were sent:
+
+```json
+[
+  {
+    "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "eventCategory": "Software",
+    "venueName": "Main Auditorium",
+    "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+    "venueCity": "Istanbul",
+    "ticketNumber": "EVT-2026-482913",
+    "attendeeName": "Pat Participant",
+    "attendeeDateOfBirth": "1995-04-01",
+    "attendeeGender": "Female",
+    "attendeeNationality": "UnitedKingdom",
+    "attendeeIdNumberMasked": null,
+    "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
+    "status": "Active",
+    "createdDate": "2026-09-01T07:30:01.52+00:00"
+  }
+]
 ```
 
 `eventCategory` is the category's name, not its id - the ticket screen uses it to pick which
@@ -743,12 +814,47 @@ anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own addr
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
 only when the address does not already end with it.
 
+`attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
+ticket issued before attendee details existed, or a promoted waitlist entry, still answers
+with a name. `attendeeIdNumberMasked` is **last four digits only, or null**, never the raw
+value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
+
 | Status | When |
 | --- | --- |
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, this participant already holds a ticket for it, or **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104 |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+
+#### Every 409 about the event says which event
+
+A `409` from this endpoint carries **`eventId`** on the `ProblemDetails`, alongside `errorCode`
+where there is one:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 2 seat(s) are left for this event; you asked for 3.",
+  "errorCode": "NOT_ENOUGH_SEATS_FOR_PARTY",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001"
+}
+```
+
+Redundant for this endpoint - the caller put the id in the URL. It is here for **checkout**,
+which registers a cart of several events in one call: a cart line holds no seat (ADR-0020 §4),
+so any one of them can be refused between adding and paying, and without the id "Registration
+is not open for this event" identifies the reason and not the row. All four event-scoped
+refusals carry it: registration not open, fully booked, not enough seats, personal cap.
+
+**The profile gate deliberately does not.** It is a fact about the caller rather than about any
+event - it is checked before the event row is even read - and in a multi-line purchase it
+refuses the whole thing, not one line. A client that sees a `409` with no `eventId` should treat
+it as applying to the request, not to a row.
+
+The two uncoded refusals still have no `errorCode`, only a message. That was left alone
+deliberately: adding codes is a separate decision from saying which event, and `"This event is
+fully booked."` is string-matched by `register-button.ts` today.
 
 ### `GET /api/tickets/mine`
 
@@ -765,17 +871,22 @@ that for the one ticket the participant actually opens.
     "eventTitle": "Angular and .NET Meetup",
     "eventStartDate": "2026-10-01T09:00:00+00:00",
     "ticketNumber": "EVT-2026-482913",
+    "attendeeName": "Pat Participant",
     "status": "Active",
     "createdDate": "2026-09-01T07:30:01.52+00:00"
   }
 ]
 ```
 
+`attendeeName` is new - the same snapshot-or-fallback name as the registration response, added
+so a list grouped by event (My tickets, once the screen catches up) can tell whose ticket is
+whose without a second request per row.
+
 ### `GET /api/tickets/{id}`
 
 One ticket with its QR image. **Only the participant who holds it.**
 
-Same shape as the registration response above.
+Same shape as one entry of the registration response above.
 
 | Status | When |
 | --- | --- |
@@ -1158,7 +1269,9 @@ metric with nobody registered yet is still a chart, with `"slices": []`.
 
 Age is derived from date of birth at aggregation time, in bands: Under 18, 18–24, 25–34,
 35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
-the five languages the app offers plus `Other`.
+one entry per language the app offers - `UnitedKingdom`, `Turkiye`, `Deutschland`, `Russia`,
+`Italia`, `France` - in that order, plus `Other`. It tracks `languages.ts`, so a new language
+adds a nationality here in the same change (ADR-0019).
 
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
@@ -1279,6 +1392,124 @@ Counts and average. **The organizer of that event, or an Admin.**
 
 Every star from 1 to 5 is present even at zero, so a chart keeps its shape. With no
 feedback at all, `totalCount` is 0 and `averageRating` is 0 - not null.
+
+---
+
+## Cart - Intern 5
+
+The caller's own cart. **Participant only.** Every action acts on the caller's cart and none of
+them takes a user id, so there is no shape of call that reads or edits somebody else's.
+
+**Every action returns the whole cart**, not the line it touched. A client that reassembles the
+cart from a single line gets it wrong the first time two tabs are open, and one projection means
+the shape cannot drift between what you read and what you get back after changing it.
+
+**A cart line holds no seat** (ADR-0020 §4). Nothing here is reserved or counted against
+capacity. The seat is claimed at checkout, under the event row lock, and a line can therefore be
+sitting in a cart for an event that filled up an hour ago.
+
+**The money is computed on the server, never sent by the client.** `unitPrice` is read from the
+event and `lineTotal` is that times the quantity; a cart that took a price from the browser would
+be a place to buy a ticket for a price you chose yourself.
+
+**A line does not hold a price any more than it holds a seat.** The figure is the event's price
+*now*, re-read on every call, so an organizer raising a price changes what a line already sitting
+in a cart says it will cost. It is a quote, not a promise: the price is fixed at checkout and
+snapshotted onto the ticket as `PricePaid`. Snapshotting it here would let a cart hold yesterday's
+price open indefinitely, which is a discount nobody granted.
+
+The cart body, shared by every response:
+
+```json
+{
+  "lines": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000030",
+      "eventTitle": "Autumn Live Session",
+      "categoryName": "Concert",
+      "venueName": "Main Auditorium",
+      "venueCity": "Istanbul",
+      "eventStartDate": "2026-11-10T10:00:00+00:00",
+      "eventEndDate": "2026-11-10T14:00:00+00:00",
+      "eventStatus": "Published",
+      "quantity": 2,
+      "unitPrice": 150.00,
+      "lineTotal": 300.00,
+      "updatedDate": "2026-09-07T08:42:33.406907+00:00"
+    }
+  ],
+  "totalQuantity": 2,
+  "totalPrice": 300.00
+}
+```
+
+`totalQuantity` is **tickets, not lines** - three lines of two is six, and six is the number a
+participant recognises as what is in their cart. Lines come back most recently touched first,
+and changing a quantity counts as touching.
+
+`totalPrice` is the sum of the line totals, added up on the server for the same reason each line
+is: a client that adds them up itself will disagree with the server the first time a price
+changes between two calls, and the figure it shows is the one the participant will argue with.
+A free event is a price of zero (ADR-0020 §3), not a missing field.
+
+### `GET /api/cart`
+
+`200 OK` with the cart. An empty cart is `{"lines": [], "totalQuantity": 0}` rather than a 404 -
+not having added anything yet is not an error.
+
+### `POST /api/cart`
+
+Adds an event, or **increases** the line already there.
+
+```json
+{ "eventId": "01a05bd7-0000-7000-8000-000000000030", "quantity": 2 }
+```
+
+`200 OK` with the whole cart.
+
+| Status | When |
+| --- | --- |
+| `400` | a quantity below 1 or above 10 |
+| `404` | no such event |
+| `409` | registration is not open, or the line would exceed 10 |
+
+**The 409 refuses; it does not clamp.** Adding four to a line of eight is refused with a message
+naming what the line already holds, rather than quietly becoming ten - a cart that holds a number
+you did not ask for has lied to you about your own order.
+
+Ten mirrors ADR-0019's ten tickets per person per event. It is **input validation, not that
+rule**: the real cap counts tickets the person already holds and is checked at checkout, under
+the lock (#108).
+
+### `PUT /api/cart/{eventId}`
+
+**Sets** a line's quantity to exactly this number, for a participant editing it directly.
+
+```json
+{ "quantity": 3 }
+```
+
+`200 OK` with the whole cart.
+
+| Status | When |
+| --- | --- |
+| `400` | a quantity below 1 or above 10 |
+| `404` | that event is not in the caller's cart |
+
+Zero is not "remove the line" - `DELETE` is its own verb, so a stepper that reaches zero calls
+it rather than relying on a quantity meaning something else.
+
+**Registration is not re-checked here, on purpose.** A line whose window closed while it sat in
+the cart can still be reduced or removed; refusing would leave "start again" as the only way out
+of a stale line, and a participant who still wants two of the five would lose the other three
+as well.
+
+### `DELETE /api/cart/{eventId}`
+
+Takes one event out of the cart. `200 OK` with the whole cart, `404` if that event is not in it.
+
+There is no empty-the-whole-cart endpoint yet: checkout will clear what it bought, and until
+there is a checkout nothing needs one.
 
 ---
 

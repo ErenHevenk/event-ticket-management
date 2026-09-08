@@ -14,12 +14,25 @@ import { Venue } from '../venues.models';
  */
 describe('VenueManagement', () => {
   const url = `${environment.apiBaseUrl}/api/venues`;
+  const citiesUrl = `${environment.apiBaseUrl}/api/cities`;
+
+  /** Enough of the 81 to exercise the fold; the real list comes from the API (ADR-0210). */
+  const CITIES = [
+    { plateCode: 1, name: 'Adana', slug: 'adana' },
+    { plateCode: 4, name: 'Ağrı', slug: 'agri' },
+    { plateCode: 7, name: 'Ankara', slug: 'ankara' },
+    { plateCode: 35, name: 'Antalya', slug: 'antalya' },
+    { plateCode: 39, name: 'Isparta', slug: 'isparta' },
+    { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
+    { plateCode: 41, name: 'İzmir', slug: 'izmir' },
+    { plateCode: 59, name: 'Muğla', slug: 'mugla' },
+  ];
 
   const MAIN: Venue = {
     id: 'v1',
     name: 'Main Auditorium',
-    address: 'Teknopark Istanbul, Pendik',
-    city: 'Istanbul',
+    address: 'Teknopark İstanbul, Pendik',
+    city: 'İstanbul',
     capacity: 250,
   };
 
@@ -55,16 +68,29 @@ describe('VenueManagement', () => {
 
   afterEach(() => http.verify());
 
+  const page = (venues: Venue[]) => ({
+    items: venues, page: 1, pageSize: 100, totalCount: venues.length,
+    totalPages: 1, hasPrevious: false, hasNext: false,
+  });
+
   async function load(venues: Venue[] = [MAIN, ANKARA]): Promise<void> {
     fixture = TestBed.createComponent(VenueManagement);
     await fixture.whenStable();
 
-    http
-      .expectOne((r) => r.url === url && r.method === 'GET')
-      .flush({ items: venues, page: 1, pageSize: 100, totalCount: venues.length, totalPages: 1, hasPrevious: false, hasNext: false });
+    http.expectOne((r) => r.url === url && r.method === 'GET').flush(page(venues));
+    http.expectOne((r) => r.url === citiesUrl && r.method === 'GET').flush(CITIES);
 
     await fixture.whenStable();
   }
+
+  function openCityList(): void {
+    field('venue-city').dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+  }
+
+  const cityOptions = (): string[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('.field__option') as NodeListOf<HTMLElement>)
+      .map((option) => option.textContent!.trim().replace(/\s+/g, ' '));
 
   /** Sets a control through the DOM so the reactive form actually takes the value. */
   function type(id: string, value: string): void {
@@ -85,8 +111,8 @@ describe('VenueManagement', () => {
     await load();
 
     type('venue-name', 'Bornova Stage');
-    type('venue-city', 'Izmir');
-    type('venue-address', 'Bornova, Izmir');
+    type('venue-city', 'İzmir');
+    type('venue-address', 'Bornova, İzmir');
     type('venue-capacity', '120');
     await fixture.whenStable();
 
@@ -96,12 +122,12 @@ describe('VenueManagement', () => {
     const request = http.expectOne((r) => r.url === url && r.method === 'POST');
     expect(request.request.body).toEqual({
       name: 'Bornova Stage',
-      city: 'Izmir',
-      address: 'Bornova, Izmir',
+      city: 'İzmir',
+      address: 'Bornova, İzmir',
       capacity: 120,
     });
 
-    request.flush({ ...MAIN, id: 'v3', name: 'Bornova Stage', city: 'Izmir' });
+    request.flush({ ...MAIN, id: 'v3', name: 'Bornova Stage', city: 'İzmir' });
     await fixture.whenStable();
 
     // A venue nobody can see afterwards is a venue nobody trusts was saved.
@@ -119,7 +145,7 @@ describe('VenueManagement', () => {
 
     // The form is filled from the row, so a rename does not have to retype the address.
     expect(field('venue-name').value).toBe('Main Auditorium');
-    expect(field('venue-city').value).toBe('Istanbul');
+    expect(field('venue-city').value).toBe('İstanbul');
 
     type('venue-capacity', '300');
     await fixture.whenStable();
@@ -145,7 +171,7 @@ describe('VenueManagement', () => {
     await load();
 
     type('venue-name', 'X');
-    type('venue-city', 'Y');
+    type('venue-city', 'Ankara');
     type('venue-address', 'Z');
     type('venue-capacity', '1');
     await fixture.whenStable();
@@ -162,22 +188,158 @@ describe('VenueManagement', () => {
     expect(text()).toContain('40 seats an event already holds');
   });
 
-  it('offers the cities that already exist as suggestions', async () => {
-    // Free text with no lookup behind it drifts into Istanbul, istanbul and İstanbul.
+  it('offers every province, in plate-code order, from the API', async () => {
+    // The list is not built from the venues that already exist any more, and there is no copy
+    // of it on this side: it comes from GET /api/cities (ADR-0210).
     await load();
 
-    const options = Array.from(
-      fixture.nativeElement.querySelectorAll('#venue-known-cities option') as NodeListOf<HTMLOptionElement>,
-    ).map((option) => option.value);
+    openCityList();
 
-    expect(options).toEqual(['Ankara', 'Istanbul']);
+    expect(cityOptions().slice(0, 3)).toEqual(['1 Adana', '4 Ağrı', '7 Ankara']);
+    expect(cityOptions()).toHaveLength(CITIES.length);
   });
 
-  it('says so when the list cannot be loaded', async () => {
+  it('narrows the list as a province is typed', async () => {
+    await load();
+
+    type('venue-city', 'an');
+    await fixture.whenStable();
+
+    expect(cityOptions()).toEqual(['7 Ankara', '35 Antalya']);
+  });
+
+  it('finds a province typed without its Turkish letters', async () => {
+    // "agri" has to find Ağrı and "istanbul" has to find İstanbul. A toLowerCase() match
+    // finds neither, which is the whole reason the fold has its own table.
+    await load();
+
+    type('venue-city', 'agri');
+    await fixture.whenStable();
+
+    expect(cityOptions()).toEqual(['4 Ağrı']);
+  });
+
+  it.each(['istanbul', 'ISTANBUL', 'İstanbul', 'ıstanbul'])(
+    'resolves "%s" to the one province it names',
+    async (typed) => {
+      await load();
+
+      type('venue-city', typed);
+      await fixture.whenStable();
+
+      expect(cityOptions()).toEqual(['40 İstanbul']);
+    },
+  );
+
+  it('sends the canonical spelling, not what was typed', async () => {
+    await load();
+
+    type('venue-name', 'Bornova Stage');
+    type('venue-city', 'izmir');
+    type('venue-address', 'Bornova');
+    type('venue-capacity', '120');
+    await fixture.whenStable();
+
+    submit().click();
+    await fixture.whenStable();
+
+    const request = http.expectOne((r) => r.url === url && r.method === 'POST');
+    expect(request.request.body.city).toBe('İzmir');
+
+    request.flush({ ...MAIN, id: 'v3', name: 'Bornova Stage', city: 'İzmir' });
+    await fixture.whenStable();
+    http.expectOne((r) => r.url === url && r.method === 'GET').flush(page([MAIN]));
+    await fixture.whenStable();
+  });
+
+  it('picks the province from the list when one is clicked', async () => {
+    await load();
+
+    type('venue-city', 'muğ');
+    await fixture.whenStable();
+
+    (fixture.nativeElement.querySelector('.field__option') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(field('venue-city').value).toBe('Muğla');
+  });
+
+  it('refuses to save something that names no province', async () => {
+    // The free-text box would have posted this and been told 400. There is no way to type a
+    // city that is not on the list any more.
+    await load();
+
+    type('venue-name', 'Nowhere Hall');
+    type('venue-city', 'Atlantis');
+    type('venue-address', 'Somewhere');
+    type('venue-capacity', '10');
+    await fixture.whenStable();
+
+    submit().click();
+    await fixture.whenStable();
+
+    http.expectNone((r) => r.method === 'POST');
+    expect(text()).toContain('not one of the 81 provinces');
+  });
+
+  it('refuses a district, which is a real place and still not a province', async () => {
+    await load();
+
+    type('venue-city', 'Konyaaltı');
+    await fixture.whenStable();
+
+    expect(text()).toContain('not one of the 81 provinces');
+  });
+
+  it('says nothing about provinces while the box is still empty', async () => {
+    // An untouched form should not be scolded, and "required" is a different complaint from
+    // "that is not a province".
+    await load();
+
+    expect(text()).not.toContain('not one of the 81 provinces');
+  });
+
+  it('keeps the save button live on an invalid form', async () => {
+    // The asymmetry #88 settled: pressing save is how somebody asks what is missing, so the
+    // button stays alive and the answer arrives underneath the field.
+    await load();
+
+    type('venue-city', 'Atlantis');
+    await fixture.whenStable();
+
+    expect(submit().disabled).toBe(false);
+  });
+
+  it('shows the stored spelling when an existing venue is edited', async () => {
+    await load();
+
+    editButtons()[0].click();
+    await fixture.whenStable();
+
+    expect(field('venue-city').value).toBe('İstanbul');
+  });
+
+  it('says so when the province list cannot be loaded, rather than locking the form', async () => {
+    // An Admin who cannot load the list still needs to know why the box refuses everything.
+    fixture = TestBed.createComponent(VenueManagement);
+    await fixture.whenStable();
+
+    http.expectOne((r) => r.url === url && r.method === 'GET').flush(page([MAIN]));
+    http
+      .expectOne((r) => r.url === citiesUrl && r.method === 'GET')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    expect(text()).toContain('province list could not be loaded');
+    expect(field('venue-name').disabled).toBe(false);
+  });
+
+  it('says so when the venue list cannot be loaded', async () => {
     fixture = TestBed.createComponent(VenueManagement);
     await fixture.whenStable();
 
     http.expectOne((r) => r.url === url).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne((r) => r.url === citiesUrl).flush(CITIES);
     await fixture.whenStable();
 
     expect(text()).toContain('could not be loaded');

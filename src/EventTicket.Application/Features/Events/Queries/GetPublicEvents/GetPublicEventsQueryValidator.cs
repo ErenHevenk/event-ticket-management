@@ -14,6 +14,17 @@ public sealed class GetPublicEventsQueryValidator : AbstractValidator<GetPublicE
         RuleFor(query => query.City)
             .MaximumLength(VenueRules.MaxCityLength);
 
+        // A city that names no province is refused rather than answered with an empty page,
+        // the same as an inverted date or price range and for the same reason: no event can
+        // ever be in Atlantis, so an empty list would look like an answer instead of a typo.
+        //
+        // Any spelling is accepted - the handler resolves it to the canonical name - so the
+        // links written against #97's documented  keep working.
+        RuleFor(query => query.City)
+            .Must(city => TurkiyeProvinces.IsProvince(city))
+            .When(query => !string.IsNullOrWhiteSpace(query.City))
+            .WithMessage("'{PropertyValue}' is not one of the 81 provinces.");
+
         // Asking this endpoint for drafts is refused rather than quietly answered with an
         // empty page, so a caller is told the filter means nothing here.
         RuleFor(query => query.Status)

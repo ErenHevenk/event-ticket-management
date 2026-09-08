@@ -17,6 +17,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
 import { FeedbackApiService } from '../feedback-api.service';
 import { Feedback, MAX_COMMENT_LENGTH, RATING_RANGE } from '../feedback.models';
@@ -45,13 +46,19 @@ export class ParticipantFeedbackForm {
   private readonly api = inject(FeedbackApiService);
   private readonly formBuilder = inject(FormBuilder);
 
+  protected readonly i18n = inject(TranslationService);
+
   readonly eventId = input.required<string>();
 
   /** Set false to explain why the form is unavailable instead of offering it. */
   readonly canSubmit = input(true, { transform: booleanAttribute });
 
-  /** Why it is unavailable, when the host screen knows. */
-  readonly unavailableReason = input('You can review this event once it has finished.');
+  /**
+   * Why it is unavailable, when the host screen knows. A translation key, resolved by the
+   * template - text that is not a key resolves to itself, so a host with a sentence of its
+   * own still works, it just will not follow the language.
+   */
+  readonly unavailableReason = input('feedback.form.unavailable');
 
   readonly submitted = output<Feedback>();
 
@@ -123,23 +130,29 @@ export class ParticipantFeedbackForm {
  * Turns the status the API answered with into something a participant can act on. The
  * conditions are re-checked server-side, so this is where the user finds out that the form
  * was offered when it should not have been.
+ *
+ * Returns a translation key rather than a sentence, so a message already on screen follows
+ * a language change instead of staying in whichever language was active when it was set.
+ * The one exception is the 409, where the API sends the specific reason as `detail` - that
+ * arrives already worded and passes through `t` unchanged, because an unknown key resolves
+ * to itself.
  */
 function describeSubmitError(error: HttpErrorResponse): string {
   switch (error.status) {
     case 400:
-      return 'Please choose a rating between 1 and 5 and keep the comment under 2000 characters.';
+      return 'feedback.form.errorInvalid';
     case 401:
-      return 'Your session has expired. Sign in again to leave feedback.';
+      return 'feedback.form.errorSessionExpired';
     case 403:
-      return 'Only a participant who registered for this event can review it.';
+      return 'feedback.form.errorNotRegistered';
     case 404:
-      return 'This event no longer exists.';
+      return 'feedback.form.errorEventGone';
     case 409:
-      return error.error?.detail ?? 'This event cannot be reviewed right now.';
+      return error.error?.detail ?? 'feedback.form.errorNotAllowed';
     case 0:
-      return 'The server could not be reached. Check your connection and try again.';
+      return 'feedback.form.errorOffline';
     default:
-      return 'Something went wrong while saving your feedback. Please try again.';
+      return 'feedback.form.errorGeneric';
   }
 }
 
