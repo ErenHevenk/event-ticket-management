@@ -7,6 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventListItem, EventStatus } from '../events.models';
 import { OrganizerEvents } from './organizer-events';
 
@@ -31,7 +32,12 @@ describe('OrganizerEvents', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    // The language is persisted, so a test that changes it would otherwise decide what the
+    // next one sees.
+    TestBed.inject(TranslationService).setLanguage('en');
+  });
 
   /** Answers the load the component fires on creation, then renders. */
   function load(...statuses: EventStatus[]): void {
@@ -137,6 +143,54 @@ describe('OrganizerEvents', () => {
     const note = fixture.nativeElement.querySelector('.note') as HTMLElement;
     expect(note.textContent).toContain('not created an event yet');
   });
+
+
+  it('shows what the organizer set the ticket price to', () => {
+    // The grid is where an organizer checks their own event reads correctly, so the price
+    // they typed into the form has to be visible back to them here.
+    loadPriced(250);
+
+    expect(text()).toContain('250.00 ₺');
+  });
+
+  it('says free on the grid rather than a formatted zero', () => {
+    loadPriced(0);
+
+    expect(text()).toContain('Free');
+    expect(text()).not.toContain('₺');
+  });
+
+  it('gives the organizer the same answer a participant gets', () => {
+    // The organizer grid, the participant card and the detail share one helper. An organizer
+    // reading a different number from the one on sale is the failure this prevents.
+    loadPriced(1234.5);
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('1.234,50 ₺');
+  });
+
+  /** One published row at a given price, then rendered. */
+  function loadPriced(price: number): void {
+    fixture.detectChanges();
+
+    http.expectOne((r) => r.url === `${base}/mine`).flush({
+      items: [{ ...row('Published', 0), price }],
+      page: 1,
+      pageSize: 12,
+      totalCount: 1,
+      totalPages: 1,
+      hasPrevious: false,
+      hasNext: false,
+    });
+
+    fixture.detectChanges();
+  }
+
+  function text(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
 
   function row(status: EventStatus, index: number): EventListItem {
     return {
