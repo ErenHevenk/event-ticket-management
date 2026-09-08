@@ -12,7 +12,7 @@ at once - see ADR-0011.
 | 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid`, the create and update validators | `ck_events_capacity_positive` | **done** |
 | 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue`, checked on create, update and submission - submitting is where the room is claimed (ADR-0206) | `VenueRules.CanResizeTo` stops the venue shrinking underneath it | **done** |
 | 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | `SELECT ... FOR UPDATE` on the event row, see ADR-0300 | **done** |
-| 5 | No second registration for the same event | `RegisterForEventCommandHandler` | `ux_tickets_event_user_active` | **done** |
+| 5 | At most ten tickets per person per event, counting only seats still held (replaces "no second registration" - ADR-0306) | `TicketRules.IsWithinPersonalCap`, in **both** handlers that issue a ticket: `RegisterForEventCommandHandler` and `CancelTicketCommandHandler`'s waitlist promotion | `SELECT ... FOR UPDATE` on the event row, the same lock Rule 4 uses - a unique index cannot express "at most ten" | **done** |
 | 6 | A cancelled ticket cannot check in | `TicketRules.CanBeCheckedIn` | ticket status read under `xmin` | **done** |
 | 7 | A checked-in ticket cannot be used again | `TicketRules.CanBeCheckedIn` | unique index on `check_ins.ticket_id` | **done** |
 | 8 | No registration once the window closes | `EventRules.IsRegistrationOpen` | - | **done** |
@@ -33,6 +33,7 @@ Two more the data model adds:
 | The oldest waiting participant is promoted first, and only once | `CancelTicketCommandHandler` | `SELECT ... FOR UPDATE` on the event row - the same lock capacity uses, so two concurrent cancellations cannot both promote the same entry (ADR-0302) |
 | An event always collects a first name and a surname | `AttendeeFieldRules.Normalize`, on create and update | - the set is normalized before it is written, so an empty selection cannot be stored |
 | The attendee details an event collects are fixed once it leaves `Draft` | `EventRules.RequiredFieldsAreMutable`, `UpdateEventCommandHandler` | - a handler rule; the only way out of `Draft` is the organizer's own submission or an Admin, so there is no race to guard (ADR-0207) |
+| Registering several attendees at once is all-or-none | `TicketRules.HasSeatsLeftForParty`, `RegisterForEventCommandHandler` | the same `SELECT ... FOR UPDATE` as Rules 4 and 5 - one check against the whole party's size, one batched save, so a party that does not fit leaves zero tickets rather than some (ADR-0306) |
 
 ## Where the rules live
 
@@ -61,4 +62,18 @@ the rule is about.
 
 **Capacity counts seats that are held, not rows that exist.** A cancelled ticket has
 returned its seat, so it must not be counted against capacity - that is exactly why
-`ux_tickets_event_user_active` is a partial index rather than a plain unique one.
+`ix_tickets_event_user_active` (the index Rule 5's personal-cap count reads) is filtered to
+`status <> 'Cancelled'` rather than covering every row. It was a partial *unique* index until
+ADR-0306 - a plain unique index cannot express "at most ten," only "at most one" - and is now
+a plain partial index, kept for the count query's performance rather than for uniqueness.
+
+**Dropping the uniqueness moved Rule 5 from guaranteed to decided, so every door has to ask
+it.** While it was a unique index, a second active row was impossible no matter which handler
+tried; the constraint covered paths nobody had thought about. A count under a lock only covers
+the handler that performs the count. Registration is not the only door - the waitlist promotion
+in `CancelTicketCommandHandler` issues a ticket too, and it went unguarded until it was made to
+ask the same question. Reachable in ordinary use, because nothing removes a waitlist entry when
+that account registers directly and `UpdateEvent` permits *raising* capacity, so a waiter can
+reach the front of the queue already holding ten. Measured against the container, both ways -
+see `docs/TESTING.md`. **Anything added later that issues a ticket must call
+`TicketRules.IsWithinPersonalCap`; there is no longer a constraint that will catch it for you.**

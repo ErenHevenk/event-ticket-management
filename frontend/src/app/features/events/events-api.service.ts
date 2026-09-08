@@ -35,6 +35,14 @@ export class EventsApiService {
     if (filters.startingFrom) params = params.set('startingFrom', filters.startingFrom);
     if (filters.startingBefore) params = params.set('startingBefore', filters.startingBefore);
 
+    // Tested against null, not for truthiness: maxPrice=0 is 'free events only' and is the
+    // bound somebody is most likely to ask for, so a falsy check would drop exactly the one
+    // query the filter exists to answer.
+    if (filters.minPrice != null) params = params.set('minPrice', filters.minPrice);
+    if (filters.maxPrice != null) params = params.set('maxPrice', filters.maxPrice);
+
+    if (filters.timeframe) params = params.set('timeframe', filters.timeframe);
+
     return this.http.get<PagedResult<EventListItem>>(this.base, { params });
   }
 

@@ -1,8 +1,11 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Features.Tickets;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using Xunit;
@@ -26,13 +29,15 @@ public class RegisterForEventCommandHandlerTests
         await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
         var handler = HandlerFor(context);
 
-        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Equal(EventId, result.EventId);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.Equal("Software", result.EventCategory);
         Assert.StartsWith("EVT-", result.TicketNumber);
         Assert.Equal("Pat Participant", result.AttendeeName);
+        Assert.Null(result.AttendeeIdNumberMasked);
         Assert.StartsWith("data:image/png;base64,", result.QrCodeImage);
 
         var stored = Assert.Single(context.Tickets);
@@ -52,7 +57,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         var exception = await Assert.ThrowsAsync<ConflictException>(
-            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Equal("Complete your profile before registering for an event.", exception.Message);
         Assert.Empty(context.Tickets);
@@ -65,7 +70,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         var exception = await Assert.ThrowsAsync<ConflictException>(
-            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Single(context.Tickets);
 
@@ -93,14 +98,18 @@ public class RegisterForEventCommandHandlerTests
 
         var handler = HandlerFor(context);
 
-        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Equal(TicketStatus.Active, result.Status);
     }
 
     [Fact]
-    public async Task Refuses_a_second_registration_for_the_same_event()
+    public async Task A_second_registration_for_the_same_event_is_now_allowed_up_to_the_cap()
     {
+        // Rule 5 changed shape (ADR-0306): one account may hold several tickets for the same
+        // event now, so what used to be "already registered" is a live-and-well second ticket
+        // as long as the ten-cap has room.
         await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
         context.Tickets.Add(new Ticket
         {
@@ -116,34 +125,170 @@ public class RegisterForEventCommandHandlerTests
 
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
-            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
-        Assert.Single(context.Tickets);
+        Assert.Equal(TicketStatus.Active, result.Status);
+        Assert.Equal(2, context.Tickets.Count());
     }
 
     [Fact]
-    public async Task Registering_again_after_cancelling_is_allowed()
+    public async Task Refuses_a_registration_that_would_pass_the_ten_ticket_personal_cap()
     {
         await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
-        context.Tickets.Add(new Ticket
+        for (var i = 0; i < 10; i++)
         {
-            EventId = EventId,
-            UserId = ParticipantId,
-            TicketNumber = "EVT-2026-000001",
-            QrToken = "handed-back-token",
-            Status = TicketStatus.Cancelled,
-            CreatedDate = FakeClock.DefaultNow
-        });
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = ParticipantId,
+                TicketNumber = $"EVT-2026-10000{i}",
+                QrToken = $"already-held-{i}",
+                Status = TicketStatus.Active,
+                CreatedDate = FakeClock.DefaultNow
+            });
+        }
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
         var handler = HandlerFor(context);
 
-        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.PersonalCapExceeded, exception.ErrorCode);
+        Assert.Equal(10, context.Tickets.Count());
+    }
+
+    [Fact]
+    public async Task A_cancelled_ticket_does_not_count_against_the_personal_cap()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        for (var i = 0; i < 10; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = ParticipantId,
+                TicketNumber = $"EVT-2026-20000{i}",
+                QrToken = $"cancelled-{i}",
+                Status = TicketStatus.Cancelled,
+                CreatedDate = FakeClock.DefaultNow
+            });
+        }
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Equal(TicketStatus.Active, result.Status);
+    }
+
+    [Fact]
+    public async Task Registering_several_attendees_at_once_issues_one_ticket_each_snapshotted_separately()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+
+        var attendees = new[]
+        {
+            new AttendeeDetails("Pat", "Participant", new DateOnly(1995, 4, 1), Gender.Female, Nationality.UnitedKingdom, "AB123456"),
+            new AttendeeDetails("Friend", "One", null, null, null, null)
+        };
+
+        var result = await handler.Handle(
+            new RegisterForEventCommand(EventId, attendees), CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Pat Participant", result[0].AttendeeName);
+        Assert.Equal(new DateOnly(1995, 4, 1), result[0].AttendeeDateOfBirth);
+        Assert.Equal(Gender.Female, result[0].AttendeeGender);
+        Assert.Equal(Nationality.UnitedKingdom, result[0].AttendeeNationality);
+        // Masked, last four only - the raw value never reaches the DTO.
+        Assert.Equal("••••3456", result[0].AttendeeIdNumberMasked);
+        Assert.Equal("Friend One", result[1].AttendeeName);
+        Assert.Null(result[1].AttendeeIdNumberMasked);
         Assert.Equal(2, context.Tickets.Count());
+        Assert.Equal(2, context.Tickets.Select(ticket => ticket.TicketNumber).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Two_attendees_in_the_same_party_never_draw_the_same_ticket_number()
+    {
+        // Neither attendee is saved yet when the second one draws, so a check against the
+        // database alone cannot see the first - this needs TicketIssuer's own .Local check.
+        // The generator returns the same candidate twice in a row, forcing exactly that
+        // collision, then a fresh value on the retry.
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(
+            context, new FakeTicketNumberGenerator("EVT-2026-800000", "EVT-2026-800000", "EVT-2026-800001"));
+        var attendees = new[]
+        {
+            new AttendeeDetails("A", "One", null, null, null, null),
+            new AttendeeDetails("B", "Two", null, null, null, null)
+        };
+
+        var result = await handler.Handle(new RegisterForEventCommand(EventId, attendees), CancellationToken.None);
+
+        Assert.Equal("EVT-2026-800000", result[0].TicketNumber);
+        Assert.Equal("EVT-2026-800001", result[1].TicketNumber);
+    }
+
+    [Fact]
+    public async Task Registering_a_party_that_would_exceed_the_personal_cap_issues_no_tickets_at_all()
+    {
+        // All-or-none: a party that fails the check must not leave some of its tickets behind.
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        for (var i = 0; i < 8; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = ParticipantId,
+                TicketNumber = $"EVT-2026-30000{i}",
+                QrToken = $"already-held-{i}",
+                Status = TicketStatus.Active,
+                CreatedDate = FakeClock.DefaultNow
+            });
+        }
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+        var threeMoreAttendees = new[]
+        {
+            new AttendeeDetails("A", "One", null, null, null, null),
+            new AttendeeDetails("B", "Two", null, null, null, null),
+            new AttendeeDetails("C", "Three", null, null, null, null)
+        };
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, threeMoreAttendees), CancellationToken.None));
+
+        Assert.Equal(8, context.Tickets.Count());
+    }
+
+    [Fact]
+    public async Task Refuses_a_party_that_does_not_fit_the_remaining_seats_without_touching_the_fully_booked_message()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 5, existingActiveTickets: 3);
+        var handler = HandlerFor(context);
+        var threeAttendees = new[]
+        {
+            new AttendeeDetails("A", "One", null, null, null, null),
+            new AttendeeDetails("B", "Two", null, null, null, null),
+            new AttendeeDetails("C", "Three", null, null, null, null)
+        };
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, threeAttendees), CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.NotEnoughSeatsForParty, exception.ErrorCode);
+        Assert.NotEqual("This event is fully booked.", exception.Message);
+        Assert.Equal(3, context.Tickets.Count());
     }
 
     [Theory]
@@ -157,7 +302,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         await Assert.ThrowsAsync<ConflictException>(
-            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Empty(context.Tickets);
     }
@@ -171,7 +316,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         await Assert.ThrowsAsync<ConflictException>(
-            () => handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
     }
 
     [Fact]
@@ -181,7 +326,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
-            new RegisterForEventCommand(Guid.CreateVersion7()), CancellationToken.None));
+            new RegisterForEventCommand(Guid.CreateVersion7(), []), CancellationToken.None));
     }
 
     [Fact]
@@ -204,7 +349,8 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(
             context, new FakeTicketNumberGenerator("EVT-2026-000001", "EVT-2026-000002"));
 
-        var result = await handler.Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Equal("EVT-2026-000002", result.TicketNumber);
     }
@@ -229,7 +375,7 @@ public class RegisterForEventCommandHandlerTests
         var handler = HandlerFor(context, new FakeTicketNumberGenerator("EVT-2026-000001"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
-            new RegisterForEventCommand(EventId), CancellationToken.None));
+            new RegisterForEventCommand(EventId, []), CancellationToken.None));
     }
 
     // --- the capacity check is serialized, not only made ---------------------------------
@@ -244,7 +390,7 @@ public class RegisterForEventCommandHandlerTests
         var rowLock = new FakeRowLock();
 
         await HandlerFor(context, rowLock: rowLock)
-            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None);
 
         Assert.Equal(EventId, Assert.Single(rowLock.LockedEvents));
         Assert.Empty(rowLock.LockedVenues);
@@ -260,7 +406,7 @@ public class RegisterForEventCommandHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             HandlerFor(context, rowLock: rowLock)
-                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+                .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Single(rowLock.LockedEvents);
         Assert.Equal(0, rowLock.Commits);
@@ -274,13 +420,34 @@ public class RegisterForEventCommandHandlerTests
         await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
         var auditTrail = new AuditTrail();
 
-        var result = await HandlerFor(context, auditTrail: auditTrail)
-            .Handle(new RegisterForEventCommand(EventId), CancellationToken.None);
+        var result = Assert.Single(await HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         var recorded = Assert.Single(auditTrail.Entries);
         Assert.Equal("TicketRegistered", recorded.Action);
         Assert.Equal("Ticket", recorded.EntityName);
         Assert.Equal(result.Id, recorded.EntityId);
+    }
+
+    [Fact]
+    public async Task Records_one_audit_entry_per_ticket_when_several_attendees_register_at_once()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var auditTrail = new AuditTrail();
+        var attendees = new[]
+        {
+            new AttendeeDetails("A", "One", null, null, null, null),
+            new AttendeeDetails("B", "Two", null, null, null, null)
+        };
+
+        var result = await HandlerFor(context, auditTrail: auditTrail)
+            .Handle(new RegisterForEventCommand(EventId, attendees), CancellationToken.None);
+
+        Assert.Equal(2, auditTrail.Entries.Count);
+        Assert.All(auditTrail.Entries, entry => Assert.Equal("TicketRegistered", entry.Action));
+        Assert.Equal(
+            result.Select(ticket => (Guid?)ticket.Id).OrderBy(id => id),
+            auditTrail.Entries.Select(entry => entry.EntityId).OrderBy(id => id));
     }
 
     [Fact]
@@ -291,12 +458,128 @@ public class RegisterForEventCommandHandlerTests
 
         await Assert.ThrowsAsync<ConflictException>(() =>
             HandlerFor(context, auditTrail: auditTrail)
-                .Handle(new RegisterForEventCommand(EventId), CancellationToken.None));
+                .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Empty(auditTrail.Entries);
     }
 
+    /// <summary>
+    /// Every refusal that is <i>about the event</i> names it, so a checkout registering a cart
+    /// of several events in one call can point at the line that failed rather than saying that
+    /// something went wrong somewhere. Registering for one event does not need this - the
+    /// caller put the id in the URL - which is exactly why it is easy to leave out until a
+    /// multi-line caller exists.
+    /// </summary>
+    [Fact]
+    public async Task Every_refusal_about_the_event_carries_its_id()
+    {
+        // Each case is arranged to reach a different one of the four throws.
+        var cases = new (string Name, Func<Task<ConflictException>> Act)[]
+        {
+            ("registration is not open", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+                    registrationEndDate: FakeClock.DefaultNow.AddDays(-1)),
+                [])),
+
+            ("fully booked", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 3, existingActiveTickets: 3),
+                [])),
+
+            ("not enough seats for the party", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 5, existingActiveTickets: 3),
+                [Attendee("A"), Attendee("B"), Attendee("C")])),
+
+            ("already at the personal cap", () => RefusalFrom(
+                AtThePersonalCap(),
+                [Attendee("A")])),
+        };
+
+        foreach (var (name, act) in cases)
+        {
+            var exception = await act();
+
+            Assert.True(
+                exception.Extensions.ContainsKey("eventId"),
+                $"the '{name}' refusal does not say which event it was about");
+            Assert.Equal(EventId, exception.Extensions["eventId"]);
+        }
+    }
+
+    /// <summary>
+    /// And the one that is not. The profile gate is a fact about the caller, not about any
+    /// event - it is checked before the lock is even taken, and in a multi-line checkout it
+    /// refuses the whole purchase rather than one line. Attaching an id here would tell a
+    /// screen to put "complete your profile" against a single row, which is a lie about which
+    /// rows are affected.
+    /// </summary>
+    [Fact]
+    public async Task The_profile_gate_names_no_event_because_it_is_not_about_one()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var participant = context.Users.Single(user => user.Id == ParticipantId);
+        participant.DateOfBirth = null;
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("Complete your profile before registering for an event.", exception.Message);
+        Assert.Empty(exception.Extensions);
+    }
+
+    [Fact]
+    public async Task Naming_the_event_does_not_disturb_the_error_code_a_caller_already_branches_on()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 5, existingActiveTickets: 3);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+            .Handle(
+                new RegisterForEventCommand(EventId, [Attendee("A"), Attendee("B"), Attendee("C")]),
+                CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.NotEnoughSeatsForParty, exception.ErrorCode);
+        Assert.Equal(EventId, exception.Extensions["eventId"]);
+    }
+
     // -----------------------------------------------------------------------------------
+
+    private static AttendeeDetails Attendee(string firstName) =>
+        new(firstName, "Probe", null, null, null, null);
+
+    /// <summary>An event with plenty of room, where the caller already holds all ten.</summary>
+    private static ApplicationDbContext AtThePersonalCap()
+    {
+        var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+
+        for (var i = 0; i < TicketRules.MaxTicketsPerPersonPerEvent; i++)
+        {
+            context.Tickets.Add(new Ticket
+            {
+                EventId = EventId,
+                UserId = ParticipantId,
+                TicketNumber = $"EVT-2026-2000{i:D2}",
+                QrToken = $"at-the-cap-{i}",
+                Status = TicketStatus.Active,
+                CreatedDate = FakeClock.DefaultNow
+            });
+        }
+
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        return context;
+    }
+
+    private static async Task<ConflictException> RefusalFrom(
+        ApplicationDbContext context, AttendeeDetails[] attendees)
+    {
+        await using (context)
+        {
+            return await Assert.ThrowsAsync<ConflictException>(() => HandlerFor(context)
+                .Handle(new RegisterForEventCommand(EventId, attendees), CancellationToken.None));
+        }
+    }
 
     private static RegisterForEventCommandHandler HandlerFor(
         ApplicationDbContext context,
