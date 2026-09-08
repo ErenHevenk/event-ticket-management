@@ -9,6 +9,7 @@ import { eventCategoryLabel } from '../../categories/categories.models';
 import { EventsApiService } from '../events-api.service';
 import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { RegisterButton } from '../../tickets/register-button/register-button';
 
 /**
@@ -21,7 +22,7 @@ import { RegisterButton } from '../../tickets/register-button/register-button';
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton],
+  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton, AddToCartButton],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })

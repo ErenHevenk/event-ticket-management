@@ -1,0 +1,56 @@
+.add-to-cart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.add-to-cart__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.add-to-cart__quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/*
+ * The same stepper as the cart's own rows. It is repeated rather than shared because the two
+ * are three declarations each and a shared partial for that is more indirection than it saves;
+ * if a third one appears it is worth lifting into styles.scss instead.
+ */
+.stepper {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+}
+
+.stepper:hover:not(:disabled) {
+  border-color: var(--colour-primary);
+  color: var(--colour-primary);
+}
+
+.stepper:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stepper__value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.add-to-cart__note {
+  margin: 0;
+}

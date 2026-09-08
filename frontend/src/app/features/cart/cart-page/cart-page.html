@@ -1,0 +1,112 @@
+<section class="cart">
+  <h1>{{ i18n.t('cart.title') }}</h1>
+
+  @if (loadFailed()) {
+    <p class="note note--error">{{ i18n.t('cart.loadFailed') }}</p>
+  } @else if (cart() === null) {
+    <p class="cart__note">{{ i18n.t('cart.loading') }}</p>
+  } @else if (isEmpty()) {
+    <p class="cart__note">{{ i18n.t('cart.empty') }}</p>
+    <p>
+      <a class="button" routerLink="/events">{{ i18n.t('cart.browseEvents') }}</a>
+    </p>
+  } @else {
+    <ul class="cart__list">
+      @for (line of cart()!.lines; track line.eventId) {
+        <li class="cart-line" [class.cart-line--unbuyable]="!isBuyable(line)">
+          <div class="cart-line__about">
+            <a class="cart-line__title" [routerLink]="['/events', line.eventId]">
+              {{ line.eventTitle }}
+            </a>
+
+            <p class="cart-line__where">
+              {{ line.categoryName }} · {{ line.venueName }}, {{ line.venueCity }}
+            </p>
+
+            <p class="cart-line__when">
+              {{ line.eventStartDate | date: 'medium' }}
+            </p>
+
+            @if (!isBuyable(line)) {
+              <p class="cart-line__warning">
+                <app-event-status-badge [status]="statusOf(line)" />
+                <span>{{ i18n.t('cart.noLongerOnSale') }}</span>
+              </p>
+            }
+          </div>
+
+          <div class="cart-line__quantity">
+            <button
+              type="button"
+              class="stepper"
+              [disabled]="line.quantity <= 1 || busyEventId() === line.eventId"
+              [attr.aria-label]="i18n.t('cart.decrease', { title: line.eventTitle })"
+              (click)="decrease(line)"
+            >
+              −
+            </button>
+
+            <span
+              class="stepper__value"
+              [attr.aria-label]="
+                i18n.t('cart.quantityOf', { quantity: line.quantity, title: line.eventTitle })
+              "
+            >
+              {{ line.quantity }}
+            </span>
+
+            <button
+              type="button"
+              class="stepper"
+              [disabled]="line.quantity >= maxQuantity || busyEventId() === line.eventId"
+              [attr.aria-label]="i18n.t('cart.increase', { title: line.eventTitle })"
+              (click)="increase(line)"
+            >
+              +
+            </button>
+          </div>
+
+          <div class="cart-line__money">
+            <span class="cart-line__unit">
+              {{ i18n.t('cart.perTicket', { price: unitPriceLabel(line) }) }}
+            </span>
+            <strong class="cart-line__total">{{ money(line.lineTotal) }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="cart-line__remove"
+            [disabled]="busyEventId() === line.eventId"
+            [attr.aria-label]="i18n.t('cart.remove', { title: line.eventTitle })"
+            (click)="remove(line)"
+          >
+            {{ i18n.t('cart.removeShort') }}
+          </button>
+
+          @if (failedEventId() === line.eventId) {
+            <p class="note note--error cart-line__error">{{ i18n.t('cart.changeFailed') }}</p>
+          }
+        </li>
+      }
+    </ul>
+
+    <div class="cart__summary">
+      <p class="cart__count">
+        {{ i18n.t('cart.totalTickets', { quantity: cart()!.totalQuantity }) }}
+      </p>
+      <p class="cart__total">
+        <span>{{ i18n.t('cart.total') }}</span>
+        <strong>{{ money(cart()!.totalPrice) }}</strong>
+      </p>
+
+      <!--
+        Checkout is not built. The screen exists (#132) but the server-side paid path does
+        not, so the button is shown and disabled rather than linking somewhere that would
+        answer with an error - and rather than being left out, which reads as a screen that
+        forgot to offer the next step.
+      -->
+      <button type="button" class="button" disabled>{{ i18n.t('cart.checkout') }}</button>
+      <p class="cart__note">{{ i18n.t('cart.checkoutNotReady') }}</p>
+    </div>
+  }
+</section>
