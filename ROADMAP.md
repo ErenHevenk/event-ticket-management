@@ -363,7 +363,7 @@ reviewing somebody's open pull request.
 | --- | --- |
 | Dark mode | **done** - Intern 3, ADR-0301 |
 | Docker Compose running **the API as well as** PostgreSQL | **done** - Intern 4, ADR-0401 |
-| Ticket email | in progress - emirkanktk |
+| Ticket email | **done** - Intern 3, ADR-0308 |
 | Event reminder notifications | open |
 | Waitlist | **done** - Intern 3, ADR-0302 |
 | CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |

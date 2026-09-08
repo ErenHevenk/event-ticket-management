@@ -195,9 +195,15 @@ Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `ci
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
 `timeframe`, `minPrice`, `maxPrice`, `page` (default 1), `pageSize` (default 20, max 100).
 
-`city` matches the venue's city **exactly**, ignoring case - it is a filter chosen from a
-list, not a search. `city=istanbul` and `city=Istanbul` are the same query; `city=Ista`
-matches nothing.
+`city` names one of the 81 provinces (ADR-0210), and any spelling of one is accepted:
+`city=Istanbul`, `city=İstanbul`, `city=istanbul` and `city=ISTANBUL` are the same query, so
+links written against the form documented here before #97 keep working. It is a filter chosen
+from a list, not a search - `city=Ista` matches nothing, and neither does `city=Konyaaltı`,
+which is a real place and a district of Antalya rather than a province.
+
+A value that names no province is **`400`**, not an empty page - the same shape as an inverted
+date or price range, and for the same reason: no event can ever be in Atlantis, so an empty
+list would read as an answer instead of a typo. `GET /api/cities` is the list.
 
 `timeframe` is `Upcoming` or `Past`, and it splits on the event's **end date, not its
 status** (ADR-0020 §7). `Upcoming` is everything that has not finished, an event running right
@@ -532,6 +538,31 @@ submitted again, which clears it.
 Venue occupancy treats each event as `[start, end)`, so a workshop ending at 12:00 and a
 talk starting at 12:00 do not collide. That is how a room is actually used.
 
+### `GET /api/cities`
+
+The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
+a picker and it is 81 rows.
+
+Reference data the product ships, so this is the whole of it - there is no POST, PUT or
+DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
+somebody is typing without re-implementing the Turkish folding rules.
+
+`200 OK`:
+
+```json
+[
+  { "plateCode": 1, "name": "Adana", "slug": "adana" },
+  { "plateCode": 4, "name": "Ağrı", "slug": "agri" },
+  { "plateCode": 38, "name": "Iğdır", "slug": "igdir" },
+  { "plateCode": 39, "name": "Isparta", "slug": "isparta" },
+  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+]
+```
+
+Those five are worth reading together: `Iğdır` and `Isparta` begin with a dotless capital I
+and `İstanbul` with a dotted one, and all three fold to a slug beginning `i`. That is the
+whole reason the slug is computed by a character table rather than by `ToLower`.
+
 ### `GET /api/venues`
 
 The venue list, alphabetical. **Any signed-in user** - an organizer cannot be offered a
@@ -553,7 +584,7 @@ on the events list is a different thing - `GET /api/events?city=` - and that one
       "id": "01a05bd7-0000-7000-8000-000000000010",
       "name": "Main Auditorium",
       "address": "Teknopark Istanbul, Pendik, Istanbul",
-      "city": "Istanbul",
+      "city": "İstanbul",
       "capacity": 250
     }
   ],
@@ -579,7 +610,7 @@ One venue, with the capacity the event form checks an event against. **Any signe
   "id": "01a05bd7-0000-7000-8000-000000000010",
   "name": "Main Auditorium",
   "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "city": "İstanbul",
   "capacity": 250
 }
 ```
@@ -595,17 +626,24 @@ Adds a venue. **Admin only** - venues are a base definition.
 ```json
 {
   "name": "Rooftop Terrace",
-  "address": "Kadikoy, Istanbul",
-  "city": "Istanbul",
+  "address": "Kadıköy, İstanbul",
+  "city": "İstanbul",
   "capacity": 80
 }
 ```
+
+**`city` must name one of the 81 provinces** (ADR-0210). Any spelling of one is accepted -
+`istanbul`, `ISTANBUL` and `Istanbul` all mean İstanbul - and the **canonical name is what
+gets stored**, so the response and every later read carry `İstanbul` whatever was sent.
+`GET /api/cities` is the list. Anything else is a `400` with its own message, separate from
+"a city is required": those are different mistakes.
 
 `201 Created` with the venue, and a `Location` header pointing at `GET /api/venues/{id}`.
 
 | Status | When |
 | --- | --- |
-| `400` | empty name, address or city, name over 200, address over 500 or city over 100 characters, capacity below 1 |
+| `400` | empty name, address or city, name over 200 or address over 500 characters, capacity below 1 |
+| `400` | a `city` that names no province |
 | `403` | the caller is not an Admin |
 
 Two venues may share an address - one building, two rooms, which is what the seed data
@@ -618,15 +656,18 @@ Corrects a venue. **Admin only.** The venue comes from the route, so the body ca
 ```json
 {
   "name": "Main Hall",
-  "address": "Teknopark Istanbul, Pendik, Istanbul",
-  "city": "Istanbul",
+  "address": "Teknopark İstanbul, Pendik, İstanbul",
+  "city": "İstanbul",
   "capacity": 200
 }
 ```
 
+`city` is required here as well, and carries the same province rule as the create - a body
+that leaves it out is a `400` before any capacity rule is reached.
+
 | Status | When |
 | --- | --- |
-| `400` | the same field rules as the create |
+| `400` | the same field rules as the create, including the province list |
 | `403` | the caller is not an Admin |
 | `404` | no such venue |
 | `409` | the new capacity is below an event already standing at this venue |
@@ -725,12 +766,17 @@ caller or another.
 }
 ```
 
-Every attendee field is optional at this layer - which of them are actually required depends
-on the event's own `requiredAttendeeFields` (see the events section above), and this endpoint
-does not yet enforce that (#78's data-model half; the gate is a fast-follow once the form
-exists). **`attendees` absent or `[]` claims a single, unattributed seat** - what this
-endpoint did before attendee details existed, so a caller that has not been updated keeps
-working exactly as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+Every attendee field is optional at this layer's type, but not at this layer's behaviour for
+two of them: `nationality` and `idNumber` are refused with a `409` when the event's own
+`requiredAttendeeFields` (see the events section above) asks for one and this attendee did
+not send it - ADR-0022. `firstName`/`surname`/`dateOfBirth`/`gender` are not re-checked here;
+the attendee form already enforces those client-side and nothing downstream depends on the
+server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
+**`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
+before attendee details existed, so a caller that has not been updated keeps working exactly
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
+does not require `nationality` or an `idNumber` either - if it does, the empty default has
+neither and is refused the same as an attendee who was asked and left it blank.
 
 `idNumber` is written and **never read back** - see the response shape below.
 
@@ -786,7 +832,7 @@ once it lands (#113), needs no shape change on this response - only a nonzero va
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
 #### Every 409 about the event says which event
 
@@ -1373,10 +1419,15 @@ the shape cannot drift between what you read and what you get back after changin
 capacity. The seat is claimed at checkout, under the event row lock, and a line can therefore be
 sitting in a cart for an event that filled up an hour ago.
 
-**No prices yet.** `Event.Price` does not exist until #107 lands, so a line reports what it
-intends to buy and not what it will cost. The unit price and the line total arrive with that
-field, and both are computed on the server from the event's current price - never from anything
-the client sends.
+**The money is computed on the server, never sent by the client.** `unitPrice` is read from the
+event and `lineTotal` is that times the quantity; a cart that took a price from the browser would
+be a place to buy a ticket for a price you chose yourself.
+
+**A line does not hold a price any more than it holds a seat.** The figure is the event's price
+*now*, re-read on every call, so an organizer raising a price changes what a line already sitting
+in a cart says it will cost. It is a quote, not a promise: the price is fixed at checkout and
+snapshotted onto the ticket as `PricePaid`. Snapshotting it here would let a cart hold yesterday's
+price open indefinitely, which is a discount nobody granted.
 
 The cart body, shared by every response:
 
@@ -1393,16 +1444,24 @@ The cart body, shared by every response:
       "eventEndDate": "2026-11-10T14:00:00+00:00",
       "eventStatus": "Published",
       "quantity": 2,
+      "unitPrice": 150.00,
+      "lineTotal": 300.00,
       "updatedDate": "2026-09-07T08:42:33.406907+00:00"
     }
   ],
-  "totalQuantity": 2
+  "totalQuantity": 2,
+  "totalPrice": 300.00
 }
 ```
 
 `totalQuantity` is **tickets, not lines** - three lines of two is six, and six is the number a
 participant recognises as what is in their cart. Lines come back most recently touched first,
 and changing a quantity counts as touching.
+
+`totalPrice` is the sum of the line totals, added up on the server for the same reason each line
+is: a client that adds them up itself will disagree with the server the first time a price
+changes between two calls, and the figure it shows is the one the participant will argue with.
+A free event is a price of zero (ADR-0020 §3), not a missing field.
 
 ### `GET /api/cart`
 

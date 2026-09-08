@@ -3,7 +3,7 @@ using EventTicket.Domain.Entities;
 namespace EventTicket.Domain.Rules;
 
 /// <summary>
-/// Whether a profile is complete enough to register for anything, themselves or a friend.
+/// Whether an account is complete enough to register for anything, themselves or a friend.
 /// Pure, like <see cref="AttendeeFieldRules"/>, so the answer is the same in the handler that
 /// gates registration and in a test that never opens a database.
 /// </summary>
@@ -12,12 +12,22 @@ public static class ProfileRules
     /// <summary>Youngest a profile's date of birth may claim, so a typo is refused rather than stored.</summary>
     public const int MinimumAge = 13;
 
-    /// <summary>All four are read together deliberately - see ADR-0104 for why partial credit is not offered.</summary>
+    /// <summary>
+    /// Date of birth and gender only - the two attendee details every event collects, so they
+    /// are asked for once on the account rather than at every registration.
+    ///
+    /// Nationality and the national ID number are **not** read here since ADR-0022: ADR-0019
+    /// §5 and #75 both say they may be deferred until an event that actually asks for them,
+    /// and the original four-together reading of this method violated that for every event
+    /// with a smaller field selection, or none at all. Now that registering collects a fresh
+    /// <c>AttendeeDetails</c> per attendee (#78) rather than only ever reading the caller's own
+    /// stored profile, those two are checked there instead - see
+    /// <c>RegisterForEventCommandHandler</c> - against whichever event is actually being
+    /// registered for, not against the account in general.
+    /// </summary>
     public static bool IsComplete(User user) =>
         user.DateOfBirth is not null
-        && user.Gender is not null
-        && user.Nationality is not null
-        && !string.IsNullOrWhiteSpace(user.NationalIdNumber);
+        && user.Gender is not null;
 
     /// <summary>
     /// A date of birth that puts the person at least <see cref="MinimumAge"/> today, and not

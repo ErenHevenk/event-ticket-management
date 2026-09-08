@@ -15,7 +15,9 @@ public sealed class CancelTicketCommandHandler(
     IDateTimeProvider clock,
     IRowLock rowLock,
     ITicketNumberGenerator ticketNumberGenerator,
-    IAuditTrail auditTrail)
+    IAuditTrail auditTrail,
+    IEmailSender emailSender,
+    IAppUrlProvider appUrls)
     : IRequestHandler<CancelTicketCommand>
 {
     public async Task Handle(CancelTicketCommand request, CancellationToken cancellationToken)
@@ -52,6 +54,11 @@ public sealed class CancelTicketCommandHandler(
         var @event = await context.Events
             .AsNoTracking()
             .SingleAsync(e => e.Id == ticket.EventId, cancellationToken);
+
+        // Captured rather than acted on immediately - the email below has to wait for the
+        // commit two lines down the same way the registration one does (ADR-0308), and there
+        // is nothing left to read from once this transaction has closed.
+        (Ticket Ticket, string Email, string Name)? promotion = null;
 
         if (EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
@@ -99,10 +106,18 @@ public sealed class CancelTicketCommandHandler(
                 // second issuing path - it carries the event's current price the same way
                 // RegisterForEventCommandHandler does, which is 0 today since a priced event
                 // has no free path to have joined the waitlist from in the first place.
-                await TicketIssuer.IssueAsync(
+                var issuedTicket = await TicketIssuer.IssueAsync(
                     context, ticketNumberGenerator, promoted.EventId, promoted.UserId,
                     clock.UtcNow, cancellationToken, pricePaid: @event.Price);
                 context.WaitlistEntries.Remove(promoted);
+
+                var promotedUser = await context.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == promoted.UserId)
+                    .Select(user => new { user.Email, user.Name })
+                    .SingleAsync(cancellationToken);
+
+                promotion = (issuedTicket, promotedUser.Email, promotedUser.Name);
             }
         }
 
@@ -117,5 +132,13 @@ public sealed class CancelTicketCommandHandler(
         // The row still exists as a Cancelled ticket rather than being deleted, but "when was
         // it given back" is exactly what an organizer disputing a no-show needs on record.
         auditTrail.Record("TicketCancelled", nameof(Ticket), ticket.Id);
+
+        if (promotion is { } p)
+        {
+            await emailSender.SendAsync(
+                TicketConfirmationEmail.BuildForPromotion(
+                    p.Email, p.Name, @event.Title, p.Ticket.Id, p.Ticket.TicketNumber, appUrls),
+                cancellationToken);
+        }
     }
 }

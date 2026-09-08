@@ -9,6 +9,8 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { CitiesApiService } from '../../cities/cities-api.service';
+import { City, matchCity, searchCities } from '../../cities/cities.models';
 import { VenuesApiService } from '../venues-api.service';
 import { Venue } from '../venues.models';
 
@@ -31,6 +33,7 @@ import { Venue } from '../venues.models';
 })
 export class VenueManagement {
   private readonly api = inject(VenuesApiService);
+  private readonly citiesApi = inject(CitiesApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly builder = inject(FormBuilder);
   protected readonly i18n = inject(TranslationService);
@@ -54,16 +57,84 @@ export class VenueManagement {
   protected readonly isEditing = computed(() => this.editing() !== null);
 
   /**
-   * The cities that already have a room, so somebody adding the second venue in a city types
-   * it the same way as the first. Free text with no lookup table behind it drifts into
-   * "Istanbul", "istanbul" and "İstanbul" otherwise.
+   * The 81 provinces, from the API. There is no copy of the list on this side (ADR-0210).
+   *
+   * A failure here leaves the array empty, and the field says so rather than the form locking:
+   * an Admin who cannot load the list still needs to see why the box will not accept anything.
    */
-  protected readonly knownCities = computed(() =>
-    [...new Set(this.venues().map((venue) => venue.city))].sort((a, b) => a.localeCompare(b)),
+  protected readonly cities = signal<City[]>([]);
+  protected readonly citiesFailed = signal(false);
+
+  /** What has been typed into the city box, which is not the same as what has been chosen. */
+  protected readonly cityQuery = signal('');
+  protected readonly cityListOpen = signal(false);
+
+  protected readonly cityMatches = computed(() => searchCities(this.cities(), this.cityQuery()));
+
+  /**
+   * Typed something that names no province.
+   *
+   * Distinguished from "empty" on purpose: the two are different mistakes and get different
+   * messages. It stays quiet while the box is empty, so an untouched form is not scolded.
+   */
+  protected readonly cityUnknown = computed(
+    () => this.cityQuery().trim().length > 0 && this.form.controls.city.value === '',
   );
+
+  protected onCityInput(typed: string): void {
+    this.cityQuery.set(typed);
+    this.cityListOpen.set(true);
+
+    // The control holds the canonical name or nothing. Resolving as they type means "istanbul"
+    // is already a valid form before they pick anything from the list - and anything that
+    // resolves to no province leaves the control empty, so `required` makes the form invalid
+    // without a second rule saying the same thing.
+    const match = matchCity(this.cities(), typed);
+
+    this.form.controls.city.setValue(match?.name ?? '');
+    this.form.controls.city.markAsTouched();
+  }
+
+  protected chooseCity(city: City): void {
+    this.cityQuery.set(city.name);
+    this.form.controls.city.setValue(city.name);
+    this.form.controls.city.markAsTouched();
+    this.cityListOpen.set(false);
+  }
+
+  protected closeCityList(): void {
+    this.cityListOpen.set(false);
+  }
+
+  /** Enter picks the only remaining match, which is what typing a whole name should do. */
+  protected onCityEnter(event: Event): void {
+    const matches = this.cityMatches();
+
+    if (this.cityListOpen() && matches.length > 0) {
+      event.preventDefault();
+      this.chooseCity(matches[0]);
+    }
+  }
+
+  private loadCities(): void {
+    this.citiesApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cities) => {
+          this.cities.set(cities);
+          this.citiesFailed.set(false);
+        },
+        error: () => {
+          this.cities.set([]);
+          this.citiesFailed.set(true);
+        },
+      });
+  }
 
   constructor() {
     this.load();
+    this.loadCities();
   }
 
   protected startEditing(venue: Venue): void {
@@ -75,12 +146,18 @@ export class VenueManagement {
       city: venue.city,
       capacity: venue.capacity,
     });
+
+    // The box shows what is stored, which is already the canonical spelling.
+    this.cityQuery.set(venue.city);
+    this.cityListOpen.set(false);
   }
 
   protected startNew(): void {
     this.editing.set(null);
     this.errorDetail.set(null);
     this.form.reset({ name: '', address: '', city: '', capacity: 100 });
+    this.cityQuery.set('');
+    this.cityListOpen.set(false);
   }
 
   protected save(): void {

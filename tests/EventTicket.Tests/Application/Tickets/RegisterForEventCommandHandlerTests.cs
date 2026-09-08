@@ -1,5 +1,7 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Tickets;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Application.Features.Tickets.Common;
@@ -8,6 +10,7 @@ using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
+using NSubstitute;
 using Xunit;
 
 namespace EventTicket.Tests.Application.Tickets;
@@ -92,6 +95,119 @@ public class RegisterForEventCommandHandlerTests
 
         Assert.Equal("Complete your profile before registering for an event.", exception.Message);
         Assert.Empty(context.Tickets);
+    }
+
+    // --- ADR-0022: nationality and the ID number are only asked for when the event does ------
+
+    [Fact]
+    public async Task Registers_without_nationality_or_an_id_number_when_the_event_does_not_ask_for_them()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+
+        var attendee = new AttendeeDetails("Pat", "Participant", null, null, null, null);
+
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(TicketStatus.Active, result.Status);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_when_the_event_asks_for_nationality_and_the_attendee_lacks_it()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality]);
+        var handler = HandlerFor(context);
+
+        var attendee = new AttendeeDetails("Pat", "Participant", null, null, null, null);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a nationality for this registration. Add it before registering.",
+            exception.Message);
+        Assert.Equal(TicketErrorCodes.MissingRequiredAttendeeField, exception.ErrorCode);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_when_the_event_asks_for_an_id_number_and_the_attendee_lacks_it()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var attendee = new AttendeeDetails("Pat", "Participant", null, null, Nationality.Turkiye, "   ");
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a national ID or passport number for this registration. "
+                + "Add it before registering.",
+            exception.Message);
+    }
+
+    [Fact]
+    public async Task Names_both_fields_when_the_event_asks_for_both_and_the_attendee_has_neither()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality, AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var attendee = new AttendeeDetails("Pat", "Participant", null, null, null, null);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a nationality and a national ID or passport number for "
+                + "this registration. Add it before registering.",
+            exception.Message);
+    }
+
+    [Fact]
+    public async Task Registers_when_the_event_asks_for_nationality_and_the_attendee_has_it()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality, AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var attendee = new AttendeeDetails(
+            "Pat", "Participant", null, null, Nationality.Turkiye, "12345678901");
+
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(TicketStatus.Active, result.Status);
+    }
+
+    [Fact]
+    public async Task Names_the_second_attendee_when_the_first_of_the_party_has_what_the_event_asks_for()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality]);
+        var handler = HandlerFor(context);
+
+        var attendees = new[]
+        {
+            new AttendeeDetails("Pat", "Participant", null, null, Nationality.Turkiye, null),
+            new AttendeeDetails("Friend", "One", null, null, null, null),
+        };
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, attendees), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a nationality for attendee 2. Add it before registering.",
+            exception.Message);
     }
 
     [Fact]
@@ -494,6 +610,65 @@ public class RegisterForEventCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    // --- the confirmation email -------------------------------------------------------------
+
+    [Fact]
+    public async Task Emails_the_registrant_a_link_to_their_new_ticket()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var result = await HandlerFor(context, emailSender: emailSender)
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None);
+        var ticket = Assert.Single(result);
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "participant@eventticket.local"
+                && message.Body.Contains(ticket.TicketNumber)
+                && message.Body.Contains($"http://localhost:4200/tickets/{ticket.Id}")
+                // Not the waitlist-promotion wording - direct registration is not a promotion.
+                && !message.Body.Contains("waitlist")),
+            Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// The case the single-ticket test above cannot reach: BuildForRegistration takes the
+    /// whole party (ADR-0306/ADR-0308), and this is what proves it is actually called that
+    /// way rather than with one ticket picked out of the list.
+    /// </summary>
+    [Fact]
+    public async Task Emails_one_message_naming_every_ticket_when_registering_friends()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var result = await HandlerFor(context, emailSender: emailSender)
+            .Handle(
+                new RegisterForEventCommand(EventId, [Attendee("A"), Attendee("B")]),
+                CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal(2, result.Select(ticket => ticket.TicketNumber).Distinct().Count());
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message => result.All(ticket => message.Body.Contains(ticket.TicketNumber))),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sends_no_email_when_registration_is_refused()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, emailSender: emailSender)
+                .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
     /// <summary>
     /// Every refusal that is <i>about the event</i> names it, so a checkout registering a cart
     /// of several events in one call can point at the line that failed rather than saying that
@@ -620,21 +795,30 @@ public class RegisterForEventCommandHandlerTests
         ApplicationDbContext context,
         FakeTicketNumberGenerator? ticketNumberGenerator = null,
         FakeRowLock? rowLock = null,
-        AuditTrail? auditTrail = null) =>
-        new(context,
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null)
+    {
+        var appUrls = Substitute.For<IAppUrlProvider>();
+        appUrls.FrontendBaseUrl.Returns("http://localhost:4200");
+
+        return new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
             ticketNumberGenerator ?? new FakeTicketNumberGenerator(),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            appUrls);
+    }
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,
         int capacity,
         int existingActiveTickets,
         DateTimeOffset? registrationEndDate = null,
-        decimal price = 0m)
+        decimal price = 0m,
+        IReadOnlyList<AttendeeField>? requiredFields = null)
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -673,7 +857,7 @@ public class RegisterForEventCommandHandlerTests
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = 500
         });
 
@@ -695,6 +879,11 @@ public class RegisterForEventCommandHandlerTests
             RegistrationEndDate = registrationEndDate ?? now.AddDays(5),
             CreatedDate = now.AddDays(-20)
         });
+
+        foreach (var field in requiredFields ?? [])
+        {
+            context.EventRequiredFields.Add(new EventRequiredField { EventId = EventId, Field = field });
+        }
 
         for (var i = 0; i < existingActiveTickets; i++)
         {

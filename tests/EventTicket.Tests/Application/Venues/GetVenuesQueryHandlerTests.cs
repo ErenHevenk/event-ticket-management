@@ -102,9 +102,9 @@ public class GetVenuesQueryHandlerTests
         var context = TestDatabase.Create();
 
         context.Venues.AddRange(
-            new Venue { Name = "Workshop Room B", Address = "Teknopark Istanbul, Pendik", City = "Istanbul", Capacity = 40 },
-            new Venue { Name = "Main Auditorium", Address = "Teknopark Istanbul, Pendik", City = "Istanbul", Capacity = 250 },
-            new Venue { Name = "Rooftop Terrace", Address = "Kadikoy, Istanbul", City = "Istanbul", Capacity = 80 });
+            new Venue { Name = "Workshop Room B", Address = "Teknopark Istanbul, Pendik", City = "İstanbul", Capacity = 40 },
+            new Venue { Name = "Main Auditorium", Address = "Teknopark Istanbul, Pendik", City = "İstanbul", Capacity = 250 },
+            new Venue { Name = "Rooftop Terrace", Address = "Kadikoy, Istanbul", City = "İstanbul", Capacity = 80 });
 
         context.SaveChanges();
         context.ChangeTracker.Clear();

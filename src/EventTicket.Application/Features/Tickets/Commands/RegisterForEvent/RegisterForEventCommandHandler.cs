@@ -17,7 +17,9 @@ public sealed class RegisterForEventCommandHandler(
     IRowLock rowLock,
     IQrCodeGenerator qrCodeGenerator,
     ITicketNumberGenerator ticketNumberGenerator,
-    IAuditTrail auditTrail)
+    IAuditTrail auditTrail,
+    IEmailSender emailSender,
+    IAppUrlProvider appUrls)
     : IRequestHandler<RegisterForEventCommand, IReadOnlyList<TicketDetailsDto>>
 {
     public async Task<IReadOnlyList<TicketDetailsDto>> Handle(
@@ -39,6 +41,13 @@ public sealed class RegisterForEventCommandHandler(
             throw new ConflictException("Complete your profile before registering for an event.");
         }
 
+        // ADR-0022, the other half of #76's gate: date of birth and gender are the account's
+        // own business, checked once above regardless of what is being registered for.
+        // Nationality and the ID number are not - ADR-0019 §5 already said the ID number is
+        // asked for only when an event's own selection asks for it, and this extends that to
+        // nationality for the same reason. Checked below, once the event (and its selection)
+        // is known, against what was actually submitted for each attendee.
+
         // An absent or empty list means exactly one, unattributed ticket - what registration
         // did before attendee details existed, so a caller that has not been updated to send
         // any keeps working exactly as it did.
@@ -59,6 +68,7 @@ public sealed class RegisterForEventCommandHandler(
             // and a participant who has just registered should not have to open a second screen
             // to find out.
             .Include(e => e.Venue)
+            .Include(e => e.RequiredFields)
             .SingleOrDefaultAsync(e => e.Id == request.EventId, cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.EventId);
 
@@ -80,6 +90,32 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Id,
                 "This event is not free. Buy a ticket from checkout.",
                 TicketErrorCodes.EventNotFree);
+        }
+
+        // ADR-0022: nationality and the ID number are asked for only when this event's own
+        // selection asks for them. Every other field this event might require is already
+        // enforced client-side by the attendee form (#78) and is not re-checked here - this is
+        // specifically the pair AttendeeDetails' own doc comment says nothing downstream was
+        // checking. First party member found missing one is the one refused with, matching how
+        // the rest of this handler reports the first problem it finds rather than every one.
+        var deferredFields = @event.RequiredFields
+            .Select(required => required.Field)
+            .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
+            .ToList();
+
+        if (deferredFields.Count > 0)
+        {
+            for (var index = 0; index < attendees.Count; index++)
+            {
+                var missing = deferredFields.Where(field => IsMissing(attendees[index], field)).ToList();
+                if (missing.Count > 0)
+                {
+                    throw RegistrationConflicts.ForEvent(
+                        @event.Id,
+                        DescribeMissingAttendeeFields(index, attendees.Count, missing),
+                        TicketErrorCodes.MissingRequiredAttendeeField);
+                }
+            }
         }
 
         // Rule 5's replacement: at most ten tickets per person per event, counting only seats
@@ -149,6 +185,16 @@ public sealed class RegisterForEventCommandHandler(
             auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
         }
 
+        // After the commit, not before it (ADR-0308) - a participant told "you have a ticket"
+        // by an email that then rolled back with the transaction would be worse than no email
+        // at all. Every ticket from this call goes in the one email, not one per ticket -
+        // BuildForRegistration takes the whole party (ADR-0306) for exactly this call.
+        await emailSender.SendAsync(
+            TicketConfirmationEmail.BuildForRegistration(
+                registrant.Email, registrant.Name, @event.Title,
+                tickets.Select(ticket => (ticket.Id, ticket.TicketNumber)).ToList(), appUrls),
+            cancellationToken);
+
         // registrant.Name (fetched above for the profile gate) is the fallback for a ticket
         // with no snapshotted name - an attendee who was never asked (an old caller sending
         // no attendees, or a promoted waitlist entry).
@@ -175,5 +221,35 @@ public sealed class RegisterForEventCommandHandler(
                 ticket.PricePaid,
                 ticket.PurchaseId))
             .ToList();
+    }
+
+    /// <summary>ADR-0022's two deferred fields only - never called with anything else.</summary>
+    private static bool IsMissing(AttendeeDetails attendee, AttendeeField field) => field switch
+    {
+        AttendeeField.Nationality => attendee.Nationality is null,
+        AttendeeField.IdNumber => string.IsNullOrWhiteSpace(attendee.IdNumber),
+        _ => throw new InvalidOperationException(
+            $"{field} is not one of ADR-0022's deferred fields - it should never reach here."),
+    };
+
+    /// <summary>
+    /// Names which of the party this is about, only when the party is more than one person -
+    /// a solo registration has nothing to disambiguate and "attendee 1" would just be noise.
+    /// </summary>
+    private static string DescribeMissingAttendeeFields(
+        int attendeeIndex, int partySize, IReadOnlyList<AttendeeField> missingFields)
+    {
+        var names = missingFields.Select(field => field switch
+        {
+            AttendeeField.Nationality => "a nationality",
+            AttendeeField.IdNumber => "a national ID or passport number",
+            _ => throw new InvalidOperationException(
+                $"{field} is not one of ADR-0022's deferred fields - it should never reach here."),
+        });
+
+        var who = partySize > 1 ? $"attendee {attendeeIndex + 1}" : "this registration";
+
+        return $"This event also asks for {string.Join(" and ", names)} for {who}. " +
+            "Add it before registering.";
     }
 }

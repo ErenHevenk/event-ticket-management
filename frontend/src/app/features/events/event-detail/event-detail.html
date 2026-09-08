@@ -73,6 +73,7 @@
 
       @if (canRegister()) {
         <app-register-button [eventId]="item.id" [requiredAttendeeFields]="item.requiredAttendeeFields" />
+        <app-add-to-cart-button [eventId]="item.id" />
       }
     </article>
   }

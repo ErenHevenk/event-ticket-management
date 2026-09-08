@@ -1244,6 +1244,100 @@ two named formats should be too: `longDate` on the profile and `medium` on my-ti
 built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
 an error anybody would see.
 
+## ADR-0210 - A venue's city is one of the 81 provinces, stored by name and backed by a lookup table
+
+**Status:** accepted
+
+`Venue.City` has been free text since #48 made it required, and it shows: the demo database
+holds `Istanbul`, `ankara`, `antalya` and `advad` side by side. Free text means the same city
+sorts into two buckets, a filter misses half its events, and nothing stops a typo becoming a
+permanent value somebody else's screen has to render.
+
+The provinces are **reference data the product ships**, not data a user chooses - the same
+distinction ADR-0208 drew inside `categories`, where a slug is how a row says "I am part of
+the product". Here the whole column is that kind of value, so it is settled once for the
+column rather than row by row.
+
+### One source, and what derives from it
+
+`data/turkiye-provinces.json` carries all 81 rows - plate code, display name, slug - taken
+from the Ministry of the Interior's *Mevcut İller Listesi*. Everything else derives:
+
+- `TurkiyeProvinces.Generated.cs` is produced by `tools/provinces.mjs`, and is what the
+  validator and `GET /api/cities` read at runtime.
+- The `cities` table is seeded from the same list, and is what the database enforces against.
+- **The browser has no list at all.** It asks `GET /api/cities`. A second hand-written 81-row
+  list in TypeScript is exactly the shape of the `Nationality` enum against
+  `NationalityOrder` in #117 - two lists holding one vocabulary in two forms, with no compiler
+  between them, drifting silently. There is no second list to drift.
+
+The two copies that do exist - the generated C# and the seeded table - are pinned together by
+a test, the same way `EventRules.IsVisibleToParticipants` is pinned to the SQL that repeats it.
+
+### Stored by name, with the name as the key
+
+`venues.city` stays a `text` column holding the canonical display name, and gains a foreign
+key to `cities(name)`.
+
+Two alternatives were weighed:
+
+**A surrogate `city_id`, plate code or UUID.** Rejected on cost that lands on other people.
+`venue.City` is projected directly in `VenueDto`, `GetTicketDetailsQueryHandler`,
+`RegisterForEventCommandHandler` and both event list shapes; an id would put a join in each of
+them, two of which are Intern 3's. It would also change `GET /api/events?city=` from a name to
+an id, and that parameter is a documented contract (#97) with links already pointing at it.
+Nothing about a province needs an identity separate from its name: the name is stable, unique,
+and already the value every consumer holds. `event_required_fields` has no surrogate key for
+the same reason (ADR-0207).
+
+**No table at all - a `CHECK (city IN (...))` and a validator.** This enforces just as much,
+and it was close. The table wins on two counts: `\d venues` then says *where* the values come
+from rather than listing eighty-one of them inline, and the list becomes queryable, which is
+what a later "events near me" or a region grouping would need. The migration carries the 81
+values either way, so neither option avoids writing them into SQL once.
+
+The FK is the guarantee, not the error message. ADR-0011 wants both: the validator answers
+`400` with something a caller can read, and the constraint makes a value that skipped the
+validator impossible. A raw `23503` would otherwise surface as a `500`.
+
+### Matching never uses `ToLower()`
+
+`TurkiyeProvinces.ToSlug` folds with an explicit character table. This is ADR-0200's trap
+again and worse:
+
+- `"ISPARTA".ToLower()` under tr-TR is `"ısparta"` - dotless - so an Isparta venue stops
+  matching an Isparta filter on a Turkish machine.
+- `"İSTANBUL".ToLowerInvariant()` is `"i̇stanbul"`: a plain `i` followed by U+0307, a
+  combining dot. It renders identically and is not the same string. Comparing it to
+  `"istanbul"` fails, and it fails invisibly.
+
+The table folds both `I` and `İ` to `i`, because somebody typing `istanbul` and somebody
+typing `ıstanbul` mean the same province. The display forms were written out by hand rather
+than produced by `ToTitleCase`, and `tools/provinces.mjs --check` upper-cases each one back
+with the inverse table and compares it against the Ministry's own spelling - so `Iğdır`,
+`Isparta`, `İstanbul` and `İzmir` are checked rather than trusted.
+
+### Province names are not translated
+
+They are proper nouns, and they read the same in all six languages: `İstanbul` is not
+`Istanbul` in English or `Konstantinopel` in German. So they are **not** i18n keys and are
+deliberately absent from the `computed-label-keys` guard - the same deliberate exclusion
+`ticketStatus.*` has there, and consistent with ADR-0208, where an Admin-typed category is
+shown exactly as typed because it is data somebody chose rather than interface text.
+
+The screens still translate everything *around* them - the field label, the "all cities"
+option, the error - which is where the language actually shows.
+
+### Venues outside the 81
+
+Out of scope, and stated rather than left open. Every venue in the product today is in
+Türkiye, the seed is, and the demo is. If an event abroad is ever wanted, this decision is
+what has to be revisited first: it would need a country beside the city, and a city column
+that is free text again for everywhere the list does not cover. Adding that later is a
+migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
+and a constraint that does not constrain.
+
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
@@ -1717,6 +1811,75 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
+### Update: a real video replaces the hand-drawn scene, one per category
+
+The hand-drawn CSS/SVG scene reached the limit the previous Update already named honestly -
+"this pipeline has no image or video generation, only hand-written CSS and SVG" - and stayed
+there until real footage became available. `TicketIntro` now plays a looping `<video>` full
+viewport, the same `position: fixed; inset: 0; z-index: -1` box the scene occupied, with the
+same category-tinted scrim over it; the ticket itself is exactly as untouched as it always was.
+
+**One clip per category the product ships, keyed by slug (ADR-0208) - not one shared file.**
+`ticket-intro.videos.ts`'s `videoFor` mirrors `sceneFor`'s own split exactly: a category that
+carries a slug gets `ticket-reveal-{slug}.mp4`, one of ten, because the slug is what survives
+translation and renaming and a video file has to be pinned to something that does. A category
+with no slug - an Admin-typed one, or one of the three founding rows (Business, Music, Software)
+that predate the shipped vocabulary - falls back to matching the name against the same keywords
+`sceneFor`'s own legacy path already uses, landing on one of three older clips kept specifically
+for this. Anything neither reaches plays no video at all rather than a guessed one: `TicketIntro`
+renders only the tinted overlay, the same way it already does nothing under
+`prefers-reduced-motion` - guessing which of ten-plus-three clips "feels generic" for a category
+nobody made one for is a worse default than showing none.
+
+**The founding three are not a theoretical case.** Measured against the seeded database: of
+nine real tickets on `develop` at the time this landed, only one (`Sports`) carried a shipped
+slug - the rest were `Software`, `Music` and `Business`, all pre-dating ADR-0208's migration.
+Shipping the slug-keyed map alone and calling it done would have shown most real tickets no
+video at all; the name-matched fallback for exactly those three rows is what makes this correct
+today rather than only once every event gets recreated under the new vocabulary.
+
+**Every clip re-encoded before it reached the repository.** The footage arrived at 4K/60fps in
+several cases, one of them 580 MB for a single sixty-second loop - thirteen files, 805 MB
+total, none of it fit for a page that autoplays one on load. Re-encoded with `ffmpeg`
+(`-vf scale=1280:720 -c:v libx264 -crf 23 -maxrate 2500k -bufsize 5000k -an -movflags
++faststart`): 1280×720 is plenty for an element permanently behind a dark scrim and a ticket
+card, the audio track was always muted so it cost nothing to drop, and `+faststart` moves the
+moov atom so playback can start before the file finishes downloading. 805 MB became 51 MB - the
+largest single file (a sixty-second 4K source) fell from 580 MB to 18 MB. `nature-walk` was
+then trimmed from a sixty-second loop to twenty-five - long enough to still read as real
+footage rather than a two-second gif, and the only one of the thirteen that was a full-length
+source rather than an already-short clip - dropping the set to 39 MB total, its own file from
+18 MB to 6 MB.
+
+**These become permanent bytes in git history, and that was weighed, not overlooked.** Once
+this merges, every clone, every fresh CI checkout and every worktree pays that ~39 MB forever -
+history is append-only in practice, and getting it back out means a rewrite across five
+people's clones. Git LFS was the alternative considered: it would keep the working tree the
+same size while storing the actual bytes elsewhere, at the cost of every contributor installing
+the LFS extension, `git clone` no longer being sufficient on its own, and GitHub's LFS bandwidth
+being metered even on a repository that is otherwise free. For a five-person coursework repo
+already on the free tier, that setup cost outweighs 39 MB - a number closer to one node_modules
+install than to a real repository problem. `*.mp4 binary` in `.gitattributes` (matching the
+existing png/jpg/ico/pdf entries) is the only thing this needed: it stops line-ending
+conversion from corrupting the binary, and is not LFS or a partial measure toward it.
+
+**Data Saver is honoured, not only reduced motion.** This is the one screen in the product
+opened at a door, on whatever connection a participant has left, because it is where the QR
+code lives - the worst possible place to start an unconditional multi-megabyte fetch. The
+`prefersReducedMotion` read-once pattern already existed for exactly this shape of problem, so
+`prefersReducedData` (`navigator.connection?.saveData`) sits beside it rather than introducing
+a new one: `<video>` is never created under either signal, so nothing is fetched, only the
+tinted overlay renders, and a browser that cannot report the Network Information API at all
+(Safari, Firefox) fails open rather than guessing.
+
+**Verified against the real API, not only the component's own spec.** A temporary event on the
+`concert` category, a real registration, the ticket read back over HTTP: `eventCategorySlug`
+came back `"concert"`, and the ten-and-three clip lookup was confirmed against the actual seeded
+tickets named above rather than only against fixture data. Mutation-checked twice - forcing
+`videoFor` to always return the `stand-up` clip turns the "plays each shipped category its own
+clip" and "not the translated name" assertions red; blanking the `music`/`concert` keyword pair
+turns the founding-category fallback tests red - both reverted after.
+
 ## ADR-0306 - Attendee details live as columns on the ticket, and the ten-ticket cap is counted inside the capacity lock
 
 **Status:** accepted
@@ -1947,6 +2110,100 @@ one), `GET .../dashboard/revenue` and `GET /api/organizer-reports` both answered
 was meant to compute; the event and its tickets were removed afterward. `ng test` - 409 frontend
 tests, including the two new ones asserting the price row is absent on a free ticket and shows
 correctly formatted (`formatTry`) on a priced one.
+
+## ADR-0308 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
+
+**Status:** accepted
+
+The **Ticket email** bonus (`ROADMAP.md`), claimed in #136. Both places a ticket is ever
+handed out for free - `RegisterForEventCommandHandler` and the waitlist promotion inside
+`CancelTicketCommandHandler` (ADR-0302) - now send one through `IEmailSender` (ADR-0017), the
+same interface forgot-password already uses.
+
+### After the commit, not before it
+
+`emailSender.SendAsync` is the last thing either handler does, strictly after
+`context.SaveChangesAsync` and `@lock.CommitAsync` have both returned. A participant told "you
+have a ticket" by an email that then rolls back with the transaction - a concurrency conflict
+on the ticket being cancelled, say - would be worse than no email at all: it would be a false
+promise nothing downstream could make good on. `TicketIssuer.IssueAsync` itself (ADR-0302)
+stays exactly as thin as it already was - it does not know whether its caller's surrounding
+transaction will actually commit, so it is not where a side effect like this can safely live.
+
+**Not wrapped for failure.** A thrown `SendAsync` propagates like anything else in the
+handler, matching `ForgotPasswordCommandHandler`'s own precedent exactly - there is no
+existing "log and swallow a side effect" pattern in this codebase to extend, and inventing one
+for a bonus feature was more scope than the feature needed. The one implementation that exists
+today, `FileEmailSender`, writes a local file and essentially cannot fail in a way worth
+designing around; a real transport arriving later is exactly the case ADR-0017 already
+isolated behind the interface.
+
+### Two functions, not one flag - because a registration is not always one ticket
+
+`TicketConfirmationEmail` started as one function taking `wasPromoted`. Reviewed against #119
+(registering friends, ADR-0306) before this landed: that PR turns `RegisterForEventCommandHandler`
+into a party of one or more tickets per call, and a single-ticket `Build` has no correct way to
+receive that - the merge would have had to pick, and the natural pick (`tickets[0]`) silently
+emails one ticket number for a party of three.
+
+**Decided instead of left to the merge**: `BuildForRegistration` takes the whole list and sends
+**one email either way**, listing every ticket when there is more than one - not one message per
+attendee landing in the same inbox. The registrant is the only recipient regardless of party
+size: a friend registered alongside them has no account and no email on file (ADR-0019), so
+there is nobody else to address. The subject line - `Your ticket for {event}` - stays identical
+whether the party is one or ten; only the body's ticket list grows. `BuildForPromotion` stays
+its own function for the waitlist door: a promotion is exactly one ticket by construction
+(ADR-0302), there is no party to list, and its wording is genuinely different - it has to say
+*why* a ticket exists, not just hand over a link.
+
+`RegisterForEventCommandHandler` on this branch still only ever issues one ticket - `develop`
+has not merged #119 yet - so it calls `BuildForRegistration` with a one-element list today.
+That is deliberate, not a stand-in for a future rewrite: the call site is already correct for
+the day this branch merges after #119, and whoever resolves that merge only has to change what
+list gets built, not decide the email shape under merge pressure.
+
+### What sends it, and what does not
+
+Only the two free-issuing doors send anything. A participant who cancels their own ticket gets
+no email about the cancellation - out of this bonus's scope, not an oversight; the feature is
+called "Ticket email," and giving one back is not receiving one. Checkout (#108, once it
+exists) will need its own call to `TicketConfirmationEmail.BuildForRegistration` with a real
+`purchaseId` where free registration passes none - not built here, since checkout itself is not
+built yet.
+
+**Verified**: `dotnet test` - 598 backend tests, ten new ones. Six against the handlers (a
+registrant is emailed a link containing their own ticket number, with wording that is *not* the
+promotion sentence; nothing is emailed on a refused registration; the promoted participant -
+not the person who cancelled - is emailed with the promotion sentence and their own new
+ticket's number; nothing is emailed when the waitlist is empty or the cancellation itself is
+refused), plus four directly against `TicketConfirmationEmail` itself for the case no handler
+on this branch can reach yet - a party of two lists both tickets in one email, each ticket
+number appearing exactly once, the subject unchanged from the single-ticket case, and the
+promotion email keeping its own wording. Mutation-checked: swapping `wasPromoted: false` to
+`true` in the registration path turned the "not the promotion sentence" assertion red;
+replacing the party's `string.Join('\n', lines)` with `string.Join('\n', lines[0])` - joining
+one ticket's characters instead of every ticket's line - turned both party-listing assertions
+red, confirming the multi-ticket path is real and not merely typed. Both reverted after.
+
+Exercised against the real API and the real `FileEmailSender`, not only the in-memory suite: a
+temporary free event, a direct registration, and a waitlist promotion, both `.eml` files read
+back afterward -
+
+```
+To: participant1@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Pat Participant,
+You're going to Email Verification Meetup. Your ticket number is EVT-2026-733453 ...
+
+To: participant2@eventticket.local
+Subject: Your ticket for Email Verification Meetup
+Hi Robin Participant,
+A seat opened up at Email Verification Meetup, and you've been moved off the waitlist
+onto a ticket for it. Your ticket number is EVT-2026-343090 ...
+```
+
+- matching this ADR exactly, not just the generated C#. Event, tickets, waitlist entry and
+both `.eml` files removed afterward.
 
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
@@ -2262,13 +2519,33 @@ nobody downstream asked for. Both enums are named to match those keys exactly, s
 stored here resolves on the chart without a translation table standing between them. Stored
 as strings, per ADR-0006.
 
-**`IsComplete` reads all four together, and there is no partial credit.** A profile with
-three of four set registers for nothing, the same as one with none set - `ProfileRules` is
-one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
-that never opens a database all agree on the same answer. The alternative - only requiring
-whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
-it would make the same account's own completeness depend on which event it is registering
-for, which is a harder rule to explain to a participant than "finish your profile once."
+**`IsComplete` reads `DateOfBirth` and `Gender` together, and there is no partial credit
+between those two** - a profile with one set and not the other registers for nothing, the
+same as one with neither set. `ProfileRules` stays one pure predicate for this pair
+precisely so the handler and a test that never opens a database agree on the same answer.
+
+`Nationality` and `NationalIdNumber` are **not** part of `IsComplete` any more - this is
+ADR-0022's correction, not this ADR's original design. The first version of this paragraph
+read all four together and rejected a per-event check outright, on the reasoning that it
+would make the same account's own completeness depend on which event it is registering for.
+That reasoning still holds for `DateOfBirth` and `Gender`, which is why they stay here - but
+it was wrong to extend it to the other two, because ADR-0019 §5 already ruled that the ID
+number is asked for only when an event's own selection asks for it, and reading all four
+together in `IsComplete` violated that ruling for every event with a smaller selection, or
+none at all.
+
+Where they moved to is not a second read of the account, either. #78 landed between the two
+ADRs and changed what there is to check: registration now carries a fresh `AttendeeDetails`
+per attendee - the caller's own included - rather than only ever reading the caller's stored
+profile, because a friend has no profile to read. So `RegisterForEventCommandHandler` checks
+`Nationality`/`NationalIdNumber` against **what was submitted for that attendee**, against
+**that event's own `RequiredFields`**, not against the account at all. `AttendeeDetails`'
+own doc comment already said as much - "an event's own required-field set decides which of
+them registration actually asked for, and that is not known at this layer" - this is that
+check, one layer up, in the one place that has both the event's selection and the party being
+registered. The frontend's attendee form (`register-button.ts`) already asks for exactly
+this selection per attendee; this is the server-side check behind it, not a second source of
+truth for what to ask.
 
 **The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
 place a `User` becomes the response shape, and it is where the last-four-digits mask is
@@ -2278,11 +2555,16 @@ missing value as "leave it as it is" rather than "clear it", since a client that
 receives the masked form has nothing genuine to round-trip back unedited the way it does for
 every other field on the same request.
 
-**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
-lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+**The account-level gate lives in `RegisterForEventCommandHandler`, checked before the event's
+row lock is taken.** It is a fact about the caller, not about the event or the seat count, so
 there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
 read, not `IRowLock`, because a profile finishing between the check and the insert is not a
 race anything downstream needs serialized against.
+
+The event-level check ADR-0022 added sits lower in the same handler, after the event (and its
+`RequiredFields`) has been loaded - it cannot run any earlier, since it needs to know what
+that event actually asks for. It is inside the row lock as a consequence of where the event
+load already sits, not because anything about it needs serializing either.
 
 ## ADR-0505 - The cart is a server-side wish list, and it is deliberately not a reservation
 

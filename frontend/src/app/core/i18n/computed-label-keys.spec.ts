@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { UserRole } from '../auth/user-role';
 import { AttendeeField } from '../../features/events/events.models';
 import { CATEGORY_SLUGS } from '../../features/categories/categories.models';
+import { TicketStatus } from '../../features/tickets/ticket.models';
 import { LANGUAGES } from './languages';
 import { TRANSLATIONS } from './translations';
 
@@ -14,20 +15,22 @@ import { TRANSLATIONS } from './translations';
  * did not, and the badge rendered the literal string `eventStatus.PendingApproval` in every
  * language because the English fallback was missing too.
  *
- * This is the same guard for the two remaining vocabularies that have labels today:
+ * This is the same guard for the vocabularies that have labels today:
  *
  * - `attendeeField.*` - the six details an organizer can require at registration
  * - `role.*` - shown on the profile screen
+ * - `ticketStatus.*` - My tickets and the ticket detail page (#72, #83)
  *
  * They are here rather than folded into that file only because it is somebody else's and
- * works; one spec covering all three would be better and is a rename away, if its author
+ * works; one spec covering all four would be better and is a rename away, if its author
  * would rather have it that way.
  *
- * **`ticketStatus.*` is deliberately not here.** It has no labels in any language at all, so
- * a guard over it would fail rather than protect - the ticket screens print `{{ ticket.status }}`
- * straight from the DTO and a checked-in ticket reads `CheckedIn`. That is the open half of
- * #72 and Intern 3's to land; when the labels exist, this file wants one more entry and
- * nothing else.
+ * **Province names are deliberately not here, and never will be.** A venue's city is
+ * one of the 81 (ADR-0210) and a proper noun: İstanbul is İstanbul in all six languages, so
+ * there is no `city.*` key to guard and inventing one would mean translating place names. The
+ * screens translate everything around them - the field label, the "all cities" option, the
+ * refusal - which is where the language actually shows. Same reasoning that has an
+ * Admin-typed category printed exactly as typed rather than resolved.
  *
  * The `Record<Union, true>` shape is what keeps each list honest: adding a member to the
  * union without adding it here **fails to compile**, so a list cannot silently fall behind
@@ -50,6 +53,12 @@ describe('labels for keys built by expression', () => {
     Participant: true,
   };
 
+  const EVERY_TICKET_STATUS: Record<TicketStatus, true> = {
+    Active: true,
+    Cancelled: true,
+    CheckedIn: true,
+  };
+
   const vocabularies = [
     { prefix: 'attendeeField', members: Object.keys(EVERY_ATTENDEE_FIELD) },
     { prefix: 'role', members: Object.keys(EVERY_ROLE) },
@@ -57,6 +66,7 @@ describe('labels for keys built by expression', () => {
     // exactly the case the guard was written for: a shipped vocabulary whose label lives in
     // a static file while the row itself lives in the database.
     { prefix: 'category', members: [...CATEGORY_SLUGS] },
+    { prefix: 'ticketStatus', members: Object.keys(EVERY_TICKET_STATUS) },
   ];
 
   for (const { prefix, members } of vocabularies) {

@@ -178,6 +178,40 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.ToTable("check_ins", (string)null);
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.City", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PlateCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("plate_code");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug");
+
+                    b.HasKey("Name")
+                        .HasName("pk_cities");
+
+                    b.HasIndex("PlateCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cities_plate_code");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cities_slug");
+
+                    b.ToTable("cities", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cities_plate_code", "plate_code BETWEEN 1 AND 81");
+                        });
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.Event", b =>
                 {
                     b.Property<Guid>("Id")
@@ -837,6 +871,18 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.Venue", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.City", "CityRef")
+                        .WithMany("Venues")
+                        .HasForeignKey("City")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_venues_cities_city");
+
+                    b.Navigation("CityRef");
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.Event", "Event")
@@ -861,6 +907,11 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EventTicket.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.City", b =>
+                {
+                    b.Navigation("Venues");
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.Event", b =>

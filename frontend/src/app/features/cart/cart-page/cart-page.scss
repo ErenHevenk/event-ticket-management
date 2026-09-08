@@ -1,0 +1,191 @@
+.cart {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.cart__note {
+  color: var(--colour-text-muted);
+}
+
+.cart__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/*
+ * Four columns on a wide screen - what it is, how many, what it comes to, and the way out -
+ * collapsing to a single column on a narrow one. The row is a grid rather than a flex line
+ * so the money column stays aligned down the list however long a title is.
+ */
+.cart-line {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+/*
+ * A line whose event is no longer on sale. Muted rather than alarming: nothing is wrong with
+ * the cart, the event has moved on, and the row still has to be readable enough to decide
+ * whether to remove it. There is no warning colour in the palette and inventing one here
+ * would hard-code a single theme, so this borrows the neutral surface.
+ */
+.cart-line--unbuyable {
+  background: var(--colour-neutral-surface);
+  border-color: var(--colour-border-strong);
+}
+
+.cart-line__about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cart-line__title {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-line__title:hover,
+.cart-line__title:focus-visible {
+  text-decoration: underline;
+}
+
+.cart-line__where,
+.cart-line__when {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--colour-text-muted);
+}
+
+.cart-line__warning {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--colour-text-muted);
+}
+
+.cart-line__quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stepper {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+}
+
+.stepper:hover:not(:disabled) {
+  border-color: var(--colour-primary);
+  color: var(--colour-primary);
+}
+
+.stepper:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stepper__value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-line__money {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-line__unit {
+  font-size: 0.8rem;
+  color: var(--colour-text-muted);
+}
+
+.cart-line__remove {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--colour-danger);
+  background: none;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+}
+
+.cart-line__remove:hover:not(:disabled) {
+  border-color: var(--colour-danger);
+  background: var(--colour-danger-surface);
+}
+
+.cart-line__remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The row's own error sits under it, spanning every column, where the click was. */
+.cart-line__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.cart__summary {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.cart__count {
+  margin: 0;
+  color: var(--colour-text-muted);
+}
+
+.cart__total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .cart-line {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cart-line__about {
+    grid-column: 1 / -1;
+  }
+
+  .cart-line__money {
+    align-items: flex-start;
+  }
+}
