@@ -1694,7 +1694,7 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
-## ADR-0307 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
+## ADR-0308 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
 
 **Status:** accepted
 

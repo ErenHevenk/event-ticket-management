@@ -6,7 +6,7 @@ namespace EventTicket.Application.Features.Tickets.Common;
 /// <summary>
 /// The emails a ticket ever sends - built here so <c>RegisterForEventCommandHandler</c> and the
 /// waitlist promotion inside <c>CancelTicketCommandHandler</c> (ADR-0302) share the same copy
-/// rather than messages that drift apart the first time either one is edited. See ADR-0307.
+/// rather than messages that drift apart the first time either one is edited. See ADR-0308.
 /// </summary>
 public static class TicketConfirmationEmail
 {

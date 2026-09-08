@@ -95,7 +95,7 @@ public sealed class RegisterForEventCommandHandler(
         // not a deleted one - so this is the only record of who claimed the seat and when.
         auditTrail.Record("TicketRegistered", nameof(Ticket), ticket.Id);
 
-        // After the commit, not before it (ADR-0307) - a participant told "you have a ticket"
+        // After the commit, not before it (ADR-0308) - a participant told "you have a ticket"
         // by an email that then rolled back with the transaction would be worse than no email
         // at all. One entry today - this endpoint issues exactly one ticket - but
         // BuildForRegistration takes the list because a party of friends (ADR-0306) issues
