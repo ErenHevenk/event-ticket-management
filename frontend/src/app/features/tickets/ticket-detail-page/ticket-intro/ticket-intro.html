@@ -1,187 +1,21 @@
 <div class="ticket-intro ticket-intro--{{ scene().id }}" aria-hidden="true">
-  <div class="ticket-intro__backdrop"></div>
-  <div class="ticket-intro__stars"></div>
-
-  <!-- A real fireworks show, not a corner spark: five bursts at scattered points, each the same
-       twelve-streak shape repeated (see ticket-intro.scss for why one shape, twelve angles,
-       beats twelve separate drawings), staggered so they go off one after another the way an
-       actual display does rather than all firing on the same beat. -->
-  <div class="ticket-intro__fireworks">
-    @for (burst of [0, 1, 2, 3, 4, 5, 6]; track burst) {
-      <div class="ticket-intro__firework ticket-intro__firework--{{ burst }}">
-        <span class="ticket-intro__rocket"></span>
-        @for (streak of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; track streak) {
-          <span class="ticket-intro__streak ticket-intro__streak--{{ streak }}"></span>
-        }
-        <span class="ticket-intro__flash"></span>
-      </div>
-    }
-  </div>
-
-  @for (side of ['left', 'right']; track side) {
-    <div class="ticket-intro__burst ticket-intro__burst--{{ side }}">
-      @for (i of [0, 1, 2, 3]; track i) {
-        <span class="ticket-intro__particle ticket-intro__particle--{{ i }}">
-          @switch (scene().id) {
-            @case ('music') {
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="6" cy="18" r="3.2" />
-                <rect x="8.2" y="4" width="1.8" height="14.5" />
-                <path d="M10 4l7 2v3.2l-7-2z" />
-              </svg>
-            }
-            @case ('theatre') {
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2z" />
-              </svg>
-            }
-            @case ('sports') {
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="12" cy="12" r="9" />
-              </svg>
-            }
-            @case ('business') {
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <rect x="3" y="9" width="18" height="11" rx="1.6" />
-                <path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" />
-              </svg>
-            }
-            @case ('software') {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8 6 3 12l5 6" />
-                <path d="M16 6l5 6-5 6" />
-              </svg>
-            }
-            @default {
-              <span class="ticket-intro__confetti-piece"></span>
-            }
-          }
-        </span>
-      }
-    </div>
+  @if (!prefersReducedMotion && video(); as videoSrc) {
+    <!-- No poster: the video is the entire point of this element, and a poster frame would
+         only ever flash before the video itself is ready to play. -->
+    <video
+      class="ticket-intro__video"
+      [src]="videoSrc"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+    ></video>
   }
 
-  <!-- No human figures - see ADR-0305's update log for why (asked for directly, after a
-       fair attempt: flat SVG shapes were never going to reach the visual quality being asked
-       for, and said so rather than keep re-skinning the same stick figure). In their place, one
-       large, unmistakable icon for the category itself - the same register the small burst
-       particles above already draw in, just big enough to be the scene's own focal point
-       rather than a corner detail. -->
-  <div class="ticket-intro__cast">
-    <svg class="ticket-intro__icon" viewBox="0 0 24 24" fill="currentColor">
-      @switch (scene().id) {
-        @case ('music') {
-          <circle cx="6" cy="18" r="3.2" />
-          <rect x="8.2" y="4" width="1.8" height="14.5" />
-          <path d="M10 4l7 2v3.2l-7-2z" />
-        }
-        @case ('theatre') {
-          <path d="M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2z" />
-        }
-        @case ('sports') {
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4" />
-          <path d="M12 7.2 15.5 9.7 14.2 13.8 9.8 13.8 8.5 9.7Z" />
-          <path d="M12 3v4.2M12 20.8v-3M4.5 8.2l3.2 2.3M16.3 10.5l3.2-2.3M6.3 17.2l3-3.6M14.7 13.6l3 3.6" fill="none" stroke="currentColor" stroke-width="1.1" />
-        }
-        @case ('business') {
-          <rect x="3" y="9" width="18" height="11" rx="1.6" />
-          <path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" />
-        }
-        @case ('software') {
-          <path d="M8 6 3 12l5 6M16 6l5 6-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-        }
-        @case ('outdoors') {
-          <path d="M12 3 4 20h16z" />
-          <path d="M12 3 8 13h3.2L9 20h6l-2.5-7H16z" fill="var(--colour-background, #0b0b14)" opacity="0.5" />
-        }
-        @case ('travel') {
-          <path d="M12 2c-3.3 0-6 3.4-6 8 0 4 3 8.5 6 12 3-3.5 6-8 6-12 0-4.6-2.7-8-6-8z" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <circle cx="12" cy="10" r="2.6" />
-        }
-        @default {
-          <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-          <circle cx="12" cy="12" r="3.4" />
-        }
-      }
-    </svg>
-
-    <div class="ticket-intro__prop">
-      @switch (scene().id) {
-        @case ('music') {
-          <span class="ticket-intro__spotlight ticket-intro__spotlight--left"></span>
-          <span class="ticket-intro__spotlight ticket-intro__spotlight--right"></span>
-        }
-        @case ('theatre') {
-          <span class="ticket-intro__curtain ticket-intro__curtain--left"></span>
-          <span class="ticket-intro__curtain ticket-intro__curtain--right"></span>
-        }
-        @case ('sports') {
-          <span class="ticket-intro__track"></span>
-        }
-        @case ('business') {
-          <span class="ticket-intro__bars">
-            <span class="ticket-intro__bar"></span>
-            <span class="ticket-intro__bar"></span>
-            <span class="ticket-intro__bar"></span>
-          </span>
-        }
-        @case ('software') {
-          <svg
-            class="ticket-intro__bracket"
-            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
-          >
-            <path d="M8 6 3 12l5 6" />
-            <path d="M16 6l5 6-5 6" />
-          </svg>
-        }
-        @case ('outdoors') {
-          <span class="ticket-intro__moon"></span>
-          <span class="ticket-intro__treeline">
-            @for (t of [0, 1, 2, 3, 4]; track t) {
-              <span class="ticket-intro__tree ticket-intro__tree--{{ t }}">
-                <span class="ticket-intro__tree-trunk"></span>
-              </span>
-            }
-          </span>
-          <svg class="ticket-intro__tent" viewBox="0 0 60 50" fill="none">
-            <!-- Two faces, not one flat triangle: the right side mixed toward black is the
-                 tent turned slightly away from the light, which is the one thing that makes a
-                 silhouette read as a 3D object instead of a wedge. The door is a second,
-                 narrower triangle cut into the near face rather than the same shape again, and
-                 the guy-lines are what a real tent has that a plain pyramid never suggests. -->
-            <path d="M30 2 L54 46 L34 46 Z" fill="color-mix(in srgb, var(--intro-accent) 60%, #0b0b14)" />
-            <path d="M30 2 L34 46 L6 46 Z" fill="var(--intro-accent)" />
-            <path d="M30 12 L25.5 46 L15 46 Z" fill="rgba(11, 11, 20, 0.7)" />
-            <line x1="30" y1="2" x2="30" y2="46" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-            <line x1="17" y1="28" x2="3" y2="47" stroke="currentColor" stroke-width="1" opacity="0.55" />
-            <line x1="43" y1="24" x2="57" y2="47" stroke="currentColor" stroke-width="1" opacity="0.55" />
-          </svg>
-          <span class="ticket-intro__firelight"></span>
-          <span class="ticket-intro__flame"></span>
-          <span class="ticket-intro__flame ticket-intro__flame--small"></span>
-          <span class="ticket-intro__smoke ticket-intro__smoke--0"></span>
-          <span class="ticket-intro__smoke ticket-intro__smoke--1"></span>
-          <svg class="ticket-intro__skewer" viewBox="0 0 40 6">
-            <line x1="0" y1="3" x2="40" y2="3" stroke="currentColor" stroke-width="1.2" />
-          </svg>
-          <svg class="ticket-intro__fish" viewBox="0 0 28 14" fill="currentColor">
-            <ellipse cx="11" cy="7" rx="9.5" ry="5" />
-            <path d="M20 7 L28 1.5 L28 12.5 Z" />
-            <path d="M6 4.5 Q9 7 6 9.5" fill="none" stroke="#0b0b14" stroke-width="0.8" />
-            <circle cx="4.5" cy="6" r="1.1" fill="#0b0b14" />
-          </svg>
-        }
-        @case ('travel') {
-          <span class="ticket-intro__balloon">
-            <span class="ticket-intro__balloon-envelope"></span>
-            <span class="ticket-intro__balloon-basket"></span>
-          </span>
-        }
-        @default {
-          <span class="ticket-intro__disco-ball"></span>
-        }
-      }
-    </div>
-  </div>
+  <!-- A dark, category-tinted scrim over the video - the same job `.ticket-intro__backdrop`
+       did for the old CSS scene (ADR-0305): keeps the video from reading as a flat, disconnected
+       rectangle behind the ticket, and is what any future text or control placed over the video
+       would need to stay legible against. -->
+  <div class="ticket-intro__overlay"></div>
 </div>

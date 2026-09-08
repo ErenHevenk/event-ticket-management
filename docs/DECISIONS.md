@@ -1646,6 +1646,50 @@ Verified live in a real browser, both themes: `prefers-reduced-motion: reduce` n
 plain ticket with nothing left over from the scene, and `← My tickets` / `Cancel ticket` stay
 legible with the scene playing behind them in both themes.
 
+### Update: a real video replaces the hand-drawn scene, one per category
+
+The hand-drawn CSS/SVG scene reached the limit the previous Update already named honestly -
+"this pipeline has no image or video generation, only hand-written CSS and SVG" - and stayed
+there until real footage became available. `TicketIntro` now plays a looping `<video>` full
+viewport, the same `position: fixed; inset: 0; z-index: -1` box the scene occupied, with the
+same category-tinted scrim over it; the ticket itself is exactly as untouched as it always was.
+
+**One clip per category the product ships, keyed by slug (ADR-0208) - not one shared file.**
+`ticket-intro.videos.ts`'s `videoFor` mirrors `sceneFor`'s own split exactly: a category that
+carries a slug gets `ticket-reveal-{slug}.mp4`, one of ten, because the slug is what survives
+translation and renaming and a video file has to be pinned to something that does. A category
+with no slug - an Admin-typed one, or one of the three founding rows (Business, Music, Software)
+that predate the shipped vocabulary - falls back to matching the name against the same keywords
+`sceneFor`'s own legacy path already uses, landing on one of three older clips kept specifically
+for this. Anything neither reaches plays no video at all rather than a guessed one: `TicketIntro`
+renders only the tinted overlay, the same way it already does nothing under
+`prefers-reduced-motion` - guessing which of ten-plus-three clips "feels generic" for a category
+nobody made one for is a worse default than showing none.
+
+**The founding three are not a theoretical case.** Measured against the seeded database: of
+nine real tickets on `develop` at the time this landed, only one (`Sports`) carried a shipped
+slug - the rest were `Software`, `Music` and `Business`, all pre-dating ADR-0208's migration.
+Shipping the slug-keyed map alone and calling it done would have shown most real tickets no
+video at all; the name-matched fallback for exactly those three rows is what makes this correct
+today rather than only once every event gets recreated under the new vocabulary.
+
+**Every clip re-encoded before it reached the repository.** The footage arrived at 4K/60fps in
+several cases, one of them 580 MB for a single sixty-second loop - thirteen files, 805 MB
+total, none of it fit for a page that autoplays one on load. Re-encoded with `ffmpeg`
+(`-vf scale=1280:720 -c:v libx264 -crf 23 -maxrate 2500k -bufsize 5000k -an -movflags
++faststart`): 1280×720 is plenty for an element permanently behind a dark scrim and a ticket
+card, the audio track was always muted so it cost nothing to drop, and `+faststart` moves the
+moov atom so playback can start before the file finishes downloading. 805 MB became 51 MB - the
+largest single file (a sixty-second 4K source) fell from 580 MB to 18 MB.
+
+**Verified against the real API, not only the component's own spec.** A temporary event on the
+`concert` category, a real registration, the ticket read back over HTTP: `eventCategorySlug`
+came back `"concert"`, and the ten-and-three clip lookup was confirmed against the actual seeded
+tickets named above rather than only against fixture data. Mutation-checked twice - forcing
+`videoFor` to always return the `stand-up` clip turns the "plays each shipped category its own
+clip" and "not the translated name" assertions red; blanking the `music`/`concert` keyword pair
+turns the founding-category fallback tests red - both reverted after.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted
