@@ -47,7 +47,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 1rem;
   align-items: stretch;
   width: 100%;
@@ -57,14 +58,13 @@
   border: 1px solid var(--colour-border);
   border-radius: var(--radius);
   padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 8.5rem;
+  height: 100%;
   background: var(--colour-surface);
-  min-height: 8rem;
-  height: 8rem;
-  width: 100%;
-  justify-content: space-between;
   text-align: center;
   box-sizing: border-box;
 }
@@ -82,14 +82,17 @@
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  margin: 0.25rem 0;
+  margin: 0;
 }
 
 .card__hint {
   color: var(--colour-text-muted);
   font-size: 0.8rem;
   line-height: 1.3;
-  margin-top: auto;
+  min-height: 2.6em;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
 }
 
 .feed h2 {
@@ -132,30 +135,17 @@
   align-self: flex-start;
 }
 
-/* Responsive design for cards */
-@media (max-width: 64rem) {
-  .dash__cards {
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  }
-  
-  .card {
-    height: 7.5rem;
-    min-height: 7.5rem;
-  }
-}
-
 @media (max-width: 48rem) {
   .dash__cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
-  
+
   .card {
     padding: 1rem;
-    height: 7rem;
-    min-height: 7rem;
+    min-height: 7.5rem;
   }
-  
+
   .card__value {
     font-size: 1.6rem;
   }
@@ -164,14 +154,12 @@
 @media (max-width: 32rem) {
   .dash__cards {
     grid-template-columns: 1fr;
-    gap: 0.75rem;
   }
-  
+
   .card {
-    height: 6rem;
-    min-height: 6rem;
+    min-height: 7rem;
   }
-  
+
   .card__value {
     font-size: 1.5rem;
   }
