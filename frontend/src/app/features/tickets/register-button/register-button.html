@@ -9,7 +9,7 @@
     <button type="button" (click)="leaveWaitlist()" [disabled]="leavingWaitlist()">
       {{ leavingWaitlist() ? 'Leaving…' : 'Leave waitlist' }}
     </button>
-  } @else {
+  } @else if (!formOpen()) {
     @if (errorMessage()) {
       <p class="register-button__error">{{ errorMessage() }}</p>
     }
@@ -18,14 +18,111 @@
       <p class="register-button__error">{{ waitlistError() }}</p>
     }
 
-    <button type="button" (click)="register()" [disabled]="registering()">
-      {{ registering() ? 'Registering…' : 'Register' }}
-    </button>
+    <button type="button" (click)="openForm()">Register</button>
 
     @if (canOfferWaitlist()) {
       <button type="button" (click)="joinWaitlist()" [disabled]="joiningWaitlist()">
         {{ joiningWaitlist() ? 'Joining…' : 'Join waitlist instead' }}
       </button>
     }
+  } @else {
+    <!-- One card per seat wanted - yourself, and anybody you're registering along with you.
+         Every field beyond the name is only asked for when this event's own
+         requiredAttendeeFields collects it (docs/API_CONTRACTS.md), never all six. -->
+    <form class="register-button__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @for (attendee of attendeesArray.controls; track attendee; let i = $index) {
+        <fieldset class="register-button__attendee" [formGroup]="attendee">
+          <legend>{{ i === 0 ? 'Attendee 1 (you)' : 'Attendee ' + (i + 1) }}</legend>
+
+          <label>
+            {{ attendeeFieldLabels.FirstName }}
+            <input type="text" formControlName="firstName" autocomplete="given-name" />
+          </label>
+          @if (attendee.controls.firstName.touched && attendee.controls.firstName.invalid) {
+            <span class="register-button__field-error">First name is required.</span>
+          }
+
+          <label>
+            {{ attendeeFieldLabels.Surname }}
+            <input type="text" formControlName="surname" autocomplete="family-name" />
+          </label>
+          @if (attendee.controls.surname.touched && attendee.controls.surname.invalid) {
+            <span class="register-button__field-error">Surname is required.</span>
+          }
+
+          @if (requiredAttendeeFields().includes('DateOfBirth')) {
+            <label>
+              {{ attendeeFieldLabels.DateOfBirth }}
+              <input type="date" formControlName="dateOfBirth" />
+            </label>
+            @if (attendee.controls.dateOfBirth.touched && attendee.controls.dateOfBirth.invalid) {
+              <span class="register-button__field-error">Date of birth is required.</span>
+            }
+          }
+
+          @if (requiredAttendeeFields().includes('Gender')) {
+            <label>
+              {{ attendeeFieldLabels.Gender }}
+              <select formControlName="gender">
+                <option value="" disabled>Select…</option>
+                @for (option of genderOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+            @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
+              <span class="register-button__field-error">Gender is required.</span>
+            }
+          }
+
+          @if (requiredAttendeeFields().includes('Nationality')) {
+            <label>
+              {{ attendeeFieldLabels.Nationality }}
+              <select formControlName="nationality">
+                <option value="" disabled>Select…</option>
+                @for (option of nationalityOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+            @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
+              <span class="register-button__field-error">Nationality is required.</span>
+            }
+          }
+
+          @if (requiredAttendeeFields().includes('IdNumber')) {
+            <label>
+              {{ attendeeFieldLabels.IdNumber }}
+              <input type="text" formControlName="idNumber" />
+            </label>
+            @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
+              <span class="register-button__field-error">This is required.</span>
+            }
+            <p class="register-button__hint">
+              Stored for this event only. Never shown in full again, never in charts or exports.
+            </p>
+          }
+
+          @if (attendeesArray.length > 1) {
+            <button type="button" (click)="removeAttendee(i)">Remove this person</button>
+          }
+        </fieldset>
+      }
+
+      @if (attendeesArray.length < maxAttendees) {
+        <button type="button" (click)="addAttendee()">Add another person</button>
+      }
+
+      @if (errorMessage()) {
+        <p class="register-button__error">{{ errorMessage() }}</p>
+      }
+
+      <div class="register-button__actions">
+        <button type="submit" [disabled]="registering()">
+          {{ registering() ? 'Registering…' : 'Confirm registration' }}
+        </button>
+        <button type="button" (click)="cancelForm()" [disabled]="registering()">Cancel</button>
+      </div>
+    </form>
   }
 </div>

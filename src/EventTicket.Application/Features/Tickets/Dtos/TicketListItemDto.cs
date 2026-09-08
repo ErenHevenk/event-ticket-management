@@ -9,5 +9,8 @@ public sealed record TicketListItemDto(
     string EventTitle,
     DateTimeOffset EventStartDate,
     string TicketNumber,
+
+    /// <summary>Who this ticket is for - the account holder unless it was registered for a friend.</summary>
+    string AttendeeName,
     TicketStatus Status,
     DateTimeOffset CreatedDate);

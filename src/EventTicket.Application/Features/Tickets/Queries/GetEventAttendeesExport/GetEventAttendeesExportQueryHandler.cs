@@ -30,21 +30,40 @@ public sealed class GetEventAttendeesExportQueryHandler(IApplicationDbContext co
 
         // Cancelled tickets stay in - the Status column is what tells them apart, not a filter.
         // An organizer asking "who was on my list" wants the full record, churn included.
+        //
+        // Name comes from the ticket's own attendee snapshot when there is one, falling back
+        // to the account holder's name otherwise (AttendeeNaming.Resolve, applied after this
+        // query materialises) - the same fix as the my-tickets and ticket-detail reads,
+        // corrected here in the same commit since this file is also mine. A friend's ticket
+        // must not export under the registering account's own name.
+        //
+        // Never AttendeeIdNumber, masked or otherwise (ADR-0019 decision 5) - not added here,
+        // and not to be added later no matter how convenient a fourth consumer makes it look.
         var rows = await context.Tickets
             .AsNoTracking()
             .Where(ticket => ticket.EventId == request.EventId)
             .OrderBy(ticket => ticket.CreatedDate)
             .ThenBy(ticket => ticket.TicketNumber)
-            .Select(ticket => new AttendeeRow(
+            .Select(ticket => new
+            {
                 ticket.TicketNumber,
-                ticket.User!.Name,
+                AccountName = ticket.User!.Name,
+                ticket.AttendeeFirstName,
+                ticket.AttendeeSurname,
                 ticket.User!.Email,
                 ticket.Status,
                 ticket.CreatedDate,
-                ticket.CheckIn != null ? ticket.CheckIn.CheckedInDate : (DateTimeOffset?)null))
+                CheckedInDate = ticket.CheckIn != null ? ticket.CheckIn.CheckedInDate : (DateTimeOffset?)null
+            })
             .ToListAsync(cancellationToken);
 
-        var csvText = AttendeeCsvFormatter.Write(rows);
+        var csvText = AttendeeCsvFormatter.Write(rows.Select(row => new AttendeeRow(
+            row.TicketNumber,
+            AttendeeNaming.Resolve(row.AttendeeFirstName, row.AttendeeSurname, row.AccountName),
+            row.Email,
+            row.Status,
+            row.CreatedDate,
+            row.CheckedInDate)));
 
         // A BOM up front is what makes Excel read this as UTF-8 instead of guessing the
         // system codepage and mangling every non-ASCII name - the exact locale-correctness

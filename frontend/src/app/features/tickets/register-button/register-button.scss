@@ -7,3 +7,48 @@
   color: var(--colour-text-muted);
   margin-bottom: 0.5rem;
 }
+
+.register-button__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 28rem;
+}
+
+.register-button__attendee {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+}
+
+.register-button__attendee legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+
+.register-button__attendee label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.register-button__field-error {
+  color: var(--colour-danger);
+  font-size: 0.8rem;
+}
+
+.register-button__hint {
+  margin: 0;
+  color: var(--colour-text-muted);
+  font-size: 0.78rem;
+}
+
+.register-button__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}

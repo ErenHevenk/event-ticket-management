@@ -4,12 +4,30 @@ namespace EventTicket.Domain.Rules;
 
 public static class TicketRules
 {
+    /// <summary>Rule 5's replacement (ADR-0306): at most ten tickets per person per event, counting only seats still held.</summary>
+    public const int MaxTicketsPerPersonPerEvent = 10;
+
     /// <summary>
     /// Rule 4: capacity counts seats that are actually held. A cancelled ticket has given
     /// its seat back, so it must not be counted here.
     /// </summary>
     public static bool HasSeatsLeft(int capacity, int activeOrCheckedInTicketCount) =>
         activeOrCheckedInTicketCount < capacity;
+
+    /// <summary>
+    /// Rule 4 for a party of more than one: registering several people is all-or-none, so the
+    /// question is whether the *whole* party fits, not whether one more seat is free.
+    /// </summary>
+    public static bool HasSeatsLeftForParty(int capacity, int occupiedSeats, int partySize) =>
+        occupiedSeats + partySize <= capacity;
+
+    /// <summary>
+    /// Rule 5's replacement. Counting only tickets that still occupy a seat, so handing one
+    /// back frees the right to register again - exactly how Rule 5 behaved before it was a
+    /// count instead of a unique row.
+    /// </summary>
+    public static bool IsWithinPersonalCap(int existingActiveForUser, int partySize) =>
+        existingActiveForUser + partySize <= MaxTicketsPerPersonPerEvent;
 
     /// <summary>Statuses that still occupy a seat.</summary>
     public static bool OccupiesSeat(TicketStatus status) =>

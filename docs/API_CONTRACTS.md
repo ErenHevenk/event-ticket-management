@@ -711,28 +711,53 @@ Correcting only the casing of a category's own name is not a collision with itse
 
 ### `POST /api/events/{eventId}/tickets`
 
-Claims a seat and issues a ticket. **Participant only.** The event row is locked for the
-duration of the transaction, so the capacity count this reads cannot be invalidated by
-another registration racing it - see ADR-0300.
-
-`201 Created`:
+Claims one seat per attendee in the body and issues one ticket each, **all or none** - the
+event row is locked for the whole request (ADR-0300), so the capacity and personal-cap counts
+this reads cannot be invalidated by another registration racing it, self or friends, this
+caller or another.
 
 ```json
 {
-  "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
-  "eventId": "01a05bd7-0000-7000-8000-000000000001",
-  "eventTitle": "Angular and .NET Meetup",
-  "eventStartDate": "2026-10-01T09:00:00+00:00",
-  "eventCategory": "Software",
-  "venueName": "Main Auditorium",
-  "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
-  "venueCity": "Istanbul",
-  "ticketNumber": "EVT-2026-482913",
-  "attendeeName": "Pat Participant",
-  "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
-  "status": "Active",
-  "createdDate": "2026-09-01T07:30:01.52+00:00"
+  "attendees": [
+    { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null },
+    { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
+  ]
 }
+```
+
+Every attendee field is optional at this layer - which of them are actually required depends
+on the event's own `requiredAttendeeFields` (see the events section above), and this endpoint
+does not yet enforce that (#78's data-model half; the gate is a fast-follow once the form
+exists). **`attendees` absent or `[]` claims a single, unattributed seat** - what this
+endpoint did before attendee details existed, so a caller that has not been updated keeps
+working exactly as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+
+`idNumber` is written and **never read back** - see the response shape below.
+
+`201 Created`, an array with one entry per attendee, in the same order they were sent:
+
+```json
+[
+  {
+    "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "eventCategory": "Software",
+    "venueName": "Main Auditorium",
+    "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
+    "venueCity": "Istanbul",
+    "ticketNumber": "EVT-2026-482913",
+    "attendeeName": "Pat Participant",
+    "attendeeDateOfBirth": "1995-04-01",
+    "attendeeGender": "Female",
+    "attendeeNationality": "UnitedKingdom",
+    "attendeeIdNumberMasked": null,
+    "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
+    "status": "Active",
+    "createdDate": "2026-09-01T07:30:01.52+00:00"
+  }
+]
 ```
 
 `eventCategory` is the category's name, not its id - the ticket screen uses it to pick which
@@ -743,12 +768,47 @@ anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own addr
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
 only when the address does not already end with it.
 
+`attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
+ticket issued before attendee details existed, or a promoted waitlist entry, still answers
+with a name. `attendeeIdNumberMasked` is **last four digits only, or null**, never the raw
+value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
+
 | Status | When |
 | --- | --- |
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (draft, closed, cancelled, or outside the window), the event is full, this participant already holds a ticket for it, or **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104 |
+| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+
+#### Every 409 about the event says which event
+
+A `409` from this endpoint carries **`eventId`** on the `ProblemDetails`, alongside `errorCode`
+where there is one:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 2 seat(s) are left for this event; you asked for 3.",
+  "errorCode": "NOT_ENOUGH_SEATS_FOR_PARTY",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001"
+}
+```
+
+Redundant for this endpoint - the caller put the id in the URL. It is here for **checkout**,
+which registers a cart of several events in one call: a cart line holds no seat (ADR-0020 §4),
+so any one of them can be refused between adding and paying, and without the id "Registration
+is not open for this event" identifies the reason and not the row. All four event-scoped
+refusals carry it: registration not open, fully booked, not enough seats, personal cap.
+
+**The profile gate deliberately does not.** It is a fact about the caller rather than about any
+event - it is checked before the event row is even read - and in a multi-line purchase it
+refuses the whole thing, not one line. A client that sees a `409` with no `eventId` should treat
+it as applying to the request, not to a row.
+
+The two uncoded refusals still have no `errorCode`, only a message. That was left alone
+deliberately: adding codes is a separate decision from saying which event, and `"This event is
+fully booked."` is string-matched by `register-button.ts` today.
 
 ### `GET /api/tickets/mine`
 
@@ -765,17 +825,22 @@ that for the one ticket the participant actually opens.
     "eventTitle": "Angular and .NET Meetup",
     "eventStartDate": "2026-10-01T09:00:00+00:00",
     "ticketNumber": "EVT-2026-482913",
+    "attendeeName": "Pat Participant",
     "status": "Active",
     "createdDate": "2026-09-01T07:30:01.52+00:00"
   }
 ]
 ```
 
+`attendeeName` is new - the same snapshot-or-fallback name as the registration response, added
+so a list grouped by event (My tickets, once the screen catches up) can tell whose ticket is
+whose without a second request per row.
+
 ### `GET /api/tickets/{id}`
 
 One ticket with its QR image. **Only the participant who holds it.**
 
-Same shape as the registration response above.
+Same shape as one entry of the registration response above.
 
 | Status | When |
 | --- | --- |
