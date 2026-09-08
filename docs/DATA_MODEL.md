@@ -1,14 +1,9 @@
 # Data model
 
-PostgreSQL 18. Eleven migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
-`AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
-`AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
-`AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`. Counted from the migrations
-folder itself, not carried forward from whatever the last edit said - this line has
-drifted before, and both sides of this merge said "Ten".
+PostgreSQL 18. Twelve migrations, in order: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`, `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`, `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddCities`.
 
-Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
-readable in `psql` without quoting every identifier. .NET keeps PascalCase.
+Counted from the migrations folder itself, not carried forward from whatever the last edit
+said - this line has drifted before.
 
 ## Conventions
 
@@ -44,6 +39,31 @@ accounts differ by a dotted capital I and both slip past the unique index.
 | `name` | varchar(200) | |
 | `address` | varchar(500) | |
 | `capacity` | int | `ck_venues_capacity_positive` |
+
+### cities
+
+The 81 provinces of Türkiye, from the Ministry of the Interior's list. Reference data the
+product ships: seeded whole, never written to by any endpoint, and the only table in the model
+with no create or update path (ADR-0210).
+
+| column | type | notes |
+| --- | --- | --- |
+| `name` | `varchar(100)` | **primary key.** The display form, and the value `venues.city` holds |
+| `plate_code` | `int` | the official 1-81 numbering, unique, `CHECK (1..81)` |
+| `slug` | `varchar(100)` | lower-case ASCII, unique. What a typed value is matched on |
+
+The name is the key rather than a surrogate id, the second such table after
+`event_required_fields`: a province has no identity apart from its name, and an id would put
+a join in front of the five projections that read `venue.City` today. `venues.city` is a
+foreign key to it, `ON DELETE RESTRICT`.
+
+The one source is `data/turkiye-provinces.json`; `tools/provinces.mjs` generates the C# list
+from it and the seed fills the table from that. A test compares all three and names whatever
+drifted.
+
+
+Table and column names are `snake_case` (`EFCore.NamingConventions`), so the schema is
+readable in `psql` without quoting every identifier. .NET keeps PascalCase.
 
 ### categories
 
@@ -317,10 +337,19 @@ duplicate `(user_id, event_id)`.
 ## Seed data
 
 Applied on startup outside Production, and skipped entirely when the tables already have
-rows. Five users (one per role, plus a second participant), four categories, two venues.
+rows. Five users (one per role, plus a second participant), the ten shipped categories,
+two venues, and all 81 provinces.
+
+The cities are seeded before the venues, because `venues.city` is a foreign key into them
+(ADR-0210). They are the one seeded table that is not sample data: the other rows are there
+so a demo has something to click, and these are the product.
 
 No events and no tickets: those are created through the API during a demo, so what gets
 shown is the real flow rather than rows somebody inserted.
 
-Seed state is therefore: `users=5 categories=4 venues=2 events=0 tickets=0 feedbacks=0 cart_items=0`.
+Seed state is therefore:
+`users=5 cities=81 categories=10 venues=2 events=0 tickets=0 feedbacks=0 cart_items=0`.
+
+(`categories` said 4 here until now. The vocabulary became ten in ADR-0208 and this line was
+not updated with it - counted from `CategoryVocabulary.All` rather than carried forward.)
 Leave the database that way when you finish probing.

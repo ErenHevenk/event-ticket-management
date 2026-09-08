@@ -1,8 +1,8 @@
 <section class="ticket-detail">
-  <a class="ticket-detail__back" routerLink="/tickets/mine">← My tickets</a>
+  <a class="ticket-detail__back" routerLink="/tickets/mine">← {{ i18n.t('myTickets.title') }}</a>
 
   @if (loadError()) {
-    <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
+    <p class="ticket-detail__note ticket-detail__note--error">{{ i18n.t('ticketDetail.loadFailed') }}</p>
   } @else if (ticket(); as ticket) {
     <!-- A festival-pass banner, fixed to the wide, short shape a real pass is cut to rather
          than growing to fit its content: a dark date stub on the left, the event's own photo
@@ -32,7 +32,7 @@
 
           <div class="stub__photo-bottom">
             <p class="stub__eyebrow">
-              Admit one · {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
+              {{ i18n.t('ticketDetail.admitOne') }} · {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
             </p>
             <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
           </div>
@@ -42,13 +42,13 @@
 
         <aside class="stub__pass">
           <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
-            {{ ticket.status }}
+            {{ i18n.t('ticketStatus.' + ticket.status) }}
           </span>
 
           <p class="stub__pass-name">{{ ticket.attendeeName }}</p>
 
           <div class="stub__pass-line">
-            <span class="stub__pass-label">Pass no.</span>
+            <span class="stub__pass-label">{{ i18n.t('ticketDetail.pnr') }}</span>
             <span class="stub__mono">{{ ticket.ticketNumber }}</span>
           </div>
 
@@ -56,11 +56,11 @@
             <img
               class="stub__qr"
               [src]="ticket.qrCodeImage"
-              alt="QR code for ticket {{ ticket.ticketNumber }}"
+              [attr.alt]="i18n.t('ticketDetail.qrAlt', { ticketNumber: ticket.ticketNumber })"
             />
           }
 
-          <p class="stub__pass-issued">Issued {{ ticket.createdDate | date: 'd MMM y' }}</p>
+          <p class="stub__pass-issued">{{ i18n.t('ticketDetail.issued') }} {{ ticket.createdDate | date: 'd MMM y' }}</p>
         </aside>
       </article>
 
@@ -75,10 +75,9 @@
 
     <p class="ticket-detail__hint">
       @if (ticket.status === 'Active') {
-        Show the code at the door. This ticket admits one person once - cancelling it returns
-        the seat to somebody else immediately.
+        {{ i18n.t('ticketDetail.footerActive') }}
       } @else {
-        The QR code is shown only while the ticket is active.
+        {{ i18n.t('ticketDetail.footerInactive') }}
       }
     </p>
 
@@ -94,22 +93,22 @@
     ) {
       <dl class="ticket-detail__attendee">
         @if (ticket.attendeeDateOfBirth) {
-          <dt>Date of birth</dt>
+          <dt>{{ i18n.t('attendeeField.DateOfBirth') }}</dt>
           <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
         }
 
         @if (ticket.attendeeGender) {
-          <dt>Gender</dt>
-          <dd>{{ genderLabels[ticket.attendeeGender] }}</dd>
+          <dt>{{ i18n.t('attendeeField.Gender') }}</dt>
+          <dd>{{ i18n.t('profile.gender.' + ticket.attendeeGender) }}</dd>
         }
 
         @if (ticket.attendeeNationality) {
-          <dt>Nationality</dt>
-          <dd>{{ nationalityLabels[ticket.attendeeNationality] }}</dd>
+          <dt>{{ i18n.t('attendeeField.Nationality') }}</dt>
+          <dd>{{ i18n.t('profile.nationality.' + ticket.attendeeNationality) }}</dd>
         }
 
         @if (ticket.attendeeIdNumberMasked) {
-          <dt>ID number</dt>
+          <dt>{{ i18n.t('ticketDetail.idNumber') }}</dt>
           <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
         }
       </dl>
@@ -119,7 +118,7 @@
       <div class="ticket-detail__actions">
         @if (confirmingCancel()) {
           <div class="ticket-detail__confirm">
-            <p>Give this ticket back? The seat becomes available to somebody else immediately.</p>
+            <p>{{ i18n.t('ticketDetail.confirmCancelPrompt') }}</p>
 
             @if (cancelError()) {
               <p class="ticket-detail__note ticket-detail__note--error">{{ cancelError() }}</p>
@@ -127,21 +126,21 @@
 
             <div class="ticket-detail__confirm-actions">
               <button type="button" (click)="confirmCancel()" [disabled]="cancelling()">
-                {{ cancelling() ? 'Cancelling…' : 'Yes, cancel my ticket' }}
+                {{ cancelling() ? i18n.t('ticketDetail.cancelling') : i18n.t('ticketDetail.confirmCancel') }}
               </button>
               <button type="button" (click)="abortCancel()" [disabled]="cancelling()">
-                Keep my ticket
+                {{ i18n.t('ticketDetail.keepTicket') }}
               </button>
             </div>
           </div>
         } @else {
           <button type="button" class="ticket-detail__cancel" (click)="requestCancel()">
-            Cancel ticket
+            {{ i18n.t('ticketDetail.cancelTicket') }}
           </button>
         }
       </div>
     }
   } @else {
-    <p class="ticket-detail__note">Loading…</p>
+    <p class="ticket-detail__note">{{ i18n.t('ticketDetail.loading') }}</p>
   }
 </section>

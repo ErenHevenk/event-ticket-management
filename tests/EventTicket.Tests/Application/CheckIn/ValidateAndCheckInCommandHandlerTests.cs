@@ -340,7 +340,7 @@ public class ValidateAndCheckInCommandHandlerTests
             Id = venueId,
             Name = "Main Auditorium",
             Address = "Somewhere",
-            City = "Istanbul",
+            City = "İstanbul",
             Capacity = 250
         });
 

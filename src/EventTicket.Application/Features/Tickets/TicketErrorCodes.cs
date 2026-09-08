@@ -8,4 +8,5 @@ public static class TicketErrorCodes
 {
     public const string PersonalCapExceeded = "PERSONAL_CAP_EXCEEDED";
     public const string NotEnoughSeatsForParty = "NOT_ENOUGH_SEATS_FOR_PARTY";
+    public const string MissingRequiredAttendeeField = "MISSING_REQUIRED_ATTENDEE_FIELD";
 }

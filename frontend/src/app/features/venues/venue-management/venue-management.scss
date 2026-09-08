@@ -102,3 +102,61 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* --- the province combobox ------------------------------------------------
+   81 rows is too many to scroll and too many for a native select's type-ahead,
+   which matches the displayed text and so would never find Ağrı from "agri". */
+
+.field__combobox {
+  position: relative;
+}
+
+.field__options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 15rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius, 8px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.field__option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--colour-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field__option:hover,
+.field__option:focus-visible {
+  background: var(--colour-surface-muted, rgb(127 127 127 / 12%));
+}
+
+.field__option--chosen {
+  font-weight: 600;
+}
+
+/* The plate code is how most people know a province, and it keeps the names from
+   running together in a long list. Muted: it is a landmark, not the answer. */
+.field__option-code {
+  min-width: 1.6rem;
+  color: var(--colour-text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}

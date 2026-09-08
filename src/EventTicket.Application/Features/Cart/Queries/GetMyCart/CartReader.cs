@@ -14,6 +14,12 @@ namespace EventTicket.Application.Features.Cart.Queries.GetMyCart;
 /// projection also means the shape cannot drift between "the cart you read" and "the cart you
 /// get back after changing it".
 /// </para>
+///
+/// <para>
+/// The money is multiplied out here, in the projection, so it is the database that does the
+/// arithmetic on the row it already holds and there is no window in which a price is read and
+/// then multiplied against a quantity that has since changed.
+/// </para>
 /// </summary>
 internal static class CartReader
 {
@@ -36,9 +42,14 @@ internal static class CartReader
                 item.Event.EndDate,
                 item.Event.Status.ToString(),
                 item.Quantity,
+                item.Event.Price,
+                item.Event.Price * item.Quantity,
                 item.UpdatedDate))
             .ToListAsync(cancellationToken);
 
-        return new CartDto(lines, lines.Sum(line => line.Quantity));
+        return new CartDto(
+            lines,
+            lines.Sum(line => line.Quantity),
+            lines.Sum(line => line.LineTotal));
     }
 }

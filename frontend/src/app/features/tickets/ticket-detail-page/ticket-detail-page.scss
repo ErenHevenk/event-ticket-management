@@ -66,7 +66,10 @@
   background: color-mix(in srgb, var(--colour-surface) 72%, transparent);
   backdrop-filter: blur(20px) saturate(1.4);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  border: 1.5px solid var(--stub-ink);
+  /* `--colour-primary`, not `--stub-ink`: this outline is the boundary between the glass card
+     and the page behind it, not part of the printed pass, so - unlike every other stroke in
+     this component - it has to answer to the theme rather than staying one fixed ink. */
+  border: 1.5px solid var(--colour-primary);
   border-radius: var(--radius);
   overflow: hidden;
 }
