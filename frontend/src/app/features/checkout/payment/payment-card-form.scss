@@ -1,0 +1,122 @@
+.payment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 26rem;
+
+  // `--colour-info*` rather than a warning pair, because there is no warning pair: the theme
+  // defines success, danger, neutral and info, and inventing `--colour-warning-surface` here
+  // would have silently fallen back to a hard-coded light value on every dark-mode screen.
+  // Found by looking at it in a browser - jsdom resolves neither the variable nor the theme.
+  &__simulation {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--colour-info);
+    border-radius: 6px;
+    background: var(--colour-info-surface);
+    color: var(--colour-info);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &__heading {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__label {
+    font-size: 0.875rem;
+    color: var(--colour-text-muted);
+  }
+
+  input {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--colour-border);
+    border-radius: 6px;
+    background: var(--colour-surface);
+    color: var(--colour-text);
+    font: inherit;
+
+    // The number is read back digit by digit against a physical card, so it gets the one
+    // typeface where 0 and O cannot be confused.
+    &[autocomplete='cc-number'],
+    &[autocomplete='cc-exp'],
+    &[autocomplete='cc-csc'] {
+      font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--colour-danger);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  &__row {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  &__half {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  &__error {
+    margin: -0.35rem 0 0;
+    color: var(--colour-danger);
+    font-size: 0.8125rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  &__pay {
+    flex: 1 1 auto;
+  }
+
+  &__test-toggle {
+    align-self: flex-start;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--colour-text-muted);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &__test-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    button {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+      text-align: left;
+      font-size: 0.8125rem;
+    }
+
+    code {
+      font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
+    }
+  }
+}

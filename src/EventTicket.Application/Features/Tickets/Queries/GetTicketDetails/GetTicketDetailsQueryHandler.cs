@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Domain.Entities;
 using MediatR;
@@ -32,7 +33,13 @@ public sealed class GetTicketDetailsQueryHandler(
                 VenueAddress = ticket.Event!.Venue!.Address,
                 VenueCity = ticket.Event!.Venue!.City,
                 ticket.UserId,
-                AttendeeName = ticket.User!.Name,
+                AccountName = ticket.User!.Name,
+                ticket.AttendeeFirstName,
+                ticket.AttendeeSurname,
+                ticket.AttendeeDateOfBirth,
+                ticket.AttendeeGender,
+                ticket.AttendeeNationality,
+                ticket.AttendeeIdNumber,
                 ticket.TicketNumber,
                 ticket.QrToken,
                 ticket.Status,
@@ -46,6 +53,10 @@ public sealed class GetTicketDetailsQueryHandler(
             throw new ForbiddenAccessException("You can only view your own ticket.");
         }
 
+        // Masked here, once the row is materialised - not inside the Select above. That
+        // projection is translated to SQL, and a real Npgsql run cannot call an arbitrary
+        // .NET method there the way the in-memory test provider would happily let it. See
+        // docs/TESTING.md.
         return new TicketDetailsDto(
             ticket.Id,
             ticket.EventId,
@@ -57,7 +68,11 @@ public sealed class GetTicketDetailsQueryHandler(
             ticket.VenueAddress,
             ticket.VenueCity,
             ticket.TicketNumber,
-            ticket.AttendeeName,
+            AttendeeNaming.Resolve(ticket.AttendeeFirstName, ticket.AttendeeSurname, ticket.AccountName),
+            ticket.AttendeeDateOfBirth,
+            ticket.AttendeeGender,
+            ticket.AttendeeNationality,
+            AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
             ticket.CreatedDate);

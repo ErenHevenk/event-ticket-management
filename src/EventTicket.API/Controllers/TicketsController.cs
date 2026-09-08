@@ -1,9 +1,11 @@
 using EventTicket.API.Common;
 using EventTicket.Application.Features.Tickets.Commands.CancelTicket;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
+using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Application.Features.Tickets.Queries.GetTicketDetails;
 using EventTicket.Application.Features.Tickets.Queries.GetUserTickets;
+using EventTicket.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,17 +19,31 @@ namespace EventTicket.API.Controllers;
 [Authorize(Roles = Roles.Participant)]
 public sealed class TicketsController : ApiControllerBase
 {
-    /// <summary>Claims a seat at a published event and issues a ticket with a QR code.</summary>
+    /// <summary>
+    /// Claims one seat per attendee and issues one ticket each, all or none. An absent or
+    /// empty body claims a single, unattributed seat - what this endpoint did before attendee
+    /// details existed.
+    /// </summary>
     [HttpPost("events/{eventId:guid}/tickets")]
-    [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(IReadOnlyList<TicketDetailsDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<TicketDetailsDto>> Register(
-        Guid eventId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<TicketDetailsDto>>> Register(
+        Guid eventId, RegisterForEventRequest? request, CancellationToken cancellationToken)
     {
-        var ticket = await Sender.Send(new RegisterForEventCommand(eventId), cancellationToken);
+        var attendees = (request?.Attendees ?? [])
+            .Select(attendee => new AttendeeDetails(
+                attendee.FirstName,
+                attendee.Surname,
+                attendee.DateOfBirth,
+                attendee.Gender,
+                attendee.Nationality,
+                attendee.IdNumber))
+            .ToList();
 
-        return CreatedAtAction(nameof(GetById), new { id = ticket.Id }, ticket);
+        var tickets = await Sender.Send(new RegisterForEventCommand(eventId, attendees), cancellationToken);
+
+        return CreatedAtAction(nameof(GetById), new { id = tickets[0].Id }, tickets);
     }
 
     /// <summary>Every ticket the caller holds, newest first.</summary>
@@ -66,3 +82,15 @@ public sealed class TicketsController : ApiControllerBase
         return NoContent();
     }
 }
+
+/// <summary>The register request body. Every field is optional - an event's own required-field set (#77) decides what registration actually needs.</summary>
+public sealed record RegisterForEventRequest(IReadOnlyList<AttendeeDetailsRequest>? Attendees);
+
+/// <summary>One ticket's worth of attendee details, all optional at this layer - see <c>Ticket</c>'s own doc comment for why.</summary>
+public sealed record AttendeeDetailsRequest(
+    string? FirstName,
+    string? Surname,
+    DateOnly? DateOfBirth,
+    Gender? Gender,
+    Nationality? Nationality,
+    string? IdNumber);

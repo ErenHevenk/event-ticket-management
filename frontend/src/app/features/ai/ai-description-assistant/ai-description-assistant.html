@@ -16,7 +16,7 @@
 
   @if (state() === 'failed') {
     <p class="note note--error" role="status">
-      {{ failureMessage() }}
+      {{ i18n.t(failureMessage()) }}
       <button type="button" class="assistant__link" (click)="generate()">
         {{ i18n.t('assistant.tryAgain') }}
       </button>

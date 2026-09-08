@@ -3,23 +3,51 @@
 
   @if (loadError()) {
     <p class="my-tickets__note">{{ i18n.t('myTickets.loadFailed') }}</p>
-  } @else if (tickets(); as ticketList) {
-    @if (ticketList.length === 0) {
+  } @else if (eventGroups(); as groups) {
+    @if (groups.length === 0) {
       <p class="my-tickets__note">{{ i18n.t('myTickets.empty') }}</p>
     } @else {
       <ul class="my-tickets__list">
-        @for (ticket of ticketList; track ticket.id) {
-          <li class="ticket-row">
-            <a class="ticket-row__link" [routerLink]="['/tickets', ticket.id]">
-              <span class="ticket-row__title">{{ ticket.eventTitle }}</span>
-              <span class="ticket-row__date">{{ ticket.eventStartDate | date: 'medium' }}</span>
-              <span class="ticket-row__number">{{ ticket.ticketNumber }}</span>
-              <span
-                class="ticket-row__status ticket-row__status--{{ ticket.status.toLowerCase() }}"
-              >
-                {{ i18n.t('ticketStatus.' + ticket.status) }}
+        @for (group of groups; track group.eventId) {
+          <li class="event-group">
+            <button
+              type="button"
+              class="event-group__head"
+              (click)="toggleEvent(group.eventId)"
+              [attr.aria-expanded]="isOpen(group.eventId)"
+            >
+              <span class="event-group__title">{{ group.eventTitle }}</span>
+              <span class="event-group__date">{{ group.eventStartDate | date: 'medium' }}</span>
+              <span class="event-group__count">
+                {{
+                  i18n.t(
+                    group.tickets.length === 1 ? 'myTickets.ticketCountOne' : 'myTickets.ticketCountOther',
+                    { count: group.tickets.length }
+                  )
+                }}
               </span>
-            </a>
+              <span class="event-group__chevron" [class.event-group__chevron--open]="isOpen(group.eventId)">
+                ▾
+              </span>
+            </button>
+
+            @if (isOpen(group.eventId)) {
+              <ul class="my-tickets__list my-tickets__list--nested">
+                @for (ticket of group.tickets; track ticket.id) {
+                  <li class="ticket-row">
+                    <a class="ticket-row__link" [routerLink]="['/tickets', ticket.id]">
+                      <span class="ticket-row__title">{{ ticket.attendeeName }}</span>
+                      <span class="ticket-row__number">{{ ticket.ticketNumber }}</span>
+                      <span
+                        class="ticket-row__status ticket-row__status--{{ ticket.status.toLowerCase() }}"
+                      >
+                        {{ i18n.t('ticketStatus.' + ticket.status) }}
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
           </li>
         }
       </ul>
