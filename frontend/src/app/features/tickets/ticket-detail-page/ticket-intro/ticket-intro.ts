@@ -21,5 +21,10 @@ import { sceneFor } from './ticket-intro.scenes';
 export class TicketIntro {
   readonly category = input.required<string>();
 
-  protected readonly scene = computed(() => sceneFor(this.category()));
+  /** Null for a category an Admin typed; the shipped ten carry one (ADR-0208). */
+  readonly categorySlug = input<string | null>(null);
+
+  protected readonly scene = computed(() =>
+    sceneFor({ name: this.category(), slug: this.categorySlug() }),
+  );
 }

@@ -23,7 +23,7 @@ import { CitiesApiService } from '../../cities/cities-api.service';
 import { City } from '../../cities/cities.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
-import { EventListItem } from '../events.models';
+import { EventListItem, eventPriceLabel } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 
 /**
@@ -67,6 +67,11 @@ export class EventList {
   /** The card reads the same label as the tile that led to it (ADR-0208). */
   protected readonly eventCategoryLabel = (event: EventListItem) =>
     eventCategoryLabel(this.i18n, event);
+
+  /** Free rather than a formatted zero, and the same answer the detail gives. */
+  protected readonly priceLabel = (event: EventListItem) =>
+    eventPriceLabel(this.i18n, event.price);
+
   /** The 81, from the API. The same source the venue form reads (ADR-0210). */
   private readonly allCities = signal<City[]>([]);
 

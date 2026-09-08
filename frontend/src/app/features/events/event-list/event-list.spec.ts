@@ -135,6 +135,43 @@ describe('EventList', () => {
     expect(text()).toContain('Yoga on the roof');
   });
 
+  it('shows what a ticket costs on the card', () => {
+    // The card is where a participant chooses, so the price has to be on it - the price was
+    // settable from the form and readable nowhere before this.
+    load({ price: 250 });
+
+    expect(text()).toContain('250.00 ₺');
+  });
+
+  it('says free on the card rather than a formatted zero', () => {
+    load({ price: 0 });
+
+    expect(text()).toContain('Free');
+    expect(text()).not.toContain('₺');
+  });
+
+  it('gives the card the same price the detail will', () => {
+    // The card and the detail are one click apart and read the same helper, so this pins the
+    // agreement rather than the format: two implementations would drift, as the category
+    // label did between the tile and the card.
+    load({ price: 1234.5 });
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text()).toContain('1.234,50 ₺');
+  });
+
+  it('translates free on the card too', () => {
+    load({ price: 0 });
+
+    TestBed.inject(TranslationService).setLanguage('tr');
+    fixture.detectChanges();
+
+    expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
+    expect(text()).toContain('Ücretsiz');
+  });
+
   describe('the city filter', () => {
     const cityOptions = (): string[] =>
       Array.from(
