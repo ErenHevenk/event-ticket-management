@@ -2029,3 +2029,86 @@ lock is taken.** It is a fact about the caller, not about the event or the seat 
 there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
 read, not `IRowLock`, because a profile finishing between the check and the insert is not a
 race anything downstream needs serialized against.
+
+## ADR-0505 - The cart is a server-side wish list, and it is deliberately not a reservation
+
+**Status:** accepted
+
+ADR-0020 §4 rules that the cart holds no seats and leaves two things to this module: where the
+cart lives, and how long it survives. Both are answered here, along with the smaller rulings
+that fell out of building it.
+
+### The cart lives on the server, one row per participant per event
+
+`cart_items (user_id, event_id, quantity, updated_date)`, unique on `(user_id, event_id)`.
+
+The obvious alternative is `localStorage`, and it is cheaper: no table, no migration, no
+endpoints. It loses on three counts, and the third is the one that settles it.
+
+- **It does not follow the participant.** A cart filled on a phone is gone on a laptop, and
+  "where did my basket go" is not a question a ticketing site should produce.
+- **It leaks between accounts on a shared machine.** Browser storage is per-origin, not per
+  user. Signing out and signing in as somebody else inherits their cart unless the client
+  remembers to clear it, and "unless the client remembers" is not a security boundary.
+- **Checkout cannot trust it anyway.** The server has to re-read what is being bought, at the
+  current price, under the event row lock. A client-supplied basket - with a client-supplied
+  price - is the oldest bug in online retail. Once the server must hold the authoritative copy
+  at checkout, keeping the draft anywhere else is two sources of truth for one thing.
+
+It survives until it is checked out or emptied. No expiry: a cart that quietly empties itself
+overnight is a support question, and nothing about a line costs anything to keep.
+
+### A line is refused, never clamped
+
+Adding four to a line of eight asks for twelve. That is refused with a message naming what the
+line already holds - it does not silently become ten.
+
+Clamping is the failure this exists to avoid. A cart that holds ten when eleven were asked for
+has told the participant something untrue about their own order, and they find out at the till.
+`CartRules.CombinedQuantity` returns the requested total rather than a bounded one precisely so
+the caller cannot clamp by accident.
+
+### The line maximum is input validation, not the rule
+
+`CartRules.MaxQuantityPerLine` is ten, mirroring ADR-0019's ten tickets per person per event.
+
+**It is not that rule.** ADR-0019's cap counts tickets the person *already holds* as well as the
+ones being bought, which a cart cannot know without asking a question whose answer is stale
+before it renders - ADR-0020 §4 puts that check at checkout, under the lock, and it is Intern
+3's (#108). This number exists so a line cannot say 5000, and it matches ten so the two never
+disagree where a participant would notice.
+
+**Knowingly duplicated, and it should not stay that way.** When #108 lands the ticket-side cap,
+these two want to become one constant rather than two that happen to agree. Recorded here rather
+than left as a coincidence for somebody to find.
+
+### Adding checks the window; editing and removing do not
+
+Adding an event whose registration has closed is refused - the participant hears it now rather
+than at checkout.
+
+Changing a quantity on a line already in the cart, or removing it, keeps working after the
+window closes. Refusing there would leave "remove it and start again" as the only way out of a
+stale line, so a participant who still wants two of the five loses the other three as well.
+Whether a line can be *bought* is checkout's question, and checkout asks it under the lock.
+
+This is the ruling most likely to look like an oversight later, so it has a test that fails if
+somebody tidies it up.
+
+### Every write returns the whole cart
+
+A command that changes one line answers with the entire cart rather than the line it touched.
+
+One projection, shared by the query and every command, so the shape cannot drift between "the
+cart you read" and "the cart you get back after changing it". And a client that has to
+reassemble the cart from a single line gets it wrong the first time two tabs are open.
+
+### What is deliberately absent
+
+**Prices.** `Event.Price` does not exist until #107 lands, so a line reports what it intends to
+buy and not what it will cost. When the field arrives, the unit price and the line total are
+computed on the server from the event's current price - **never from anything the client sends**.
+
+**An empty-the-cart endpoint.** Checkout will clear what it bought, and until there is a
+checkout there is nothing that needs to. Removing lines one at a time is not a hardship for a
+cart this size.

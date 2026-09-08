@@ -476,3 +476,51 @@ content it is supposed to draw.
   comment at all when only whitespace was typed`.
 
 Each was reverted and the suite went green again.
+
+## Mutations tried on the cart
+
+Three of the cart's assertions would sit green forever if the code stopped meaning them, so each
+was broken on purpose and reverted.
+
+- **The refusal turned into a clamp** — `existing.Quantity = Math.Min(combined, Max)` in place of
+  the `ConflictException`. `Going_over_the_line_maximum_is_refused_and_changes_nothing` went red.
+  This is the one worth having: clamping *looks* like defensive coding, would pass a naive
+  "quantity never exceeds ten" test, and quietly hands somebody a different order from the one
+  they asked for.
+- **The ownership filter dropped** — `Where(item => item.UserId == userId)` weakened to
+  `!= Guid.Empty`. `A_cart_holds_only_its_own_owner_s_lines` went red, and it is the only test in
+  the file that would catch a handler starting to trust a user id off the wire.
+- **A registration check added to the edit path**, which is what "tidying up an oversight" would
+  look like. `A_line_can_still_be_edited_after_its_registration_window_closes` went red, which is
+  why it is written: leaving a stale line editable is a decision (ADR-0505), not a gap.
+
+Each was reverted and the suite went green again. **Commit before starting a round of these** -
+`git checkout -- <file>` on work that is not committed yet does not undo the mutation, it throws
+the whole file away.
+
+## Constraints watched rejecting a row - `cart_items`
+
+Against the container, as this document asks:
+
+```
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 0, ...)
+
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 11, ...)
+
+ERROR:  duplicate key value violates unique constraint "ux_cart_items_user_event"
+DETAIL:  Key (user_id, event_id)=(...) already exists.
+```
+
+## The in-memory provider could not have checked the cart's projection
+
+`CartReader` projects through two levels of navigation - `item.Event!.Category!.Name` and
+`item.Event.Venue!.City`. The in-memory provider evaluates that in memory and would pass whether
+or not Npgsql could translate it, which is precisely the trap described further up this page.
+
+So every cart endpoint was driven against the running container, and the responses came back with
+`categoryName` and `venueCity` filled in - which is the evidence the joins were really written
+rather than merely accepted. The refusals were checked there too rather than only in the suite:
+`409` over the line maximum, carrying the message that names what the line already holds; `400`
+on a quantity of zero; `404` on removing a line that is not there.
