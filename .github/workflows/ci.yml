@@ -16,8 +16,16 @@ name: CI
 on:
   push:
     branches: [develop, main]
+  # No branches filter, deliberately. It matches the **base**, so a pull request stacked on
+  # another feature branch matched nothing and no run was ever created - GitHub renders that as
+  # "no checks reported", which looks exactly like a run that has not finished yet. #113 was
+  # reviewed and approved in that state, and #130 lived its whole life that way.
+  #
+  # It is the same bug this file already warns about one comment down, arrived at through the
+  # base rather than through a path: a check that silently does not run is worse than one that
+  # costs a minute. A prefix list (feature/**, fix/**, chore/**) would be the bug again, one
+  # naming convention later.
   pull_request:
-    branches: [develop]
 
 # On a pull request a newer push makes the run in flight pointless: only the tip is being
 # reviewed, and cancelling the old one is the whole reason this block is here.
