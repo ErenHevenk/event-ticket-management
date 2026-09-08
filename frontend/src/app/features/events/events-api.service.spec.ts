@@ -67,6 +67,9 @@ describe('EventsApiService', () => {
           status: 'Published',
           startingFrom: '2026-10-01T00:00:00Z',
           startingBefore: '2026-10-31T00:00:00Z',
+          minPrice: 50,
+          maxPrice: 200,
+          timeframe: 'Upcoming',
           page: 3,
           pageSize: 25,
         })
@@ -81,8 +84,37 @@ describe('EventsApiService', () => {
       expect(params.get('status')).toBe('Published');
       expect(params.get('startingFrom')).toBe('2026-10-01T00:00:00Z');
       expect(params.get('startingBefore')).toBe('2026-10-31T00:00:00Z');
+      expect(params.get('minPrice')).toBe('50');
+      expect(params.get('maxPrice')).toBe('200');
+      expect(params.get('timeframe')).toBe('Upcoming');
       expect(params.get('page')).toBe('3');
       expect(params.get('pageSize')).toBe('25');
+      request.flush(emptyPage());
+    });
+
+    it('sends a maximum price of zero, which is how somebody asks for free events', () => {
+      // Its own case because zero is falsy, and this is the one bound people will actually
+      // reach for. A refactor that adds parameters with `if (value)` keeps every test above
+      // green and silently drops this one - and the screen then reads "no free events" while
+      // showing an unfiltered list.
+      service.list({ maxPrice: 0 }).subscribe();
+
+      const request = http.expectOne((r) => r.url === base);
+
+      expect(request.request.params.get('maxPrice')).toBe('0');
+      request.flush(emptyPage());
+    });
+
+    it('leaves the price bounds and the timeframe out when they are absent', () => {
+      // Null is not zero. `?maxPrice=` would be a bound the API has to reject rather than no
+      // bound at all.
+      service.list({ minPrice: null, maxPrice: null, timeframe: null }).subscribe();
+
+      const request = http.expectOne((r) => r.url === base);
+
+      expect(request.request.params.has('minPrice')).toBe(false);
+      expect(request.request.params.has('maxPrice')).toBe(false);
+      expect(request.request.params.has('timeframe')).toBe(false);
       request.flush(emptyPage());
     });
   });

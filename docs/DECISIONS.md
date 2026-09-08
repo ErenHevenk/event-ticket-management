@@ -425,12 +425,35 @@ that should have had two, and no amount of tidying afterwards recovers what the 
 That is a real answer rather than an absent one, it charts as its own slice, and it means
 declining is not the same as an event failing to collect the field.
 
-**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
-Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+**Nationality** is a fixed list of the nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, France, matching `languages.ts` - **plus `Other`**.
 
-`Other` is not padding. Without it a French participant cannot select a nationality at all, so
-an event that requires the field becomes an event they cannot register for - which turns a
-presentation choice into a wall in front of a paying attendee. It charts as one slice.
+`Other` is not padding. Without it a participant whose nationality is outside the list cannot
+select one at all, so an event that requires the field becomes an event they cannot register
+for - which turns a presentation choice into a wall in front of a paying attendee. It charts
+as one slice.
+
+#### Amendment, 2026-09-07: France, and what the rule actually binds to
+
+This section originally named **five** nationalities and used *"a French participant"* as its
+example of somebody the list does not cover. French was added as the sixth language the same
+week, which made the paragraph contradict itself: the rule says the list matches `languages.ts`,
+and by that rule France had become a member while the prose still held it up as the outsider.
+
+**The list is defined by `languages.ts`, not by a count.** That is the half worth keeping,
+because it is the version that stays correct without anyone remembering to come back to it -
+the failure this amendment exists to fix was nobody noticing that adding a language silently
+changed a different rule. The alternative considered and rejected was to decouple the two and
+declare a fixed six: cheaper today, but it re-creates the same trap for the seventh language.
+
+So: **adding a language means adding its nationality, in the same order, in the same change.**
+`AttendeeDistributionAggregator.NationalityOrder` and the `dashboard.slice.*` keys are both
+part of that change. `AttendeeDistributionAggregatorTests` asserts the whole vocabulary and its
+order rather than any one member, so a language added without its nationality fails there.
+
+Settled while the picker did not exist yet. Once a profile field, a registration control and a
+snapshot column all carry the vocabulary, changing it is a migration over rows that already
+mean something, so this was the cheap moment and it was taken deliberately rather than left.
 
 ### 5. The identity number is collected only when asked for, and masked when returned
 
@@ -2159,3 +2182,146 @@ lock is taken.** It is a fact about the caller, not about the event or the seat 
 there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
 read, not `IRowLock`, because a profile finishing between the check and the insert is not a
 race anything downstream needs serialized against.
+
+## ADR-0505 - The cart is a server-side wish list, and it is deliberately not a reservation
+
+**Status:** accepted
+
+ADR-0020 §4 rules that the cart holds no seats and leaves two things to this module: where the
+cart lives, and how long it survives. Both are answered here, along with the smaller rulings
+that fell out of building it.
+
+### The cart lives on the server, one row per participant per event
+
+`cart_items (user_id, event_id, quantity, updated_date)`, unique on `(user_id, event_id)`.
+
+The obvious alternative is `localStorage`, and it is cheaper: no table, no migration, no
+endpoints. It loses on three counts, and the third is the one that settles it.
+
+- **It does not follow the participant.** A cart filled on a phone is gone on a laptop, and
+  "where did my basket go" is not a question a ticketing site should produce.
+- **It leaks between accounts on a shared machine.** Browser storage is per-origin, not per
+  user. Signing out and signing in as somebody else inherits their cart unless the client
+  remembers to clear it, and "unless the client remembers" is not a security boundary.
+- **Checkout cannot trust it anyway.** The server has to re-read what is being bought, at the
+  current price, under the event row lock. A client-supplied basket - with a client-supplied
+  price - is the oldest bug in online retail. Once the server must hold the authoritative copy
+  at checkout, keeping the draft anywhere else is two sources of truth for one thing.
+
+It survives until it is checked out or emptied. No expiry: a cart that quietly empties itself
+overnight is a support question, and nothing about a line costs anything to keep.
+
+### A line is refused, never clamped
+
+Adding four to a line of eight asks for twelve. That is refused with a message naming what the
+line already holds - it does not silently become ten.
+
+Clamping is the failure this exists to avoid. A cart that holds ten when eleven were asked for
+has told the participant something untrue about their own order, and they find out at the till.
+`CartRules.CombinedQuantity` returns the requested total rather than a bounded one precisely so
+the caller cannot clamp by accident.
+
+### The line maximum is input validation, not the rule
+
+`CartRules.MaxQuantityPerLine` is ten, mirroring ADR-0019's ten tickets per person per event.
+
+**It is not that rule.** ADR-0019's cap counts tickets the person *already holds* as well as the
+ones being bought, which a cart cannot know without asking a question whose answer is stale
+before it renders - ADR-0020 §4 puts that check at checkout, under the lock, and it is Intern
+3's (#108). This number exists so a line cannot say 5000, and it matches ten so the two never
+disagree where a participant would notice.
+
+**Knowingly duplicated, and it should not stay that way.** When #108 lands the ticket-side cap,
+these two want to become one constant rather than two that happen to agree. Recorded here rather
+than left as a coincidence for somebody to find.
+
+### Adding checks the window; editing and removing do not
+
+Adding an event whose registration has closed is refused - the participant hears it now rather
+than at checkout.
+
+Changing a quantity on a line already in the cart, or removing it, keeps working after the
+window closes. Refusing there would leave "remove it and start again" as the only way out of a
+stale line, so a participant who still wants two of the five loses the other three as well.
+Whether a line can be *bought* is checkout's question, and checkout asks it under the lock.
+
+This is the ruling most likely to look like an oversight later, so it has a test that fails if
+somebody tidies it up.
+
+### Every write returns the whole cart
+
+A command that changes one line answers with the entire cart rather than the line it touched.
+
+One projection, shared by the query and every command, so the shape cannot drift between "the
+cart you read" and "the cart you get back after changing it". And a client that has to
+reassemble the cart from a single line gets it wrong the first time two tabs are open.
+
+### What is deliberately absent
+
+**Prices.** `Event.Price` does not exist until #107 lands, so a line reports what it intends to
+buy and not what it will cost. When the field arrives, the unit price and the line total are
+computed on the server from the event's current price - **never from anything the client sends**.
+
+**An empty-the-cart endpoint.** Checkout will clear what it bought, and until there is a
+checkout there is nothing that needs to. Removing lines one at a time is not a hardship for a
+cart this size.
+
+## ADR-0506 - The simulated payment decides in the browser, and the browser is all it touches
+
+**Status:** accepted
+
+ADR-0020 §6 settles that payment is simulated and that the card number never leaves the
+browser. This records the three decisions taken while building the form, all of which are
+easy to get backwards later.
+
+### There is no request, which is stronger than not putting a card in one
+
+`PaymentCardForm` injects no HTTP client and calls no service. It emits an outcome and the
+last four digits, and that is the whole of its output.
+
+"Do not send the PAN" is a rule somebody has to keep obeying. **A component with nowhere to
+send anything cannot break it**, including by accident, including in six months when somebody
+adds a "save this card" checkbox. The spec asserts it directly with
+`HttpTestingController.verify()` rather than by inspecting a payload - a test that reads the
+request body only fails once the mistake is already made, and only for the field it thought of.
+
+The masked number is `•••• 4242`, and a second test pins the emitted object's keys, so a raw
+number cannot be added later "just for the receipt" without a test going red.
+
+### An unrecognised card number is approved
+
+The opposite of a real gateway, and deliberate.
+
+Refusing everything outside the four test numbers would make the *happy path* reachable only
+by pasting one exact string. A demo where the ordinary case needs a cheat sheet teaches the
+wrong thing about the product, and every reviewer would learn to keep `4242 4242 4242 4242`
+in their clipboard rather than to use the form.
+
+The four known numbers exist to reach the **failures** on purpose - the same job
+`tools/ai-stub.mjs` does for the assist, which is why they are one click each rather than
+something to retype. Anything else that passes Luhn is a card that works.
+
+### Not a `ReactiveFormsModule` form
+
+Three fields, each rewritten on every keystroke by its own formatter, is the case where
+signals plus explicit input handlers read better than a `FormGroup` and three custom
+validators. It also keeps every rule in `payment.ts`, testable with no component at all,
+which is where the boundary cases actually live - a card is good through the *end* of its
+expiry month, and getting that wrong is a month-long window of wrongly refused cards.
+
+**The consequence is worth writing down, because it fails silently.** `(ngSubmit)` is an
+output on a *directive*, not a DOM event. Bound on a `<form>` in a component that imports
+neither forms module, it compiles, renders, and never fires - no error, no warning. This uses
+the native `(submit)` with `preventDefault()`. Seven tests failed on exactly this before the
+cause was obvious.
+
+### Two things found by opening it in a browser, which no test here could have caught
+
+- **`--colour-warning-surface` does not exist.** The theme defines success, danger, neutral
+  and info. A `var(--colour-warning-surface, #fdf6e6)` fallback compiles, passes every test,
+  and renders a hard-coded cream panel in the middle of a dark-mode page. jsdom resolves
+  neither custom properties nor the theme, so the suite cannot see it. The notice uses
+  `--colour-info*` now, which is defined for both themes.
+- The simulation notice is **not optional decoration**. A form asking for a card number
+  without saying it is fake is the one thing this screen must never be mistaken for, so it
+  renders before anything is typed, in all six languages, and a test asserts it in two of them.

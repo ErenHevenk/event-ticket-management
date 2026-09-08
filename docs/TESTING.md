@@ -496,9 +496,13 @@ assert on message text; they assert on the exception type and on which field fai
 
 - Controllers. They bind, send and return a status code; there is nothing in them to break
   that the handler tests do not already cover.
-- **The rendered pixels.** There is no browser on the machines this was written on. The screen
-  tests assert structure and requests; whether the result looks right is still a job for a
-  person with a browser open.
+- **The rendered pixels.** jsdom has no layout engine and does not evaluate media queries, so
+  "this screen is centred" and "reduced motion stops the animation" are not assertions that can
+  be written here at all - the first passes against the broken version and the second cannot be
+  expressed. The screen tests assert structure and requests. Anything about layout, contrast or
+  motion is checked by driving a real browser over CDP from a scratchpad harness outside the
+  repository, and the pull request says which check was run rather than pointing at a test that
+  could not have failed.
 - Screens that do not exist yet. Each owner covers their own as they land. The event screens
   and the ticket screens (`TicketApiService`, `MyTicketsPage`, `TicketDetailPage`,
   `RegisterButton`) use `TestBed` with `provideZonelessChangeDetection` and
@@ -555,3 +559,99 @@ content it is supposed to draw.
   comment at all when only whitespace was typed`.
 
 Each was reverted and the suite went green again.
+
+### Mutations tried on the language tests
+
+A translation test is the easy kind to write green and leave useless: assert that a Turkish
+string is present and it passes whether or not the English one is still there beside it. All
+three of these were run for real.
+
+- One heading in `organizer-feedback-panel.html` put back to a literal `Comments`. `reads in
+  the chosen language` went red on `expected '...' not to contain 'Comments'` - the negative
+  half of the assertion is what caught it, and without it the test would have stayed green.
+- `AI_FAILURE_MESSAGES.RateLimited` put back to its English sentence. `translates an assist
+  failure` went red. That test switches language *after* the failure has already been decided,
+  which is the case a message resolved at failure time cannot pass.
+- The 409 branch of `describeSubmitError` changed from `error.error?.detail ?? key` to the bare
+  key, dropping the reason the API worded itself. Two tests went red, including the pre-existing
+  `shows what the API said when it refuses a second review`.
+
+Each was reverted and the suite went green again.
+
+Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
+not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
+or restore from a copy.
+
+## A vocabulary shared by two sides needs a guard on each
+
+`AttendeeDistributionAggregator`'s nationality list and the frontend's `dashboard.slice.*`
+labels are the same vocabulary written twice, and ADR-0019 binds both of them to a third thing:
+`languages.ts`. Nothing connected the three, and it had already come apart - French shipped as
+the sixth language while the vocabulary still held five, so every French participant would have
+charted as `Other`.
+
+Neither side can be guarded from the other, so both are guarded separately and the specs point
+at each other:
+
+- **Backend**: `The_vocabulary_is_the_six_languages_in_order_plus_Other` asserts the whole list
+  *and its order*, not membership. Removing France from `NationalityOrder` turns it and one
+  other test red; moving France one position turns **only** this one red, which is the check
+  that earns the order half its place - a membership assertion passes a wrongly-ordered list.
+- **Frontend**: `distribution-slice-labels.spec.ts` derives the nationalities from `Language`
+  through a `Record<Language, string>`. Deleting the Turkish `France` label fails it with
+  `tr is missing: France`. Deleting the `fr` entry from the map does not fail the test - it
+  **fails the build**, `TS2741: Property 'fr' is missing`, which was checked with
+  `npx tsc --noEmit -p tsconfig.spec.json` rather than assumed.
+
+The frontend key is built by an expression (`'dashboard.slice.' + slice.key`), so no check that
+reads templates for literal keys can see it and the pie renders happily with the key as a legend
+entry - the same failure `event-status-labels.spec.ts` was written for, which is why it has the
+same shape.
+
+## Mutations tried on the cart
+
+Three of the cart's assertions would sit green forever if the code stopped meaning them, so each
+was broken on purpose and reverted.
+
+- **The refusal turned into a clamp** — `existing.Quantity = Math.Min(combined, Max)` in place of
+  the `ConflictException`. `Going_over_the_line_maximum_is_refused_and_changes_nothing` went red.
+  This is the one worth having: clamping *looks* like defensive coding, would pass a naive
+  "quantity never exceeds ten" test, and quietly hands somebody a different order from the one
+  they asked for.
+- **The ownership filter dropped** — `Where(item => item.UserId == userId)` weakened to
+  `!= Guid.Empty`. `A_cart_holds_only_its_own_owner_s_lines` went red, and it is the only test in
+  the file that would catch a handler starting to trust a user id off the wire.
+- **A registration check added to the edit path**, which is what "tidying up an oversight" would
+  look like. `A_line_can_still_be_edited_after_its_registration_window_closes` went red, which is
+  why it is written: leaving a stale line editable is a decision (ADR-0505), not a gap.
+
+Each was reverted and the suite went green again. **Commit before starting a round of these** -
+`git checkout -- <file>` on work that is not committed yet does not undo the mutation, it throws
+the whole file away.
+
+## Constraints watched rejecting a row - `cart_items`
+
+Against the container, as this document asks:
+
+```
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 0, ...)
+
+ERROR:  new row for relation "cart_items" violates check constraint "ck_cart_items_quantity_range"
+DETAIL:  Failing row contains (..., 11, ...)
+
+ERROR:  duplicate key value violates unique constraint "ux_cart_items_user_event"
+DETAIL:  Key (user_id, event_id)=(...) already exists.
+```
+
+## The in-memory provider could not have checked the cart's projection
+
+`CartReader` projects through two levels of navigation - `item.Event!.Category!.Name` and
+`item.Event.Venue!.City`. The in-memory provider evaluates that in memory and would pass whether
+or not Npgsql could translate it, which is precisely the trap described further up this page.
+
+So every cart endpoint was driven against the running container, and the responses came back with
+`categoryName` and `venueCity` filled in - which is the evidence the joins were really written
+rather than merely accepted. The refusals were checked there too rather than only in the suite:
+`409` over the line maximum, carrying the message that names what the line already holds; `400`
+on a quantity of zero; `404` on removing a line that is not there.
