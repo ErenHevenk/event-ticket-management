@@ -433,7 +433,7 @@ The vocabulary is fixed and closed:
 | `Surname` | text | always collected |
 | `DateOfBirth` | a date | **not an age.** The age is derived where it is shown, and the dashboard's age-band chart is gated on this member |
 | `Gender` | a small enum, including a "prefer not to say" | |
-| `Nationality` | a fixed list of five plus `Other` | |
+| `Nationality` | a fixed list of the six languages' nationalities plus `Other` (ADR-0019) | |
 | `IdNumber` | text, **write-only** | a TC kimlik or passport number; see below |
 
 `requiredAttendeeFields` appears on `GET /api/events/{id}` and on the body of `POST` and
@@ -1158,7 +1158,9 @@ metric with nobody registered yet is still a chart, with `"slices": []`.
 
 Age is derived from date of birth at aggregation time, in bands: Under 18, 18–24, 25–34,
 35–44, 45–54, 55+. Gender includes "prefer not to say" as its own slice. Nationality is
-the five languages the app offers plus `Other`.
+one entry per language the app offers - `UnitedKingdom`, `Turkiye`, `Deutschland`, `Russia`,
+`Italia`, `France` - in that order, plus `Other`. It tracks `languages.ts`, so a new language
+adds a nationality here in the same change (ADR-0019).
 
 Until Intern 3's ticket snapshots exist, collected metrics still appear as charts
 with an empty `slices` array — "nobody registered yet", not Situation 101. An event
