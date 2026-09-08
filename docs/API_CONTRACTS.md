@@ -780,6 +780,36 @@ value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 | `404` | no such event |
 | `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
+#### Every 409 about the event says which event
+
+A `409` from this endpoint carries **`eventId`** on the `ProblemDetails`, alongside `errorCode`
+where there is one:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 2 seat(s) are left for this event; you asked for 3.",
+  "errorCode": "NOT_ENOUGH_SEATS_FOR_PARTY",
+  "eventId": "01a05bd7-0000-7000-8000-000000000001"
+}
+```
+
+Redundant for this endpoint - the caller put the id in the URL. It is here for **checkout**,
+which registers a cart of several events in one call: a cart line holds no seat (ADR-0020 §4),
+so any one of them can be refused between adding and paying, and without the id "Registration
+is not open for this event" identifies the reason and not the row. All four event-scoped
+refusals carry it: registration not open, fully booked, not enough seats, personal cap.
+
+**The profile gate deliberately does not.** It is a fact about the caller rather than about any
+event - it is checked before the event row is even read - and in a multi-line purchase it
+refuses the whole thing, not one line. A client that sees a `409` with no `eventId` should treat
+it as applying to the request, not to a row.
+
+The two uncoded refusals still have no `errorCode`, only a message. That was left alone
+deliberately: adding codes is a separate decision from saying which event, and `"This event is
+fully booked."` is string-matched by `register-button.ts` today.
+
 ### `GET /api/tickets/mine`
 
 Every ticket the caller holds, newest first. No QR image - `GET /api/tickets/{id}` returns
