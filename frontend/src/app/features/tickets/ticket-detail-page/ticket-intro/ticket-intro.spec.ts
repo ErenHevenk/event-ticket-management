@@ -13,12 +13,25 @@ describe('TicketIntro', () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches }));
   }
 
+  /** `navigator.connection` does not exist in jsdom by default, so this adds it rather than
+   *  overwriting an existing property - `configurable: true` is what lets afterEach undo it. */
+  function stubSaveData(saveData: boolean | undefined): void {
+    Object.defineProperty(navigator, 'connection', {
+      value: saveData === undefined ? undefined : { saveData },
+      configurable: true,
+    });
+  }
+
   beforeEach(() => {
     stubReducedMotion(false);
+    stubSaveData(false);
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (navigator as { connection?: unknown }).connection;
+  });
 
   async function createFor(category: string, categorySlug: string | null = null): Promise<void> {
     fixture = TestBed.createComponent(TicketIntro);
@@ -134,5 +147,25 @@ describe('TicketIntro', () => {
     await createFor('Concert', 'concert');
 
     expect(video()).toBeNull();
+  });
+
+  it('never creates the video element when the browser reports Data Saver', async () => {
+    // The one screen this element is on is opened at a door, on whatever data the participant
+    // has left - Data Saver is an explicit request from that person, not a guess.
+    stubSaveData(true);
+
+    await createFor('Concert', 'concert');
+
+    expect(video()).toBeNull();
+  });
+
+  it('plays the video when the browser cannot report Data Saver at all', async () => {
+    // navigator.connection is the Network Information API - unsupported in Safari and
+    // Firefox. Absent, not merely false, so this has to fail safe rather than fail closed.
+    stubSaveData(undefined);
+
+    await createFor('Concert', 'concert');
+
+    expect(video()).not.toBeNull();
   });
 });

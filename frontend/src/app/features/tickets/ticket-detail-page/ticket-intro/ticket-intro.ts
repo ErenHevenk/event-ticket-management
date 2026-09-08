@@ -39,4 +39,17 @@ export class TicketIntro {
   // suppress the whole overlay outright rather than trying to freeze it into looking like nothing.
   protected readonly prefersReducedMotion =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /**
+   * Data Saver, checked the same way and for the same reason as `prefersReducedMotion` above -
+   * an explicit request from the person holding the phone, on the one screen here that fetches
+   * several megabytes of decorative video the instant it mounts. `navigator.connection` is the
+   * Network Information API, unsupported in Safari and Firefox, so this fails safe: nothing
+   * here ever throws on a browser that cannot report it, and an unsupported browser simply
+   * never blocks the video on account of a signal it cannot send.
+   */
+  protected readonly prefersReducedData =
+    typeof navigator !== 'undefined' &&
+    (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
+      true;
 }

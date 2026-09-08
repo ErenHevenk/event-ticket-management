@@ -1,5 +1,5 @@
 <div class="ticket-intro ticket-intro--{{ scene().id }}" aria-hidden="true">
-  @if (!prefersReducedMotion && video(); as videoSrc) {
+  @if (!prefersReducedMotion && !prefersReducedData && video(); as videoSrc) {
     <!-- No poster: the video is the entire point of this element, and a poster frame would
          only ever flash before the video itself is ready to play. -->
     <video

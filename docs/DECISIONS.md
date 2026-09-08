@@ -1751,7 +1751,32 @@ total, none of it fit for a page that autoplays one on load. Re-encoded with `ff
 +faststart`): 1280×720 is plenty for an element permanently behind a dark scrim and a ticket
 card, the audio track was always muted so it cost nothing to drop, and `+faststart` moves the
 moov atom so playback can start before the file finishes downloading. 805 MB became 51 MB - the
-largest single file (a sixty-second 4K source) fell from 580 MB to 18 MB.
+largest single file (a sixty-second 4K source) fell from 580 MB to 18 MB. `nature-walk` was
+then trimmed from a sixty-second loop to twenty-five - long enough to still read as real
+footage rather than a two-second gif, and the only one of the thirteen that was a full-length
+source rather than an already-short clip - dropping the set to 39 MB total, its own file from
+18 MB to 6 MB.
+
+**These become permanent bytes in git history, and that was weighed, not overlooked.** Once
+this merges, every clone, every fresh CI checkout and every worktree pays that ~39 MB forever -
+history is append-only in practice, and getting it back out means a rewrite across five
+people's clones. Git LFS was the alternative considered: it would keep the working tree the
+same size while storing the actual bytes elsewhere, at the cost of every contributor installing
+the LFS extension, `git clone` no longer being sufficient on its own, and GitHub's LFS bandwidth
+being metered even on a repository that is otherwise free. For a five-person coursework repo
+already on the free tier, that setup cost outweighs 39 MB - a number closer to one node_modules
+install than to a real repository problem. `*.mp4 binary` in `.gitattributes` (matching the
+existing png/jpg/ico/pdf entries) is the only thing this needed: it stops line-ending
+conversion from corrupting the binary, and is not LFS or a partial measure toward it.
+
+**Data Saver is honoured, not only reduced motion.** This is the one screen in the product
+opened at a door, on whatever connection a participant has left, because it is where the QR
+code lives - the worst possible place to start an unconditional multi-megabyte fetch. The
+`prefersReducedMotion` read-once pattern already existed for exactly this shape of problem, so
+`prefersReducedData` (`navigator.connection?.saveData`) sits beside it rather than introducing
+a new one: `<video>` is never created under either signal, so nothing is fetched, only the
+tinted overlay renders, and a browser that cannot report the Network Information API at all
+(Safari, Firefox) fails open rather than guessing.
 
 **Verified against the real API, not only the component's own spec.** A temporary event on the
 `concert` category, a real registration, the ticket read back over HTTP: `eventCategorySlug`
