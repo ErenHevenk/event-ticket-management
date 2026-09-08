@@ -766,12 +766,17 @@ caller or another.
 }
 ```
 
-Every attendee field is optional at this layer - which of them are actually required depends
-on the event's own `requiredAttendeeFields` (see the events section above), and this endpoint
-does not yet enforce that (#78's data-model half; the gate is a fast-follow once the form
-exists). **`attendees` absent or `[]` claims a single, unattributed seat** - what this
-endpoint did before attendee details existed, so a caller that has not been updated keeps
-working exactly as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+Every attendee field is optional at this layer's type, but not at this layer's behaviour for
+two of them: `nationality` and `idNumber` are refused with a `409` when the event's own
+`requiredAttendeeFields` (see the events section above) asks for one and this attendee did
+not send it - ADR-0022. `firstName`/`surname`/`dateOfBirth`/`gender` are not re-checked here;
+the attendee form already enforces those client-side and nothing downstream depends on the
+server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
+**`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
+before attendee details existed, so a caller that has not been updated keeps working exactly
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
+does not require `nationality` or an `idNumber` either - if it does, the empty default has
+neither and is refused the same as an attendee who was asked and left it blank.
 
 `idNumber` is written and **never read back** - see the response shape below.
 
@@ -819,7 +824,7 @@ value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is incomplete** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
 #### Every 409 about the event says which event
 

@@ -8,36 +8,36 @@ namespace EventTicket.Tests.Domain;
 public class ProfileRulesTests
 {
     [Fact]
-    public void A_profile_with_all_four_fields_is_complete()
+    public void A_profile_with_date_of_birth_and_gender_is_complete()
     {
         var user = CompleteUser();
 
         Assert.True(ProfileRules.IsComplete(user));
     }
 
+    [Fact]
+    public void A_profile_with_neither_nationality_nor_an_id_number_is_still_complete()
+    {
+        // ADR-0022: those two are deferred to whichever event actually asks for them, checked
+        // against the submitted AttendeeDetails in RegisterForEventCommandHandler rather than
+        // read here at all.
+        var user = CompleteUser();
+        user.Nationality = null;
+        user.NationalIdNumber = null;
+
+        Assert.True(ProfileRules.IsComplete(user));
+    }
+
     [Theory]
-    [InlineData(true, false, false, false)]
-    [InlineData(false, true, false, false)]
-    [InlineData(false, false, true, false)]
-    [InlineData(false, false, false, true)]
-    public void Missing_any_one_of_the_four_leaves_it_incomplete(
-        bool missingDateOfBirth, bool missingGender, bool missingNationality, bool missingIdNumber)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Missing_either_date_of_birth_or_gender_leaves_it_incomplete(
+        bool missingDateOfBirth, bool missingGender)
     {
         var user = CompleteUser();
 
         if (missingDateOfBirth) user.DateOfBirth = null;
         if (missingGender) user.Gender = null;
-        if (missingNationality) user.Nationality = null;
-        if (missingIdNumber) user.NationalIdNumber = null;
-
-        Assert.False(ProfileRules.IsComplete(user));
-    }
-
-    [Fact]
-    public void A_national_id_number_that_is_only_whitespace_does_not_count()
-    {
-        var user = CompleteUser();
-        user.NationalIdNumber = "   ";
 
         Assert.False(ProfileRules.IsComplete(user));
     }
