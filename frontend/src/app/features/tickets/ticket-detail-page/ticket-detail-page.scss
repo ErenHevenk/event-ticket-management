@@ -29,98 +29,197 @@
 .ticket-detail__stage {
   position: relative;
   width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 /* --- the stub -------------------------------------------------------------
-   Body on the left, tear-off on the right, a perforation between them, and a
-   footer band across the bottom. The accent frame is the product's own primary,
-   not a borrowed brand colour. */
+   A festival-pass banner, fixed to the wide, short shape a real pass is cut to
+   rather than growing to fit its content: a dark ink date stub on the left, the
+   event's photo and title in the middle, and the pass details - QR included -
+   on a matching ink panel on the right, each pane cut from the next by a
+   perforation. One local palette (`--stub-ink*`/`--stub-accent`) ties the date
+   stub, the pass panel and the scrim over the photo to the same tone, the way a
+   real pass is printed on one stock rather than three - the same reasoning
+   `ticket-intro.scss`'s own local `--intro-accent` gives for staying outside the
+   shared app palette here, since this is one printed object, not a UI surface.
+
+   Narrower than the page and glass rather than solid, on purpose: the scene behind
+   it (`app-ticket-intro`, ADR-0305) used to be fully hidden by an opaque card the
+   size of the whole page. `backdrop-filter` blurs the video into soft colour rather
+   than a legible-but-distracting rectangle, and every element that carries text or
+   the QR code still sits on its own fully opaque surface below - see each of those
+   rules for why. */
 
 .stub {
+  --stub-ink: #16151f;
+  --stub-ink-text: #f4f2ec;
+  --stub-ink-text-muted: rgba(244, 242, 236, 0.6);
+  --stub-accent: #c9a35e;
+
   width: 100%;
+  max-width: 42rem;
+  aspect-ratio: 2.7;
   display: grid;
-  grid-template-columns: 1fr auto 13rem;
-  grid-template-areas:
-    'body perf tearoff'
-    'footer footer footer';
-  background: var(--colour-surface);
-  border: 2px solid var(--colour-primary);
+  grid-template-columns: 3.6rem auto 1fr auto 9.5rem;
+  grid-template-areas: 'datestub perfleft body perfright pass';
+  background: color-mix(in srgb, var(--colour-surface) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1.5px solid var(--stub-ink);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
-.stub__body {
-  grid-area: body;
-  padding: 1.5rem;
+/* Always the ink tone regardless of theme - printed like a ticket stub's own ink, not a
+   surface that should follow light/dark tokens. Day, month and hour of the event, the way a
+   real festival pass prints its own date block rather than spelling the date out. */
+.stub__datestub {
+  grid-area: datestub;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.2rem;
+  background: var(--stub-ink);
+}
+
+.stub__datestub-num {
+  font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--stub-ink-text);
+}
+
+/* The event's own poster still (`ticket-detail-page.poster.ts`, a frame from the same clip
+   `TicketIntro` loops full-viewport, ADR-0305) fills the whole pane the way a real ticket's
+   photo does - flush to its edges, not inset, so it reads as the ticket's own artwork rather
+   than a thumbnail dropped onto it. `justify-content: space-between` keeps the venue/location
+   tags pinned to the top and the title pinned to the bottom regardless of how much either one
+   wraps to. A category with no still - Admin-typed, or one the vocabulary doesn't cover - keeps
+   a plain surface and ordinary text colour instead of guessing at an image. */
+.stub__photo {
+  grid-area: body;
+  position: relative;
   min-width: 0;
-}
-
-.stub__head {
+  padding: 0.7rem 1.1rem;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 0.4rem;
+  background-color: var(--colour-background);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
 }
 
-.stub__headline {
+/* Transparent until there is a photo under it - an empty stub keeps the ordinary token
+   colours below rather than sitting under a dark gradient meant for a picture. Built from
+   `--stub-ink` rather than a hard-coded rgb - the same tone as the date stub and the pass
+   panel, so the whole ticket reads as one printed object instead of three different darks. */
+.stub__photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--stub-ink) 92%, transparent) 0%,
+    color-mix(in srgb, var(--stub-ink) 45%, transparent) 60%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+
+.stub__photo--photo::before {
+  opacity: 1;
+}
+
+.stub__photo > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Venue and full location, pinned to the photo's top corners - the ticket's own small print,
+   in the spot a printed pass usually carries its issuer's mark. `venueLocation()` still
+   returns the full address, not only the city - see that method for why appending it
+   unconditionally would repeat itself. Wraps and shrinks rather than pushing the title down;
+   the title is the thing this pane exists to say. */
+.stub__photo-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--colour-text-muted);
+}
+
+.stub__photo-tag {
+  overflow-wrap: anywhere;
+}
+
+.stub__photo-tag:last-child {
+  text-align: right;
+}
+
+.stub__photo-bottom {
   min-width: 0;
 }
 
 .stub__eyebrow {
-  margin: 0 0 0.3rem;
-  font-size: 0.68rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--colour-primary);
+  color: var(--stub-accent);
+  overflow-wrap: anywhere;
 }
 
 .stub__title {
   margin: 0;
   font-size: 1.55rem;
-  line-height: 1.15;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
+/* The warm ink-text tone regardless of app theme once a photo is under them - the image
+   decides the contrast here, not the light/dark token pair. The eyebrow keeps the gold accent
+   rather than fading to ink-text, so it still reads as a label and not a second title. */
+.stub__photo--photo .stub__photo-top {
+  color: var(--stub-ink-text);
+  opacity: 0.8;
+}
+
+.stub__photo--photo .stub__eyebrow {
+  opacity: 0.95;
+}
+
+.stub__photo--photo .stub__title {
+  color: var(--stub-ink-text);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
 /* A scanner reads dark-on-light. A dark-mode surface behind a transparent PNG is how a QR
-   code silently stops scanning, so this one carries its own white card in both themes. */
+   code silently stops scanning, so this one carries its own white card in both themes -
+   fully opaque regardless of the glass card around it or the photo across the perforation,
+   for the same reason. */
 .stub__qr {
-  flex: none;
-  width: 8.5rem;
-  height: 8.5rem;
+  align-self: center;
+  width: 100%;
+  max-width: 6.5rem;
+  aspect-ratio: 1;
   background: #ffffff;
   padding: 0.4rem;
-  border-radius: 4px;
+  border-radius: 6px;
   image-rendering: pixelated;
-}
-
-/* Label above value, in two columns, so the eye runs down the values rather than
-   zig-zagging between a narrow label column and a wide one. */
-.stub__facts {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: 0.7rem 1rem;
-  margin: 0;
-  align-items: baseline;
-}
-
-.stub__facts dt {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--colour-text-muted);
-}
-
-.stub__facts dd {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--colour-text);
-  overflow-wrap: anywhere;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .stub__mono {
@@ -128,128 +227,107 @@
   letter-spacing: 0.04em;
 }
 
-/* The tear line, from the card's top edge down to the footer band, and no further.
- *
- * A notch at each end, and they are built differently because only one of them has a card edge
- * to be cut by. The top one is a whole circle that `overflow: hidden` halves. The bottom one
- * has nothing to clip it - the footer boundary is interior - so it is drawn as a half already:
- * a dome sitting on the footer's border, the mirror of what the top edge cuts.
- *
- * Two earlier attempts got this wrong in opposite directions. The first put a whole circle
- * there and it floated, uncut, in the middle of the ticket. The second ran the line down to the
- * bottom edge so that the circle would be clipped, which dragged dashes through the footer text.
- */
+/* The tear line between panes - a plain dashed rule, nothing straddling the card's edges. An
+   earlier version drew a notch circle at each end to sell the "torn stub" idea, but at this
+   card's size the two half-circles read as stray dots rather than a tear, so they are gone;
+   the dashed line alone already says "perforation" without needing them. */
 .stub__perforation {
-  grid-area: perf;
-  position: relative;
   width: 1px;
   background-image: linear-gradient(
     to bottom,
-    var(--colour-border-strong) 0 6px,
+    color-mix(in srgb, var(--stub-ink) 45%, transparent) 0 6px,
     transparent 6px 12px
   );
   background-size: 1px 12px;
 }
 
-.stub__perforation::before,
-.stub__perforation::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  width: 1.4rem;
-  background: var(--colour-background);
-  border: 2px solid var(--colour-primary);
+.stub__perforation--left {
+  grid-area: perfleft;
 }
 
-/* A whole circle straddling the card's top edge; the edge cuts it in half. */
-.stub__perforation::before {
-  top: 0;
-  height: 1.4rem;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
+.stub__perforation--right {
+  grid-area: perfright;
 }
 
-/* Already a half: a dome resting on the footer's border, with no bottom stroke because that
-   edge is the border it sits on. */
-.stub__perforation::after {
-  bottom: 0;
-  height: 0.7rem;
-  border-radius: 0.7rem 0.7rem 0 0;
-  border-bottom: none;
-  transform: translateX(-50%);
-}
-
-.stub__tearoff {
-  grid-area: tearoff;
-  padding: 1.5rem 1.25rem;
+.stub__pass {
+  grid-area: pass;
+  min-width: 0;
+  padding: 0.65rem 0.9rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  background: var(--colour-background);
+  align-items: flex-start;
+  gap: 0.35rem;
+  background: var(--stub-ink);
+  color: var(--stub-ink-text);
 }
 
-.stub__tearoff-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.9rem;
+.stub__pass-name {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--stub-ink-text);
   overflow-wrap: anywhere;
 }
 
-.stub__tearoff-label {
-  font-size: 0.68rem;
+.stub__pass-line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.stub__pass-label {
+  font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--colour-text-muted);
+  color: var(--stub-ink-text-muted);
 }
 
+/* Fixed hex per status rather than the app's `--colour-success`/`--colour-danger`/
+   `--colour-info` tokens - those are tuned for a light or dark *app surface*, and this pane is
+   always the dark ink tone regardless of which theme the rest of the page is in, so a token
+   built for both could land low-contrast against this one background in either. */
 .stub__chip {
   align-self: flex-start;
   padding: 0.15rem 0.6rem;
-  border: 1px solid var(--colour-border-strong);
+  border: 1px solid rgba(244, 242, 236, 0.25);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--colour-text-muted);
+  color: var(--stub-ink-text-muted);
+  background: rgba(244, 242, 236, 0.06);
 }
 
 .stub__chip--active {
-  border-color: var(--colour-success);
-  background: var(--colour-success-surface);
-  color: var(--colour-success);
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
 }
 
 .stub__chip--cancelled {
-  border-color: var(--colour-danger);
-  background: var(--colour-danger-surface);
-  color: var(--colour-danger);
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
 }
 
 .stub__chip--checkedin {
-  border-color: var(--colour-info);
-  background: var(--colour-info-surface);
-  color: var(--colour-info);
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
 }
 
-.stub__tearoff-hint {
+/* Pushed to the bottom of the pane with `margin-top: auto` rather than living in a footer
+   band under the whole card - the explanatory sentence that used to sit there now renders
+   as `.ticket-detail__hint`, below the card, so the pass itself stays the fixed-ratio shape a
+   real one is cut to instead of growing a band to fit a full sentence. */
+.stub__pass-issued {
   margin: auto 0 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--colour-text-muted);
-}
-
-.stub__footer {
-  grid-area: footer;
-  margin: 0;
-  padding: 0.85rem 1.5rem;
-  border-top: 1px solid var(--colour-border);
-  background: var(--colour-info-surface);
-  color: var(--colour-text-muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
+  font-size: 0.62rem;
+  color: var(--stub-ink-text-muted);
 }
 
 /* --- actions and notes ---------------------------------------------------- */
@@ -304,71 +382,115 @@
   color: var(--colour-danger);
 }
 
-/* On a narrow screen the stub folds: the tear-off moves under the body and the perforation
-   turns with it, rather than squeezing three columns into a phone. */
-@media (max-width: 44rem) {
-  .stub {
+/* What the QR is for and what cancelling does - out of the stub itself so the pass stays the
+   fixed-ratio shape a real one is cut to (see `.stub`), and back to full opacity now that it
+   is not sitting over `app-ticket-intro`'s scene. */
+.ticket-detail__hint {
+  max-width: 42rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--colour-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* The attendee fields the event actually asked for (docs/API_CONTRACTS.md) - off the banner
+   itself (see `.stub`), in a plain card that follows the ordinary light/dark tokens rather
+   than the ticket's own fixed ink palette, since this is a details panel, not the pass. */
+.ticket-detail__attendee {
+  width: 100%;
+  max-width: 42rem;
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+}
+
+.ticket-detail__attendee dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--colour-text-muted);
+}
+
+.ticket-detail__attendee dd {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--colour-text);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .ticket-detail__attendee {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      'body'
-      'perf'
-      'tearoff'
-      'footer';
+    gap: 0.1rem;
   }
 
-  /* Folded, the tear runs across rather than down. Both of its ends are card edges here, so
-     this is the one layout where a notch at each end is right. */
-  .stub__perforation {
+  .ticket-detail__attendee dd:not(:last-child) {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* On a narrow screen the stub folds into one column and stops being fixed to the banner ratio -
+   date stub, then photo, then pass, each sized by its own content instead, with the perforation
+   turning to run across rather than down between them. */
+@media (max-width: 44rem) {
+  .stub {
+    aspect-ratio: auto;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'datestub'
+      'perfleft'
+      'body'
+      'perfright'
+      'pass';
+  }
+
+  .stub__datestub {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .stub__photo {
+    min-height: 11rem;
+  }
+
+  /* Folded, the tear runs across rather than down. */
+  .stub__perforation--left,
+  .stub__perforation--right {
     width: auto;
     height: 1px;
     background-image: linear-gradient(
       to right,
-      var(--colour-border-strong) 0 6px,
+      color-mix(in srgb, var(--stub-ink) 45%, transparent) 0 6px,
       transparent 6px 12px
     );
     background-size: 12px 1px;
   }
 
-  .stub__perforation::before {
-    top: 50%;
-    left: 0;
-  }
-
-  /* Both ends are card edges now, so the dome goes back to being a whole circle and lets the
-     right-hand edge cut it, exactly as the left-hand one does. */
-  .stub__perforation::after {
-    top: 50%;
-    left: 100%;
-    bottom: auto;
-    height: 1.4rem;
-    border-radius: 50%;
-    border-bottom: 2px solid var(--colour-primary);
-    transform: translate(-50%, -50%);
-  }
-
-  .stub__tearoff {
+  .stub__pass {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 1rem 1.75rem;
+    align-items: center;
   }
 
-  .stub__tearoff-hint {
+  /* The QR still gets its own line above the wrapped label/value pairs - it is the one thing
+     in this row that cannot shrink to fit beside them without becoming unscannable. */
+  .stub__qr {
+    flex-basis: 100%;
+    max-width: 11rem;
+    margin: 0.2rem auto;
+  }
+
+  .stub__pass-issued {
     margin: 0;
     flex-basis: 100%;
-  }
-}
-
-@media (max-width: 30rem) {
-  .stub__head {
-    flex-direction: column;
-  }
-
-  .stub__facts {
-    grid-template-columns: 1fr;
-    gap: 0.15rem;
-  }
-
-  .stub__facts dd:not(:last-child) {
-    margin-bottom: 0.6rem;
   }
 }

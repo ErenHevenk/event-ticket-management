@@ -4,100 +4,64 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">This ticket could not be loaded.</p>
   } @else if (ticket(); as ticket) {
-    <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
-         the right, and a perforation between them. Text is left-aligned inside a card that is
-         itself centred - a column of labels reads far better ragged-right than centred. -->
+    <!-- A festival-pass banner, fixed to the wide, short shape a real pass is cut to rather
+         than growing to fit its content: a dark date stub on the left, the event's own photo
+         and title in the middle, and the pass details - QR included - on the right, each pane
+         cut from the next by a perforation. -->
     <div class="ticket-detail__stage">
       <article class="stub">
-        <div class="stub__body">
-          <header class="stub__head">
-            <div class="stub__headline">
-              <p class="stub__eyebrow">Admit one</p>
-              <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
-            </div>
+        @let posterUrl = poster(ticket);
 
-            @if (ticket.status === 'Active') {
-              <img
-                class="stub__qr"
-                [src]="ticket.qrCodeImage"
-                alt="QR code for ticket {{ ticket.ticketNumber }}"
-              />
-            }
-          </header>
-
-          <!-- The four detail rows below only appear when the event actually asked for that
-               detail (docs/API_CONTRACTS.md) - a ticket never shows a field nobody collected. -->
-          <dl class="stub__facts">
-            <dt>Attendee</dt>
-            <dd>{{ ticket.attendeeName }}</dd>
-
-            @if (ticket.attendeeDateOfBirth) {
-              <dt>Date of birth</dt>
-              <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
-            }
-
-            @if (ticket.attendeeGender) {
-              <dt>Gender</dt>
-              <dd>{{ genderLabels[ticket.attendeeGender] }}</dd>
-            }
-
-            @if (ticket.attendeeNationality) {
-              <dt>Nationality</dt>
-              <dd>{{ nationalityLabels[ticket.attendeeNationality] }}</dd>
-            }
-
-            @if (ticket.attendeeIdNumberMasked) {
-              <dt>ID number</dt>
-              <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
-            }
-
-            <dt>Venue</dt>
-            <dd>{{ ticket.venueName }}</dd>
-
-            <dt>Date</dt>
-            <dd>{{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}</dd>
-
-            <dt>PNR</dt>
-            <dd class="stub__mono">{{ ticket.ticketNumber }}</dd>
-
-            <dt>Location</dt>
-            <dd>{{ venueLocation(ticket) }}</dd>
-          </dl>
+        <div class="stub__datestub">
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'dd' }}</span>
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'MM' }}</span>
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'HH' }}</span>
         </div>
 
-        <div class="stub__perforation" aria-hidden="true"></div>
+        <div class="stub__perforation stub__perforation--left" aria-hidden="true"></div>
 
-        <aside class="stub__tearoff">
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">Status</span>
-            <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
-              {{ ticket.status }}
-            </span>
+        <div
+          class="stub__photo"
+          [class.stub__photo--photo]="posterUrl"
+          [style.background-image]="posterUrl ? 'url(' + posterUrl + ')' : null"
+        >
+          <div class="stub__photo-top">
+            <span class="stub__photo-tag">{{ ticket.venueName }}</span>
+            <span class="stub__photo-tag">{{ venueLocation(ticket) }}</span>
           </div>
 
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">PNR</span>
+          <div class="stub__photo-bottom">
+            <p class="stub__eyebrow">
+              Admit one · {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
+            </p>
+            <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
+          </div>
+        </div>
+
+        <div class="stub__perforation stub__perforation--right" aria-hidden="true"></div>
+
+        <aside class="stub__pass">
+          <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
+            {{ ticket.status }}
+          </span>
+
+          <p class="stub__pass-name">{{ ticket.attendeeName }}</p>
+
+          <div class="stub__pass-line">
+            <span class="stub__pass-label">Pass no.</span>
             <span class="stub__mono">{{ ticket.ticketNumber }}</span>
           </div>
 
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">Issued</span>
-            <span>{{ ticket.createdDate | date: 'd MMM y' }}</span>
-          </div>
-
           @if (ticket.status === 'Active') {
-            <p class="stub__tearoff-hint">Show the code at the door.</p>
+            <img
+              class="stub__qr"
+              [src]="ticket.qrCodeImage"
+              alt="QR code for ticket {{ ticket.ticketNumber }}"
+            />
           }
+
+          <p class="stub__pass-issued">Issued {{ ticket.createdDate | date: 'd MMM y' }}</p>
         </aside>
-
-        <p class="stub__footer">
-          @if (ticket.status === 'Active') {
-            This ticket admits one person once. Cancelling it returns the seat to somebody else
-            immediately.
-          } @else {
-            The QR code is shown only while the ticket is active.
-          }
-        </p>
       </article>
 
       <!-- Plays once over the stub the instant it appears, never in front of it - see
@@ -108,6 +72,48 @@
         [category]="ticket.eventCategory"
         [categorySlug]="ticket.eventCategorySlug" />
     </div>
+
+    <p class="ticket-detail__hint">
+      @if (ticket.status === 'Active') {
+        Show the code at the door. This ticket admits one person once - cancelling it returns
+        the seat to somebody else immediately.
+      } @else {
+        The QR code is shown only while the ticket is active.
+      }
+    </p>
+
+    <!-- Only the details the event actually asked for appear here at all (docs/API_CONTRACTS.md)
+         - a ticket never shows a field nobody collected. Kept off the banner itself: it is
+         already full at its fixed shape, and these are read once at the door, not the thing
+         someone glances at first. -->
+    @if (
+      ticket.attendeeDateOfBirth ||
+      ticket.attendeeGender ||
+      ticket.attendeeNationality ||
+      ticket.attendeeIdNumberMasked
+    ) {
+      <dl class="ticket-detail__attendee">
+        @if (ticket.attendeeDateOfBirth) {
+          <dt>Date of birth</dt>
+          <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
+        }
+
+        @if (ticket.attendeeGender) {
+          <dt>Gender</dt>
+          <dd>{{ genderLabels[ticket.attendeeGender] }}</dd>
+        }
+
+        @if (ticket.attendeeNationality) {
+          <dt>Nationality</dt>
+          <dd>{{ nationalityLabels[ticket.attendeeNationality] }}</dd>
+        }
+
+        @if (ticket.attendeeIdNumberMasked) {
+          <dt>ID number</dt>
+          <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
+        }
+      </dl>
+    }
 
     @if (ticket.status === 'Active') {
       <div class="ticket-detail__actions">

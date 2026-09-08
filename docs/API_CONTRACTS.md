@@ -744,6 +744,7 @@ working exactly as it did: `{}` and `{"attendees": []}` and no body at all are e
     "eventTitle": "Angular and .NET Meetup",
     "eventStartDate": "2026-10-01T09:00:00+00:00",
     "eventCategory": "Software",
+    "eventImageUrl": null,
     "venueName": "Main Auditorium",
     "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
     "venueCity": "Istanbul",
@@ -766,7 +767,10 @@ lookup. `venueName`/`venueAddress`/`venueCity` are where to go - added so the ti
 does not send someone looking up the venue on a second screen while holding this one. Note for
 anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
-only when the address does not already end with it.
+only when the address does not already end with it. `eventImageUrl` is the organizer's own
+photo for the event (`Event.ImageUrl`), null until one is uploaded - the ticket screen falls
+back to a still from the category's own reveal clip only when this is null, so two events in
+the same category still look like two different tickets once each has a photo of its own.
 
 `attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
 ticket issued before attendee details existed, or a promoted waitlist entry, still answers
