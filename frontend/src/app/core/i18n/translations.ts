@@ -126,10 +126,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationality': 'Nationality',
     'profile.nationalIdNumber': 'National ID number',
     'profile.notSet': 'Not set',
-    'profile.incomplete': 'Your profile is incomplete. Finish it below before registering for an event.',
+    'profile.incomplete':
+      'Your profile is incomplete. Finish it below before registering for an event.',
     'profile.choose': 'Choose one',
     'profile.attendeeDetailsLead':
-      'Required before you can register for any event, for yourself or a friend.',
+      'Date of birth and gender are needed before you can register for any event, for yourself or a friend. Nationality and your ID number are only asked for by an event that requests them.',
     'profile.nationalIdNumberKeepHint': 'Leave blank to keep {current}',
     'profile.gender.Female': 'Female',
     'profile.gender.Male': 'Male',
@@ -323,7 +324,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'eventDetail.backToEvents': '← All events',
     'eventDetail.loading': 'Loading…',
-    'eventDetail.notFound': 'This event does not exist, or it is still a draft and not yours to see.',
+    'eventDetail.notFound':
+      'This event does not exist, or it is still a draft and not yours to see.',
     'eventDetail.loadFailed': 'The event could not be loaded. Try again in a moment.',
     'eventDetail.organisedBy': '{category} · organised by {organizer}',
     'eventDetail.starts': 'Starts',
@@ -382,7 +384,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.ticketsSold': 'Tickets sold',
     'dashboard.ticketsSoldHint': 'holding a seat',
     'dashboard.grossRevenue': 'Gross',
-    'dashboard.revenueHint': 'As of this page load. This figure does not move when somebody registers.',
+    'dashboard.revenueHint':
+      'As of this page load. This figure does not move when somebody registers.',
     'dashboard.recent': 'Recent check-ins',
     'dashboard.nobodyYet': 'Nobody has come through the door yet.',
     'dashboard.loading': 'Loading the dashboard…',
@@ -740,7 +743,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.incomplete': 'Profilin eksik. Bir etkinliğe kayıt olabilmek için aşağıdan tamamla.',
     'profile.choose': 'Seçiniz',
     'profile.attendeeDetailsLead':
-      'Kendin ya da bir arkadaşın için herhangi bir etkinliğe kayıt olmadan önce gerekli.',
+      'Doğum tarihi ve cinsiyet, kendin ya da bir arkadaşın için herhangi bir etkinliğe kayıt olmadan önce gerekli. Uyruk ve kimlik numarası ise yalnızca bunu isteyen bir etkinlik için sorulur.',
     'profile.nationalIdNumberKeepHint': '{current} olarak kalsın istiyorsan boş bırak',
     'profile.gender.Female': 'Kadın',
     'profile.gender.Male': 'Erkek',
@@ -793,7 +796,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.profile.label': 'Profil',
     'nav.profile.description': 'Ad ve e-posta adresiniz.',
     'nav.reports.label': 'Raporlar',
-    'nav.reports.description': 'Yönettiğin tüm etkinliklerin toplamları: katılımcılar, doluluk, geri bildirim.',
+    'nav.reports.description':
+      'Yönettiğin tüm etkinliklerin toplamları: katılımcılar, doluluk, geri bildirim.',
 
     'home.welcome': 'Tekrar hoş geldin, {name}',
     'home.signedInAs': '{role} olarak giriş yaptın',
@@ -833,7 +837,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'eventForm.registrationClosesAfterStart': 'Etkinlik başladıktan sonra kayıt açık kalamaz.',
     'eventForm.capacityRequiredError': 'En az 1 olacak şekilde bir kapasite girin.',
     'eventForm.price': 'Bilet fiyatı (₺)',
-    'eventForm.priceError': '0 veya daha büyük bir fiyat girin. 0, etkinliğin ücretsiz olduğu anlamına gelir.',
+    'eventForm.priceError':
+      '0 veya daha büyük bir fiyat girin. 0, etkinliğin ücretsiz olduğu anlamına gelir.',
     'eventForm.priceHint': 'Katılımcılar bileti almadan önce bu tutarı öder.',
     'eventForm.priceFree': 'Ücretsiz — katılımcılar ödeme yapmadan kaydolur.',
     'eventForm.formInvalid':
@@ -994,7 +999,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.ticketsSold': 'Satılan bilet',
     'dashboard.ticketsSoldHint': 'koltuk tutan',
     'dashboard.grossRevenue': 'Hasılat',
-    'dashboard.revenueHint': 'Bu sayfa yüklendiğindeki hali. Biri kayıt olunca bu rakam kıpırdamaz.',
+    'dashboard.revenueHint':
+      'Bu sayfa yüklendiğindeki hali. Biri kayıt olunca bu rakam kıpırdamaz.',
     'dashboard.recent': 'Son girişler',
     'dashboard.nobodyYet': 'Kapıdan henüz kimse geçmedi.',
     'dashboard.loading': 'Gösterge paneli yükleniyor…',
@@ -1109,7 +1115,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'myTickets.empty': 'Henüz herhangi bir etkinliğe kayıt olmadınız.',
     'myTickets.loading': 'Yükleniyor…',
     'myTickets.waitlistTitle': 'Bekleme listem',
-    'myTickets.waitlistLoadFailed': 'Bekleme listen yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
+    'myTickets.waitlistLoadFailed':
+      'Bekleme listen yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
     'myTickets.waitlistEmpty': 'Herhangi bir etkinlik için beklemiyorsunuz.',
     'myTickets.position': '{position}. sırada',
     'myTickets.leave': 'Ayrıl',
@@ -1255,7 +1262,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkout.payment.error.cardNumber': 'Diese Kartennummer ist ungültig.',
     'checkout.payment.error.cardholder': 'Geben Sie den auf der Karte aufgedruckten Namen ein.',
     'checkout.payment.error.expiry': 'Geben Sie ein gültiges, noch nicht abgelaufenes Datum ein.',
-    'checkout.payment.error.cvv': 'Die Prüfziffer besteht aus drei oder vier Ziffern auf der Karte.',
+    'checkout.payment.error.cvv':
+      'Die Prüfziffer besteht aus drei oder vier Ziffern auf der Karte.',
     'checkout.payment.outcome.approved': 'Genehmigt',
     'checkout.payment.outcome.declined': 'Abgelehnt',
     'checkout.payment.outcome.expiredCard': 'Karte abgelaufen',
@@ -1352,7 +1360,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ihr Profil ist unvollständig. Vervollständigen Sie es unten, bevor Sie sich für eine Veranstaltung anmelden.',
     'profile.choose': 'Auswählen',
     'profile.attendeeDetailsLead':
-      'Erforderlich, bevor Sie sich für eine Veranstaltung anmelden können, für sich selbst oder für einen Freund.',
+      'Geburtsdatum und Geschlecht sind erforderlich, bevor Sie sich für eine Veranstaltung anmelden können, für sich selbst oder für einen Freund. Nationalität und Ihre Ausweisnummer werden nur von einer Veranstaltung verlangt, die danach fragt.',
     'profile.nationalIdNumberKeepHint': 'Leer lassen, um {current} zu behalten',
     'profile.gender.Female': 'Weiblich',
     'profile.gender.Male': 'Männlich',
@@ -1449,7 +1457,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Die Anmeldung darf nach Beginn der Veranstaltung nicht offen bleiben.',
     'eventForm.capacityRequiredError': 'Geben Sie eine Kapazität von mindestens 1 ein.',
     'eventForm.price': 'Ticketpreis (₺)',
-    'eventForm.priceError': 'Geben Sie einen Preis von 0 oder mehr ein. 0 bedeutet, die Veranstaltung ist kostenlos.',
+    'eventForm.priceError':
+      'Geben Sie einen Preis von 0 oder mehr ein. 0 bedeutet, die Veranstaltung ist kostenlos.',
     'eventForm.priceHint': 'Teilnehmende zahlen diesen Betrag, bevor sie ein Ticket erhalten.',
     'eventForm.priceFree': 'Kostenlos — Teilnehmende melden sich ohne Zahlung an.',
     'eventForm.formInvalid':
@@ -1623,7 +1632,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.ticketsSold': 'Verkaufte Tickets',
     'dashboard.ticketsSoldHint': 'mit Sitzplatz',
     'dashboard.grossRevenue': 'Umsatz',
-    'dashboard.revenueHint': 'Stand dieses Seitenaufrufs. Die Zahl bewegt sich nicht, wenn sich jemand anmeldet.',
+    'dashboard.revenueHint':
+      'Stand dieses Seitenaufrufs. Die Zahl bewegt sich nicht, wenn sich jemand anmeldet.',
     'dashboard.recent': 'Letzte Check-ins',
     'dashboard.nobodyYet': 'Noch ist niemand durch die Tür gekommen.',
     'dashboard.loading': 'Dashboard wird geladen…',
@@ -1995,7 +2005,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Ваш профиль не заполнен. Заполните его ниже, прежде чем регистрироваться на мероприятие.',
     'profile.choose': 'Выберите',
     'profile.attendeeDetailsLead':
-      'Требуется перед регистрацией на любое мероприятие, для себя или для друга.',
+      'Дата рождения и пол требуются перед регистрацией на любое мероприятие, для себя или для друга. Национальность и номер удостоверения личности запрашиваются только мероприятием, которое их требует.',
     'profile.nationalIdNumberKeepHint': 'Оставьте пустым, чтобы сохранить {current}',
     'profile.gender.Female': 'Женский',
     'profile.gender.Male': 'Мужской',
@@ -2257,7 +2267,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.ticketsSold': 'Продано билетов',
     'dashboard.ticketsSoldHint': 'занимают место',
     'dashboard.grossRevenue': 'Выручка',
-    'dashboard.revenueHint': 'На момент загрузки страницы. Цифра не обновляется при новой регистрации.',
+    'dashboard.revenueHint':
+      'На момент загрузки страницы. Цифра не обновляется при новой регистрации.',
     'dashboard.recent': 'Последние входы',
     'dashboard.nobodyYet': 'Через дверь ещё никто не прошёл.',
     'dashboard.loading': 'Загрузка панели…',
@@ -2618,7 +2629,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Il tuo profilo è incompleto. Completalo qui sotto prima di registrarti a un evento.',
     'profile.choose': 'Scegli',
     'profile.attendeeDetailsLead':
-      'Richiesto prima di poterti registrare a un evento, per te stesso o per un amico.',
+      'Data di nascita e genere sono richiesti prima di poterti registrare a un evento, per te stesso o per un amico. Nazionalità e numero di documento sono richiesti solo da un evento che li richiede.',
     'profile.nationalIdNumberKeepHint': 'Lascia vuoto per mantenere {current}',
     'profile.gender.Female': 'Donna',
     'profile.gender.Male': 'Uomo',
@@ -2819,7 +2830,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'eventDetail.backToEvents': '← Tutti gli eventi',
     'eventDetail.loading': 'Caricamento…',
-    'eventDetail.notFound': "Questo evento non esiste, oppure è ancora una bozza e non è visibile a te.",
+    'eventDetail.notFound':
+      'Questo evento non esiste, oppure è ancora una bozza e non è visibile a te.',
     'eventDetail.loadFailed': "Impossibile caricare l'evento. Riprova tra un momento.",
     'eventDetail.organisedBy': '{category} · organizzato da {organizer}',
     'eventDetail.starts': 'Inizio',
@@ -2882,7 +2894,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'dashboard.ticketsSold': 'Biglietti venduti',
     'dashboard.ticketsSoldHint': 'che occupano un posto',
     'dashboard.grossRevenue': 'Incasso',
-    'dashboard.revenueHint': 'Al caricamento di questa pagina. La cifra non si muove quando qualcuno si iscrive.',
+    'dashboard.revenueHint':
+      'Al caricamento di questa pagina. La cifra non si muove quando qualcuno si iscrive.',
     'dashboard.recent': 'Check-in recenti',
     'dashboard.nobodyYet': 'Nessuno è ancora passato dalla porta.',
     'dashboard.loading': 'Caricamento del pannello…',
@@ -3137,7 +3150,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkout.payment.title': 'Paiement',
     'checkout.payment.cardNumber': 'Numéro de carte',
     'checkout.payment.cardholder': 'Nom sur la carte',
-    'checkout.payment.expiry': "Expiration (MM/AA)",
+    'checkout.payment.expiry': 'Expiration (MM/AA)',
     'checkout.payment.cvv': 'Cryptogramme',
     'checkout.payment.pay': 'Payer {total}',
     'checkout.payment.paying': 'Paiement en cours…',
@@ -3147,7 +3160,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'checkout.payment.error.cardNumber': "Ce numéro de carte n'est pas valide.",
     'checkout.payment.error.cardholder': 'Saisissez le nom inscrit sur la carte.',
     'checkout.payment.error.expiry': 'Saisissez une date de validité non expirée.',
-    'checkout.payment.error.cvv': 'Le cryptogramme est le nombre à trois ou quatre chiffres sur la carte.',
+    'checkout.payment.error.cvv':
+      'Le cryptogramme est le nombre à trois ou quatre chiffres sur la carte.',
     'checkout.payment.outcome.approved': 'Acceptée',
     'checkout.payment.outcome.declined': 'Refusée',
     'checkout.payment.outcome.expiredCard': 'Carte expirée',
@@ -3241,10 +3255,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.nationalIdNumber': "Numéro de pièce d'identité",
     'profile.notSet': 'Non renseigné',
     'profile.incomplete':
-      "Votre profil est incomplet. Terminez-le ci-dessous avant de vous inscrire à un événement.",
+      'Votre profil est incomplet. Terminez-le ci-dessous avant de vous inscrire à un événement.',
     'profile.choose': 'Choisir',
     'profile.attendeeDetailsLead':
-      "Requis avant de pouvoir vous inscrire à un événement, pour vous-même ou pour un ami.",
+      "La date de naissance et le genre sont requis avant de pouvoir vous inscrire à un événement, pour vous-même ou pour un ami. La nationalité et votre numéro de pièce d'identité ne sont demandés que par un événement qui les requiert.",
     'profile.nationalIdNumberKeepHint': 'Laissez vide pour conserver {current}',
     'profile.gender.Female': 'Femme',
     'profile.gender.Male': 'Homme',
@@ -3341,7 +3355,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Les inscriptions ne peuvent pas rester ouvertes après le début de l'événement.",
     'eventForm.capacityRequiredError': "Saisissez une capacité d'au moins 1.",
     'eventForm.price': 'Prix du billet (₺)',
-    'eventForm.priceError': "Saisissez un prix supérieur ou égal à 0. 0 signifie que l'événement est gratuit.",
+    'eventForm.priceError':
+      "Saisissez un prix supérieur ou égal à 0. 0 signifie que l'événement est gratuit.",
     'eventForm.priceHint': 'Les participants paient ce montant avant de recevoir leur billet.',
     'eventForm.priceFree': "Gratuit — les participants s'inscrivent sans payer.",
     'eventForm.formInvalid':
@@ -3450,7 +3465,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'eventDetail.backToEvents': '← Tous les événements',
     'eventDetail.loading': 'Chargement…',
-    'eventDetail.notFound': "Cet événement n'existe pas, ou il est encore un brouillon qui ne vous est pas visible.",
+    'eventDetail.notFound':
+      "Cet événement n'existe pas, ou il est encore un brouillon qui ne vous est pas visible.",
     'eventDetail.loadFailed': "L'événement n'a pas pu être chargé. Réessayez dans un instant.",
     'eventDetail.organisedBy': '{category} · organisé par {organizer}',
     'eventDetail.starts': 'Début',

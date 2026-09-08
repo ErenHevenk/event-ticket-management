@@ -2161,13 +2161,33 @@ nobody downstream asked for. Both enums are named to match those keys exactly, s
 stored here resolves on the chart without a translation table standing between them. Stored
 as strings, per ADR-0006.
 
-**`IsComplete` reads all four together, and there is no partial credit.** A profile with
-three of four set registers for nothing, the same as one with none set - `ProfileRules` is
-one pure predicate precisely so the handler, the frontend's own pre-flight check, and a test
-that never opens a database all agree on the same answer. The alternative - only requiring
-whichever fields *this* event's `AttendeeField` selection actually asks for - was rejected:
-it would make the same account's own completeness depend on which event it is registering
-for, which is a harder rule to explain to a participant than "finish your profile once."
+**`IsComplete` reads `DateOfBirth` and `Gender` together, and there is no partial credit
+between those two** - a profile with one set and not the other registers for nothing, the
+same as one with neither set. `ProfileRules` stays one pure predicate for this pair
+precisely so the handler and a test that never opens a database agree on the same answer.
+
+`Nationality` and `NationalIdNumber` are **not** part of `IsComplete` any more - this is
+ADR-0022's correction, not this ADR's original design. The first version of this paragraph
+read all four together and rejected a per-event check outright, on the reasoning that it
+would make the same account's own completeness depend on which event it is registering for.
+That reasoning still holds for `DateOfBirth` and `Gender`, which is why they stay here - but
+it was wrong to extend it to the other two, because ADR-0019 §5 already ruled that the ID
+number is asked for only when an event's own selection asks for it, and reading all four
+together in `IsComplete` violated that ruling for every event with a smaller selection, or
+none at all.
+
+Where they moved to is not a second read of the account, either. #78 landed between the two
+ADRs and changed what there is to check: registration now carries a fresh `AttendeeDetails`
+per attendee - the caller's own included - rather than only ever reading the caller's stored
+profile, because a friend has no profile to read. So `RegisterForEventCommandHandler` checks
+`Nationality`/`NationalIdNumber` against **what was submitted for that attendee**, against
+**that event's own `RequiredFields`**, not against the account at all. `AttendeeDetails`'
+own doc comment already said as much - "an event's own required-field set decides which of
+them registration actually asked for, and that is not known at this layer" - this is that
+check, one layer up, in the one place that has both the event's selection and the party being
+registered. The frontend's attendee form (`register-button.ts`) already asks for exactly
+this selection per attendee; this is the server-side check behind it, not a second source of
+truth for what to ask.
 
 **The national ID number is never returned in full.** `CurrentUserDto.FromUser` is the one
 place a `User` becomes the response shape, and it is where the last-four-digits mask is
@@ -2177,11 +2197,16 @@ missing value as "leave it as it is" rather than "clear it", since a client that
 receives the masked form has nothing genuine to round-trip back unedited the way it does for
 every other field on the same request.
 
-**The gate itself lives in `RegisterForEventCommandHandler`, checked before the event's row
-lock is taken.** It is a fact about the caller, not about the event or the seat count, so
+**The account-level gate lives in `RegisterForEventCommandHandler`, checked before the event's
+row lock is taken.** It is a fact about the caller, not about the event or the seat count, so
 there is nothing to gain by holding a lock while refusing it - and it is checked with a plain
 read, not `IRowLock`, because a profile finishing between the check and the insert is not a
 race anything downstream needs serialized against.
+
+The event-level check ADR-0022 added sits lower in the same handler, after the event (and its
+`RequiredFields`) has been loaded - it cannot run any earlier, since it needs to know what
+that event actually asks for. It is inside the row lock as a consequence of where the event
+load already sits, not because anything about it needs serializing either.
 
 ## ADR-0505 - The cart is a server-side wish list, and it is deliberately not a reservation
 
