@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslationService } from '../../../core/i18n/translation.service';
@@ -6,6 +5,7 @@ import { TicketApiService } from '../ticket-api.service';
 import { TicketListItem } from '../ticket.models';
 import { WaitlistApiService } from '../waitlist-api.service';
 import { WaitlistEntry } from '../waitlist.models';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /** One event, with every ticket the participant holds for it. */
 export interface EventTicketGroup {
@@ -50,7 +50,7 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
  */
 @Component({
   selector: 'app-my-tickets-page',
-  imports: [DatePipe, RouterLink],
+  imports: [LocalisedDatePipe, RouterLink],
   templateUrl: './my-tickets-page.html',
   styleUrl: './my-tickets-page.scss',
 })
