@@ -10,6 +10,12 @@ public sealed record TicketDetailsDto(
     DateTimeOffset EventStartDate,
     string EventCategory,
 
+    /// <summary>
+    /// The category's slug, or null for one an Admin typed. The reveal scene keys on this
+    /// rather than on the name, which is translated on screen (ADR-0208).
+    /// </summary>
+    string? EventCategorySlug,
+
     /// <summary>Where to go. The name is what people navigate by; the address is what they paste into a map.</summary>
     string VenueName,
     string VenueAddress,

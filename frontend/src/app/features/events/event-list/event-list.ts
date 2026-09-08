@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -21,8 +21,9 @@ import {
 } from '../../categories/categories.models';
 import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
-import { EventListItem } from '../events.models';
+import { EventListItem, eventPriceLabel } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * The public event list: search, category filter, paging.
@@ -33,7 +34,7 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })
@@ -64,6 +65,10 @@ export class EventList {
   /** The card reads the same label as the tile that led to it (ADR-0208). */
   protected readonly eventCategoryLabel = (event: EventListItem) =>
     eventCategoryLabel(this.i18n, event);
+
+  /** Free rather than a formatted zero, and the same answer the detail gives. */
+  protected readonly priceLabel = (event: EventListItem) =>
+    eventPriceLabel(this.i18n, event.price);
   protected readonly cities = signal<string[]>([]);
   protected readonly categoryId = signal(this.initialParams.get('categoryId') ?? '');
   protected readonly city = signal(this.initialParams.get('city') ?? '');

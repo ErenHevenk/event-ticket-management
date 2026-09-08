@@ -64,7 +64,8 @@
 
         <p class="mine__meta">
           {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} ·
-          {{ i18n.t('organizerEvents.venueCapacity', { venue: event.venueName, capacity: event.capacity }) }}
+          {{ i18n.t('organizerEvents.venueCapacity', { venue: event.venueName, capacity: event.capacity }) }} ·
+          {{ priceLabel(event) }}
         </p>
 
         @if (event.rejectionReason; as reason) {

@@ -1,8 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { DEFAULT_LANGUAGE, Language, isLanguage } from './languages';
+import { Language, readStoredLanguage, writeStoredLanguage } from './languages';
 import { TRANSLATIONS } from './translations';
-
-const STORAGE_KEY = 'eventticket.language';
 
 /**
  * The active language, and the lookup every translated screen reads from. A screen stores
@@ -12,7 +10,7 @@ const STORAGE_KEY = 'eventticket.language';
  */
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
-  readonly language = signal<Language>(readStoredLanguage() ?? DEFAULT_LANGUAGE);
+  readonly language = signal<Language>(readStoredLanguage());
 
   constructor() {
     document.documentElement.lang = this.language();
@@ -40,23 +38,5 @@ export class TranslationService {
     return template.replace(/\{(\w+)\}/g, (match, name) =>
       name in params ? String(params[name]) : match,
     );
-  }
-}
-
-function readStoredLanguage(): Language | null {
-  try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return value && isLanguage(value) ? value : null;
-  } catch {
-    // Private browsing, or storage disabled outright - English is a fine default either way.
-    return null;
-  }
-}
-
-function writeStoredLanguage(language: Language): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, language);
-  } catch {
-    // Not being able to remember the choice is not a reason to fail the change itself.
   }
 }

@@ -620,6 +620,67 @@ load and says so (Intern 4) - the same question ADR-0019 left open for the distr
 **Answered in #109: page load, same as the pies.** `GET /api/events/{id}/dashboard/revenue` is
 a separate HTTP load; `DashboardUpdated` stays door counters.
 
+## ADR-0021 - Suite sizes are not written down
+
+**Status:** accepted
+
+The number of tests in each suite lived in three lines - `ROADMAP.md` twice and
+`docs/TESTING.md` once. They are gone. The prose now says to run the suites.
+
+### Why a count in a document is worse than no count
+
+It was the only number in the repository that nothing verified, and it was wrong more often
+than it was right. Every pull request that adds a test has to update it, so every *other* open
+pull request then conflicts on exactly those lines. Over one day the Angular figure went
+211 → 228 → 230 → 234 → 236 → 246 → 263 → 273, several of those wrong when written because two
+branches were open at once. #63, #66, #67 and #70 each paid a merge cycle for it. **No pull
+request that day conflicted on code.**
+
+The cost is not the editing. It is that a conflict on a line with one obvious resolution trains
+everybody to resolve it fast and without thinking, and "take whichever side" is precisely how a
+wrong number lands - which is how the figure was once 17 behind before anyone recounted. On #94
+a parallel merge kept `develop`'s side and shipped `492/339` for a suite of `521/353`. It also
+spends the pre-PR "merge `develop` and let CI re-run" (ADR-0018) on bookkeeping rather than on
+the semantic conflicts it exists to catch.
+
+**The state at the moment this was written makes the case better than the argument does.**
+`ROADMAP.md` claimed 521 and 355; `docs/TESTING.md` claimed 575 and 397; the suites actually
+ran 575 and 399. Three documents, four numbers, one of them right - and none of them able to
+disagree out loud.
+
+### What replaces it
+
+```
+dotnet test                 # the backend
+cd frontend && npm test     # the Angular screens
+```
+
+Thirty seconds, and the answer is true rather than as-of-some-merge. CI runs both on every pull
+request, so a reviewer already sees them pass without either of us writing a figure down.
+
+### The two options not taken
+
+**Print the counts into the CI job summary.** Not rejected on the merits - it is strictly
+better than prose and nobody would have to maintain it. It is simply not needed to close the
+problem, and this ADR is about deleting a liability rather than building a feature. Worth doing
+if anyone wants the number one click away.
+
+**Make CI parse the numbers out of the documents and fail on a mismatch.** Rejected. It ends
+the silent drift and makes everything else worse: every test-adding pull request becomes a
+required documentation edit, and every one of those five conflicts on #91/#94 would have become
+a hard CI failure as well. It fixes accuracy by making the conflicts mandatory.
+
+### What is not covered by this
+
+Measurements stay written down. The two-column race tables in `docs/TESTING.md` are evidence of
+a specific run - "8 of 8 clean, 5 of 6 double-booked" is a finding, not a live figure, and it
+does not go stale when somebody adds a test. The rule is narrow: **a number that changes
+whenever anybody writes a test does not belong in a document.**
+
+Decided in #73, with @ziyaberkalas and @emirkanktk both arriving at the same option from their
+own merge cycles. The sentence keeps the stack and the split, which is what it was actually
+good for - @ziyaberkalas's refinement.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -1111,6 +1172,54 @@ and once they do, the vocabulary can be renamed freely in any language.
 **What this does not do.** It does not give Admin-created categories translations, deliberately.
 They show as typed, in one language, and that is the correct behaviour for data somebody chose
 rather than a limitation to fix later.
+
+## ADR-0209 - Dates follow the language through a pipe, not through LOCALE_ID alone
+
+**Status:** accepted
+
+A page translated into German down to the last label still read `Wednesday 16 September 2026`.
+`LOCALE_ID` and `registerLocaleData` appeared nowhere in the application, so Angular's `date`
+pipe formatted in the locale it compiles with, and every one of the sixteen date bindings on
+nine screens was English whatever the reader had chosen.
+
+`LOCALE_ID` on its own does not fix it. It is resolved once while the application is being
+built and cannot follow a signal, so it can only ever be right for the language that was
+stored when the page loaded. Making it right after a switch means reloading the page - and
+this application's whole i18n design is that it does not have to. `TranslationService` keeps
+the language in a signal and screens store keys rather than resolved text precisely so that a
+message already on screen re-translates itself; a date that stayed English until a reload
+would be the one thing on the page that did not move, which is worse than today's honest
+consistency of everything being English.
+
+**So both, for different jobs.**
+
+`LocalisedDatePipe` is declared as `date` and formats with the locale for the **current**
+language signal. Taking Angular's pipe name is the point: sixteen bindings across four owners
+already say `| date: 'EEE d MMM y'`, none of them is wrong, and the fix belongs behind the
+name rather than in nine other people's templates. A component says which pipe it means in its
+`imports`, the signature is Angular's, and it delegates to `formatDate`, so a template reads
+and behaves the same apart from the locale. It is impure because a pure pipe caches its first
+answer and is never asked again; it memoises its own last result, so the repeated call is a
+string comparison.
+
+`LOCALE_ID` is still provided, from the stored language, because it covers what the pipe does
+not: the three `| number` bindings on the feedback and report screens - a 4.5 rating reads
+`4,5` in Turkish - and the `DatePipe` `staff-check-in` injects directly. Those follow the
+switch only on the next load, which is the accepted cost for a rating's decimal separator and
+for a `HH:mm:ss` stamp that has no locale-dependent words in it at all.
+
+**Two alternatives were weighed and dropped.** Reloading on a language change makes one
+mechanism do everything, and loses whatever an organizer had half-typed into the event form.
+Renaming the pipe to `localDate` avoids shadowing Angular's name, at the price of editing
+sixteen bindings in templates belonging to four people - more churn in other modules, for a
+reader who would have to learn the new name anyway.
+
+**English is `en-GB`.** Every explicit format in the app is day-first (`EEEE d MMMM y`), so the
+two named formats should be too: `longDate` on the profile and `medium` on my-tickets read
+`16 September 2026` rather than `September 16, 2026` next to rows already reading the former.
+`en-GB` has to be registered like the rest - Angular resolves an unregistered `en-GB` to its
+built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
+an error anybody would see.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
