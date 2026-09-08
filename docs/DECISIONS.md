@@ -425,12 +425,35 @@ that should have had two, and no amount of tidying afterwards recovers what the 
 That is a real answer rather than an absent one, it charts as its own slice, and it means
 declining is not the same as an event failing to collect the field.
 
-**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
-Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+**Nationality** is a fixed list of the nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, France, matching `languages.ts` - **plus `Other`**.
 
-`Other` is not padding. Without it a French participant cannot select a nationality at all, so
-an event that requires the field becomes an event they cannot register for - which turns a
-presentation choice into a wall in front of a paying attendee. It charts as one slice.
+`Other` is not padding. Without it a participant whose nationality is outside the list cannot
+select one at all, so an event that requires the field becomes an event they cannot register
+for - which turns a presentation choice into a wall in front of a paying attendee. It charts
+as one slice.
+
+#### Amendment, 2026-09-07: France, and what the rule actually binds to
+
+This section originally named **five** nationalities and used *"a French participant"* as its
+example of somebody the list does not cover. French was added as the sixth language the same
+week, which made the paragraph contradict itself: the rule says the list matches `languages.ts`,
+and by that rule France had become a member while the prose still held it up as the outsider.
+
+**The list is defined by `languages.ts`, not by a count.** That is the half worth keeping,
+because it is the version that stays correct without anyone remembering to come back to it -
+the failure this amendment exists to fix was nobody noticing that adding a language silently
+changed a different rule. The alternative considered and rejected was to decouple the two and
+declare a fixed six: cheaper today, but it re-creates the same trap for the seventh language.
+
+So: **adding a language means adding its nationality, in the same order, in the same change.**
+`AttendeeDistributionAggregator.NationalityOrder` and the `dashboard.slice.*` keys are both
+part of that change. `AttendeeDistributionAggregatorTests` asserts the whole vocabulary and its
+order rather than any one member, so a language added without its nationality fails there.
+
+Settled while the picker did not exist yet. Once a profile field, a registration control and a
+snapshot column all carry the vocabulary, changing it is a migration over rows that already
+mean something, so this was the cheap moment and it was taken deliberately rather than left.
 
 ### 5. The identity number is collected only when asked for, and masked when returned
 

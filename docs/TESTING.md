@@ -503,6 +503,32 @@ Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on
 not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
 or restore from a copy.
 
+## A vocabulary shared by two sides needs a guard on each
+
+`AttendeeDistributionAggregator`'s nationality list and the frontend's `dashboard.slice.*`
+labels are the same vocabulary written twice, and ADR-0019 binds both of them to a third thing:
+`languages.ts`. Nothing connected the three, and it had already come apart - French shipped as
+the sixth language while the vocabulary still held five, so every French participant would have
+charted as `Other`.
+
+Neither side can be guarded from the other, so both are guarded separately and the specs point
+at each other:
+
+- **Backend**: `The_vocabulary_is_the_six_languages_in_order_plus_Other` asserts the whole list
+  *and its order*, not membership. Removing France from `NationalityOrder` turns it and one
+  other test red; moving France one position turns **only** this one red, which is the check
+  that earns the order half its place - a membership assertion passes a wrongly-ordered list.
+- **Frontend**: `distribution-slice-labels.spec.ts` derives the nationalities from `Language`
+  through a `Record<Language, string>`. Deleting the Turkish `France` label fails it with
+  `tr is missing: France`. Deleting the `fr` entry from the map does not fail the test - it
+  **fails the build**, `TS2741: Property 'fr' is missing`, which was checked with
+  `npx tsc --noEmit -p tsconfig.spec.json` rather than assumed.
+
+The frontend key is built by an expression (`'dashboard.slice.' + slice.key`), so no check that
+reads templates for literal keys can see it and the pie renders happily with the key as a legend
+entry - the same failure `event-status-labels.spec.ts` was written for, which is why it has the
+same shape.
+
 ## Mutations tried on the cart
 
 Three of the cart's assertions would sit green forever if the code stopped meaning them, so each

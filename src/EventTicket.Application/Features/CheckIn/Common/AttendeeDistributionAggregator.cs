@@ -18,6 +18,7 @@ public static class AttendeeDistributionAggregator
     public const string NationalityDeutschland = "Deutschland";
     public const string NationalityRussia = "Russia";
     public const string NationalityItalia = "Italia";
+    public const string NationalityFrance = "France";
     public const string NationalityOther = "Other";
 
     public const string AgeUnder18 = "Under18";
@@ -51,6 +52,7 @@ public static class AttendeeDistributionAggregator
         NationalityDeutschland,
         NationalityRussia,
         NationalityItalia,
+        NationalityFrance,
         NationalityOther
     ];
 
@@ -213,6 +215,7 @@ public static class AttendeeDistributionAggregator
         NationalityDeutschland => "Deutschland",
         NationalityRussia => "Россия",
         NationalityItalia => "Italia",
+        NationalityFrance => "France",
         NationalityOther => "Other",
         _ => key
     };
