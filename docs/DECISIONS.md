@@ -1339,9 +1339,22 @@ and a constraint that does not constrain.
 
 ## ADR-0211 - A map fills the venue address in, and is never the thing that fills it
 
-**Status:** proposed - **the dependency call is the lead's** (#68). Nothing in this ADR is
-implemented; it is the written form of what picking it up would mean, so the decision can be
-made on something concrete rather than on "a map, probably Leaflet".
+**Status:** rejected - 2026-09-08, ruled by the lead on #141. **The map is not being built**,
+and nothing in this ADR is implemented.
+
+The reasoning is scope, not merit. Every minimum delivery criterion is done; the map is in
+neither the brief nor the bonus list; and week four is tests, error scenarios, polish and the
+demo. A map is the one feature whose failure modes are all demo-visible and none of them ours -
+a CSP line nobody added, a tile host having a bad afternoon, Nominatim rate-limiting the room's
+shared IP on the third pin drop. Each of those is a grey rectangle on a screen somebody is
+presenting, and that is not a risk worth taking in the last week to replace a field that works.
+
+**Kept rather than deleted**, because the defect it was aimed at is still there: `Address` is
+free text with nothing checking it, and the next person to notice that should find this answer
+rather than start the question again. Two parts survive the rejection on their own merits, and
+both are rulings here rather than open questions - **the province rule** below, which is the
+right answer for any future source of a city value and not only for a map, and **the proxy
+condition**, which is what a revisit inherits rather than something for it to re-decide.
 
 ### The problem, which is not prettiness
 
@@ -1361,7 +1374,9 @@ User-Agent and rate limiting instead, which are things this codebase can honour.
 
 ### The province the geocoder returns is a suggestion, not an answer
 
-This is the ruling the rest of the feature hangs off.
+This is the ruling the rest of the feature hung off, and it is the part that **outlives the
+rejection**: it is about what may be written into `venues.city`, not about maps. Any future
+source of a city value - an import, a bulk upload, a different geocoder - inherits it.
 
 Reverse geocoding answers with whatever the data has: `İstanbul`, `Istanbul Province`,
 `İstanbul İli`, or a region rather than a province. Only some of those are values
@@ -1398,15 +1413,27 @@ fighting a map that keeps overwriting them.
 
 ### What this needs that is not code
 
-- **CSP.** Tiles are images from a third-party host and Nominatim is an XHR to another. Both
-  have to be allowed explicitly, and a map that renders grey because nobody did is the failure
-  to expect.
-- **The frontend calls Nominatim directly**, and that deserves saying out loud because it sits
-  against ADR-0009, where the browser never talks to the assist provider. The reasoning there
-  was the key: the prompt is built server-side so a secret never reaches the browser. There is
-  no key here, so the rule's *reason* does not apply - but the rule's *shape* does, and if the
-  team would rather proxy it, that is a backend endpoint and a rate limiter and should be
-  decided now rather than after the code exists.
+- **CSP.** Tiles are images loaded from a third-party host and have to be allowed explicitly; a
+  map that renders grey because nobody added the line is the failure to expect. Geocoding does
+  not appear here, because of the ruling below - proxied through our own backend, it is a
+  same-origin XHR and needs no third-party allowance.
+- **Nominatim is called from the backend, not from the browser.** Recorded as the ruling, so a
+  revisit does not inherit browser-direct by default merely because the first draft leaned that
+  way.
+
+  **Not because of ADR-0009**, and the first draft of this ADR got that wrong. ADR-0009 is
+  narrower than "third-party calls go through the backend" - it is *the prompt is built
+  server-side and never accepted from the browser*, and its reasoning is our key and our bill.
+  Neither carries here: Nominatim needs no key and charges nobody. Two reasons carry on their
+  own merits instead, and they are the ones to keep:
+
+  - **Nominatim's usage policy** asks for an identifying User-Agent and no more than one
+    request per second. A browser can honestly promise neither - the User-Agent is the
+    browser's own, and a limit spread across however many tabs are open is not a limit anyone
+    is keeping. One server can keep both.
+  - **A browser-direct call sends every admin's IP address to a third party** as a side effect
+    of typing an address. Proxying makes that one server's address instead of one per person.
+    That is a thing to decide deliberately rather than to acquire by default.
 
 ### Deliberately not decided here
 
