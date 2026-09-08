@@ -1,75 +1,93 @@
 @if (current(); as chart) {
   <section class="dist" [attr.aria-label]="i18n.t('dashboard.distLabel')">
-    <header class="dist__head">
-      <div>
-        <h2>{{ chartTitle(chart) }}</h2>
-        <p class="dist__lead">{{ i18n.t('dashboard.distLead') }}</p>
-      </div>
-      @if (pageable()) {
-        <div class="dist__pager">
-          <button
-            class="button"
-            type="button"
-            (click)="previous()"
-            [attr.aria-label]="i18n.t('dashboard.previousChart')">
-            {{ i18n.t('dashboard.previous') }}
-          </button>
-          <span class="dist__page">{{ i18n.t('dashboard.pageOf', { current: index() + 1, total: charts().length }) }}</span>
-          <button
-            class="button"
-            type="button"
-            (click)="next()"
-            [attr.aria-label]="i18n.t('dashboard.nextChart')">
-            {{ i18n.t('dashboard.next') }}
-          </button>
-        </div>
-      }
+    <!-- Centered Header -->
+    <header class="dist__header">
+      <h2 class="dist__title">{{ chartTitle(chart) }}</h2>
+      <p class="dist__subtitle">{{ i18n.t('dashboard.distLead') }}</p>
     </header>
 
     @if (wedges().length === 0) {
       <p class="note">{{ i18n.t('dashboard.nobodyRegistered') }}</p>
     } @else {
-      <div class="dist__body">
-        <svg class="dist__pie" viewBox="0 0 100 100" role="img" [attr.aria-label]="chartTitle(chart)">
-          <defs>
-            <pattern id="dist-hatch-0" width="6" height="6" patternUnits="userSpaceOnUse">
-              <rect width="6" height="6" class="dist__fill dist__fill--0" />
-            </pattern>
-            <pattern id="dist-hatch-1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="6" height="6" class="dist__fill dist__fill--1" />
-              <line x1="0" y1="0" x2="0" y2="6" class="dist__hatch" />
-            </pattern>
-            <pattern id="dist-hatch-2" width="6" height="6" patternUnits="userSpaceOnUse">
-              <rect width="6" height="6" class="dist__fill dist__fill--2" />
-              <circle cx="2" cy="2" r="1" class="dist__dot" />
-            </pattern>
-            <pattern id="dist-hatch-3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-              <rect width="6" height="6" class="dist__fill dist__fill--3" />
-              <line x1="0" y1="0" x2="0" y2="6" class="dist__hatch" />
-            </pattern>
-            <pattern id="dist-hatch-4" width="8" height="8" patternUnits="userSpaceOnUse">
-              <rect width="8" height="8" class="dist__fill dist__fill--4" />
-              <path d="M0 8 L8 0 M-2 2 L2 -2 M6 10 L10 6" class="dist__hatch" />
-            </pattern>
-            <pattern id="dist-hatch-5" width="6" height="6" patternUnits="userSpaceOnUse">
-              <rect width="6" height="6" class="dist__fill dist__fill--5" />
-              <line x1="0" y1="3" x2="6" y2="3" class="dist__hatch" />
-            </pattern>
-          </defs>
-          @for (wedge of wedges(); track wedge.key) {
-            <path [attr.d]="wedge.d" [attr.fill]="'url(#dist-hatch-' + wedge.hatch + ')'" class="dist__wedge" />
-          }
-        </svg>
-        <ul class="dist__legend">
-          @for (slice of chart.slices; track slice.key; let i = $index) {
-            <li>
-              <span class="dist__swatch" [class]="'dist__swatch--' + (i % 6)"></span>
-              <span class="dist__label">{{ sliceLabel(slice) }}</span>
-              <span class="dist__count">{{ slice.count }} · {{ percent(slice.count) }}</span>
-            </li>
-          }
-        </ul>
+      <div class="dist__content">
+        <!-- Left Arrow -->
+        @if (pageable()) {
+          <button
+            class="dist__arrow dist__arrow--left"
+            type="button"
+            (click)="previous()"
+            [attr.aria-label]="i18n.t('dashboard.previousChart')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+          </button>
+        }
+
+        <!-- Chart Container -->
+        <div class="dist__chart-container">
+          <svg class="dist__pie" viewBox="0 0 100 100" role="img" [attr.aria-label]="chartTitle(chart)">
+            <defs>
+              <pattern id="dist-hatch-0" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" class="dist__fill dist__fill--0" />
+              </pattern>
+              <pattern id="dist-hatch-1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="6" height="6" class="dist__fill dist__fill--1" />
+                <line x1="0" y1="0" x2="0" y2="6" class="dist__hatch" />
+              </pattern>
+              <pattern id="dist-hatch-2" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" class="dist__fill dist__fill--2" />
+                <circle cx="2" cy="2" r="1" class="dist__dot" />
+              </pattern>
+              <pattern id="dist-hatch-3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" class="dist__fill dist__fill--3" />
+                <line x1="0" y1="0" x2="0" y2="6" class="dist__hatch" />
+              </pattern>
+              <pattern id="dist-hatch-4" width="8" height="8" patternUnits="userSpaceOnUse">
+                <rect width="8" height="8" class="dist__fill dist__fill--4" />
+                <path d="M0 8 L8 0 M-2 2 L2 -2 M6 10 L10 6" class="dist__hatch" />
+              </pattern>
+              <pattern id="dist-hatch-5" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" class="dist__fill dist__fill--5" />
+                <line x1="0" y1="3" x2="6" y2="3" class="dist__hatch" />
+              </pattern>
+            </defs>
+            @for (wedge of wedges(); track wedge.key) {
+              <path [attr.d]="wedge.d" [attr.fill]="'url(#dist-hatch-' + wedge.hatch + ')'" class="dist__wedge" />
+            }
+          </svg>
+          
+          <!-- Legend below the chart -->
+          <ul class="dist__legend">
+            @for (slice of chart.slices; track slice.key; let i = $index) {
+              <li>
+                <span class="dist__swatch" [class]="'dist__swatch--' + (i % 6)"></span>
+                <span class="dist__label">{{ sliceLabel(slice) }}</span>
+                <span class="dist__count">{{ slice.count }} · {{ percent(slice.count) }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <!-- Right Arrow -->
+        @if (pageable()) {
+          <button
+            class="dist__arrow dist__arrow--right"
+            type="button"
+            (click)="next()"
+            [attr.aria-label]="i18n.t('dashboard.nextChart')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </button>
+        }
       </div>
+
+      <!-- Page indicator centered below -->
+      @if (pageable()) {
+        <div class="dist__page-indicator">
+          <span>{{ i18n.t('dashboard.pageOf', { current: index() + 1, total: charts().length }) }}</span>
+        </div>
+      }
     }
   </section>
 }
