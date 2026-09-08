@@ -32,12 +32,23 @@ describe('TranslationService', () => {
     expect(TestBed.inject(TranslationService).language()).toBe('en');
   });
 
-  it('resolves a key in the chosen language', () => {
+  it('resolves a key in the chosen language', async () => {
     const service = TestBed.inject(TranslationService);
 
-    service.setLanguage('de');
+    await service.setLanguage('de');
 
     expect(service.t('header.signIn')).toBe('Anmelden');
+  });
+
+  it('reads through to English the instant the language changes, before the chunk lands', () => {
+    // setLanguage kicks off the dynamic import but does not wait for it - the point of #133 is
+    // that a language's dictionary is not sitting in memory already. Nothing should render blank
+    // or show a raw key while that import is in flight, so it reads as English for a moment.
+    const service = TestBed.inject(TranslationService);
+
+    void service.setLanguage('de');
+
+    expect(service.t('header.signIn')).toBe('Sign in');
   });
 
   it('falls back to English for a key a language has not translated', () => {
@@ -71,14 +82,14 @@ describe('TranslationService', () => {
     expect(service.t('home.welcome', {})).toBe('Welcome back, {name}');
   });
 
-  it('a message already resolved in one language re-resolves in the next', () => {
+  it('a message already resolved in one language re-resolves in the next', async () => {
     // This is the point of storing keys rather than resolved text in a signal: a message
     // already on screen has to translate itself when the language changes under it.
     const service = TestBed.inject(TranslationService);
     const key = 'signIn.errorGeneric';
 
     const inEnglish = service.t(key);
-    service.setLanguage('it');
+    await service.setLanguage('it');
     const inItalian = service.t(key);
 
     expect(inEnglish).not.toBe(inItalian);

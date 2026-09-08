@@ -139,6 +139,7 @@ describe('LiveDashboard', () => {
     await fixture.whenStable();
     TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(text()).toContain('Doluluk');
     expect(text()).toContain('kapasiteye göre giriş yapanlar');

@@ -94,6 +94,7 @@ describe('StaffCheckIn', () => {
   it('renders the door copy in the chosen language', async () => {
     TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(text()).toContain('Giriş kontrolü');
     expect(text()).toContain('Bilet QR kodunu tarayın');

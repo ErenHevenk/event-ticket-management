@@ -3,7 +3,7 @@ import { UserRole } from '../auth/user-role';
 import { AttendeeField } from '../../features/events/events.models';
 import { CATEGORY_SLUGS } from '../../features/categories/categories.models';
 import { LANGUAGES } from './languages';
-import { TRANSLATIONS } from './translations';
+import { ALL_TRANSLATIONS } from './translations/all-languages';
 
 /**
  * The rest of the vocabularies whose label keys are built by an expression rather than
@@ -64,7 +64,7 @@ describe('labels for keys built by expression', () => {
       it.each(LANGUAGES.map((language) => language.code))(
         '%s has a label for every member',
         (code) => {
-          const missing = members.filter((member) => !TRANSLATIONS[code][`${prefix}.${member}`]);
+          const missing = members.filter((member) => !ALL_TRANSLATIONS[code][`${prefix}.${member}`]);
 
           expect(missing, `${code} is missing: ${missing.join(', ')}`).toEqual([]);
         },
@@ -74,7 +74,7 @@ describe('labels for keys built by expression', () => {
         // English is the fallback, so a member missing there has nothing behind it and the
         // key itself reaches the screen. That is the failure this guard is named after.
         for (const member of members) {
-          const label = TRANSLATIONS.en[`${prefix}.${member}`];
+          const label = ALL_TRANSLATIONS.en[`${prefix}.${member}`];
 
           expect(label, `en is missing ${prefix}.${member}`).toBeTruthy();
           expect(label).not.toContain(`${prefix}.`);

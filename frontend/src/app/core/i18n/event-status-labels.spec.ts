@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventStatus } from '../../features/events/events.models';
 import { LANGUAGES } from './languages';
-import { TRANSLATIONS } from './translations';
+import { ALL_TRANSLATIONS } from './translations/all-languages';
 
 /**
  * Every event status has a label, in every language.
@@ -32,7 +32,7 @@ describe('event status labels', () => {
   const statuses = Object.keys(EVERY_STATUS) as EventStatus[];
 
   it.each(LANGUAGES.map((language) => language.code))('%s has a label for every status', (code) => {
-    const missing = statuses.filter((status) => !TRANSLATIONS[code][`eventStatus.${status}`]);
+    const missing = statuses.filter((status) => !ALL_TRANSLATIONS[code][`eventStatus.${status}`]);
 
     expect(missing, `${code} is missing: ${missing.join(', ')}`).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe('event status labels', () => {
     // The fallback is English, so a status missing there has nothing behind it and the key
     // itself reaches the screen. That is the failure this suite is named after.
     for (const status of statuses) {
-      const label = TRANSLATIONS.en[`eventStatus.${status}`];
+      const label = ALL_TRANSLATIONS.en[`eventStatus.${status}`];
 
       expect(label).toBeTruthy();
       expect(label).not.toContain('eventStatus.');
