@@ -81,7 +81,13 @@
   font-size: 0.88rem;
   padding: 0.7rem 1rem;
   border: none;
-  background: transparent;
+  // Not `transparent`: the closed control still looks the same, sitting on
+  // .events__filters' own surface colour, but a <select>'s open list is a
+  // separate native surface that does not inherit "transparent" from here -
+  // it falls back to the OS's own white, and dark-theme text on that white
+  // is nearly unreadable. An explicit colour needs an explicit background
+  // to open a list against, in both themes.
+  background-color: var(--colour-surface);
   color: var(--colour-text);
   cursor: pointer;
 }
