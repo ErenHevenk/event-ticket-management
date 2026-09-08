@@ -19,6 +19,10 @@ const ACTIVE_TICKET: TicketDetails = {
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
   eventCategory: 'Software',
+  // Software is one of the founding rows: it has events, so ADR-0208's migration kept it and
+  // it carries no slug. The scene tests below therefore exercise the name-matching path, which
+  // is the one an Admin-typed category still takes.
+  eventCategorySlug: null,
   venueName: 'Main Auditorium',
   venueAddress: 'Teknopark Istanbul, Pendik',
   venueCity: 'Istanbul',
@@ -240,6 +244,18 @@ describe('TicketDetailPage', () => {
     it('picks a different scene for a different category', async () => {
       await createFor(TICKET_ID);
       http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, eventCategory: 'Music' });
+      await fixture.whenStable();
+
+      expect(intro()?.className).toContain('ticket-intro--music');
+    });
+
+    it('takes the scene from the slug, not the translated name', async () => {
+      // ADR-0208 end to end: a Turkish participant's ticket says Konser, and the scene behind
+      // it is still the concert one. Matching on the name would have missed it.
+      await createFor(TICKET_ID);
+      http
+        .expectOne(TICKET_URL)
+        .flush({ ...ACTIVE_TICKET, eventCategory: 'Konser', eventCategorySlug: 'concert' });
       await fixture.whenStable();
 
       expect(intro()?.className).toContain('ticket-intro--music');

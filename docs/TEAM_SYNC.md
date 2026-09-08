@@ -118,8 +118,10 @@ the break appears only once they are on the same branch.
   change. `docs/API_CONTRACTS.md` for an endpoint, `docs/DATA_MODEL.md` for a table,
   `docs/SIGNALR_CONTRACTS.md` for an event.
 - No secrets, no connection strings, no machine-specific paths.
-- The database is back where you found it: 4 categories, 2 venues, and 0 events, tickets and
-  feedbacks. Clean up whatever you inserted while probing.
+- The database is back where you found it: **whatever `DatabaseSeeder` puts there**, and 0
+  events, tickets and feedbacks. Clean up whatever you inserted while probing. This said
+  "4 categories" until #116 shipped ten and nobody noticed the line - the seeder is the
+  answer, not a number here, for the same reason ADR-0021 gives about the suite sizes.
   This used to say "5 users" as well. It cannot any more - now that `/sign-up` works, a
   colleague trying the app leaves an account behind, and that is not something to clean up.
   What the check is for is what *you* left behind.

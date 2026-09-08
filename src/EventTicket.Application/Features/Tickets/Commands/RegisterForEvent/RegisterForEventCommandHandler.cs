@@ -143,6 +143,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Title,
                 @event.StartDate,
                 @event.Category!.Name,
+                @event.Category!.Slug,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
                 @event.Venue!.City,
