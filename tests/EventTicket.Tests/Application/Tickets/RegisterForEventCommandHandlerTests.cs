@@ -96,6 +96,10 @@ public class RegisterForEventCommandHandlerTests
             "This event also asks for a nationality for this registration. Add it before registering.",
             exception.Message);
         Assert.Equal(TicketErrorCodes.MissingRequiredAttendeeField, exception.ErrorCode);
+        // Unlike the profile gate above, this refusal is about a specific event's own
+        // selection - ziyaberkalas's condition on #134: a caller juggling several lines (a
+        // cart, eventually) needs the id to know which one to ask about.
+        Assert.Equal(EventId, exception.Extensions["eventId"]);
         Assert.Empty(context.Tickets);
     }
 
@@ -604,6 +608,14 @@ public class RegisterForEventCommandHandlerTests
 
             ("already at the personal cap", () => RefusalFrom(
                 AtThePersonalCap(),
+                [Attendee("A")])),
+
+            // ADR-0022's own refusal, not the profile gate's: this one is about which event
+            // asked for the field, so it must carry an id the same as the other four - the
+            // profile gate's own case below is the one that must not.
+            ("this event asks for a nationality the attendee lacks", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+                    requiredFields: [AttendeeField.Nationality]),
                 [Attendee("A")])),
         };
 
