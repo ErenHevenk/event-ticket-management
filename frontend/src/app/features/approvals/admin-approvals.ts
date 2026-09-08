@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../core/api/paged-result';
@@ -14,6 +14,7 @@ import { TranslationService } from '../../core/i18n/translation.service';
 import { EventsApiService } from '../events/events-api.service';
 import { EventDetail, MAX_REJECTION_REASON_LENGTH } from '../events/events.models';
 import { EventStatusBadge } from '../events/event-status-badge/event-status-badge';
+import { LocalisedDatePipe } from '../../core/i18n/localised-date.pipe';
 
 /**
  * The Admin queue: what is waiting, who submitted it, and approve or send back without
@@ -22,7 +23,7 @@ import { EventStatusBadge } from '../events/event-status-badge/event-status-badg
 @Component({
   selector: 'app-admin-approvals',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, RouterLink, EventStatusBadge],
   templateUrl: './admin-approvals.html',
   styleUrl: './admin-approvals.scss',
 })

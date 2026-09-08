@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -25,6 +25,7 @@ import { VenuesApiService } from '../../venues/venues-api.service';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem, eventPriceLabel } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * The public event list: search, category filter, paging.
@@ -35,7 +36,7 @@ import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })

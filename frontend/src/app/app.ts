@@ -132,7 +132,16 @@ export class App {
 
       this.venuesApi.list().subscribe({
         next: (result) =>
-          this.cities.set([...new Set(result.items.map((venue) => venue.city))].sort()),
+          // Turkish collation, not a bare sort: Ç and İ sit past Z in Unicode, so code-point
+          // order put Çanakkale and İstanbul below Zonguldak - at the bottom of the panel.
+          // The same one-line fix the /events filter needed, and here so the two agree
+          // (ADR-0210). The values themselves are canonical already: venues.city is a
+          // foreign key into the 81 now.
+          this.cities.set(
+            [...new Set(result.items.map((venue) => venue.city))].sort((a, b) =>
+              a.localeCompare(b, 'tr'),
+            ),
+          ),
         error: () => this.cities.set([]),
       });
     });
