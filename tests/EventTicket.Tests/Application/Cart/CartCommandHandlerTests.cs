@@ -20,6 +20,9 @@ public class CartCommandHandlerTests
     private static readonly Guid EventId = Guid.CreateVersion7();
     private static readonly Guid SecondEventId = Guid.CreateVersion7();
 
+    private const decimal EventPrice = 150.00m;
+    private const decimal SecondEventPrice = 80.50m;
+
     [Fact]
     public async Task Adding_an_event_puts_one_line_in_the_cart()
     {
@@ -234,7 +237,105 @@ public class CartCommandHandlerTests
         Assert.Equal(0, cart.TotalQuantity);
     }
 
+    [Fact]
+    public async Task A_line_reports_the_unit_price_and_what_the_line_comes_to()
+    {
+        await using var context = Arrange();
+
+        var cart = await Add(context, EventId, 2);
+
+        var line = Assert.Single(cart.Lines);
+        Assert.Equal(EventPrice, line.UnitPrice);
+        Assert.Equal(300.00m, line.LineTotal);
+    }
+
+    [Fact]
+    public async Task The_cart_total_is_the_sum_of_the_line_totals()
+    {
+        await using var context = Arrange();
+
+        await Add(context, EventId, 2);           // 2 x 150.00 = 300.00
+        var cart = await Add(context, SecondEventId, 3);  // 3 x  80.50 = 241.50
+
+        Assert.Equal(2, cart.Lines.Count);
+        Assert.Equal(541.50m, cart.TotalPrice);
+    }
+
+    [Fact]
+    public async Task Changing_a_quantity_multiplies_the_line_out_again()
+    {
+        await using var context = Arrange();
+        await Add(context, EventId, 2);
+
+        var cart = await Set(context, EventId, 4);
+
+        var line = Assert.Single(cart.Lines);
+        Assert.Equal(600.00m, line.LineTotal);
+        Assert.Equal(600.00m, cart.TotalPrice);
+    }
+
+    [Fact]
+    public async Task Removing_a_line_takes_its_money_out_of_the_total_too()
+    {
+        await using var context = Arrange();
+        await Add(context, EventId, 2);
+        await Add(context, SecondEventId, 3);
+
+        var cart = await Remove(context, EventId);
+
+        Assert.Equal(241.50m, cart.TotalPrice);
+    }
+
+    /// <summary>
+    /// Free is a price of zero on the wire (ADR-0020 §3), not an absent field. The screen decides
+    /// to print "Free" instead of a formatted zero; that is a rendering decision and this is the
+    /// number it renders from.
+    /// </summary>
+    [Fact]
+    public async Task A_free_event_costs_zero_rather_than_reporting_no_price_at_all()
+    {
+        await using var context = Arrange();
+        SetEventPrice(context, EventId, 0m);
+
+        var cart = await Add(context, EventId, 3);
+
+        var line = Assert.Single(cart.Lines);
+        Assert.Equal(0m, line.UnitPrice);
+        Assert.Equal(0m, line.LineTotal);
+        Assert.Equal(0m, cart.TotalPrice);
+        Assert.Equal(3, cart.TotalQuantity);
+    }
+
+    /// <summary>
+    /// The line quotes the price, it does not hold it. A cart line holds no seat (ADR-0020 §4)
+    /// and for the same reason holds no price: snapshotting it here would let a cart keep
+    /// yesterday's price open for as long as the participant left the tab there, which is a
+    /// discount nobody granted. The number is fixed at checkout, onto the ticket's PricePaid.
+    /// </summary>
+    [Fact]
+    public async Task A_line_quotes_the_price_now_rather_than_the_price_when_it_was_added()
+    {
+        await using var context = Arrange();
+        await Add(context, EventId, 2);
+
+        SetEventPrice(context, EventId, 200.00m);
+        var cart = await Read(context);
+
+        var line = Assert.Single(cart.Lines);
+        Assert.Equal(200.00m, line.UnitPrice);
+        Assert.Equal(400.00m, line.LineTotal);
+        Assert.Equal(400.00m, cart.TotalPrice);
+    }
+
     // -----------------------------------------------------------------------------------
+
+    private static void SetEventPrice(ApplicationDbContext context, Guid eventId, decimal price)
+    {
+        var @event = context.Events.Single(e => e.Id == eventId);
+        @event.Price = price;
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+    }
 
     private static Task<CartDto> Add(
         ApplicationDbContext context, Guid eventId, int quantity) =>
@@ -285,7 +386,14 @@ public class CartCommandHandlerTests
         context.Venues.Add(new Venue { Id = venueId, Name = "Main Auditorium", Address = "Somewhere", City = "Istanbul", Capacity = 500 });
         context.Categories.Add(new Category { Id = categoryId, Name = "Concert" });
 
-        foreach (var (id, title) in new[] { (EventId, "Autumn Live Session"), (SecondEventId, "Winter Stand-up") })
+        // Two different prices, neither a multiple of the other and neither a round number, so a
+        // line total that has been multiplied by the wrong quantity - or a cart total that has
+        // added the wrong lines - reads as an obviously wrong figure rather than a plausible one.
+        foreach (var (id, title, price) in new[]
+        {
+            (EventId, "Autumn Live Session", EventPrice),
+            (SecondEventId, "Winter Stand-up", SecondEventPrice),
+        })
         {
             context.Events.Add(new Event
             {
@@ -294,6 +402,7 @@ public class CartCommandHandlerTests
                 VenueId = venueId,
                 CategoryId = categoryId,
                 Title = title,
+                Price = price,
                 Capacity = 100,
                 Status = eventStatus,
                 StartDate = now.AddDays(10),
