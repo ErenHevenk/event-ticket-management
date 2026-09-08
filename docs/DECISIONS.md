@@ -2112,3 +2112,63 @@ computed on the server from the event's current price - **never from anything th
 **An empty-the-cart endpoint.** Checkout will clear what it bought, and until there is a
 checkout there is nothing that needs to. Removing lines one at a time is not a hardship for a
 cart this size.
+
+## ADR-0506 - The simulated payment decides in the browser, and the browser is all it touches
+
+**Status:** accepted
+
+ADR-0020 §6 settles that payment is simulated and that the card number never leaves the
+browser. This records the three decisions taken while building the form, all of which are
+easy to get backwards later.
+
+### There is no request, which is stronger than not putting a card in one
+
+`PaymentCardForm` injects no HTTP client and calls no service. It emits an outcome and the
+last four digits, and that is the whole of its output.
+
+"Do not send the PAN" is a rule somebody has to keep obeying. **A component with nowhere to
+send anything cannot break it**, including by accident, including in six months when somebody
+adds a "save this card" checkbox. The spec asserts it directly with
+`HttpTestingController.verify()` rather than by inspecting a payload - a test that reads the
+request body only fails once the mistake is already made, and only for the field it thought of.
+
+The masked number is `•••• 4242`, and a second test pins the emitted object's keys, so a raw
+number cannot be added later "just for the receipt" without a test going red.
+
+### An unrecognised card number is approved
+
+The opposite of a real gateway, and deliberate.
+
+Refusing everything outside the four test numbers would make the *happy path* reachable only
+by pasting one exact string. A demo where the ordinary case needs a cheat sheet teaches the
+wrong thing about the product, and every reviewer would learn to keep `4242 4242 4242 4242`
+in their clipboard rather than to use the form.
+
+The four known numbers exist to reach the **failures** on purpose - the same job
+`tools/ai-stub.mjs` does for the assist, which is why they are one click each rather than
+something to retype. Anything else that passes Luhn is a card that works.
+
+### Not a `ReactiveFormsModule` form
+
+Three fields, each rewritten on every keystroke by its own formatter, is the case where
+signals plus explicit input handlers read better than a `FormGroup` and three custom
+validators. It also keeps every rule in `payment.ts`, testable with no component at all,
+which is where the boundary cases actually live - a card is good through the *end* of its
+expiry month, and getting that wrong is a month-long window of wrongly refused cards.
+
+**The consequence is worth writing down, because it fails silently.** `(ngSubmit)` is an
+output on a *directive*, not a DOM event. Bound on a `<form>` in a component that imports
+neither forms module, it compiles, renders, and never fires - no error, no warning. This uses
+the native `(submit)` with `preventDefault()`. Seven tests failed on exactly this before the
+cause was obvious.
+
+### Two things found by opening it in a browser, which no test here could have caught
+
+- **`--colour-warning-surface` does not exist.** The theme defines success, danger, neutral
+  and info. A `var(--colour-warning-surface, #fdf6e6)` fallback compiles, passes every test,
+  and renders a hard-coded cream panel in the middle of a dark-mode page. jsdom resolves
+  neither custom properties nor the theme, so the suite cannot see it. The notice uses
+  `--colour-info*` now, which is defined for both themes.
+- The simulation notice is **not optional decoration**. A form asking for a card number
+  without saying it is fake is the one thing this screen must never be mistaken for, so it
+  renders before anything is typed, in all six languages, and a test asserts it in two of them.
