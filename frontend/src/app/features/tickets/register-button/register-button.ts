@@ -2,24 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { ALWAYS_COLLECTED_ATTENDEE_FIELDS, AttendeeField } from '../../events/events.models';
-import { GENDER_OPTIONS, NATIONALITY_OPTIONS } from '../attendee-value-labels';
+import { GENDER_VALUES, NATIONALITY_VALUES } from '../attendee-value-labels';
 import { Gender, Nationality } from '../ticket.models';
 import { TicketApiService } from '../ticket-api.service';
 import { WaitlistApiService } from '../waitlist-api.service';
 import { WaitlistEntry } from '../waitlist.models';
 
+// Written by the backend to already be shown to a participant as-is (docs/API_CONTRACTS.md) -
+// never translated here, and kept byte-identical to what the API actually sends so the string
+// match in `isFullyBooked` below keeps working.
 const FULLY_BOOKED_DETAIL = 'This event is fully booked.';
 const MAX_ATTENDEES_PER_REQUEST = 10; // ADR-0306's cap - the server is the last word, this is only to stop an obviously doomed request.
-
-const ATTENDEE_FIELD_LABELS: Record<AttendeeField, string> = {
-  FirstName: 'First name',
-  Surname: 'Surname',
-  DateOfBirth: 'Date of birth',
-  Gender: 'Gender',
-  Nationality: 'Nationality',
-  IdNumber: 'National ID or passport number',
-};
 
 /**
  * Drop this into the event details page (Intern 2) wherever a participant should be able to
@@ -55,10 +50,10 @@ export class RegisterButton {
   private readonly ticketApi = inject(TicketApiService);
   private readonly waitlistApi = inject(WaitlistApiService);
   private readonly router = inject(Router);
+  protected readonly i18n = inject(TranslationService);
 
-  protected readonly attendeeFieldLabels = ATTENDEE_FIELD_LABELS;
-  protected readonly genderOptions = GENDER_OPTIONS;
-  protected readonly nationalityOptions = NATIONALITY_OPTIONS;
+  protected readonly genderValues = GENDER_VALUES;
+  protected readonly nationalityValues = NATIONALITY_VALUES;
   protected readonly maxAttendees = MAX_ATTENDEES_PER_REQUEST;
 
   protected readonly formOpen = signal(false);
@@ -182,7 +177,7 @@ export class RegisterButton {
       },
       error: (error: unknown) => {
         this.registering.set(false);
-        this.errorMessage.set(describeRegistrationError(error));
+        this.errorMessage.set(describeRegistrationError(error, this.i18n));
         this.wasFullyBooked.set(isFullyBooked(error));
         // Back to the compact view - the form's job was collecting the party, and a refusal
         // (fully booked, personal cap, closed registration...) is answered there, the same
@@ -203,7 +198,7 @@ export class RegisterButton {
       },
       error: () => {
         this.joiningWaitlist.set(false);
-        this.waitlistError.set('Could not join the waitlist. Please try again.');
+        this.waitlistError.set(this.i18n.t('registerButton.waitlistJoinFailed'));
       },
     });
   }
@@ -219,7 +214,7 @@ export class RegisterButton {
       },
       error: () => {
         this.leavingWaitlist.set(false);
-        this.waitlistError.set('Could not leave the waitlist. Please try again.');
+        this.waitlistError.set(this.i18n.t('registerButton.waitlistLeaveFailed'));
       },
     });
   }
@@ -228,9 +223,11 @@ export class RegisterButton {
 /**
  * The 409 reasons ("fully booked", "already registered", "registration is not open", the
  * personal cap) are written by the backend to already be shown to a participant as-is - see
- * docs/API_CONTRACTS.md. Everything else gets a generic message instead of a raw HTTP error.
+ * docs/API_CONTRACTS.md - and are passed through untranslated for the same reason
+ * `FULLY_BOOKED_DETAIL` above is: the frontend has no way to translate text it did not write.
+ * Everything else gets a translated, generic message instead of a raw HTTP error.
  */
-function describeRegistrationError(error: unknown): string {
+function describeRegistrationError(error: unknown, i18n: TranslationService): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 409) {
       const detail = (error.error as { detail?: string } | null)?.detail;
@@ -240,11 +237,11 @@ function describeRegistrationError(error: unknown): string {
     }
 
     if (error.status === 401) {
-      return 'Sign in to register for this event.';
+      return i18n.t('registerButton.errorSignIn');
     }
   }
 
-  return 'Registration failed. Please try again.';
+  return i18n.t('registerButton.errorGeneric');
 }
 
 function isFullyBooked(error: unknown): boolean {
