@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
+
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
 import { TicketIntro } from './ticket-intro/ticket-intro';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * One ticket with its QR code and, while it is still Active, the cancel flow.
@@ -17,7 +18,7 @@ import { TicketIntro } from './ticket-intro/ticket-intro';
  */
 @Component({
   selector: 'app-ticket-detail-page',
-  imports: [DatePipe, RouterLink, TicketIntro],
+  imports: [LocalisedDatePipe, RouterLink, TicketIntro],
   templateUrl: './ticket-detail-page.html',
   styleUrl: './ticket-detail-page.scss',
 })

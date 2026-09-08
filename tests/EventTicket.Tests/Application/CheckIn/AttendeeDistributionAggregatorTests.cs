@@ -95,7 +95,7 @@ public class AttendeeDistributionAggregatorTests
                 [CollectedAttendeeMetric.Nationality],
                 [
                     new AttendeeSnapshot(null, null, "Turkiye"),
-                    new AttendeeSnapshot(null, null, "France")
+                    new AttendeeSnapshot(null, null, "Brasil")
                 ]),
             Today);
 
@@ -103,6 +103,62 @@ public class AttendeeDistributionAggregatorTests
         Assert.Equal(1, chart.Slices.Single(s => s.Key == "Turkiye").Count);
         Assert.Equal(1, chart.Slices.Single(s => s.Key == "Other").Count);
         Assert.Equal("Other", chart.Slices.Single(s => s.Key == "Other").Label);
+    }
+
+    /// <summary>
+    /// This test used to be the one above: "France" was its example of a nationality the list
+    /// does not cover. French became the sixth language, so the ADR's own rule - the list
+    /// matches languages.ts - made France a member, and the old test was asserting the
+    /// opposite of the rule it was written to protect.
+    /// </summary>
+    [Fact]
+    public void France_is_one_of_the_six_and_gets_its_own_slice()
+    {
+        var charts = AttendeeDistributionAggregator.Aggregate(
+            new AttendeeDistributionInput(
+                [CollectedAttendeeMetric.Nationality],
+                [
+                    new AttendeeSnapshot(null, null, "France"),
+                    new AttendeeSnapshot(null, null, "Brasil")
+                ]),
+            Today);
+
+        var chart = Assert.Single(charts);
+        Assert.Equal(1, chart.Slices.Single(s => s.Key == "France").Count);
+        Assert.Equal("France", chart.Slices.Single(s => s.Key == "France").Label);
+
+        // The one next to it still falls through, so this is France joining the vocabulary
+        // rather than Other quietly ceasing to catch anything.
+        Assert.Equal(1, chart.Slices.Single(s => s.Key == "Other").Count);
+    }
+
+    /// <summary>
+    /// The rule in ADR-0019 is that the vocabulary matches `languages.ts`, so the guard is
+    /// the count and the order, not any one member. Adding a seventh language without adding
+    /// its nationality is the mistake this catches.
+    /// </summary>
+    [Fact]
+    public void The_vocabulary_is_the_six_languages_in_order_plus_Other()
+    {
+        var charts = AttendeeDistributionAggregator.Aggregate(
+            new AttendeeDistributionInput(
+                [CollectedAttendeeMetric.Nationality],
+                [
+                    new AttendeeSnapshot(null, null, "UnitedKingdom"),
+                    new AttendeeSnapshot(null, null, "Turkiye"),
+                    new AttendeeSnapshot(null, null, "Deutschland"),
+                    new AttendeeSnapshot(null, null, "Russia"),
+                    new AttendeeSnapshot(null, null, "Italia"),
+                    new AttendeeSnapshot(null, null, "France"),
+                    new AttendeeSnapshot(null, null, "Brasil")
+                ]),
+            Today);
+
+        var chart = Assert.Single(charts);
+
+        Assert.Equal(
+            ["UnitedKingdom", "Turkiye", "Deutschland", "Russia", "Italia", "France", "Other"],
+            chart.Slices.Select(slice => slice.Key));
     }
 
     [Fact]

@@ -1,10 +1,11 @@
-import { DatePipe } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentUserProfile, Gender, Nationality } from '../../core/auth/auth.models';
 import { TranslationService } from '../../core/i18n/translation.service';
+import { LocalisedDatePipe } from '../../core/i18n/localised-date.pipe';
 
 /** In the order offered - see ADR-0104 for why the vocabulary itself is fixed here. */
 export const GENDERS: readonly Gender[] = ['Female', 'Male', 'PreferNotToSay'];
@@ -23,7 +24,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, LocalisedDatePipe],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
 })

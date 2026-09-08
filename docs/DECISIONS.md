@@ -425,12 +425,35 @@ that should have had two, and no amount of tidying afterwards recovers what the 
 That is a real answer rather than an absent one, it charts as its own slice, and it means
 declining is not the same as an event failing to collect the field.
 
-**Nationality** is a fixed list of the five nationalities our languages cover - United Kingdom,
-Türkiye, Deutschland, Россия, Italia, matching `languages.ts` - **plus `Other`**.
+**Nationality** is a fixed list of the nationalities our languages cover - United Kingdom,
+Türkiye, Deutschland, Россия, Italia, France, matching `languages.ts` - **plus `Other`**.
 
-`Other` is not padding. Without it a French participant cannot select a nationality at all, so
-an event that requires the field becomes an event they cannot register for - which turns a
-presentation choice into a wall in front of a paying attendee. It charts as one slice.
+`Other` is not padding. Without it a participant whose nationality is outside the list cannot
+select one at all, so an event that requires the field becomes an event they cannot register
+for - which turns a presentation choice into a wall in front of a paying attendee. It charts
+as one slice.
+
+#### Amendment, 2026-09-07: France, and what the rule actually binds to
+
+This section originally named **five** nationalities and used *"a French participant"* as its
+example of somebody the list does not cover. French was added as the sixth language the same
+week, which made the paragraph contradict itself: the rule says the list matches `languages.ts`,
+and by that rule France had become a member while the prose still held it up as the outsider.
+
+**The list is defined by `languages.ts`, not by a count.** That is the half worth keeping,
+because it is the version that stays correct without anyone remembering to come back to it -
+the failure this amendment exists to fix was nobody noticing that adding a language silently
+changed a different rule. The alternative considered and rejected was to decouple the two and
+declare a fixed six: cheaper today, but it re-creates the same trap for the seventh language.
+
+So: **adding a language means adding its nationality, in the same order, in the same change.**
+`AttendeeDistributionAggregator.NationalityOrder` and the `dashboard.slice.*` keys are both
+part of that change. `AttendeeDistributionAggregatorTests` asserts the whole vocabulary and its
+order rather than any one member, so a language added without its nationality fails there.
+
+Settled while the picker did not exist yet. Once a profile field, a registration control and a
+snapshot column all carry the vocabulary, changing it is a migration over rows that already
+mean something, so this was the cheap moment and it was taken deliberately rather than left.
 
 ### 5. The identity number is collected only when asked for, and masked when returned
 
@@ -1172,6 +1195,54 @@ and once they do, the vocabulary can be renamed freely in any language.
 **What this does not do.** It does not give Admin-created categories translations, deliberately.
 They show as typed, in one language, and that is the correct behaviour for data somebody chose
 rather than a limitation to fix later.
+
+## ADR-0209 - Dates follow the language through a pipe, not through LOCALE_ID alone
+
+**Status:** accepted
+
+A page translated into German down to the last label still read `Wednesday 16 September 2026`.
+`LOCALE_ID` and `registerLocaleData` appeared nowhere in the application, so Angular's `date`
+pipe formatted in the locale it compiles with, and every one of the sixteen date bindings on
+nine screens was English whatever the reader had chosen.
+
+`LOCALE_ID` on its own does not fix it. It is resolved once while the application is being
+built and cannot follow a signal, so it can only ever be right for the language that was
+stored when the page loaded. Making it right after a switch means reloading the page - and
+this application's whole i18n design is that it does not have to. `TranslationService` keeps
+the language in a signal and screens store keys rather than resolved text precisely so that a
+message already on screen re-translates itself; a date that stayed English until a reload
+would be the one thing on the page that did not move, which is worse than today's honest
+consistency of everything being English.
+
+**So both, for different jobs.**
+
+`LocalisedDatePipe` is declared as `date` and formats with the locale for the **current**
+language signal. Taking Angular's pipe name is the point: sixteen bindings across four owners
+already say `| date: 'EEE d MMM y'`, none of them is wrong, and the fix belongs behind the
+name rather than in nine other people's templates. A component says which pipe it means in its
+`imports`, the signature is Angular's, and it delegates to `formatDate`, so a template reads
+and behaves the same apart from the locale. It is impure because a pure pipe caches its first
+answer and is never asked again; it memoises its own last result, so the repeated call is a
+string comparison.
+
+`LOCALE_ID` is still provided, from the stored language, because it covers what the pipe does
+not: the three `| number` bindings on the feedback and report screens - a 4.5 rating reads
+`4,5` in Turkish - and the `DatePipe` `staff-check-in` injects directly. Those follow the
+switch only on the next load, which is the accepted cost for a rating's decimal separator and
+for a `HH:mm:ss` stamp that has no locale-dependent words in it at all.
+
+**Two alternatives were weighed and dropped.** Reloading on a language change makes one
+mechanism do everything, and loses whatever an organizer had half-typed into the event form.
+Renaming the pipe to `localDate` avoids shadowing Angular's name, at the price of editing
+sixteen bindings in templates belonging to four people - more churn in other modules, for a
+reader who would have to learn the new name anyway.
+
+**English is `en-GB`.** Every explicit format in the app is day-first (`EEEE d MMMM y`), so the
+two named formats should be too: `longDate` on the profile and `medium` on my-tickets read
+`16 September 2026` rather than `September 16, 2026` next to rows already reading the former.
+`en-GB` has to be registered like the rest - Angular resolves an unregistered `en-GB` to its
+built-in `en-US` data by dropping the region, silently, which is a map that lies rather than
+an error anybody would see.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
@@ -2064,3 +2135,63 @@ computed on the server from the event's current price - **never from anything th
 **An empty-the-cart endpoint.** Checkout will clear what it bought, and until there is a
 checkout there is nothing that needs to. Removing lines one at a time is not a hardship for a
 cart this size.
+
+## ADR-0506 - The simulated payment decides in the browser, and the browser is all it touches
+
+**Status:** accepted
+
+ADR-0020 §6 settles that payment is simulated and that the card number never leaves the
+browser. This records the three decisions taken while building the form, all of which are
+easy to get backwards later.
+
+### There is no request, which is stronger than not putting a card in one
+
+`PaymentCardForm` injects no HTTP client and calls no service. It emits an outcome and the
+last four digits, and that is the whole of its output.
+
+"Do not send the PAN" is a rule somebody has to keep obeying. **A component with nowhere to
+send anything cannot break it**, including by accident, including in six months when somebody
+adds a "save this card" checkbox. The spec asserts it directly with
+`HttpTestingController.verify()` rather than by inspecting a payload - a test that reads the
+request body only fails once the mistake is already made, and only for the field it thought of.
+
+The masked number is `•••• 4242`, and a second test pins the emitted object's keys, so a raw
+number cannot be added later "just for the receipt" without a test going red.
+
+### An unrecognised card number is approved
+
+The opposite of a real gateway, and deliberate.
+
+Refusing everything outside the four test numbers would make the *happy path* reachable only
+by pasting one exact string. A demo where the ordinary case needs a cheat sheet teaches the
+wrong thing about the product, and every reviewer would learn to keep `4242 4242 4242 4242`
+in their clipboard rather than to use the form.
+
+The four known numbers exist to reach the **failures** on purpose - the same job
+`tools/ai-stub.mjs` does for the assist, which is why they are one click each rather than
+something to retype. Anything else that passes Luhn is a card that works.
+
+### Not a `ReactiveFormsModule` form
+
+Three fields, each rewritten on every keystroke by its own formatter, is the case where
+signals plus explicit input handlers read better than a `FormGroup` and three custom
+validators. It also keeps every rule in `payment.ts`, testable with no component at all,
+which is where the boundary cases actually live - a card is good through the *end* of its
+expiry month, and getting that wrong is a month-long window of wrongly refused cards.
+
+**The consequence is worth writing down, because it fails silently.** `(ngSubmit)` is an
+output on a *directive*, not a DOM event. Bound on a `<form>` in a component that imports
+neither forms module, it compiles, renders, and never fires - no error, no warning. This uses
+the native `(submit)` with `preventDefault()`. Seven tests failed on exactly this before the
+cause was obvious.
+
+### Two things found by opening it in a browser, which no test here could have caught
+
+- **`--colour-warning-surface` does not exist.** The theme defines success, danger, neutral
+  and info. A `var(--colour-warning-surface, #fdf6e6)` fallback compiles, passes every test,
+  and renders a hard-coded cream panel in the middle of a dark-mode page. jsdom resolves
+  neither custom properties nor the theme, so the suite cannot see it. The notice uses
+  `--colour-info*` now, which is defined for both themes.
+- The simulation notice is **not optional decoration**. A form asking for a card number
+  without saying it is fake is the one thing this screen must never be mistaken for, so it
+  renders before anything is typed, in all six languages, and a test asserts it in two of them.

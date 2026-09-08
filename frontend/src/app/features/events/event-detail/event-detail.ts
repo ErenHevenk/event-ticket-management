@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -11,6 +11,7 @@ import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '..
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { RegisterButton } from '../../tickets/register-button/register-button';
+import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
  * One event in full.
@@ -22,7 +23,7 @@ import { RegisterButton } from '../../tickets/register-button/register-button';
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, EventStatusBadge, RegisterButton, AddToCartButton],
+  imports: [LocalisedDatePipe, RouterLink, EventStatusBadge, RegisterButton, AddToCartButton],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
