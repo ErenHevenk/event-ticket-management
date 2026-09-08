@@ -66,7 +66,8 @@ public sealed class RegisterForEventCommandHandler(
         // way a closed registration window is, rather than confirming the event exists.
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.");
         }
 
         // Rule 5's replacement: at most ten tickets per person per event, counting only seats
@@ -82,7 +83,8 @@ public sealed class RegisterForEventCommandHandler(
 
         if (!TicketRules.IsWithinPersonalCap(existingActiveForUser, attendees.Count))
         {
-            throw new ConflictException(
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
                 $"You already hold {existingActiveForUser} ticket(s) for this event; " +
                 $"registering {attendees.Count} more would pass the " +
                 $"{TicketRules.MaxTicketsPerPersonPerEvent}-ticket limit.",
@@ -103,10 +105,11 @@ public sealed class RegisterForEventCommandHandler(
             // since "fully booked" would be misleading when three of five seats exist.
             if (availableSeats <= 0)
             {
-                throw new ConflictException("This event is fully booked.");
+                throw RegistrationConflicts.ForEvent(@event.Id, "This event is fully booked.");
             }
 
-            throw new ConflictException(
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
                 $"Only {availableSeats} seat(s) are left for this event; you asked for {attendees.Count}.",
                 TicketErrorCodes.NotEnoughSeatsForParty);
         }
@@ -143,6 +146,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Title,
                 @event.StartDate,
                 @event.Category!.Name,
+                @event.Category!.Slug,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
                 @event.Venue!.City,
