@@ -781,9 +781,20 @@ the attendee form already enforces those client-side and nothing downstream depe
 server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
 **`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
 before attendee details existed, so a caller that has not been updated keeps working exactly
-as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
-does not require `nationality` or an `idNumber` either - if it does, the empty default has
-neither and is refused the same as an attendee who was asked and left it blank.
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+
+That single default entry is the **only** one filled in from the caller's own profile. If the
+event asks for `nationality` or an `idNumber` and the caller's profile already holds it, it is
+taken from there and snapshotted onto the ticket, rather than the caller being asked again for
+something they have already given (#155). Two limits on that, both deliberate:
+
+- **Only fields this event asked for.** A profile value for a field the event did not select is
+  not copied and not stored - ADR-0019 §5, where the organizer's selection is the only thing
+  that causes anything to be collected.
+- **Only the entry the caller did not send.** Any attendee in an `attendees` array is taken at
+  face value and refused with a `409` if it is short, including when the caller sends their own
+  details explicitly. A sent entry may be a friend, who has no profile to read, and the caller's
+  identity number is never borrowed for somebody else's ticket.
 
 `idNumber` is written and **never read back** - see the response shape below.
 

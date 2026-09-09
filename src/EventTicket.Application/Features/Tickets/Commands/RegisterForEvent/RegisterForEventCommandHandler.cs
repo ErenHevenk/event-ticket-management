@@ -46,14 +46,21 @@ public sealed class RegisterForEventCommandHandler(
         // Nationality and the ID number are not - ADR-0019 §5 already said the ID number is
         // asked for only when an event's own selection asks for it, and this extends that to
         // nationality for the same reason. Checked below, once the event (and its selection)
-        // is known, against what was actually submitted for each attendee.
+        // is known, against what was submitted for each attendee - or, for the caller's own
+        // synthesized entry only, against what their profile already holds (#155).
 
         // An absent or empty list means exactly one, unattributed ticket - what registration
         // did before attendee details existed, so a caller that has not been updated to send
         // any keeps working exactly as it did.
-        var attendees = request.Attendees.Count > 0
-            ? request.Attendees
-            : [new AttendeeDetails(null, null, null, null, null, null)];
+        //
+        // That one entry is also the only place the caller's own profile may be read for a
+        // deferred field (#155) - filled in below, once the event's selection is known, since
+        // which fields may be taken from the profile depends on which ones it asked for.
+        var callerIsRegisteringThemselvesUnattributed = request.Attendees.Count == 0;
+
+        var attendees = callerIsRegisteringThemselvesUnattributed
+            ? [new AttendeeDetails(null, null, null, null, null, null)]
+            : request.Attendees;
 
         // Rule 4 and Rule 5's replacement both live inside this one lock: the event row stays
         // locked from here until the commit below, so no other registration for it - self or
@@ -102,6 +109,29 @@ public sealed class RegisterForEventCommandHandler(
             .Select(required => required.Field)
             .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
             .ToList();
+
+        // #155: a participant whose profile already holds what this event asks for was being
+        // told to go and add it. The caller's synthesized entry - and only that one - is filled
+        // in from their own profile before the check below.
+        //
+        // Two boundaries, and both matter more than the fix itself:
+        //
+        // Only the entry the caller did not send. That one is by definition the caller
+        // registering themselves, the single case where "the caller's profile" and "this
+        // attendee" are known to be the same person. An entry that *was* sent may be a friend,
+        // who has no profile to read - which is why #78 exists - and borrowing the caller's
+        // identity number for somebody else's ticket is the mistake this boundary makes
+        // impossible. A caller who sends themselves explicitly is sending, and is treated as
+        // such; the handler cannot tell which member of a sent party is the account holder.
+        //
+        // Only the fields this event actually asked for. Copying the profile wholesale would
+        // put an identity number on a ticket for an event that never asked, which is precisely
+        // what ADR-0019 §5 forbids - not collected, never stored, the organizer's selection the
+        // only thing that causes anyone to be asked. deferredFields is that selection.
+        if (callerIsRegisteringThemselvesUnattributed && deferredFields.Count > 0)
+        {
+            attendees = [ForSelf(registrant, deferredFields)];
+        }
 
         if (deferredFields.Count > 0)
         {
@@ -223,6 +253,29 @@ public sealed class RegisterForEventCommandHandler(
                 ticket.PurchaseId))
             .ToList();
     }
+
+    /// <summary>
+    /// The caller's own unattributed entry, carrying the deferred fields
+    /// <paramref name="requiredFields"/> names and nothing else (#155).
+    ///
+    /// Built rather than merged: the entry this replaces is the synthesized all-null one, so
+    /// there is nothing to preserve, and a "fill the gaps" version would carry two branches
+    /// that no caller can reach. Only ever called for an entry the caller did not send, and
+    /// only ever with the fields this event asked for - the call site says why both of those
+    /// are load-bearing.
+    ///
+    /// Name, date of birth and gender stay null exactly as before: the name already falls back
+    /// at read time through <see cref="AttendeeNaming.Resolve"/>, and nothing on this path asks
+    /// for the other two.
+    /// </summary>
+    private static AttendeeDetails ForSelf(
+        User registrant, IReadOnlyList<AttendeeField> requiredFields) =>
+        new(null,
+            null,
+            null,
+            null,
+            requiredFields.Contains(AttendeeField.Nationality) ? registrant.Nationality : null,
+            requiredFields.Contains(AttendeeField.IdNumber) ? registrant.NationalIdNumber : null);
 
     /// <summary>ADR-0022's two deferred fields only - never called with anything else.</summary>
     private static bool IsMissing(AttendeeDetails attendee, AttendeeField field) => field switch
