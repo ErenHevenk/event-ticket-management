@@ -210,10 +210,24 @@ describe('App', () => {
     expect(element.querySelector('a[href="/admin/approvals"]')).not.toBeNull();
   });
 
-  it('offers nobody anything before they sign in', async () => {
+  it('offers a signed-out visitor the events list, and only that', async () => {
+    // This asserted the destinations nav was absent entirely until #160. It has to be there
+    // now: browsing is what somebody does before deciding to have an account, and a visitor
+    // who reached /events any other way had no link back to it.
     const element = await render();
 
-    expect(element.querySelector('.app-header__destinations')).toBeNull();
+    expect(element.querySelector('a[href="/events"]')).not.toBeNull();
+  });
+
+  it('offers a signed-out visitor nothing that would bounce them to sign-in', async () => {
+    // The control. Rendering the nav for everybody is the generous failure, and the worse
+    // one: a header advertising a cart and a ticket list that redirect the moment they are
+    // clicked reads as broken rather than as locked.
+    const element = await render();
+
+    for (const path of ['/tickets/mine', '/cart', '/check-in', '/admin/approvals', '/organizer/events']) {
+      expect(element.querySelector(`a[href="${path}"]`), `${path} was offered anonymously`).toBeNull();
+    }
   });
 
   it('sends a signed-out user away from the page they were on', async () => {

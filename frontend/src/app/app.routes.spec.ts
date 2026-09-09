@@ -140,11 +140,42 @@ describe('the feedback and assist routes', () => {
   });
 
   describe('the shared routes', () => {
-    it('sends a signed-out visitor at the root to sign-in', async () => {
+    it('keeps a signed-out visitor at the root, and offers them the events list', async () => {
+      // This asserted the opposite until #160: the root carried authGuard, so the front door
+      // was the sign-in screen. The lead's ask was that browsing comes first and signing in is
+      // required at the point somebody wants a ticket.
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/');
 
-      expect(TestBed.inject(Router).url).toBe('/sign-in');
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(harness.routeNativeElement!.querySelector('a[href="/events"]')).not.toBeNull();
+    });
+
+    it('offers a signed-out visitor only what they can actually reach', async () => {
+      // The control for the test above. "It renders the events link" would also pass on a page
+      // that offered everything to everybody, which is the opposite failure and a worse one -
+      // a cart and a ticket list that bounce the moment they are clicked.
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/');
+      const element = harness.routeNativeElement!;
+
+      expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
+      expect(element.querySelector('a[href="/cart"]')).toBeNull();
+      expect(element.querySelector('a[href="/check-in"]')).toBeNull();
+      expect(element.querySelector('a[href="/admin/approvals"]')).toBeNull();
+    });
+
+    it('tells a signed-out visitor how to get the rest, rather than greeting them by name', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/');
+      const text = harness.routeNativeElement!.textContent ?? '';
+
+      expect(text).toContain('What is on');
+      // The signed-in header interpolates a name and a role it does not have; rendering it
+      // anyway produces "Welcome back, " and a claim that is not true.
+      expect(text).not.toContain('Welcome back');
+      expect(text).not.toContain('Signed in as');
+      expect(harness.routeNativeElement!.querySelector('a[href="/sign-in"]')).not.toBeNull();
     });
 
     it('sends a signed-in visitor at the root somewhere they can actually use', async () => {

@@ -9,15 +9,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace EventTicket.API.Controllers;
 
 /// <summary>
-/// The category vocabulary. An admin maintains it; everybody signed in reads it, because
-/// it fills the event form's dropdown and the participant list's filter.
+/// The category vocabulary. An admin maintains it; anybody at all reads it, signed in or
+/// not, because it fills the event form's dropdown and the participant list's filter - and a
+/// list somebody cannot narrow is not a front door. The read is reference data the product
+/// ships (ADR-0208); it says nothing about any person.
 /// </summary>
 [Authorize]
 [Route("api/categories")]
 public sealed class CategoriesController : ApiControllerBase
 {
-    /// <summary>Every category, alphabetical. Not paged - it is a dropdown, not a list screen.</summary>
+    /// <summary>
+    /// Every category, alphabetical. Open to anonymous callers. Not paged - it is a dropdown,
+    /// not a list screen.
+    /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyCollection<CategoryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<CategoryDto>>> GetAll(
         CancellationToken cancellationToken)

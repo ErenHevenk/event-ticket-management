@@ -23,20 +23,23 @@
     <span class="app-header__brand-name">Event &amp; Ticket Management</span>
   </a>
 
-  @if (auth.isSignedIn()) {
-    <nav class="app-header__destinations" aria-label="Main">
-      @for (destination of headerDestinations(); track destination.path) {
-        <a
-          [routerLink]="destination.path"
-          routerLinkActive="app-header__destination--current"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="app-header__destination"
-        >
-          {{ i18n.t(destination.label) }}
-        </a>
-      }
-    </nav>
-  }
+  <!-- Not wrapped in isSignedIn() (#160): headerDestinations() already answers "what may this
+       visitor be offered", and for somebody with no account that is the events list rather than
+       nothing. Gating it a second time on the session meant a signed-out visitor who reached
+       /events had no way back to it, and no way to it at all except the home page. @for renders
+       nothing when the list is empty, so the nav simply disappears where it should. -->
+  <nav class="app-header__destinations" aria-label="Main">
+    @for (destination of headerDestinations(); track destination.path) {
+      <a
+        [routerLink]="destination.path"
+        routerLinkActive="app-header__destination--current"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="app-header__destination"
+      >
+        {{ i18n.t(destination.label) }}
+      </a>
+    }
+  </nav>
 
   <nav class="app-header__nav">
     @if (auth.isSignedIn()) {

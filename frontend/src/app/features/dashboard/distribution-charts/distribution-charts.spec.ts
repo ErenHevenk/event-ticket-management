@@ -54,7 +54,7 @@ describe('DistributionCharts', () => {
 
     expect(text()).toContain('Gender');
     expect(text()).toContain('Female');
-    expect(fixture.nativeElement.querySelector('.dist__pager')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.dist__arrow')).toBeNull();
   });
 
   it('pages between charts and wraps', async () => {

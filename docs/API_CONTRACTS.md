@@ -18,7 +18,7 @@ Each owner keeps their own section current **in the same commit** as the code it
 | `POST` | `/api/auth/refresh` | rotate a refresh token | no |
 | `POST` | `/api/auth/logout` | revoke a refresh token | no |
 | `GET` | `/api/auth/me` | the caller's own profile | yes |
-| `PUT` | `/api/auth/me` | update the caller's own name and email | yes |
+| `PUT` | `/api/auth/me` | update the caller's own name, email and profile fields | yes |
 
 The claim names the rest of the application reads are fixed in
 `Application/Common/Security/JwtClaimNames.cs`: `sub`, `name`, `email`, `role`. Inbound
@@ -188,8 +188,9 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 
 ### `GET /api/events`
 
-The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
-the query itself, so rule 1 does not depend on the caller passing a filter.
+The participant-facing list, soonest first. **Anonymous.** No token is needed - this is the
+catalogue, and it is the first thing a visitor sees. Drafts are excluded by the query itself,
+so rule 1 does not depend on the caller passing a filter, or on there being a caller.
 
 Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
@@ -289,7 +290,7 @@ Query: `search`, `status`, `page`, `pageSize`. Same shape as the list above.
 
 ### `GET /api/events/{id}`
 
-One event in full. **Any signed-in user**, with one exception.
+One event in full. **Anonymous**, with one exception.
 
 `200 OK`:
 
@@ -326,6 +327,10 @@ One event in full. **Any signed-in user**, with one exception.
 
 A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
 that id exists.
+
+A caller with no token gets that same `404`, not the `401` a missing token usually produces.
+Either code on its own gives nothing away; the two differing would, because then a draft id
+and an unknown id could be told apart by anyone who tried both.
 
 ### `POST /api/events`
 
@@ -547,8 +552,9 @@ talk starting at 12:00 do not collide. That is how a room is actually used.
 
 ### `GET /api/cities`
 
-The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
-a picker and it is 81 rows.
+The 81 provinces of Türkiye, in plate-code order. **Anonymous.** It is the events list's city
+filter, and a catalogue anybody can read but nobody can narrow is only half a front door. Not
+paged: it fills a picker and it is 81 rows.
 
 Reference data the product ships, so this is the whole of it - there is no POST, PUT or
 DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
@@ -687,8 +693,9 @@ status does.
 
 ### `GET /api/categories`
 
-The whole category vocabulary, alphabetical. **Any signed-in user.** Not paged - it fills a
-dropdown and a filter bar, and paging it would only make both harder to use.
+The whole category vocabulary, alphabetical. **Anonymous**, for the same reason as
+`GET /api/cities`: it fills the participant list's filter bar as well as the event form's
+dropdown. Not paged - paging it would only make both harder to use.
 
 `200 OK`:
 
@@ -781,9 +788,20 @@ the attendee form already enforces those client-side and nothing downstream depe
 server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
 **`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
 before attendee details existed, so a caller that has not been updated keeps working exactly
-as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
-does not require `nationality` or an `idNumber` either - if it does, the empty default has
-neither and is refused the same as an attendee who was asked and left it blank.
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+
+That single default entry is the **only** one filled in from the caller's own profile. If the
+event asks for `nationality` or an `idNumber` and the caller's profile already holds it, it is
+taken from there and snapshotted onto the ticket, rather than the caller being asked again for
+something they have already given (#155). Two limits on that, both deliberate:
+
+- **Only fields this event asked for.** A profile value for a field the event did not select is
+  not copied and not stored - ADR-0019 §5, where the organizer's selection is the only thing
+  that causes anything to be collected.
+- **Only the entry the caller did not send.** Any attendee in an `attendees` array is taken at
+  face value and refused with a `409` if it is short, including when the caller sends their own
+  details explicitly. A sent entry may be a friend, who has no profile to read, and the caller's
+  identity number is never borrowed for somebody else's ticket.
 
 `idNumber` is written and **never read back** - see the response shape below.
 

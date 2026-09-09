@@ -100,3 +100,52 @@ jobs:
       # Compile the image; starting the stack needs a database and belongs in the rehearsal.
       - name: Build
         run: docker build --file Dockerfile --tag eventticket-api:ci .
+
+  # ADR-0015 says commits and pull requests carry no tooling attribution. It was being followed
+  # from memory and memory did not hold: three commits carrying a trailer reached develop after
+  # the rule landed, and two pull request bodies carried a generator footer (#148). A trailer
+  # breaks no build, fails no test and is invisible in a diff view, so nothing told anybody.
+  #
+  # A commit-msg hook cannot be shared - .git/hooks is not committed, and five setups means five
+  # hooks that drift. CI is the one place all five of us pass through.
+  attribution:
+    name: Attribution
+    runs-on: ubuntu-latest
+
+    # Pull requests only. The rule is not retroactive and the three commits already on develop
+    # are staying there by agreement, so a job that runs on pushes to develop would fail on
+    # every one of them forever - which is how a check becomes something people filter out.
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Needed for the merge-base below; the default shallow clone has no history to walk.
+          fetch-depth: 0
+
+      # The check guards the repository, so something has to guard the check. The cases that
+      # matter are the ones a regex gets wrong in both directions - a colleague's trailer, which
+      # ADR-0015 explicitly keeps, and our own "generated with tools/provinces.mjs".
+      - name: Self-test
+        run: sh tools/check-attribution.sh --self-test
+
+      # merge-base rather than the base SHA. A branch that has merged develop in reaches
+      # develop's own history, including the three commits that are staying - and blaming this
+      # author for those would be exactly the wrong lesson. From the merge base, only the
+      # commits this branch actually added are walked.
+      - name: Commit messages
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(git merge-base "origin/$GITHUB_BASE_REF" "$HEAD_SHA")
+          git log --format=%B "$base..$HEAD_SHA" |
+            sh tools/check-attribution.sh "this pull request's own commits"
+
+      # The body goes through env rather than a ${{ }} interpolation inside the script. A pull
+      # request body is text any contributor controls, and interpolation would paste it into the
+      # shell before it runs - which is a command-execution hole on the runner, not a style
+      # preference. As an environment variable it is data.
+      - name: Pull request body
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n' "$BODY" | sh tools/check-attribution.sh "the pull request body"

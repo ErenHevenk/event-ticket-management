@@ -90,6 +90,83 @@ public class EventQueryHandlerTests
                 .Handle(new GetEventByIdQuery(Guid.CreateVersion7()), CancellationToken.None));
     }
 
+    // --- the same one, with nobody signed in --------------------------------------------
+    //
+    // The reads are open to anonymous callers, so every one of these paths now runs with no
+    // token at all. What matters is that an anonymous caller is refused in exactly the way a
+    // signed-in stranger is: reading RequireUserId() here would throw, the exception handler
+    // would turn that into a 401, and a draft id answering 401 while an unknown id answered
+    // 404 would confirm the draft exists.
+
+    [Fact]
+    public async Task A_draft_is_refused_to_an_anonymous_caller_the_same_way_as_to_a_stranger()
+    {
+        await using var context = Arrange();
+
+        var anonymous = await Assert.ThrowsAsync<NotFoundException>(() =>
+            Anonymously(context).Handle(new GetEventByIdQuery(DraftId), CancellationToken.None));
+
+        var signedIn = await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None));
+
+        // Same type and same message, so the two answer with the same status and the same
+        // body. Anything that told them apart would be the tell.
+        Assert.Equal(signedIn.GetType(), anonymous.GetType());
+        Assert.Equal(signedIn.Message, anonymous.Message);
+    }
+
+    [Fact]
+    public async Task A_submitted_event_is_refused_to_an_anonymous_caller_too()
+    {
+        // Rule 1 hides two statuses, not one. Testing only Draft would leave an event waiting
+        // for approval readable by the whole internet through the same door.
+        var submittedId = Guid.CreateVersion7();
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(
+            id: submittedId,
+            title: "Waiting on an Admin",
+            status: EventStatus.PendingApproval,
+            startHour: 8,
+            endHour: 9));
+
+        var anonymous = await Assert.ThrowsAsync<NotFoundException>(() =>
+            Anonymously(context).Handle(new GetEventByIdQuery(submittedId), CancellationToken.None));
+
+        var signedIn = await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(submittedId), CancellationToken.None));
+
+        Assert.Equal(signedIn.Message, anonymous.Message);
+    }
+
+    [Fact]
+    public async Task An_unknown_id_is_not_found_by_an_anonymous_caller_either()
+    {
+        // The other half of the pair: with a draft and an unknown id both answering the same
+        // way, an anonymous caller cannot tell the two apart, which is the whole point.
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            Anonymously(context)
+                .Handle(new GetEventByIdQuery(Guid.CreateVersion7()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_published_event_is_answered_in_full_to_an_anonymous_caller()
+    {
+        await using var context = Arrange();
+
+        var result = await Anonymously(context)
+            .Handle(new GetEventByIdQuery(PublishedId), CancellationToken.None);
+
+        // The whole detail, not a thinner anonymous shape - the screen is the same screen.
+        Assert.Equal("Istanbul Angular Summit", result.Title);
+        Assert.Equal("Main Auditorium", result.VenueName);
+        Assert.Equal(250, result.VenueCapacity);
+        Assert.Equal(EventStatus.Published, result.Status);
+    }
+
     // --- the public list ----------------------------------------------------------------
 
     [Fact]
@@ -327,6 +404,10 @@ public class EventQueryHandlerTests
     private static GetEventByIdQueryHandler ById(
         ApplicationDbContext context, Guid userId, UserRole role) =>
         new(context, new FakeCurrentUser(userId, role));
+
+    /// <summary>No token at all: no id and no role, the way an anonymous request arrives.</summary>
+    private static GetEventByIdQueryHandler Anonymously(ApplicationDbContext context) =>
+        new(context, new FakeCurrentUser(null, null));
 
     private static GetOrganizerEventsQueryHandler Mine(
         ApplicationDbContext context, Guid userId, UserRole role) =>
