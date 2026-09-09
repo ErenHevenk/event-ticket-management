@@ -97,17 +97,30 @@ def user_row(email: str) -> tuple[str, str, str]:
     return parts[0], parts[1], parts[2]
 
 
-def ensure_profile_complete(user_id: str) -> None:
+def read_profile(user_id: str) -> tuple[str | None, str | None]:
+    row = sql(f"SELECT coalesce(date_of_birth::text, ''), coalesce(gender, '') FROM users WHERE id = '{user_id}';")
+    dob, gender = row.split("|")
+    return dob or None, gender or None
+
+
+def write_profile(user_id: str, date_of_birth: str | None, gender: str | None) -> None:
+    dob_sql = f"'{date_of_birth}'" if date_of_birth else "NULL"
+    gender_sql = f"'{gender}'" if gender else "NULL"
+    sql(f"UPDATE users SET date_of_birth = {dob_sql}, gender = {gender_sql} WHERE id = '{user_id}';")
+
+
+def ensure_profile_complete(user_id: str) -> tuple[str | None, str | None]:
     """#76's gate refuses every registration - and every checkout line, through the same
     TicketRegistrar - for a caller with no date of birth or gender on file. A clean seed leaves
     both null, which reads as a false "concurrency failure": both racers get 409 and zero
-    tickets, indistinguishable from the guard actually working. Idempotent - only touches a row
-    that is not already complete, so re-running this against a database that already has real
-    profiles (the ordinary case once these tools have been run a few times) changes nothing."""
-    sql(
-        f"UPDATE users SET date_of_birth = '1995-06-01', gender = 'PreferNotToSay' "
-        f"WHERE id = '{user_id}' AND (date_of_birth IS NULL OR gender IS NULL);"
-    )
+    tickets, indistinguishable from the guard actually working. Returns what was there before,
+    so main() can put it back once racing is done - the same read/write/restore trio
+    race-checkin.py and race-registration.py already use (#170), rather than writing over a
+    profile and leaving it there on every run, clean or not."""
+    original = read_profile(user_id)
+    if original[0] is None or original[1] is None:
+        write_profile(user_id, "1995-06-01", "PreferNotToSay")
+    return original
 
 
 def request(method: str, path: str, token: str | None, body, timeout: float = 30) -> tuple[int, dict | str]:
@@ -293,21 +306,27 @@ def main() -> int:
 
     # #76's profile gate landed after this tool was written - a clean seed leaves both
     # participants' profiles empty, which refuses every checkout with 409 before the row lock
-    # is ever reached and looks exactly like the race failing.
-    ensure_profile_complete(participant1_id)
-    ensure_profile_complete(participant2_id)
+    # is ever reached and looks exactly like the race failing. Put back once racing is done,
+    # whatever else happens below - the same discipline this tool already applies to the events
+    # and tickets it creates.
+    participant1_original_profile = ensure_profile_complete(participant1_id)
+    participant2_original_profile = ensure_profile_complete(participant2_id)
 
-    venue_id = sql("SELECT id::text FROM venues WHERE name='Main Auditorium';")
-    # Not a name, on purpose: the founding four (Software, Music, Business, Sports) were
-    # replaced in ADR-0020 §8 and only survive a fresh seed if they already have events on this
-    # machine (ADR-0208's migration). Any category works for a capacity race - what matters is
-    # that it exists.
-    category_id = sql("SELECT id::text FROM categories LIMIT 1;")
+    try:
+        venue_id = sql("SELECT id::text FROM venues WHERE name='Main Auditorium';")
+        # Not a name, on purpose: the founding four (Software, Music, Business, Sports) were
+        # replaced in ADR-0020 §8 and only survive a fresh seed if they already have events on
+        # this machine (ADR-0208's migration). Any category works for a capacity race - what
+        # matters is that it exists.
+        category_id = sql("SELECT id::text FROM categories LIMIT 1;")
 
-    a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
-    b_clean, _ = scenario_b_deadlock(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
+        a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
+        b_clean, _ = scenario_b_deadlock(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
 
-    return 0 if a_clean and b_clean else 2
+        return 0 if a_clean and b_clean else 2
+    finally:
+        write_profile(participant1_id, *participant1_original_profile)
+        write_profile(participant2_id, *participant2_original_profile)
 
 
 if __name__ == "__main__":
