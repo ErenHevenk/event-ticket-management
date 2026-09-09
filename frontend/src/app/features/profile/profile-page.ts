@@ -1,6 +1,7 @@
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentUserProfile, Gender, Nationality } from '../../core/auth/auth.models';
@@ -31,6 +32,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 export class ProfilePage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly i18n = inject(TranslationService);
 
   protected readonly profile = signal<CurrentUserProfile | null>(null);
@@ -57,7 +59,6 @@ export class ProfilePage implements OnInit {
 
   protected readonly changingPassword = signal(false);
   protected readonly changingPasswordSaving = signal(false);
-  protected readonly passwordSuccessMessage = signal<string | null>(null);
   protected readonly passwordErrorMessage = signal<string | null>(null);
 
   protected readonly passwordForm = this.fb.nonNullable.group(
@@ -149,7 +150,6 @@ export class ProfilePage implements OnInit {
 
   protected startChangingPassword(): void {
     this.passwordForm.reset();
-    this.passwordSuccessMessage.set(null);
     this.passwordErrorMessage.set(null);
     this.changingPassword.set(true);
   }
@@ -173,7 +173,13 @@ export class ProfilePage implements OnInit {
       next: () => {
         this.changingPasswordSaving.set(false);
         this.changingPassword.set(false);
-        this.passwordSuccessMessage.set('password.success');
+
+        // The server has just ended every session this account has, this one included (#59).
+        // So there is nothing left on this screen that still works, and the honest thing is to
+        // leave now and say why - rather than let the page keep rendering until the access
+        // token expires and the app bounces to sign-in with no explanation.
+        this.auth.signOut();
+        this.router.navigate(['/sign-in'], { queryParams: { signedOut: 'password' } });
       },
       error: (error: unknown) => {
         this.changingPasswordSaving.set(false);
