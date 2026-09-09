@@ -405,6 +405,13 @@ registers exactly the way it did before tickets were sold — no cart line, no p
 order reference (ADR-0020 §3). Every event that existed before this field was added has
 `price: 0`, which is what keeps every flow that works today working.
 
+> **A change to the paragraph above is proposed in ADR-0507**, not yet accepted: a free event
+> would be checked out like any other, with the zero total making the payment step confirm rather
+> than collect a card. **No endpoint changes either way** — `POST /api/checkout` already issues a
+> zero-priced line, and `POST /api/events/{id}/tickets` stays for waitlist promotion. What would
+> change is which one the participant's screen calls, and that lands with #161/#110. Until then
+> the paragraph above is current.
+
 **Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
 add up exactly becomes a total nobody can reconcile — and the reconciling happens on the live
 dashboard and the organizer reports, two modules away from where the mistake would be made.
