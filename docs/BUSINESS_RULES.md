@@ -21,10 +21,13 @@ at once - see ADR-0011.
 | 11 | An organizer manages only their own events | `EventRules.CanBeManagedBy` | every event command; the organizer list filters on the token | **done** for events |
 | 12 | An assist failure blocks nothing | `AiResult`, `DisabledAiService` | - | **done** |
 
-Two more the data model adds:
+The rules the implementation added, which the brief did not name. **These are deliberately not
+numbered**: the twelve above are the brief's, they are cited by number from code comments, and a
+list that grows would renumber those citations out from under them.
 
 | Rule | Decided in | Guaranteed by |
 | --- | --- | --- |
+| A participant cannot register for anything until their profile carries a date of birth and a gender | `ProfileRules.IsComplete`, read by `RegisterForEventCommandHandler` before any lock is taken, and surfaced on `CurrentUserDto` so the screen can say so first | **- nothing, and deliberately nothing.** All four profile columns are nullable and have to be: an account exists from sign-up, which asks for none of them, so no `NOT NULL` could hold without refusing to create accounts. Nor is there a race to guard - the rule is about the caller's own row, so the worst a badly-timed profile edit can do is refuse a registration that succeeds on retry, never let an incomplete one through. ADR-0022 narrowed this to the two fields every event collects; nationality and the ID number are checked per registration instead (ADR-0019 §5) |
 | One review per participant per event | `SubmitFeedbackCommandHandler` | unique index on `feedbacks (event_id, user_id)` |
 | A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
 | Only an `Active` ticket can be cancelled | `TicketRules.CanBeCancelled` | ticket update carries `xmin`, so a ticket checked in a moment earlier loses the race with a `409` rather than being silently cancelled |

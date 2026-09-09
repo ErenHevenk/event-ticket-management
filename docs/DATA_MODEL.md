@@ -29,11 +29,30 @@ said - this line has drifted before.
 | `email` | varchar(256) | **unique** |
 | `password_hash` | varchar(512) | PBKDF2, from ASP.NET Core Identity |
 | `role` | varchar(30) | `Admin` `Organizer` `Staff` `Participant` |
+| `date_of_birth` | date | nullable - part of the profile gate, see below |
+| `gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` - part of the profile gate |
+| `nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `France` `Other` |
+| `national_id_number` | varchar(50) | nullable, **raw** - masked to the last four digits at the DTO boundary, never at rest (ADR-0019 §5) |
 | `created_date` | timestamptz | |
 
 Email is lower-cased with the **invariant** culture before it is stored. Under a Turkish
 locale `"I".ToLower()` is `"ı"`, not `"i"`, so folding with the current culture would let two
 accounts differ by a dotted capital I and both slip past the unique index.
+
+**All four profile columns are nullable, and that is a decision rather than a gap.** An account
+exists from the moment somebody signs up, and sign-up asks for none of these - so there is no
+point at which the database could require them without refusing to create the account at all.
+
+**Only two of the four decide whether a profile is complete**: `date_of_birth` and `gender`
+(`ProfileRules.IsComplete`). `nationality` and `national_id_number` are **deferred** - ADR-0022
+narrowed the rule to these two because ADR-0019 §5 says the other pair is collected only when an
+event's own field selection asks for it, and checking all four here refused people registering
+for events that never wanted them. Those two are checked per registration instead, against the
+event actually being registered for.
+
+That is also why the four columns cannot carry a `NOT NULL` between them: completeness is a rule
+about *when* the row is read, not a shape the row can be held to. See
+`docs/BUSINESS_RULES.md` for where it is decided and what does - and does not - guarantee it.
 
 ### venues
 
@@ -154,7 +173,7 @@ move it out of one.
 | `attendee_surname` | varchar(100) | nullable |
 | `attendee_date_of_birth` | date | nullable - a birth date, not an age (ADR-0019 §3) |
 | `attendee_gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` |
-| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `Other` |
+| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `France` `Other` |
 | `attendee_id_number` | varchar(50) | nullable, **raw** - masked only at the DTO boundary, never at rest (ADR-0019 §5) |
 | `price_paid` | numeric(10,2) | not null, default `0`, `>= 0` (check constraint) - what this ticket cost, snapshotted at issue time (ADR-0020 §1, ADR-0307) |
 | `purchase_id` | uuid | nullable - groups tickets bought together in one checkout; null on every ticket issued so far, since nothing free-issuing sets it (ADR-0020 §9, ADR-0307) |

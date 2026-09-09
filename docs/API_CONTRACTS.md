@@ -18,7 +18,7 @@ Each owner keeps their own section current **in the same commit** as the code it
 | `POST` | `/api/auth/refresh` | rotate a refresh token | no |
 | `POST` | `/api/auth/logout` | revoke a refresh token | no |
 | `GET` | `/api/auth/me` | the caller's own profile | yes |
-| `PUT` | `/api/auth/me` | update the caller's own name and email | yes |
+| `PUT` | `/api/auth/me` | update the caller's own name, email and profile fields | yes |
 
 The claim names the rest of the application reads are fixed in
 `Application/Common/Security/JwtClaimNames.cs`: `sub`, `name`, `email`, `role`. Inbound
