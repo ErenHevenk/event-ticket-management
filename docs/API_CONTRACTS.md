@@ -7,6 +7,29 @@ Every endpoint below needs a bearer token unless it says otherwise. Errors come 
 
 Each owner keeps their own section current **in the same commit** as the code it describes.
 
+### A `400` carries codes as well as messages
+
+Every validation failure, on every endpoint here, comes back as `ValidationProblemDetails`
+with one extra member alongside the standard `errors`:
+
+```json
+{
+  "status": 400,
+  "title": "Validation failed",
+  "errors": { "DateOfBirth": ["Date of birth must be 1900 or later, in the past, and at least 13 years ago."] },
+  "errorCodes": { "DateOfBirth": ["PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE"] }
+}
+```
+
+Same keys, same order, one entry per message. **A client that shows the caller anything should
+read the codes, not the messages.** FluentValidation is pinned to the invariant culture
+(ADR-0012), so `errors` is English on every screen in all six languages - it is there for a
+developer reading a response, and putting it in front of a participant is the gap #83 was filed
+for. A rule with no code of its own still reports FluentValidation's default
+(`NotNullValidator` and friends), so map the codes you know and fall back per field for the
+rest. `errorCodes` was added by #158 and is additive: a caller that ignores it reads exactly
+what it read before.
+
 ---
 
 ## Authentication - Intern 1
@@ -133,10 +156,23 @@ name and email is the obvious counterpart to reading them. `200 OK` with the sam
 unchanged** rather than clearing it, since `GET` never returns it in full and there is
 nothing genuine for a client to send back unedited otherwise (ADR-0104).
 
-| Status | When |
-| --- | --- |
-| `400` | a field fails validation, including a date of birth under 13 years ago or in the future |
-| `409` | the new email is already used by a different account |
+**`dateOfBirth` is floored at 1900** as well as being in the past and at least 13 years ago
+(`ProfileRules.EarliestDateOfBirth`). A typo guard, not a claim about lifespan.
+
+**`nationalIdNumber` is checked against `nationality`**, because ADR-0019 §5 calls this field
+"TC kimlik **or** passport number" and the two formats do not overlap - see
+`docs/BUSINESS_RULES.md` for the ruling and why it stops at shape rather than verifying a
+checksum. Sending a number therefore requires a `nationality` in the same request or already on
+file; `Turkiye` means exactly 11 digits, anything else 6 to 20 letters and digits.
+
+| Status | When | `errorCodes` |
+| --- | --- | --- |
+| `400` | a date of birth before 1900, in the future, or under 13 years ago | `PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE` |
+| `400` | a `nationalIdNumber` with no `nationality` to interpret it | `PROFILE_NATIONALITY_REQUIRED_FOR_ID_NUMBER` |
+| `400` | a `Turkiye` number that is not 11 digits | `PROFILE_TURKISH_IDENTITY_NUMBER_FORMAT` |
+| `400` | a passport number outside 6-20 letters and digits | `PROFILE_PASSPORT_NUMBER_FORMAT` |
+| `400` | any other field failing validation | FluentValidation's own default |
+| `409` | the new email is already used by a different account | - |
 
 ### `POST /api/auth/me/password`
 

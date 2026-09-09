@@ -201,6 +201,121 @@ describe('ProfilePage', () => {
     expect(saveButton()).not.toBeNull();
   });
 
+  // --- what a refused save says (#158) -----------------------------------------------
+  //
+  // The server explains itself and the screen used to throw that away. It still does not print
+  // the server's own words - FluentValidation is pinned to the invariant culture (ADR-0012), so
+  // they are English on a screen translated six ways - it maps the field and the code instead.
+
+  /** Scoped to the control's own label: a bare `.field-error` query would find any of six. */
+  const fieldErrorFor = (controlName: string): string | null => {
+    const control: HTMLElement | null =
+      fixture.nativeElement.querySelector(`[formControlName="${controlName}"]`);
+
+    return control?.closest('label')?.querySelector('.field-error')?.textContent?.trim() ?? null;
+  };
+
+  async function saveAndFlush(body: Record<string, unknown>, status = 400): Promise<void> {
+    await createAndLoad();
+
+    editButton()!.click();
+    await fixture.whenStable();
+    saveButton().click();
+    await fixture.whenStable();
+
+    http.expectOne(ME_URL).flush(body, { status, statusText: 'Bad Request' });
+    await fixture.whenStable();
+  }
+
+  const validationBody = (field: string, message: string, code?: string) => ({
+    status: 400,
+    title: 'Validation failed',
+    errors: { [field]: [message] },
+    ...(code ? { errorCodes: { [field]: [code] } } : {}),
+  });
+
+  it('puts an implausible date of birth under the date field, with the limits filled in', async () => {
+    await saveAndFlush(
+      validationBody(
+        'DateOfBirth',
+        'Date of birth must be 1900 or later, in the past, and at least 13 years ago.',
+        'PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE',
+      ),
+    );
+
+    expect(fieldErrorFor('dateOfBirth')).toBe(
+      'Enter a date of birth from 1900 onwards, in the past, and at least 13 years ago.',
+    );
+  });
+
+  it('never renders the server’s own English message', async () => {
+    const englishFromTheValidator =
+      'Date of birth must be 1900 or later, in the past, and at least 13 years ago.';
+
+    await saveAndFlush(
+      validationBody('DateOfBirth', englishFromTheValidator, 'PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE'),
+    );
+
+    // The whole point of the mapping. If this ever passes by accident, check that the message
+    // above is still one the validator actually writes - a message no longer sent cannot leak.
+    expect(text()).not.toContain(englishFromTheValidator);
+  });
+
+  it('puts a badly shaped TC kimlik number under the identity number field', async () => {
+    await saveAndFlush(
+      // Deliberately not the wording this screen shows: if the two matched, the assertion
+      // below would pass just as well on an implementation that printed the server's string.
+      validationBody('NationalIdNumber', 'The value must be 11 characters in length.',
+        'PROFILE_TURKISH_IDENTITY_NUMBER_FORMAT'),
+    );
+
+    expect(fieldErrorFor('nationalIdNumber')).toBe('A TC kimlik number is 11 digits.');
+    expect(fieldErrorFor('dateOfBirth')).toBeNull();
+  });
+
+  it('asks for a nationality against the nationality field, not the number the caller typed', async () => {
+    await saveAndFlush(
+      validationBody('Nationality', 'Choose a nationality so the identity number is checked...',
+        'PROFILE_NATIONALITY_REQUIRED_FOR_ID_NUMBER'),
+    );
+
+    expect(fieldErrorFor('nationality')).toBe(
+      'Choose a nationality as well, so this number is checked against the right format.',
+    );
+    expect(fieldErrorFor('nationalIdNumber')).toBeNull();
+  });
+
+  it('falls back per field when the code is one it does not know', async () => {
+    // FluentValidation's built-in rules report their own codes; an unmapped one should still
+    // point at the right box rather than at nothing.
+    await saveAndFlush(validationBody('NationalIdNumber', 'Whatever.', 'SomeValidatorNobodyMapped'));
+
+    expect(fieldErrorFor('nationalIdNumber')).toBe('Check this field.');
+  });
+
+  it('falls back to the banner when a 400 carries nothing it recognises', async () => {
+    await saveAndFlush({ status: 400, title: 'Bad Request' });
+
+    expect(text()).toContain('Could not save your changes.');
+  });
+
+  it('clears the previous refusal when the form is saved again', async () => {
+    await saveAndFlush(
+      validationBody('DateOfBirth', 'Nope.', 'PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE'),
+    );
+    expect(fieldErrorFor('dateOfBirth')).not.toBeNull();
+
+    saveButton().click();
+    await fixture.whenStable();
+    http.expectOne(ME_URL).flush(PROFILE);
+    await fixture.whenStable();
+
+    editButton()!.click();
+    await fixture.whenStable();
+
+    expect(fieldErrorFor('dateOfBirth')).toBeNull();
+  });
+
   it('changes the password, then signs out and leaves for sign-in saying why', async () => {
     // The server ends every session for the account, this one included (#59). Staying on a
     // screen whose token is already dead is the behaviour this replaced.

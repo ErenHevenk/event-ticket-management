@@ -54,6 +54,8 @@
               <input type="text" formControlName="name" />
               @if (form.controls.name.touched && form.controls.name.invalid) {
                 <span class="field-error">{{ i18n.t('profile.nameRequired') }}</span>
+              } @else if (serverFieldError('name'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
               }
             </label>
 
@@ -62,6 +64,8 @@
               <input type="email" formControlName="email" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
                 <span class="field-error">{{ i18n.t('profile.emailInvalid') }}</span>
+              } @else if (serverFieldError('email'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
               }
             </label>
 
@@ -70,6 +74,9 @@
             <label>
               {{ i18n.t('profile.dateOfBirth') }}
               <input type="date" formControlName="dateOfBirth" />
+              @if (serverFieldError('dateOfBirth'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
+              }
             </label>
 
             <label>
@@ -80,6 +87,9 @@
                   <option [value]="option">{{ i18n.t('profile.gender.' + option) }}</option>
                 }
               </select>
+              @if (serverFieldError('gender'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
+              }
             </label>
 
             <label>
@@ -90,6 +100,9 @@
                   <option [value]="option">{{ i18n.t('profile.nationality.' + option) }}</option>
                 }
               </select>
+              @if (serverFieldError('nationality'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
+              }
             </label>
 
             <label>
@@ -103,6 +116,9 @@
                     ? i18n.t('profile.nationalIdNumberKeepHint', { current: profile.nationalIdNumberMasked })
                     : ''
                 " />
+              @if (serverFieldError('nationalIdNumber'); as fieldError) {
+                <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
+              }
             </label>
 
             <div class="profile-actions">

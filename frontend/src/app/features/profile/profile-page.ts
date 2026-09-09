@@ -17,6 +17,120 @@ export const NATIONALITIES: readonly Nationality[] =
 // the same rule for RegisterCommandValidator.
 const PASSWORD_STRENGTH_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
 
+// --- a refused save, turned into something this screen can say (#158) ---------------------
+//
+// The server already explains itself: a 400 carries FluentValidation's per-field failures. What
+// it cannot do is say it in the reader's language - FluentValidation is pinned to the invariant
+// culture (ADR-0012), deliberately, so every message in that response is English. Rendering one
+// would ship English onto a screen translated into six languages, which is the gap #83 was filed
+// for. So the message strings are never read: the field name says *where*, the error code says
+// *why*, and both are looked up below.
+
+/**
+ * Server property name to the form control it belongs to. Written out rather than lower-casing
+ * the first letter, because this project runs on tr-TR machines where case conversion is a trap
+ * worth not introducing for the sake of six entries.
+ */
+const FIELD_BY_SERVER_NAME: Readonly<Record<string, string>> = {
+  Name: 'name',
+  Email: 'email',
+  DateOfBirth: 'dateOfBirth',
+  Gender: 'gender',
+  Nationality: 'nationality',
+  NationalIdNumber: 'nationalIdNumber',
+};
+
+/** What to render for one field: a translation key, and whatever fills its `{placeholders}`. */
+export interface FieldError {
+  readonly key: string;
+  readonly params?: Record<string, string | number>;
+}
+
+/**
+ * The numbers the messages quote. `ProfileRules` on the backend is the authority - these are
+ * here so the six translations say `{minimumAge}` rather than each baking in a `13` that would
+ * quietly go stale in five languages the day the rule moves.
+ */
+const PROFILE_LIMITS = {
+  minimumAge: 13,
+  earliestYear: 1900,
+  turkishIdentityNumberLength: 11,
+  passportMinimumLength: 6,
+  passportMaximumLength: 20,
+} as const;
+
+/** ProfileErrorCodes on the backend. A code with no entry here falls back per field. */
+const ERROR_BY_CODE: Readonly<Record<string, FieldError>> = {
+  PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE: {
+    key: 'profile.error.dateOfBirthImplausible',
+    params: { earliestYear: PROFILE_LIMITS.earliestYear, minimumAge: PROFILE_LIMITS.minimumAge },
+  },
+  PROFILE_NATIONALITY_REQUIRED_FOR_ID_NUMBER: {
+    key: 'profile.error.nationalityRequiredForIdNumber',
+  },
+  PROFILE_TURKISH_IDENTITY_NUMBER_FORMAT: {
+    key: 'profile.error.turkishIdentityNumberFormat',
+    params: { length: PROFILE_LIMITS.turkishIdentityNumberLength },
+  },
+  PROFILE_PASSPORT_NUMBER_FORMAT: {
+    key: 'profile.error.passportNumberFormat',
+    params: {
+      minimum: PROFILE_LIMITS.passportMinimumLength,
+      maximum: PROFILE_LIMITS.passportMaximumLength,
+    },
+  },
+};
+
+/**
+ * Where a rule carries no code of its own - FluentValidation's built-in `NotEmptyValidator` and
+ * friends - the field alone still beats a generic banner: "this box is the problem" is true and
+ * useful even when the precise reason is not translated yet.
+ */
+const FALLBACK_ERROR_BY_FIELD: Readonly<Record<string, FieldError>> = {
+  name: { key: 'profile.nameRequired' },
+  email: { key: 'profile.emailInvalid' },
+};
+
+const GENERIC_FIELD_ERROR: FieldError = { key: 'profile.error.field' };
+
+/**
+ * A ValidationProblemDetails body to `{ formControlName: translationKey }`. Returns nothing at
+ * all when the body is not one, or names only fields this form does not show - the caller falls
+ * back to the banner rather than refusing silently, which is what an unrecognised 400 used to do
+ * to every refusal.
+ */
+function mapValidationErrors(body: unknown): Record<string, FieldError> {
+  if (typeof body !== 'object' || body === null) {
+    return {};
+  }
+
+  const errors = (body as { errors?: Record<string, readonly string[]> }).errors;
+  const codes = (body as { errorCodes?: Record<string, readonly string[]> }).errorCodes ?? {};
+
+  if (typeof errors !== 'object' || errors === null) {
+    return {};
+  }
+
+  const mapped: Record<string, FieldError> = {};
+
+  for (const serverName of Object.keys(errors)) {
+    const field = FIELD_BY_SERVER_NAME[serverName];
+
+    if (!field) {
+      continue;
+    }
+
+    // First code only: the validator's When clauses make the rules on a field mutually
+    // exclusive, and two messages stacked under one box would contradict each other anyway.
+    const code = codes[serverName]?.[0];
+
+    mapped[field] =
+      (code ? ERROR_BY_CODE[code] : undefined) ?? FALLBACK_ERROR_BY_FIELD[field] ?? GENERIC_FIELD_ERROR;
+  }
+
+  return mapped;
+}
+
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const password = group.get('newPassword')?.value;
   const confirmPassword = group.get('confirmNewPassword')?.value;
@@ -41,6 +155,9 @@ export class ProfilePage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly successMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+
+  /** Form control name to what the last refused save objected to, if anything. */
+  protected readonly serverFieldErrors = signal<Readonly<Record<string, FieldError>>>({});
 
   protected readonly genders = GENDERS;
   protected readonly nationalities = NATIONALITIES;
@@ -103,7 +220,13 @@ export class ProfilePage implements OnInit {
     });
     this.successMessage.set(null);
     this.errorMessage.set(null);
+    this.serverFieldErrors.set({});
     this.editing.set(true);
+  }
+
+  /** What the server said about this field, if it said anything. */
+  protected serverFieldError(field: string): FieldError | null {
+    return this.serverFieldErrors()[field] ?? null;
   }
 
   protected cancelEditing(): void {
@@ -118,6 +241,7 @@ export class ProfilePage implements OnInit {
 
     this.saving.set(true);
     this.errorMessage.set(null);
+    this.serverFieldErrors.set({});
 
     const raw = this.form.getRawValue();
 
@@ -139,13 +263,38 @@ export class ProfilePage implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.errorMessage.set(
-            error instanceof HttpErrorResponse && error.status === 409
-              ? 'profile.saveErrorDuplicate'
-              : 'profile.saveErrorGeneric',
-          );
+          this.showSaveFailure(error);
         },
       });
+  }
+
+  private showSaveFailure(error: unknown): void {
+    if (!(error instanceof HttpErrorResponse)) {
+      this.errorMessage.set('profile.saveErrorGeneric');
+      return;
+    }
+
+    // The only conflict this endpoint raises is an email another account already holds. It
+    // arrives as a plain ProblemDetails rather than a validation failure, so there is no field
+    // name in the response to read - it is named here instead, because the participant still
+    // has to know which of the six boxes to change.
+    if (error.status === 409) {
+      this.serverFieldErrors.set({ email: { key: 'profile.saveErrorDuplicate' } });
+      this.errorMessage.set('profile.saveErrorFields');
+      return;
+    }
+
+    if (error.status === 400) {
+      const fieldErrors = mapValidationErrors(error.error);
+
+      if (Object.keys(fieldErrors).length > 0) {
+        this.serverFieldErrors.set(fieldErrors);
+        this.errorMessage.set('profile.saveErrorFields');
+        return;
+      }
+    }
+
+    this.errorMessage.set('profile.saveErrorGeneric');
   }
 
   protected startChangingPassword(): void {
