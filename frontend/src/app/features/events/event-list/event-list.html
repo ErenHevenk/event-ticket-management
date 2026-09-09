@@ -114,7 +114,12 @@
           <a class="card__title events__title" [routerLink]="['/events', event.id]">
             {{ event.title }}
           </a>
-          <app-event-status-badge [status]="event.status" />
+          <div class="events__card-head-actions">
+            <app-event-status-badge [status]="event.status" />
+            @if (canFavourite()) {
+              <app-favourite-button [eventId]="event.id" />
+            }
+          </div>
         </div>
 
         <p class="events__meta">

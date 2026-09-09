@@ -1,10 +1,10 @@
 # Data model
 
-PostgreSQL 18. Thirteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Fourteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
-`AddCities`.
+`AddCities`, `AddFavourites`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -29,11 +29,30 @@ said - this line has drifted before.
 | `email` | varchar(256) | **unique** |
 | `password_hash` | varchar(512) | PBKDF2, from ASP.NET Core Identity |
 | `role` | varchar(30) | `Admin` `Organizer` `Staff` `Participant` |
+| `date_of_birth` | date | nullable - part of the profile gate, see below |
+| `gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` - part of the profile gate |
+| `nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `France` `Other` |
+| `national_id_number` | varchar(50) | nullable, **raw** - masked to the last four digits at the DTO boundary, never at rest (ADR-0019 §5) |
 | `created_date` | timestamptz | |
 
 Email is lower-cased with the **invariant** culture before it is stored. Under a Turkish
 locale `"I".ToLower()` is `"ı"`, not `"i"`, so folding with the current culture would let two
 accounts differ by a dotted capital I and both slip past the unique index.
+
+**All four profile columns are nullable, and that is a decision rather than a gap.** An account
+exists from the moment somebody signs up, and sign-up asks for none of these - so there is no
+point at which the database could require them without refusing to create the account at all.
+
+**Only two of the four decide whether a profile is complete**: `date_of_birth` and `gender`
+(`ProfileRules.IsComplete`). `nationality` and `national_id_number` are **deferred** - ADR-0022
+narrowed the rule to these two because ADR-0019 §5 says the other pair is collected only when an
+event's own field selection asks for it, and checking all four here refused people registering
+for events that never wanted them. Those two are checked per registration instead, against the
+event actually being registered for.
+
+That is also why the four columns cannot carry a `NOT NULL` between them: completeness is a rule
+about *when* the row is read, not a shape the row can be held to. See
+`docs/BUSINESS_RULES.md` for where it is decided and what does - and does not - guarantee it.
 
 ### venues
 
@@ -154,7 +173,7 @@ move it out of one.
 | `attendee_surname` | varchar(100) | nullable |
 | `attendee_date_of_birth` | date | nullable - a birth date, not an age (ADR-0019 §3) |
 | `attendee_gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` |
-| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `Other` |
+| `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `France` `Other` |
 | `attendee_id_number` | varchar(50) | nullable, **raw** - masked only at the DTO boundary, never at rest (ADR-0019 §5) |
 | `price_paid` | numeric(10,2) | not null, default `0`, `>= 0` (check constraint) - what this ticket cost, snapshotted at issue time (ADR-0020 §1, ADR-0307) |
 | `purchase_id` | uuid | nullable - groups tickets bought together in one checkout; null on every ticket issued so far, since nothing free-issuing sets it (ADR-0020 §9, ADR-0307) |
@@ -345,6 +364,36 @@ The check constraint's bound mirrors ADR-0019's ten tickets per person per event
 validation rather than that rule: the real cap counts tickets already held and is enforced at
 checkout (#108). Both were watched rejecting a row against the container - `0`, `11`, and a
 duplicate `(user_id, event_id)`.
+
+### `favourites` - Intern 3
+
+One participant marking one event as a favourite (#106). The simplest of the three
+participant-owned join tables - no quantity, no window, no promotion into anything else.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `user_id` | uuid | FK users, `Restrict` |
+| `event_id` | uuid | FK events, `Cascade` |
+| `created_date` | timestamptz | when it was favourited - the list order |
+
+```sql
+CREATE UNIQUE INDEX ux_favourites_user_event ON favourites (user_id, event_id);
+CREATE INDEX ix_favourites_user_id_created_date ON favourites (user_id, created_date);
+```
+
+**Favouriting is not registering.** It checks nothing about the event's window, capacity or
+status, and claims no seat - a draft, a full event, one that has already happened, all
+favourite the same way, and a favourited event that later sells out is still favourited.
+
+**`Cascade` on the event, `Restrict` on the user** - the same split `cart_items` already makes
+and for the same reason: a favourite is not a record of anything that happened, so a deleted
+event leaves nothing behind it is worth keeping.
+
+**The unique index is the handler check's backstop**, the same shape
+`ux_waitlist_entries_event_user` and `ux_cart_items_user_event` already are - two taps on the
+heart from a slow connection is the ordinary way to try to write the row twice. Watched
+rejecting a duplicate `(user_id, event_id)` against the container before being trusted.
 
 ## Seed data
 

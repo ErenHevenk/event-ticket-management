@@ -16,23 +16,19 @@ import { EventList } from './event-list';
  * language - ADR-0208's whole point, missed one click away from where it was implemented.
  */
 /**
- * A slice of the 81, chosen for the ordering trap: Ç and İ sit past Z in Unicode, so a bare
- * .sort() put Çanakkale and İstanbul below Zonguldak - at the bottom of the dropdown.
+ * What GET /api/events/cities answers: the provinces something is on in, already narrowed by
+ * the server (#177). Four rather than the 81, and chosen for the ordering trap - Ç and İ sit
+ * past Z in Unicode, so a bare .sort() put Çanakkale and İstanbul below Zonguldak, at the
+ * bottom of the dropdown.
+ *
+ * Deliberately not in display order: the server answers in the canonical list's order and the
+ * screen is what applies Turkish collation, so a fixture already sorted would prove nothing.
  */
 const CITIES = [
   { plateCode: 7, name: 'Ankara', slug: 'ankara' },
   { plateCode: 17, name: 'Çanakkale', slug: 'canakkale' },
   { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
-  { plateCode: 67, name: 'Samsun', slug: 'samsun' },
   { plateCode: 81, name: 'Zonguldak', slug: 'zonguldak' },
-];
-
-/** Venues in four of them. Samsun has none, so the filter should not offer it. */
-const VENUES = [
-  { id: 'v1', name: 'A', address: '1', city: 'İstanbul', capacity: 10 },
-  { id: 'v2', name: 'B', address: '2', city: 'Ankara', capacity: 10 },
-  { id: 'v3', name: 'C', address: '3', city: 'Çanakkale', capacity: 10 },
-  { id: 'v4', name: 'D', address: '4', city: 'Zonguldak', capacity: 10 },
 ];
 
 describe('EventList', () => {
@@ -59,16 +55,12 @@ describe('EventList', () => {
     TestBed.inject(TranslationService).setLanguage('en');
   });
 
-  /** Answers the three loads the screen fires on creation, then renders. */
+  /** Answers the loads the screen fires on creation, then renders. */
   function load(overrides: Record<string, unknown> = {}): void {
     fixture.detectChanges();
 
     http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-    http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
-    http.expectOne((r) => r.url === `${api}/api/venues`).flush({
-      items: VENUES, page: 1, pageSize: 20, totalCount: VENUES.length, totalPages: 1,
-      hasPrevious: false, hasNext: false,
-    });
+    http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
 
     http.expectOne((r) => r.url === `${api}/api/events`).flush({
       items: [
@@ -345,8 +337,7 @@ describe('EventList', () => {
       fixture.detectChanges();
 
       http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-      http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
-      http.expectOne((r) => r.url === `${api}/api/venues`).flush(emptyPage());
+      http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
 
       const request = http.expectOne((r) => r.url === `${api}/api/events`);
 
@@ -435,10 +426,12 @@ describe('EventList', () => {
     it('offers only the provinces something is actually scheduled in', () => {
       // Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse
       // filter than one with four, and the API would answer each of them with an empty page.
+      // The narrowing is the server's now, so what this pins is that the screen offers exactly
+      // what it was given and does not put the other 77 back.
       load();
 
       expect(cityOptions()).not.toContain('Samsun');
-      expect(cityOptions()).toHaveLength(5); // the four in use, plus "all cities"
+      expect(cityOptions()).toHaveLength(5); // the four on offer, plus "all cities"
     });
 
     it('orders them the way somebody scanning the list would expect', () => {

@@ -32,6 +32,7 @@
       <li class="card">
         <span class="card__label">{{ i18n.t('dashboard.capacity') }}</span>
         <strong class="card__value">{{ data.totalCapacity }}</strong>
+        <span class="card__hint" aria-hidden="true"></span>
       </li>
       @if (revenue(); as sales) {
         <li class="card">

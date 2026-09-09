@@ -19,8 +19,13 @@ public class User : BaseEntity
 
     public DateTimeOffset CreatedDate { get; set; }
 
-    // Null until the profile is completed - ProfileRules.IsComplete is what reads these four
-    // as a set rather than one at a time. See ADR-0104.
+    // All four are null until the participant fills them in, and stay nullable on purpose: an
+    // account exists from sign-up, which asks for none of them.
+    //
+    // Only the first two decide whether the profile is complete - ProfileRules.IsComplete reads
+    // DateOfBirth and Gender and nothing else. ADR-0022 narrowed it to that pair; ADR-0104's
+    // original all-four reading refused registrations for events that never asked for the other
+    // two, which ADR-0019 §5 says are collected per event rather than per account.
     public DateOnly? DateOfBirth { get; set; }
 
     public Gender? Gender { get; set; }

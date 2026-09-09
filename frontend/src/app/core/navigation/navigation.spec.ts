@@ -14,14 +14,37 @@ describe('destinationsFor', () => {
     return destinationsFor(role).map((destination) => destination.path);
   }
 
-  it('offers nothing to somebody who is not signed in', () => {
-    expect(destinationsFor(null)).toEqual([]);
+  it('offers the events list to somebody who is not signed in', () => {
+    // This asserted `toEqual([])` until #160, and that emptiness is exactly why the root route
+    // had to be guarded - there was nothing to land on.
+    expect(pathsFor(null)).toEqual(['/events']);
+  });
+
+  it('offers a signed-out visitor nothing that would bounce them', () => {
+    // The control. Every path offered to nobody-in-particular must be reachable without an
+    // account; the failure this guards against is the generous one, where the front door
+    // advertises a cart that redirects to sign-in the moment it is clicked.
+    for (const destination of destinationsFor(null)) {
+      expect(destination.anonymous, `${destination.path} is offered anonymously`).toBe(true);
+    }
+  });
+
+  it('does not let an anonymous destination quietly disappear from a signed-in role', () => {
+    // /events is offered to everybody, signed in or not. Marking it anonymous must not have
+    // narrowed it - the two filters are separate branches and could drift apart.
+    for (const role of ['Participant', 'Organizer', 'Staff', 'Admin'] as const) {
+      expect(pathsFor(role)).toContain('/events');
+    }
   });
 
   it('gets a participant to their own tickets', () => {
     // The complaint that prompted all of this: the route existed, the guard was right, and
     // there was no way to reach it but to type the URL.
     expect(pathsFor('Participant')).toContain('/tickets/mine');
+  });
+
+  it('gets a participant to their own favourites', () => {
+    expect(pathsFor('Participant')).toContain('/favourites/mine');
   });
 
   it('gets staff to the scanner', () => {

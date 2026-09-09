@@ -34,6 +34,28 @@ public sealed class PostgresRowLock(ApplicationDbContext context) : IRowLock
         return new Scope(transaction);
     }
 
+    public async Task<IRowLockScope> OnEventsAsync(IReadOnlyList<Guid> eventIds, CancellationToken cancellationToken)
+    {
+        var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            // ORDER BY id ... FOR UPDATE locks the matched rows in id order, so two overlapping
+            // batches always contend for the same first row rather than each holding what the
+            // other is waiting for - see IRowLock.OnEventsAsync's own comment.
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM events WHERE id = ANY({eventIds.ToArray()}) ORDER BY id FOR UPDATE",
+                cancellationToken);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+
+        return new Scope(transaction);
+    }
+
     public async Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken)
     {
         var transaction = await context.Database.BeginTransactionAsync(cancellationToken);

@@ -13,19 +13,17 @@ public static class CartRules
     /// <b>This is input validation, not the rule.</b> ADR-0019 caps a person at ten tickets per
     /// person per event, and that cap counts tickets they <i>already hold</i> as well as the ones
     /// they are buying - which a cart cannot know without asking a question whose answer is stale
-    /// before it renders. The cap is decided and guaranteed at checkout, under the event row lock,
-    /// and that is Intern 3's (#108).
+    /// before it renders. The cap is decided and guaranteed at checkout, under the event row
+    /// lock (#108, <c>TicketRegistrar.ValidateAndIssueAsync</c>).
     /// </para>
     ///
     /// <para>
-    /// This number exists only so a line cannot say 5000. It mirrors ADR-0019's ten so the two
-    /// never disagree in a way a participant would notice - a cart that accepts twelve and a
-    /// checkout that refuses them is a worse experience than a cart that says no at the moment
-    /// the number is typed. <b>When #108 lands the ticket-side cap, these two should become one
-    /// constant rather than two that happen to match.</b>
+    /// One constant, not two that happen to match: a cart that accepts twelve and a checkout
+    /// that refuses them is a worse experience than a cart that says no at the moment the
+    /// number is typed, and the only way that can never drift apart is to share the number.
     /// </para>
     /// </summary>
-    public const int MaxQuantityPerLine = 10;
+    public const int MaxQuantityPerLine = TicketRules.MaxTicketsPerPersonPerEvent;
 
     /// <summary>The fewest a line may ask for. A line of zero is a removal, not a quantity.</summary>
     public const int MinQuantityPerLine = 1;

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  max-width: 60rem;
+  max-width: 80rem;
   margin: 0 auto;
 }
 
@@ -47,32 +47,78 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: 9rem;
+  align-items: stretch;
   gap: 0.75rem;
+  width: 100%;
+  overflow-x: auto;
 }
 
-.card {
+/* The shared .card stacks with a margin; inside this row the gap does that instead. */
+.dash__cards > .card,
+.dash__cards > .card + .card {
+  margin-top: 0;
+  min-width: 0;
+  height: 100%;
   border: 1px solid var(--colour-border);
   border-radius: var(--radius);
-  padding: 1rem;
+  padding: 0.65rem 0.45rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem;
   background: var(--colour-surface);
+  text-align: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  container-type: inline-size;
 }
 
-.card__label {
+.dash__cards > .card .card__label {
   color: var(--colour-text-muted);
-  font-size: 0.85rem;
+  font-size: clamp(0.55rem, 7.5cqi, 0.75rem);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
-.card__value {
-  font-size: 1.8rem;
+.dash__cards > .card .card__value {
+  font-size: clamp(0.85rem, 16cqi, 1.7rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.card__hint {
+.dash__cards > .card .card__hint {
   color: var(--colour-text-muted);
-  font-size: 0.85rem;
+  font-size: clamp(0.5rem, 6.2cqi, 0.7rem);
+  line-height: 1.25;
+  width: 100%;
+  height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .feed h2 {
@@ -113,4 +159,11 @@
 
 .button {
   align-self: flex-start;
+}
+
+@media (max-width: 48rem) {
+  .dash__cards {
+    grid-auto-columns: minmax(7.5rem, 1fr);
+    grid-template-rows: 8.5rem;
+  }
 }

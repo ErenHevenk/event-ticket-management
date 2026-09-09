@@ -7,6 +7,29 @@ Every endpoint below needs a bearer token unless it says otherwise. Errors come 
 
 Each owner keeps their own section current **in the same commit** as the code it describes.
 
+### A `400` carries codes as well as messages
+
+Every validation failure, on every endpoint here, comes back as `ValidationProblemDetails`
+with one extra member alongside the standard `errors`:
+
+```json
+{
+  "status": 400,
+  "title": "Validation failed",
+  "errors": { "DateOfBirth": ["Date of birth must be 1900 or later, in the past, and at least 13 years ago."] },
+  "errorCodes": { "DateOfBirth": ["PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE"] }
+}
+```
+
+Same keys, same order, one entry per message. **A client that shows the caller anything should
+read the codes, not the messages.** FluentValidation is pinned to the invariant culture
+(ADR-0012), so `errors` is English on every screen in all six languages - it is there for a
+developer reading a response, and putting it in front of a participant is the gap #83 was filed
+for. A rule with no code of its own still reports FluentValidation's default
+(`NotNullValidator` and friends), so map the codes you know and fall back per field for the
+rest. `errorCodes` was added by #158 and is additive: a caller that ignores it reads exactly
+what it read before.
+
 ---
 
 ## Authentication - Intern 1
@@ -18,7 +41,7 @@ Each owner keeps their own section current **in the same commit** as the code it
 | `POST` | `/api/auth/refresh` | rotate a refresh token | no |
 | `POST` | `/api/auth/logout` | revoke a refresh token | no |
 | `GET` | `/api/auth/me` | the caller's own profile | yes |
-| `PUT` | `/api/auth/me` | update the caller's own name and email | yes |
+| `PUT` | `/api/auth/me` | update the caller's own name, email and profile fields | yes |
 
 The claim names the rest of the application reads are fixed in
 `Application/Common/Security/JwtClaimNames.cs`: `sub`, `name`, `email`, `role`. Inbound
@@ -133,10 +156,23 @@ name and email is the obvious counterpart to reading them. `200 OK` with the sam
 unchanged** rather than clearing it, since `GET` never returns it in full and there is
 nothing genuine for a client to send back unedited otherwise (ADR-0104).
 
-| Status | When |
-| --- | --- |
-| `400` | a field fails validation, including a date of birth under 13 years ago or in the future |
-| `409` | the new email is already used by a different account |
+**`dateOfBirth` is floored at 1900** as well as being in the past and at least 13 years ago
+(`ProfileRules.EarliestDateOfBirth`). A typo guard, not a claim about lifespan.
+
+**`nationalIdNumber` is checked against `nationality`**, because ADR-0019 §5 calls this field
+"TC kimlik **or** passport number" and the two formats do not overlap - see
+`docs/BUSINESS_RULES.md` for the ruling and why it stops at shape rather than verifying a
+checksum. Sending a number therefore requires a `nationality` in the same request or already on
+file; `Turkiye` means exactly 11 digits, anything else 6 to 20 letters and digits.
+
+| Status | When | `errorCodes` |
+| --- | --- | --- |
+| `400` | a date of birth before 1900, in the future, or under 13 years ago | `PROFILE_DATE_OF_BIRTH_IMPLAUSIBLE` |
+| `400` | a `nationalIdNumber` with no `nationality` to interpret it | `PROFILE_NATIONALITY_REQUIRED_FOR_ID_NUMBER` |
+| `400` | a `Turkiye` number that is not 11 digits | `PROFILE_TURKISH_IDENTITY_NUMBER_FORMAT` |
+| `400` | a passport number outside 6-20 letters and digits | `PROFILE_PASSPORT_NUMBER_FORMAT` |
+| `400` | any other field failing validation | FluentValidation's own default |
+| `409` | the new email is already used by a different account | - |
 
 ### `POST /api/auth/me/password`
 
@@ -188,8 +224,9 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 
 ### `GET /api/events`
 
-The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
-the query itself, so rule 1 does not depend on the caller passing a filter.
+The participant-facing list, soonest first. **Anonymous.** No token is needed - this is the
+catalogue, and it is the first thing a visitor sees. Drafts are excluded by the query itself,
+so rule 1 does not depend on the caller passing a filter, or on there being a caller.
 
 Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
@@ -278,6 +315,40 @@ mistake instead of reporting it.
 A cancelled event stays in the list and carries `"status": "Cancelled"`. "Is it still on?"
 is a question a participant needs answered rather than hidden.
 
+### `GET /api/events/cities`
+
+The provinces something is actually on in, in the canonical list's own order. **Anonymous.**
+
+What the events list's city filter offers. Deliberately **not** `GET /api/venues`, which the
+filter used to be built from: that is the admin's catalogue, it holds rooms nothing is booked
+in, and reading it needs an account - so the filter came out empty for anybody signed out.
+This answers the question the filter actually asks and exposes strictly less: a city name that
+already appears on an event anybody can open.
+
+A **draft's** city is not in here, and neither is a submitted one's. Same rule 1 the list
+applies, and it matters more quietly here: a draft is absent from the list either way, but its
+province appearing in the filter would say somebody is running something there.
+
+No query parameters: it answers the same thing for every caller, which is what lets it be read
+without an account.
+
+`200 OK`:
+
+```json
+[
+  { "plateCode": 7, "name": "Ankara", "slug": "ankara" },
+  { "plateCode": 8, "name": "Antalya", "slug": "antalya" },
+  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+]
+```
+
+Same shape as `GET /api/cities`, so a screen reads both the same way - a subset of that list
+rather than a different idea of what a province is. `name` is what `GET /api/events?city=`
+expects back. An empty array is a normal answer: nothing is published yet.
+
+Display order belongs to the caller. The events list sorts these with Turkish collation, which
+is where the language is known - a bare sort puts Çanakkale and İstanbul after Zonguldak.
+
 ### `GET /api/events/mine`
 
 The events the caller runs, **drafts included**, newest first - the organizer's grid.
@@ -289,7 +360,7 @@ Query: `search`, `status`, `page`, `pageSize`. Same shape as the list above.
 
 ### `GET /api/events/{id}`
 
-One event in full. **Any signed-in user**, with one exception.
+One event in full. **Anonymous**, with one exception.
 
 `200 OK`:
 
@@ -326,6 +397,10 @@ One event in full. **Any signed-in user**, with one exception.
 
 A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
 that id exists.
+
+A caller with no token gets that same `404`, not the `401` a missing token usually produces.
+Either code on its own gives nothing away; the two differing would, because then a draft id
+and an unknown id could be told apart by anyone who tried both.
 
 ### `POST /api/events`
 
@@ -547,8 +622,9 @@ talk starting at 12:00 do not collide. That is how a room is actually used.
 
 ### `GET /api/cities`
 
-The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
-a picker and it is 81 rows.
+The 81 provinces of Türkiye, in plate-code order. **Anonymous.** It is the events list's city
+filter, and a catalogue anybody can read but nobody can narrow is only half a front door. Not
+paged: it fills a picker and it is 81 rows.
 
 Reference data the product ships, so this is the whole of it - there is no POST, PUT or
 DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
@@ -687,8 +763,9 @@ status does.
 
 ### `GET /api/categories`
 
-The whole category vocabulary, alphabetical. **Any signed-in user.** Not paged - it fills a
-dropdown and a filter bar, and paging it would only make both harder to use.
+The whole category vocabulary, alphabetical. **Anonymous**, for the same reason as
+`GET /api/cities`: it fills the participant list's filter bar as well as the event form's
+dropdown. Not paged - paging it would only make both harder to use.
 
 `200 OK`:
 
@@ -781,9 +858,20 @@ the attendee form already enforces those client-side and nothing downstream depe
 server also refusing a gap in them the way it does for the two ADR-0019 §5 covers.
 **`attendees` absent or `[]` claims a single, unattributed seat** - what this endpoint did
 before attendee details existed, so a caller that has not been updated keeps working exactly
-as it did: `{}` and `{"attendees": []}` and no body at all are equivalent, provided the event
-does not require `nationality` or an `idNumber` either - if it does, the empty default has
-neither and is refused the same as an attendee who was asked and left it blank.
+as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
+
+That single default entry is the **only** one filled in from the caller's own profile. If the
+event asks for `nationality` or an `idNumber` and the caller's profile already holds it, it is
+taken from there and snapshotted onto the ticket, rather than the caller being asked again for
+something they have already given (#155). Two limits on that, both deliberate:
+
+- **Only fields this event asked for.** A profile value for a field the event did not select is
+  not copied and not stored - ADR-0019 §5, where the organizer's selection is the only thing
+  that causes anything to be collected.
+- **Only the entry the caller did not send.** Any attendee in an `attendees` array is taken at
+  face value and refused with a `409` if it is short, including when the caller sends their own
+  details explicitly. A sent entry may be a friend, who has no profile to read, and the caller's
+  identity number is never borrowed for somebody else's ticket.
 
 `idNumber` is written and **never read back** - see the response shape below.
 
@@ -835,8 +923,9 @@ value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 `pricePaid` is what this ticket cost, snapshotted at issue time - `0` for every ticket this
 endpoint can currently produce, since a priced event refuses registration below (see
 `EVENT_NOT_FREE`). `purchaseId` groups tickets bought together in one checkout; always `null`
-here, since nothing this endpoint issues comes from one (ADR-0307). Both exist now so checkout,
-once it lands (#113), needs no shape change on this response - only a nonzero value in it.
+here, since nothing this endpoint issues comes from one (ADR-0307). Both exist now so checkout
+(#108, below) needed no shape change on this response when it landed - only a nonzero value
+in it.
 
 | Status | When |
 | --- | --- |
@@ -874,6 +963,84 @@ it as applying to the request, not to a row.
 The two uncoded refusals still have no `errorCode`, only a message. That was left alone
 deliberately: adding codes is a separate decision from saying which event, and `"This event is
 fully booked."` is string-matched by `register-button.ts` today.
+
+### `POST /api/checkout`
+
+Buys every line of an order at once, **all or none** (ADR-0020 §5, ADR-0310, #108) - the paid
+twin of `POST /api/events/{eventId}/tickets` above, sharing its window/deferred-fields/
+personal-cap/capacity rules rather than re-deciding them. Every event in the order is locked
+for the whole request, not one at a time (ADR-0310) - a line failing after another has already
+passed leaves nothing from either one saved.
+
+```json
+{
+  "lines": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000001",
+      "attendees": [
+        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null }
+      ]
+    },
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000002",
+      "attendees": [
+        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": null, "idNumber": null },
+        { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
+      ]
+    }
+  ]
+}
+```
+
+One line per event, at most once each - a second line for an event already in the order is
+rejected with a `400`, not silently combined. Each line needs one `attendees` entry per ticket
+it buys - unlike registration, an empty `attendees` is not "one unattributed seat": checkout has
+no caller old enough to need that fallback, so an empty or oversized line (over the ten-ticket
+bound `CartRules.MaxQuantityPerLine`/`TicketRules.MaxTicketsPerPersonPerEvent` share, ADR-0310)
+is a `400`. The cart (`GET /api/cart`) is where a line's quantity came from on screen, but this
+endpoint does not read the cart to decide anything - it buys exactly the attendees it was sent,
+and clears the matching cart lines afterward (below), not before.
+
+`nationality`/`idNumber` are still refused per-attendee with `409 MISSING_REQUIRED_ATTENDEE_FIELD`
+when that line's event asks for them and an attendee did not send one, exactly as registration
+does.
+
+`201 Created`, every ticket from every line, same shape as registration's response, sharing one
+`purchaseId`:
+
+```json
+[
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000001", "...": "...", "pricePaid": 45.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" },
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000002", "...": "...", "pricePaid": 30.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" },
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000002", "...": "...", "pricePaid": 30.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" }
+]
+```
+
+`pricePaid` is that ticket's own event's price - never the same figure copied across every
+line of the order.
+
+| Status | When |
+| --- | --- |
+| `400` | a line's `attendees` is empty or over ten; the same event appears on two lines |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | a line's event does not exist |
+| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+
+**The first line that fails is the one the `409` names**, via the same `eventId` +
+`errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,
+unchanged) - not an array of every line that would have failed. "First" means the order events
+are locked in (ascending id, ADR-0310), not the order the request listed its lines in, so two
+requests differing only in line order fail identically. Nothing about the other lines is
+touched, dropped, or reduced - the whole order rolls back together, so the caller's cart still
+holds every line exactly as it did before the attempt and can retry once the named line is
+fixed.
+
+**Cart lines this checkout just bought are removed in the same transaction.** Scoped to the
+order's own events - a cart line for an event that was not part of this checkout is never
+touched by it. A caller reading `GET /api/cart` after a `201` never sees a line that already
+became a ticket; after a `409`, the cart is untouched, including the lines that would have
+succeeded.
 
 ### `GET /api/tickets/mine`
 
@@ -1082,6 +1249,82 @@ ordered by category name. Tickets sold on a category row is the same OccupiesSea
 `categorySlug` is on each row for the same reason it is on the event shapes (ADR-0208). The
 screen resolves `category.{slug}` and falls back to `categoryName`, so the ten we ship read
 in the viewer's language and anything an Admin typed reads as typed.
+
+---
+
+## Favourites - Intern 3
+
+A participant's own standing list of events they have marked, independent of anything else on
+this ticket (#106). **Favouriting is not registering** - it checks nothing about the event's
+window or capacity, and claims no seat. A full event, one that has already happened, both
+favourite the same way, and a favourited event that later sells out is still favourited.
+
+**It does check Rule 1.** A draft or a submission still awaiting a decision does not exist as
+far as a participant is concerned (`docs/BUSINESS_RULES.md`), and `POST` answers with the
+whole favourites list - the event's own title, venue and dates included - so favouriting one
+would be a second way past the 404 the event list and detail already give it. `GET
+/favourites/mine` needs no matching check of its own: `EventRules.CanTransitionTo` has no edge
+from a visible status back to `Draft` or `PendingApproval`, so a favourite that was legal when
+it was made cannot go on to leak something hidden.
+
+### `POST /api/events/{eventId}/favourite`
+
+Marks the event as a favourite. `200 OK` with the caller's whole favourites list afterwards -
+not `204 No Content` - the same choice `POST /api/cart/{eventId}` already made and for the same
+reason: a screen holding the list can simply replace what it has, and needs no second request
+to know the add landed. Shape: see `GET /api/favourites/mine` below.
+
+| Status | When |
+| --- | --- |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | no such event, or one Rule 1 hides (a draft, a submission awaiting a decision) |
+| `409` | already one of the caller's favourites |
+
+### `DELETE /api/events/{eventId}/favourite`
+
+Un-favourites it. `404` if it was not favourited - there is nothing to say "already removed"
+about, the same way `DELETE /api/cart/{eventId}` and `DELETE /api/events/{id}/waitlist` answer.
+
+`200 OK` with the caller's whole (now-shorter) favourites list, for the same reason as `POST`
+above.
+
+### `GET /api/favourites/mine`
+
+Every event the caller has favourited, most recently favourited first.
+
+`200 OK`:
+
+```json
+[
+  {
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "categoryName": "Software",
+    "categorySlug": null,
+    "venueName": "Main Auditorium",
+    "startDate": "2026-10-01T09:00:00+00:00",
+    "endDate": "2026-10-01T13:00:00+00:00",
+    "price": 0.00,
+    "status": "Published",
+    "imageUrl": null,
+    "createdDate": "2026-09-09T11:00:00+00:00"
+  }
+]
+```
+
+Carries the event's own title, category, venue, dates, price, status and image - the same
+reasoning `EventListItemDto` already gives for not making the screen fetch each one separately.
+`categorySlug` is null for an Admin-typed category, the same as everywhere else it appears
+(ADR-0208). No pagination: a participant's own favourites are not expected to reach a size
+where one matters, and this is the same choice `GET /waitlist/mine` already made for the same
+reason.
+
+**Not embedded on the event list or detail shapes.** `EventListItemDto`/`EventDetailDto` are
+readable anonymously (#166, #172) and carry nothing about who is asking - adding an
+`isFavourited` flag there would mean every event-list response either knows the caller's
+identity or lies about it for a signed-out visitor. The screen reads this endpoint once and
+keeps its own set of favourited ids instead.
 
 ---
 

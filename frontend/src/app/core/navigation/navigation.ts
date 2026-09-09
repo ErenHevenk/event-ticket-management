@@ -1,6 +1,6 @@
 import { UserRole } from '../auth/user-role';
 
-/** One place a signed-in user can go, and who is allowed there. */
+/** One place a visitor can go, and who is allowed there. */
 export interface Destination {
   /** The route, exactly as `app.routes.ts` spells it. */
   readonly path: string;
@@ -13,6 +13,15 @@ export interface Destination {
 
   /** Empty means everybody who is signed in. */
   readonly roles: readonly UserRole[];
+
+  /**
+   * Whether somebody with no account at all is offered this (#160).
+   *
+   * `roles` cannot say it: an empty `roles` already means "any signed-in role", and giving that
+   * same field a third meaning would make every existing entry ambiguous. Anonymous browsing is
+   * a different question from which role, so it gets its own word.
+   */
+  readonly anonymous?: boolean;
 }
 
 /**
@@ -39,11 +48,20 @@ export const DESTINATIONS: readonly Destination[] = [
     label: 'nav.events.label',
     description: 'nav.events.description',
     roles: [],
+    // The front door. Browsing what is on is what somebody does *before* deciding to have an
+    // account, so this is the one destination offered without one (#160).
+    anonymous: true,
   },
   {
     path: '/tickets/mine',
     label: 'nav.myTickets.label',
     description: 'nav.myTickets.description',
+    roles: ['Participant'],
+  },
+  {
+    path: '/favourites/mine',
+    label: 'nav.favourites.label',
+    description: 'nav.favourites.description',
     roles: ['Participant'],
   },
   {
@@ -104,8 +122,11 @@ export const DESTINATIONS: readonly Destination[] = [
 
 /** The destinations this role may see. A destination with no roles is for everybody. */
 export function destinationsFor(role: UserRole | null): readonly Destination[] {
+  // No account: only what is genuinely reachable without one. This used to be empty, which is
+  // why the root route had to be guarded - a signed-out visitor would have landed on a home
+  // page offering nothing at all (#160).
   if (role === null) {
-    return [];
+    return DESTINATIONS.filter((destination) => destination.anonymous === true);
   }
 
   return DESTINATIONS.filter(

@@ -10,6 +10,7 @@ import { EventsApiService } from '../events-api.service';
 import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
+import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { RegisterButton } from '../../tickets/register-button/register-button';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
@@ -23,7 +24,14 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, RouterLink, EventStatusBadge, RegisterButton, AddToCartButton],
+  imports: [
+    LocalisedDatePipe,
+    RouterLink,
+    EventStatusBadge,
+    RegisterButton,
+    AddToCartButton,
+    FavouriteButton,
+  ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -88,6 +96,14 @@ export class EventDetail {
     const current = this.event();
     return this.canTakePart() && current !== null && current.price === 0;
   });
+
+  /**
+   * Favouriting is Participant-only (FavouritesController), and unlike `canTakePart` it does
+   * not also require Published: favouriting refuses nothing about an event's status, capacity
+   * or window (AddFavouriteCommandHandler). Kept as its own computed rather than reusing
+   * `canTakePart` so this stays true even if that one's requirements ever change.
+   */
+  protected readonly canFavourite = computed(() => this.event() !== null && this.auth.role() === 'Participant');
 
   constructor() {
     toObservable(this.id)
