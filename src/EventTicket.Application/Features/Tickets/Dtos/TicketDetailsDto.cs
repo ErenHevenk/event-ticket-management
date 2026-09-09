@@ -16,6 +16,9 @@ public sealed record TicketDetailsDto(
     /// </summary>
     string? EventCategorySlug,
 
+    /// <summary>The organizer's own photo for this event, or null if none was uploaded.</summary>
+    string? EventImageUrl,
+
     /// <summary>Where to go. The name is what people navigate by; the address is what they paste into a map.</summary>
     string VenueName,
     string VenueAddress,
@@ -32,4 +35,10 @@ public sealed record TicketDetailsDto(
     string? AttendeeIdNumberMasked,
     string QrCodeImage,
     TicketStatus Status,
-    DateTimeOffset CreatedDate);
+    DateTimeOffset CreatedDate,
+
+    /// <summary>What this ticket cost, snapshotted at issue time - zero for a free registration.</summary>
+    decimal PricePaid,
+
+    /// <summary>Groups this ticket with every other one bought in the same checkout. Null for a free registration.</summary>
+    Guid? PurchaseId);

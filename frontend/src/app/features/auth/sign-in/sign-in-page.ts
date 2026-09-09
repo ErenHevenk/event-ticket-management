@@ -27,6 +27,14 @@ export class SignInPage {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly passwordVisible = signal(false);
 
+  /**
+   * Set when the app sent the visitor here rather than the visitor arriving on their own -
+   * today only a password change, which revokes every session the account has including the
+   * one that asked for it (#59). Read once from the snapshot: nothing navigates between two
+   * reasons without remounting this page.
+   */
+  protected readonly signedOutReason = signal(this.route.snapshot.queryParamMap.get('signedOut'));
+
   protected togglePasswordVisibility(): void {
     this.passwordVisible.update((visible) => !visible);
   }

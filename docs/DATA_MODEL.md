@@ -1,6 +1,10 @@
 # Data model
 
-PostgreSQL 18. Twelve migrations, in order: `InitialSchema`, `AddWaitlistEntries`, `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`, `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`, `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddCities`.
+PostgreSQL 18. Thirteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+`AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
+`AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
+`AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
+`AddCities`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -152,6 +156,8 @@ move it out of one.
 | `attendee_gender` | varchar(30) | nullable, `Female` `Male` `PreferNotToSay` |
 | `attendee_nationality` | varchar(30) | nullable, `UnitedKingdom` `Turkiye` `Deutschland` `Russia` `Italia` `Other` |
 | `attendee_id_number` | varchar(50) | nullable, **raw** - masked only at the DTO boundary, never at rest (ADR-0019 §5) |
+| `price_paid` | numeric(10,2) | not null, default `0`, `>= 0` (check constraint) - what this ticket cost, snapshotted at issue time (ADR-0020 §1, ADR-0307) |
+| `purchase_id` | uuid | nullable - groups tickets bought together in one checkout; null on every ticket issued so far, since nothing free-issuing sets it (ADR-0020 §9, ADR-0307) |
 | `created_date` | timestamptz | |
 | `xmin` | system column | concurrency token, mapped to `Version` |
 
@@ -184,6 +190,11 @@ purely so that count query still has one to use.
 `xmin` as the concurrency token means an update carries the row version it read. Two doors
 updating the same ticket at the same moment: the second `UPDATE` matches zero rows and
 surfaces as `409`, instead of quietly overwriting the first.
+
+`ix_tickets_purchase_id` (plain, not unique) backs "these were one purchase" lookups; sparse in
+practice today, since only checkout (not yet merged) will ever set `purchase_id` to a non-null
+value. `ck_tickets_price_paid_not_negative` is the database's own backstop on `price_paid >= 0`,
+matching how `events.price` is already constrained.
 
 ### waitlist_entries
 
@@ -263,6 +274,7 @@ read it, so this is the list. Add your row in the same pull request as the `Reco
 | --- | --- | --- | --- |
 | `UserRegistered` | `User` | a new account is created | Intern 1 |
 | `UserProfileUpdated` | `User` | an account changes its own name or email | Intern 1 |
+| `UserPasswordChanged` | `User` | an account changes its own password, ending every session it has | Intern 1 |
 | `EventSubmittedForApproval` | `Event` | an organizer sends a draft to an Admin, claiming its room | Intern 2 |
 | `EventApproved` | `Event` | an Admin lets a submitted event through | Intern 4 |
 | `EventRejected` | `Event` | an Admin sends a submitted event back to Draft | Intern 4 |

@@ -45,6 +45,24 @@ public class Ticket : BaseEntity
     /// </summary>
     public string? AttendeeIdNumber { get; set; }
 
+    /// <summary>
+    /// What this ticket actually cost, snapshotted from <see cref="Event.Price"/> the moment
+    /// it was issued - never read from the event later (ADR-0020 §1, ADR-0307). A price raised
+    /// in March must not silently rewrite what somebody paid in January, and a revenue figure
+    /// must not move without a row being touched. Zero for every free registration, which is
+    /// every ticket issued before this column existed.
+    /// </summary>
+    public decimal PricePaid { get; set; }
+
+    /// <summary>
+    /// Ties every ticket bought together in one checkout to the same value - enough to show a
+    /// receipt and to group "these five were one purchase" on My tickets. Null for a ticket
+    /// issued by free registration or a waitlist promotion; there is no purchase to reference
+    /// (ADR-0020 §9, ADR-0307). Deliberately not a foreign key to an <c>Order</c> table - see
+    /// the ADR for why one does not exist.
+    /// </summary>
+    public Guid? PurchaseId { get; set; }
+
     public DateTimeOffset CreatedDate { get; set; }
 
     /// <summary>

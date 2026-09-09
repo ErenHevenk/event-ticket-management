@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Features.Tickets;
 using EventTicket.Application.Features.Waitlist.Dtos;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -27,6 +28,18 @@ public sealed class JoinWaitlistCommandHandler(
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
             throw new ConflictException("Registration is not open for this event.");
+        }
+
+        // ADR-0020 §3 / ADR-0307: promotion off this list is automatic and free (Cancel
+        // TicketCommandHandler), with no checkout step in between. Letting somebody queue for
+        // a priced event here would hand them a ticket the moment one opens up, carrying a
+        // PricePaid nobody actually paid - the same gap RegisterForEventCommandHandler closes
+        // on the direct path, one step earlier.
+        if (@event.Price > 0)
+        {
+            throw new ConflictException(
+                "This event is not free. Buy a ticket from checkout.",
+                TicketErrorCodes.EventNotFree);
         }
 
         // The specific reasons first, same ordering discipline as RegisterForEventCommandHandler
