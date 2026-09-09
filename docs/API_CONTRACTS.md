@@ -1531,6 +1531,12 @@ A free event is a price of zero (ADR-0020 §3), not a missing field.
 `200 OK` with the cart. An empty cart is `{"lines": [], "totalQuantity": 0}` rather than a 404 -
 not having added anything yet is not an error.
 
+Each line carries `categorySlug` beside `categoryName`, for the same reason the event shapes do:
+the line shows the category, and a category the product ships reads in the chosen language while
+one an Admin typed is shown as typed (ADR-0208). Without the slug the basket printed the stored
+name, so the same event read *"Sinema"* on the tile that led to it and *"Cinema"* once it was in
+the cart (#169).
+
 ### `POST /api/cart`
 
 Adds an event, or **increases** the line already there.

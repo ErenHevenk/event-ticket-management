@@ -4,6 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { environment } from '../../../../environments/environment';
 import { Cart, CartLine } from '../cart.models';
 import { CartPage } from './cart-page';
@@ -19,6 +20,7 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
     eventId: FIRST_EVENT,
     eventTitle: 'Autumn Live Session',
     categoryName: 'Concert',
+    categorySlug: 'concert',
     venueName: 'Main Auditorium',
     venueCity: 'Istanbul',
     eventStartDate: '2026-11-10T10:00:00+00:00',
@@ -72,6 +74,11 @@ describe('CartPage', () => {
         provideRouter([]),
       ],
     });
+
+    // Pinned rather than assumed: this file switches language in two tests, and the service
+    // keeps that choice, so without this the next test inherits it (the leak that turned
+    // develop red in #95).
+    TestBed.inject(TranslationService).setLanguage('en');
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CartPage);
@@ -249,6 +256,32 @@ describe('CartPage', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Your cart could not be loaded.');
+  });
+
+  describe('the category on a line', () => {
+    it('reads in the chosen language for a category the product ships', async () => {
+      // #169. The line printed the stored name, so the same event read "Sinema" on the
+      // discovery tile that led to it and "Cinema" once it was in the basket - ADR-0208's
+      // exact failure, one click further along than #116 caught it.
+      await load(cart([line()]));
+
+      TestBed.inject(TranslationService).setLanguage('tr');
+      fixture.detectChanges();
+
+      expect(text(), '"Concert" survived the switch to Turkish').not.toContain('Concert');
+      expect(text()).toContain('Konser');
+    });
+
+    it('shows an Admin-added category exactly as it was typed', async () => {
+      // The other half of ADR-0208, and why this delegates rather than translating everything:
+      // a category somebody typed is data, in whatever language they chose.
+      await load(cart([line({ categoryName: 'Sahaf Bulusmasi', categorySlug: null })]));
+
+      TestBed.inject(TranslationService).setLanguage('tr');
+      fixture.detectChanges();
+
+      expect(text()).toContain('Sahaf Bulusmasi');
+    });
   });
 
   it('offers checkout as unavailable rather than leaving the step out', async () => {

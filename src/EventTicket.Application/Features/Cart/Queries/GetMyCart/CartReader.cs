@@ -36,6 +36,7 @@ internal static class CartReader
                 item.EventId,
                 item.Event!.Title,
                 item.Event.Category!.Name,
+                item.Event.Category.Slug,
                 item.Event.Venue!.Name,
                 item.Event.Venue.City,
                 item.Event.StartDate,

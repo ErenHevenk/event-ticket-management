@@ -14,6 +14,9 @@ export interface CartLine {
   eventId: string;
   eventTitle: string;
   categoryName: string;
+
+  /** The machine key, or null for an Admin-added category (ADR-0208). */
+  categorySlug: string | null;
   venueName: string;
   venueCity: string;
   eventStartDate: string;
