@@ -4,104 +4,64 @@
   @if (loadError()) {
     <p class="ticket-detail__note ticket-detail__note--error">{{ i18n.t('ticketDetail.loadFailed') }}</p>
   } @else if (ticket(); as ticket) {
-    <!-- Laid out as a real stub: the body you keep on the left, the part a door tears off on
-         the right, and a perforation between them. Text is left-aligned inside a card that is
-         itself centred - a column of labels reads far better ragged-right than centred. -->
+    <!-- A festival-pass banner, fixed to the wide, short shape a real pass is cut to rather
+         than growing to fit its content: a dark date stub on the left, the event's own photo
+         and title in the middle, and the pass details - QR included - on the right, each pane
+         cut from the next by a perforation. -->
     <div class="ticket-detail__stage">
       <article class="stub">
-        <div class="stub__body">
-          <header class="stub__head">
-            <div class="stub__headline">
-              <p class="stub__eyebrow">{{ i18n.t('ticketDetail.admitOne') }}</p>
-              <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
-            </div>
+        @let posterUrl = poster(ticket);
 
-            @if (ticket.status === 'Active') {
-              <img
-                class="stub__qr"
-                [src]="ticket.qrCodeImage"
-                [attr.alt]="i18n.t('ticketDetail.qrAlt', { ticketNumber: ticket.ticketNumber })"
-              />
-            }
-          </header>
-
-          <!-- The four detail rows below only appear when the event actually asked for that
-               detail (docs/API_CONTRACTS.md) - a ticket never shows a field nobody collected. -->
-          <dl class="stub__facts">
-            <dt>{{ i18n.t('ticketDetail.attendee') }}</dt>
-            <dd>{{ ticket.attendeeName }}</dd>
-
-            @if (ticket.attendeeDateOfBirth) {
-              <dt>{{ i18n.t('attendeeField.DateOfBirth') }}</dt>
-              <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
-            }
-
-            @if (ticket.attendeeGender) {
-              <dt>{{ i18n.t('attendeeField.Gender') }}</dt>
-              <dd>{{ i18n.t('profile.gender.' + ticket.attendeeGender) }}</dd>
-            }
-
-            @if (ticket.attendeeNationality) {
-              <dt>{{ i18n.t('attendeeField.Nationality') }}</dt>
-              <dd>{{ i18n.t('profile.nationality.' + ticket.attendeeNationality) }}</dd>
-            }
-
-            @if (ticket.attendeeIdNumberMasked) {
-              <dt>{{ i18n.t('ticketDetail.idNumber') }}</dt>
-              <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
-            }
-
-            @if (ticket.pricePaid > 0) {
-              <dt>{{ i18n.t('ticketDetail.pricePaid') }}</dt>
-              <dd>{{ money(ticket.pricePaid) }}</dd>
-            }
-
-            <dt>{{ i18n.t('ticketDetail.venue') }}</dt>
-            <dd>{{ ticket.venueName }}</dd>
-
-            <dt>{{ i18n.t('ticketDetail.date') }}</dt>
-            <dd>{{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}</dd>
-
-            <dt>{{ i18n.t('ticketDetail.pnr') }}</dt>
-            <dd class="stub__mono">{{ ticket.ticketNumber }}</dd>
-
-            <dt>{{ i18n.t('ticketDetail.location') }}</dt>
-            <dd>{{ venueLocation(ticket) }}</dd>
-          </dl>
+        <div class="stub__datestub">
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'dd' }}</span>
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'MM' }}</span>
+          <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'HH' }}</span>
         </div>
 
-        <div class="stub__perforation" aria-hidden="true"></div>
+        <div class="stub__perforation stub__perforation--left" aria-hidden="true"></div>
 
-        <aside class="stub__tearoff">
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">{{ i18n.t('ticketDetail.status') }}</span>
-            <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
-              {{ i18n.t('ticketStatus.' + ticket.status) }}
-            </span>
+        <div
+          class="stub__photo"
+          [class.stub__photo--photo]="posterUrl"
+          [style.background-image]="posterUrl ? 'url(' + posterUrl + ')' : null"
+        >
+          <div class="stub__photo-top">
+            <span class="stub__photo-tag">{{ ticket.venueName }}</span>
+            <span class="stub__photo-tag">{{ venueLocation(ticket) }}</span>
           </div>
 
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">{{ i18n.t('ticketDetail.pnr') }}</span>
+          <div class="stub__photo-bottom">
+            <p class="stub__eyebrow">
+              {{ i18n.t('ticketDetail.admitOne') }} · {{ ticket.eventStartDate | date: 'EEE d MMM y, HH:mm' }}
+            </p>
+            <h1 class="stub__title">{{ ticket.eventTitle }}</h1>
+          </div>
+        </div>
+
+        <div class="stub__perforation stub__perforation--right" aria-hidden="true"></div>
+
+        <aside class="stub__pass">
+          <span class="stub__chip stub__chip--{{ ticket.status.toLowerCase() }}">
+            {{ i18n.t('ticketStatus.' + ticket.status) }}
+          </span>
+
+          <p class="stub__pass-name">{{ ticket.attendeeName }}</p>
+
+          <div class="stub__pass-line">
+            <span class="stub__pass-label">{{ i18n.t('ticketDetail.pnr') }}</span>
             <span class="stub__mono">{{ ticket.ticketNumber }}</span>
           </div>
 
-          <div class="stub__tearoff-row">
-            <span class="stub__tearoff-label">{{ i18n.t('ticketDetail.issued') }}</span>
-            <span>{{ ticket.createdDate | date: 'd MMM y' }}</span>
-          </div>
-
           @if (ticket.status === 'Active') {
-            <p class="stub__tearoff-hint">{{ i18n.t('ticketDetail.showAtDoor') }}</p>
+            <img
+              class="stub__qr"
+              [src]="ticket.qrCodeImage"
+              [attr.alt]="i18n.t('ticketDetail.qrAlt', { ticketNumber: ticket.ticketNumber })"
+            />
           }
+
+          <p class="stub__pass-issued">{{ i18n.t('ticketDetail.issued') }} {{ ticket.createdDate | date: 'd MMM y' }}</p>
         </aside>
-
-        <p class="stub__footer">
-          @if (ticket.status === 'Active') {
-            {{ i18n.t('ticketDetail.footerActive') }}
-          } @else {
-            {{ i18n.t('ticketDetail.footerInactive') }}
-          }
-        </p>
       </article>
 
       <!-- Plays once over the stub the instant it appears, never in front of it - see
@@ -112,6 +72,53 @@
         [category]="ticket.eventCategory"
         [categorySlug]="ticket.eventCategorySlug" />
     </div>
+
+    <p class="ticket-detail__hint">
+      @if (ticket.status === 'Active') {
+        {{ i18n.t('ticketDetail.footerActive') }}
+      } @else {
+        {{ i18n.t('ticketDetail.footerInactive') }}
+      }
+    </p>
+
+    <!-- Only the details the event actually asked for appear here at all (docs/API_CONTRACTS.md)
+         - a ticket never shows a field nobody collected. Kept off the banner itself: it is
+         already full at its fixed shape, and these are read once at the door, not the thing
+         someone glances at first. -->
+    @if (
+      ticket.attendeeDateOfBirth ||
+      ticket.attendeeGender ||
+      ticket.attendeeNationality ||
+      ticket.attendeeIdNumberMasked ||
+      ticket.pricePaid > 0
+    ) {
+      <dl class="ticket-detail__attendee">
+        @if (ticket.attendeeDateOfBirth) {
+          <dt>{{ i18n.t('attendeeField.DateOfBirth') }}</dt>
+          <dd>{{ ticket.attendeeDateOfBirth | date: 'd MMM y' }}</dd>
+        }
+
+        @if (ticket.attendeeGender) {
+          <dt>{{ i18n.t('attendeeField.Gender') }}</dt>
+          <dd>{{ i18n.t('profile.gender.' + ticket.attendeeGender) }}</dd>
+        }
+
+        @if (ticket.attendeeNationality) {
+          <dt>{{ i18n.t('attendeeField.Nationality') }}</dt>
+          <dd>{{ i18n.t('profile.nationality.' + ticket.attendeeNationality) }}</dd>
+        }
+
+        @if (ticket.attendeeIdNumberMasked) {
+          <dt>{{ i18n.t('ticketDetail.idNumber') }}</dt>
+          <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
+        }
+
+        @if (ticket.pricePaid > 0) {
+          <dt>{{ i18n.t('ticketDetail.pricePaid') }}</dt>
+          <dd>{{ money(ticket.pricePaid) }}</dd>
+        }
+      </dl>
+    }
 
     @if (ticket.status === 'Active') {
       <div class="ticket-detail__actions">

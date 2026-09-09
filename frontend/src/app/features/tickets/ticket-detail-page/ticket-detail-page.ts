@@ -5,6 +5,7 @@ import { formatTry } from '../../../core/i18n/format-try';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
+import { posterFor } from './ticket-detail-page.poster';
 import { TicketIntro } from './ticket-intro/ticket-intro';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
@@ -76,11 +77,18 @@ export class TicketDetailPage {
     return address.toLowerCase().endsWith(city.toLowerCase()) ? address : `${address}, ${city}`;
   }
 
-  // Hardcoded to English rather than reading TranslationService: this whole module is still
-  // untranslated (#83), and formatTry's own number grouping is the only thing this borrows -
-  // wiring the language signal in for that alone would be ahead of the rest of the page.
   protected money(amount: number): string {
-    return formatTry(amount, 'en');
+    return formatTry(amount, this.i18n.language());
+  }
+
+  /**
+   * The event's own photo, when the organizer uploaded one - this is what makes one ticket
+   * look like Athena's concert and another like a different show entirely, rather than every
+   * event in a category sharing one generic picture. Falls back to a still from the category's
+   * own reveal clip (ticket-detail-page.poster.ts) only when the event has no photo of its own.
+   */
+  protected poster(ticket: TicketDetails): string | null {
+    return ticket.eventImageUrl ?? posterFor({ name: ticket.eventCategory, slug: ticket.eventCategorySlug });
   }
 
   protected requestCancel(): void {
