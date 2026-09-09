@@ -1137,7 +1137,9 @@ Query: `page` (default 1), `pageSize` (default 20, max 100).
 | `409` | the event is not `PendingApproval` |
 
 Writes `EventApproved`. Does not touch the venue, and does not clear a room: a published
-event still holds it. Tells the organizer through `IEmailSender` (ADR-0017).
+event still holds it. Tells the organizer through `IEmailSender` (ADR-0017). A transport
+that cannot send does not fail this request: the decision is already committed, and a
+`500` here would skip the audit row and make a retry answer `409`.
 
 ### `POST /api/events/{id}/reject`
 
@@ -1158,7 +1160,7 @@ event still holds it. Tells the organizer through `IEmailSender` (ADR-0017).
 
 Writes `EventRejected`. Landing in Draft gives the room back, the same way cancelling does.
 A later resubmit clears `rejectionReason`. The reason also goes to the organizer through
-`IEmailSender`.
+`IEmailSender`. A failed send does not fail this request, for the same reason as approve.
 
 ### `POST /api/check-ins`
 

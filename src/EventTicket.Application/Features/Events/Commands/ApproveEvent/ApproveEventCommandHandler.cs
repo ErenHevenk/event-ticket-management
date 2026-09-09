@@ -8,6 +8,7 @@ using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EventTicket.Application.Features.Events.Commands.ApproveEvent;
 
@@ -15,7 +16,8 @@ public sealed class ApproveEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
     IAuditTrail auditTrail,
-    IEmailSender emailSender)
+    IEmailSender emailSender,
+    ILogger<ApproveEventCommandHandler> logger)
     : IRequestHandler<ApproveEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(ApproveEventCommand request, CancellationToken cancellationToken)
@@ -67,15 +69,28 @@ public sealed class ApproveEventCommandHandler(
             return;
         }
 
-        await emailSender.SendAsync(
-            new EmailMessage(
-                organizer.Email,
-                $"\"{@event.Title}\" has been approved",
-                $"""
-                 Hi {organizer.Name},
+        try
+        {
+            await emailSender.SendAsync(
+                new EmailMessage(
+                    organizer.Email,
+                    $"\"{@event.Title}\" has been approved",
+                    $"""
+                     Hi {organizer.Name},
 
-                 Your event "{@event.Title}" has been approved. It is now public.
-                 """),
-            cancellationToken);
+                     Your event "{@event.Title}" has been approved. It is now public.
+                     """),
+                cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // The decision already committed. A dead transport must not 500 the Admin,
+            // skip AuditLoggingBehavior's EventApproved row, and turn a retry into 409
+            // (ADR-0017: a notification about committed work cannot fail the work).
+            logger.LogWarning(
+                exception,
+                "Could not tell the organizer that event {EventId} was approved; the decision itself succeeded.",
+                @event.Id);
+        }
     }
 }

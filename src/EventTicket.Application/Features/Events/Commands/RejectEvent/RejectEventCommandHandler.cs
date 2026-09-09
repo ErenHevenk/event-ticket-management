@@ -8,6 +8,7 @@ using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EventTicket.Application.Features.Events.Commands.RejectEvent;
 
@@ -15,7 +16,8 @@ public sealed class RejectEventCommandHandler(
     IApplicationDbContext context,
     ICurrentUser currentUser,
     IAuditTrail auditTrail,
-    IEmailSender emailSender)
+    IEmailSender emailSender,
+    ILogger<RejectEventCommandHandler> logger)
     : IRequestHandler<RejectEventCommand, EventDetailDto>
 {
     public async Task<EventDetailDto> Handle(RejectEventCommand request, CancellationToken cancellationToken)
@@ -63,19 +65,31 @@ public sealed class RejectEventCommandHandler(
             return;
         }
 
-        await emailSender.SendAsync(
-            new EmailMessage(
-                organizer.Email,
-                $"\"{@event.Title}\" was sent back",
-                $"""
-                 Hi {organizer.Name},
+        try
+        {
+            await emailSender.SendAsync(
+                new EmailMessage(
+                    organizer.Email,
+                    $"\"{@event.Title}\" was sent back",
+                    $"""
+                     Hi {organizer.Name},
 
-                 Your event "{@event.Title}" was sent back to draft so you can fix it and submit it again.
+                     Your event "{@event.Title}" was sent back to draft so you can fix it and submit it again.
 
-                 The reason:
+                     The reason:
 
-                 {@event.RejectionReason}
-                 """),
-            cancellationToken);
+                     {@event.RejectionReason}
+                     """),
+                cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // Same trade as approve: the Draft + reason already committed. Failing the
+            // caller here would drop the EventRejected audit row and make a retry 409.
+            logger.LogWarning(
+                exception,
+                "Could not tell the organizer that event {EventId} was sent back; the decision itself succeeded.",
+                @event.Id);
+        }
     }
 }
