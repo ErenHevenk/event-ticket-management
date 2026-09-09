@@ -121,6 +121,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profile updated.',
     'profile.saveErrorDuplicate': 'An account with this email already exists.',
     'profile.saveErrorGeneric': 'Could not save your changes.',
+    'profile.saveErrorFields': 'Some of these need a change before this can be saved.',
+    'profile.error.field': 'Check this field.',
+    'profile.error.dateOfBirthImplausible':
+      'Enter a date of birth from {earliestYear} onwards, in the past, and at least {minimumAge} years ago.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Choose a nationality as well, so this number is checked against the right format.',
+    'profile.error.turkishIdentityNumberFormat': 'A TC kimlik number is {length} digits.',
+    'profile.error.passportNumberFormat':
+      'A passport number is {minimum} to {maximum} letters and digits.',
     'profile.dateOfBirth': 'Date of birth',
     'profile.gender': 'Gender',
     'profile.nationality': 'Nationality',
@@ -163,6 +172,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.events.description': 'Browse what is on, search by title and filter by category.',
     'nav.myTickets.label': 'My tickets',
     'nav.myTickets.description': 'The tickets you hold, with the QR code for each one.',
+    'nav.favourites.label': 'Favourites',
+    'nav.favourites.description': 'The events you have marked, all in one place.',
 
     'nav.cart.label': 'Cart',
     'nav.cart.description': 'What you intend to buy, and what it comes to.',
@@ -215,6 +226,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Welcome back, {name}',
     'home.signedInAs': 'Signed in as {role}',
+    'home.welcomeAnonymous': 'What is on',
+    'home.browseOrSignIn': 'Browse what is coming up. To buy a ticket or see your own,',
 
     'eventForm.backToMyEvents': '← My events',
     'eventForm.newEventTitle': 'New event',
@@ -529,6 +542,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Rating',
     'reports.noReviews': 'No reviews yet',
 
+    'favourites.title': 'My favourites',
+    'favourites.slogan': 'Everything you have marked, ready when you are.',
+    'favourites.loadFailed': 'Your favourites could not be loaded. Try reloading the page.',
+    'favourites.empty': 'You have not favourited anything yet.',
+    'favourites.loading': 'Loading…',
+    'favourites.add': 'Add to favourites',
+    'favourites.remove': 'Remove from favourites',
+
     'myTickets.title': 'My tickets',
     'myTickets.loadFailed': 'Your tickets could not be loaded. Try reloading the page.',
     'myTickets.empty': 'You have not registered for any events yet.',
@@ -822,6 +843,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil güncellendi.',
     'profile.saveErrorDuplicate': 'Bu e-posta ile kayıtlı bir hesap zaten var.',
     'profile.saveErrorGeneric': 'Değişiklikleriniz kaydedilemedi.',
+    'profile.saveErrorFields': 'Kaydedebilmek için aşağıdaki alanlardan bazılarını düzeltin.',
+    'profile.error.field': 'Bu alanı gözden geçirin.',
+    'profile.error.dateOfBirthImplausible':
+      'Doğum tarihi {earliestYear} yılından sonra, geçmişte ve en az {minimumAge} yıl önce olmalı.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Numaranın doğru biçime göre denetlenebilmesi için bir uyruk da seçin.',
+    'profile.error.turkishIdentityNumberFormat': 'TC kimlik numarası {length} rakamdır.',
+    'profile.error.passportNumberFormat':
+      'Pasaport numarası {minimum} ile {maximum} arasında harf ve rakamdan oluşur.',
     'profile.dateOfBirth': 'Doğum tarihi',
     'profile.gender': 'Cinsiyet',
     'profile.nationality': 'Uyruk',
@@ -863,6 +893,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Neler var bir bakın, başlığa göre arayın, kategoriye göre filtreleyin.',
     'nav.myTickets.label': 'Biletlerim',
     'nav.myTickets.description': 'Sahip olduğunuz biletler, her biri için QR kodu ile birlikte.',
+    'nav.favourites.label': 'Favorilerim',
+    'nav.favourites.description': 'İşaretlediğiniz etkinlikler, tek bir yerde.',
 
     'nav.cart.label': 'Sepet',
     'nav.cart.description': 'Almayı düşündükleriniz ve tutarı.',
@@ -919,6 +951,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Tekrar hoş geldin, {name}',
     'home.signedInAs': '{role} olarak giriş yaptın',
+    'home.welcomeAnonymous': 'Neler var',
+    'home.browseOrSignIn': 'Yaklaşan etkinliklere göz at. Bilet almak ya da kendi biletlerini görmek için',
 
     'eventForm.backToMyEvents': '← Etkinliklerim',
     'eventForm.newEventTitle': 'Yeni etkinlik',
@@ -1231,6 +1265,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Puan',
     'reports.noReviews': 'Henüz değerlendirme yok',
 
+    'favourites.title': 'Favorilerim',
+    'favourites.slogan': 'İşaretlediğiniz her şey, tam burada.',
+    'favourites.loadFailed': 'Favorileriniz yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
+    'favourites.empty': 'Henüz hiçbir şeyi favorilere eklemediniz.',
+    'favourites.loading': 'Yükleniyor…',
+    'favourites.add': 'Favorilere ekle',
+    'favourites.remove': 'Favorilerden çıkar',
+
     'myTickets.title': 'Biletlerim',
     'myTickets.loadFailed': 'Biletlerin yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
     'myTickets.empty': 'Henüz herhangi bir etkinliğe kayıt olmadınız.',
@@ -1525,6 +1567,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil aktualisiert.',
     'profile.saveErrorDuplicate': 'Für diese E-Mail-Adresse besteht bereits ein Konto.',
     'profile.saveErrorGeneric': 'Ihre Änderungen konnten nicht gespeichert werden.',
+    'profile.saveErrorFields': 'Einige dieser Angaben müssen geändert werden, bevor gespeichert werden kann.',
+    'profile.error.field': 'Bitte dieses Feld prüfen.',
+    'profile.error.dateOfBirthImplausible':
+      'Geben Sie ein Geburtsdatum ab {earliestYear} an, das in der Vergangenheit und mindestens {minimumAge} Jahre her ist.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Wählen Sie auch eine Staatsangehörigkeit, damit die Nummer im richtigen Format geprüft wird.',
+    'profile.error.turkishIdentityNumberFormat': 'Eine TC-kimlik-Nummer hat {length} Ziffern.',
+    'profile.error.passportNumberFormat':
+      'Eine Passnummer besteht aus {minimum} bis {maximum} Buchstaben und Ziffern.',
     'profile.dateOfBirth': 'Geburtsdatum',
     'profile.gender': 'Geschlecht',
     'profile.nationality': 'Staatsangehörigkeit',
@@ -1568,6 +1619,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Sehen Sie, was los ist, suchen Sie nach Titel und filtern Sie nach Kategorie.',
     'nav.myTickets.label': 'Meine Tickets',
     'nav.myTickets.description': 'Die Tickets, die Sie besitzen, mit dem QR-Code für jedes.',
+    'nav.favourites.label': 'Favoriten',
+    'nav.favourites.description': 'Die Veranstaltungen, die Sie markiert haben, an einem Ort.',
 
     'nav.cart.label': 'Warenkorb',
     'nav.cart.description': 'Was Sie kaufen möchten und was es kostet.',
@@ -1625,6 +1678,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Willkommen zurück, {name}',
     'home.signedInAs': 'Angemeldet als {role}',
+    'home.welcomeAnonymous': 'Was ansteht',
+    'home.browseOrSignIn': 'Sehen Sie sich an, was kommt. Zum Kaufen oder für Ihre eigenen Tickets',
 
     'eventForm.backToMyEvents': '← Meine Veranstaltungen',
     'eventForm.newEventTitle': 'Neue Veranstaltung',
@@ -1957,6 +2012,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Bewertung',
     'reports.noReviews': 'Noch keine Bewertungen',
 
+    'favourites.title': 'Meine Favoriten',
+    'favourites.slogan': 'Alles, was Sie markiert haben, an einem Ort bereit.',
+    'favourites.loadFailed':
+      'Ihre Favoriten konnten nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
+    'favourites.empty': 'Sie haben noch nichts zu Ihren Favoriten hinzugefügt.',
+    'favourites.loading': 'Wird geladen…',
+    'favourites.add': 'Zu Favoriten hinzufügen',
+    'favourites.remove': 'Aus Favoriten entfernen',
+
     'myTickets.title': 'Meine Tickets',
     'myTickets.loadFailed':
       'Ihre Tickets konnten nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
@@ -2259,6 +2323,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Профиль обновлён.',
     'profile.saveErrorDuplicate': 'Аккаунт с таким адресом электронной почты уже существует.',
     'profile.saveErrorGeneric': 'Не удалось сохранить изменения.',
+    'profile.saveErrorFields': 'Прежде чем сохранить, исправьте отмеченные поля.',
+    'profile.error.field': 'Проверьте это поле.',
+    'profile.error.dateOfBirthImplausible':
+      'Укажите дату рождения не ранее {earliestYear} года, в прошлом и не менее {minimumAge} лет назад.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Выберите также гражданство, чтобы номер проверялся по нужному формату.',
+    'profile.error.turkishIdentityNumberFormat': 'Номер TC kimlik состоит из {length} цифр.',
+    'profile.error.passportNumberFormat':
+      'Номер паспорта — от {minimum} до {maximum} букв и цифр.',
     'profile.dateOfBirth': 'Дата рождения',
     'profile.gender': 'Пол',
     'profile.nationality': 'Национальность',
@@ -2301,6 +2374,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Смотрите, что проходит, ищите по названию и фильтруйте по категории.',
     'nav.myTickets.label': 'Мои билеты',
     'nav.myTickets.description': 'Билеты, которыми вы владеете, с QR-кодом для каждого.',
+    'nav.favourites.label': 'Избранное',
+    'nav.favourites.description': 'Мероприятия, которые вы отметили, в одном месте.',
 
     'nav.cart.label': 'Корзина',
     'nav.cart.description': 'Что вы собираетесь купить и сколько это стоит.',
@@ -2355,6 +2430,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'С возвращением, {name}',
     'home.signedInAs': 'Вы вошли как {role}',
+    'home.welcomeAnonymous': 'Что предстоит',
+    'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
 
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
@@ -2678,6 +2755,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Оценка',
     'reports.noReviews': 'Пока нет отзывов',
 
+    'favourites.title': 'Избранное',
+    'favourites.slogan': 'Всё, что вы отметили, готово для вас.',
+    'favourites.loadFailed': 'Не удалось загрузить избранное. Попробуйте перезагрузить страницу.',
+    'favourites.empty': 'Вы пока ничего не добавили в избранное.',
+    'favourites.loading': 'Загрузка…',
+    'favourites.add': 'Добавить в избранное',
+    'favourites.remove': 'Удалить из избранного',
+
     'myTickets.title': 'Мои билеты',
     'myTickets.loadFailed': 'Не удалось загрузить ваши билеты. Попробуйте перезагрузить страницу.',
     'myTickets.empty': 'Вы ещё не зарегистрировались ни на одно мероприятие.',
@@ -2972,6 +3057,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profilo aggiornato.',
     'profile.saveErrorDuplicate': 'Esiste già un account con questa email.',
     'profile.saveErrorGeneric': 'Impossibile salvare le modifiche.',
+    'profile.saveErrorFields': 'Alcuni di questi campi vanno corretti prima di salvare.',
+    'profile.error.field': 'Controlla questo campo.',
+    'profile.error.dateOfBirthImplausible':
+      'Inserisci una data di nascita dal {earliestYear} in poi, nel passato e di almeno {minimumAge} anni fa.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Scegli anche una nazionalità, così il numero viene controllato nel formato giusto.',
+    'profile.error.turkishIdentityNumberFormat': 'Un numero TC kimlik ha {length} cifre.',
+    'profile.error.passportNumberFormat':
+      'Un numero di passaporto va da {minimum} a {maximum} lettere e cifre.',
     'profile.dateOfBirth': 'Data di nascita',
     'profile.gender': 'Genere',
     'profile.nationality': 'Nazionalità',
@@ -3014,6 +3108,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Sfoglia cosa c'è in programma, cerca per titolo e filtra per categoria.",
     'nav.myTickets.label': 'I miei biglietti',
     'nav.myTickets.description': 'I biglietti che possiedi, con il codice QR per ciascuno.',
+    'nav.favourites.label': 'Preferiti',
+    'nav.favourites.description': 'Gli eventi che hai contrassegnato, tutti in un unico posto.',
 
     'nav.cart.label': 'Carrello',
     'nav.cart.description': 'Che cosa intendi acquistare e quanto costa.',
@@ -3070,6 +3166,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Bentornato, {name}',
     'home.signedInAs': 'Accesso effettuato come {role}',
+    'home.welcomeAnonymous': 'Cosa c’è in programma',
+    'home.browseOrSignIn': 'Guarda i prossimi eventi. Per comprare un biglietto o vedere i tuoi,',
 
     'eventForm.backToMyEvents': '← I miei eventi',
     'eventForm.newEventTitle': 'Nuovo evento',
@@ -3392,6 +3490,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Valutazione',
     'reports.noReviews': 'Ancora nessuna recensione',
 
+    'favourites.title': 'I miei preferiti',
+    'favourites.slogan': 'Tutto ciò che hai contrassegnato, pronto quando vuoi.',
+    'favourites.loadFailed': 'Impossibile caricare i tuoi preferiti. Prova a ricaricare la pagina.',
+    'favourites.empty': 'Non hai ancora aggiunto nulla ai preferiti.',
+    'favourites.loading': 'Caricamento…',
+    'favourites.add': 'Aggiungi ai preferiti',
+    'favourites.remove': 'Rimuovi dai preferiti',
+
     'myTickets.title': 'I miei biglietti',
     'myTickets.loadFailed': 'Impossibile caricare i tuoi biglietti. Prova a ricaricare la pagina.',
     'myTickets.empty': 'Non ti sei ancora registrato a nessun evento.',
@@ -3689,6 +3795,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil mis à jour.',
     'profile.saveErrorDuplicate': 'Un compte existe déjà avec cet e-mail.',
     'profile.saveErrorGeneric': "Impossible d'enregistrer vos modifications.",
+    'profile.saveErrorFields': 'Certains de ces champs doivent être corrigés avant l’enregistrement.',
+    'profile.error.field': 'Vérifiez ce champ.',
+    'profile.error.dateOfBirthImplausible':
+      'Saisissez une date de naissance à partir de {earliestYear}, dans le passé et d’au moins {minimumAge} ans.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Choisissez aussi une nationalité, pour que le numéro soit vérifié au bon format.',
+    'profile.error.turkishIdentityNumberFormat': 'Un numéro TC kimlik compte {length} chiffres.',
+    'profile.error.passportNumberFormat':
+      'Un numéro de passeport compte {minimum} à {maximum} lettres et chiffres.',
     'profile.dateOfBirth': 'Date de naissance',
     'profile.gender': 'Genre',
     'profile.nationality': 'Nationalité',
@@ -3731,6 +3846,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Parcourez ce qui se passe, recherchez par titre et filtrez par catégorie.',
     'nav.myTickets.label': 'Mes billets',
     'nav.myTickets.description': 'Les billets que vous détenez, avec le QR code de chacun.',
+    'nav.favourites.label': 'Favoris',
+    'nav.favourites.description': 'Les événements que vous avez marqués, réunis au même endroit.',
 
     'nav.cart.label': 'Panier',
     'nav.cart.description': 'Ce que vous comptez acheter, et le montant.',
@@ -3788,6 +3905,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Bon retour, {name}',
     'home.signedInAs': 'Connecté en tant que {role}',
+    'home.welcomeAnonymous': 'Ce qui arrive',
+    'home.browseOrSignIn': 'Découvrez les prochains événements. Pour acheter un billet ou voir les vôtres,',
 
     'eventForm.backToMyEvents': '← Mes événements',
     'eventForm.newEventTitle': 'Nouvel événement',
@@ -4116,6 +4235,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.occupancy': 'Occupation',
     'reports.rating': 'Note',
     'reports.noReviews': 'Aucun avis pour le moment',
+
+    'favourites.title': 'Mes favoris',
+    'favourites.slogan': 'Tout ce que vous avez marqué, prêt au même endroit.',
+    'favourites.loadFailed':
+      "Vos favoris n'ont pas pu être chargés. Essayez de recharger la page.",
+    'favourites.empty': "Vous n'avez encore rien ajouté à vos favoris.",
+    'favourites.loading': 'Chargement…',
+    'favourites.add': 'Ajouter aux favoris',
+    'favourites.remove': 'Retirer des favoris',
 
     'myTickets.title': 'Mes billets',
     'myTickets.loadFailed': "Vos billets n'ont pas pu être chargés. Essayez de recharger la page.",

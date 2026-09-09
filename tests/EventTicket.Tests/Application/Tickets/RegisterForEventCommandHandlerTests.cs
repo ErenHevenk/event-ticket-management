@@ -210,6 +210,123 @@ public class RegisterForEventCommandHandlerTests
             exception.Message);
     }
 
+    // --- #155: the caller's own synthesized entry reads their profile, a sent one never does -
+
+    [Fact]
+    public async Task No_attendees_body_when_the_event_asks_for_an_id_number_the_profile_already_has()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var tickets = await handler.Handle(
+            new RegisterForEventCommand(EventId, []), CancellationToken.None);
+
+        Assert.Single(tickets);
+    }
+
+    [Fact]
+    public async Task No_attendees_body_when_the_event_asks_for_a_nationality_the_profile_already_has()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality]);
+        var handler = HandlerFor(context);
+
+        var tickets = await handler.Handle(
+            new RegisterForEventCommand(EventId, []), CancellationToken.None);
+
+        Assert.Single(tickets);
+    }
+
+    [Fact]
+    public async Task The_profile_values_are_snapshotted_onto_the_ticket_not_merely_waved_past_the_check()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality, AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var tickets = await handler.Handle(
+            new RegisterForEventCommand(EventId, []), CancellationToken.None);
+
+        // ADR-0306: a ticket is a snapshot and is never read back from User, so an event that
+        // asked for these has to find them on the ticket itself.
+        Assert.Equal(Nationality.Turkiye, tickets[0].AttendeeNationality);
+        Assert.Equal("••••8901", tickets[0].AttendeeIdNumberMasked);
+
+        var stored = Assert.Single(context.Tickets);
+        Assert.Equal("12345678901", stored.AttendeeIdNumber);
+    }
+
+    [Fact]
+    public async Task Only_the_fields_this_event_asked_for_are_taken_from_the_profile()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.Nationality]);
+        var handler = HandlerFor(context);
+
+        var tickets = await handler.Handle(
+            new RegisterForEventCommand(EventId, []), CancellationToken.None);
+
+        // The fixture's participant holds both. This event asked for one of them, so ADR-0019
+        // §5 says the other is not collected and never stored - the profile having it is not
+        // what causes it to be written down, the organizer's selection is.
+        Assert.Equal(Nationality.Turkiye, tickets[0].AttendeeNationality);
+        Assert.Null(tickets[0].AttendeeIdNumberMasked);
+        Assert.Null(Assert.Single(context.Tickets).AttendeeIdNumber);
+    }
+
+    [Fact]
+    public async Task A_sent_attendee_is_never_filled_in_from_the_callers_profile()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        // A friend, sent explicitly, with no ID number of their own. The caller's profile holds
+        // one - and it must not be borrowed for somebody else's ticket, which is the whole
+        // reason attendee details exist separately from the account (#78).
+        var friend = new AttendeeDetails("Friend", "One", null, null, null, null);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, [friend]), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a national ID or passport number for this registration. "
+                + "Add it before registering.",
+            exception.Message);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
+    public async Task The_fallback_does_not_reach_a_party_the_caller_sent_alongside_themselves()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        // Sending yourself explicitly is still sending, so nothing is filled in for either
+        // entry - the handler cannot tell which of a sent party is the account holder.
+        var attendees = new[]
+        {
+            new AttendeeDetails("Pat", "Participant", null, null, null, "12345678901"),
+            new AttendeeDetails("Friend", "One", null, null, null, null),
+        };
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, attendees), CancellationToken.None));
+
+        Assert.Equal(
+            "This event also asks for a national ID or passport number for attendee 2. "
+                + "Add it before registering.",
+            exception.Message);
+    }
+
     [Fact]
     public async Task Refuses_registration_once_capacity_is_full()
     {

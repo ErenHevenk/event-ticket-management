@@ -1,5 +1,6 @@
 using EventTicket.API.Common;
 using EventTicket.Application.Common.Models;
+using EventTicket.Application.Features.Cities.Dtos;
 using EventTicket.Application.Features.Events.Commands.ApproveEvent;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 using EventTicket.Application.Features.Events.Commands.CreateEvent;
@@ -8,6 +9,7 @@ using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 using EventTicket.Application.Features.Events.Commands.UpdateEvent;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
+using EventTicket.Application.Features.Events.Queries.GetEventCities;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
 using EventTicket.Application.Features.Events.Queries.GetPendingApprovalEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
@@ -19,15 +21,23 @@ using Microsoft.AspNetCore.Mvc;
 namespace EventTicket.API.Controllers;
 
 /// <summary>
-/// Events. Reading the list is open to anybody signed in; creating and running one belongs
-/// to its organizer, and to an admin.
+/// Events. The participant-facing list and one event's detail are open to anybody at all,
+/// signed in or not - a catalogue nobody can read until they have an account is a shop with
+/// the shutters down. Creating and running an event belongs to its organizer, and to an admin.
+///
+/// The class stays [Authorize] and the two public reads opt out individually, so a new action
+/// added here is closed until somebody decides otherwise.
 /// </summary>
 [Authorize]
 [Route("api/events")]
 public sealed class EventsController : ApiControllerBase
 {
-    /// <summary>The participant-facing list, soonest first. Drafts are never in it.</summary>
+    /// <summary>
+    /// The participant-facing list, soonest first. Open to anonymous callers. Drafts are
+    /// never in it - the query filters them out in SQL rather than trusting the caller.
+    /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<EventListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<EventListItemDto>>> GetAll(
@@ -52,6 +62,27 @@ public sealed class EventsController : ApiControllerBase
             cancellationToken);
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// The provinces something is on in, in plate-code order. Open to anonymous callers.
+    ///
+    /// What the events list's city filter offers. Deliberately not the venue list: that is the
+    /// admin's catalogue, it contains rooms nothing is booked in, and it needs an account -
+    /// three reasons it answers a different question from the one the filter asks.
+    ///
+    /// A draft's city is not in here. The filter would otherwise say somebody is running
+    /// something in a province where the only event is one nobody has approved (rule 1).
+    /// </summary>
+    [HttpGet("cities")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CityDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CityDto>>> GetCities(
+        CancellationToken cancellationToken)
+    {
+        var cities = await Sender.Send(new GetEventCitiesQuery(), cancellationToken);
+
+        return Ok(cities);
     }
 
     /// <summary>
@@ -96,10 +127,15 @@ public sealed class EventsController : ApiControllerBase
     }
 
     /// <summary>
-    /// One event. A draft answers 404 to anybody but its organizer and an admin, so that a
-    /// status code cannot be used to discover that a draft exists.
+    /// One event. Open to anonymous callers.
+    ///
+    /// A draft answers 404 to anybody but its organizer and an admin - <b>including a caller
+    /// with no token</b>, who gets the same 404 rather than the 401 a missing token would
+    /// otherwise produce. Either code alone is fine; the two differing is what would let a
+    /// stranger discover that a draft exists by reading the status.
     /// </summary>
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(EventDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventDetailDto>> GetById(Guid id, CancellationToken cancellationToken)

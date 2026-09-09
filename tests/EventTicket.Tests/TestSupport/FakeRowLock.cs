@@ -18,6 +18,10 @@ public sealed class FakeRowLock : IRowLock
 {
     public List<Guid> LockedEvents { get; } = [];
 
+    /// <summary>Each <see cref="OnEventsAsync"/> call, exactly as it locked them - id order,
+    /// so a test can assert the caller's own event order never leaked into the lock order.</summary>
+    public List<IReadOnlyList<Guid>> LockedEventBatches { get; } = [];
+
     public List<Guid> LockedVenues { get; } = [];
 
     public List<Guid> LockedRefreshTokens { get; } = [];
@@ -29,6 +33,15 @@ public sealed class FakeRowLock : IRowLock
     public Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken)
     {
         LockedEvents.Add(eventId);
+
+        return Task.FromResult<IRowLockScope>(new Scope(this));
+    }
+
+    public Task<IRowLockScope> OnEventsAsync(IReadOnlyList<Guid> eventIds, CancellationToken cancellationToken)
+    {
+        var ordered = eventIds.OrderBy(id => id).ToList();
+        LockedEvents.AddRange(ordered);
+        LockedEventBatches.Add(ordered);
 
         return Task.FromResult<IRowLockScope>(new Scope(this));
     }

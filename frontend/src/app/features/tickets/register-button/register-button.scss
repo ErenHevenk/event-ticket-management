@@ -1,54 +1,76 @@
-.register-button__error {
-  color: var(--colour-danger);
-  margin-bottom: 0.5rem;
+.register-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
 }
 
+.register-button__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.register-button__error,
 .register-button__note {
-  color: var(--colour-text-muted);
-  margin-bottom: 0.5rem;
+  margin: 0;
+  width: 100%;
 }
 
 .register-button__form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-width: 28rem;
+  width: 100%;
+  max-width: 36rem;
 }
 
 .register-button__attendee {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 1rem 1.1rem;
   border: 1px solid var(--colour-border);
   border-radius: var(--radius);
+  background: var(--colour-background);
 }
 
 .register-button__attendee legend {
-  padding: 0 0.3rem;
+  padding: 0 0.35rem;
   font-weight: 600;
 }
 
-.register-button__attendee label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.9rem;
+.register-button__names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
 }
 
-.register-button__field-error {
-  color: var(--colour-danger);
-  font-size: 0.8rem;
+.register-button__attendee .field {
+  margin-bottom: 0;
 }
 
 .register-button__hint {
-  margin: 0;
-  color: var(--colour-text-muted);
-  font-size: 0.78rem;
+  text-align: left;
+}
+
+.register-button__remove,
+.register-button__add {
+  align-self: flex-start;
 }
 
 .register-button__actions {
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
+}
+
+@media (max-width: 32rem) {
+  .register-button__names {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,0 +1,85 @@
+/* A dedicated local accent rather than --colour-danger: the two already read close together
+   (a red is a red), and a heart is not a warning - the same reasoning styles.scss gives
+   --colour-rating its own token instead of reusing something already spoken for. Carried as a
+   light/dark pair the same way styles.scss's own tokens are, just scoped to this component
+   instead of the shared palette (favourites is the only thing that needs it). */
+:host {
+  --favourite-accent: #c72c56;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(html:not([data-theme='light'])) {
+    --favourite-accent: #ff6f95;
+  }
+}
+
+:host-context([data-theme='dark']) {
+  --favourite-accent: #ff6f95;
+}
+
+.favourite-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--colour-border-strong);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.favourite-button:hover:not(:disabled) {
+  color: var(--favourite-accent);
+  background: color-mix(in srgb, var(--favourite-accent) 12%, transparent);
+}
+
+.favourite-button:focus-visible {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 2px;
+}
+
+.favourite-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.favourite-button--active {
+  color: var(--favourite-accent);
+}
+
+.favourite-button__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* Plays on favouriting only: the selector needs --active to match at all, so removing it on
+   un-favourite stops the animation from firing rather than running it in reverse. A one-way
+   pop is enough to notice the change either way - the colour and aria-pressed still flip
+   instantly on both - so this is left one-directional rather than re-triggered on removal. */
+.favourite-button--active .favourite-button__icon {
+  animation: favourite-pop 0.35s ease;
+}
+
+@keyframes favourite-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The colour and aria-pressed still update instantly either way - only the burst is
+   suppressed, the same choice ticket-intro's reduced-motion fix made for its own overlay. */
+@media (prefers-reduced-motion: reduce) {
+  .favourite-button--active .favourite-button__icon {
+    animation: none;
+  }
+}
