@@ -21,9 +21,7 @@ import {
   categoryLabel,
   eventCategoryLabel,
 } from '../../categories/categories.models';
-import { CitiesApiService } from '../../cities/cities-api.service';
 import { City } from '../../cities/cities.models';
-import { VenuesApiService } from '../../venues/venues-api.service';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
@@ -46,8 +44,6 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 export class EventList {
   private readonly api = inject(EventsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
-  private readonly venuesApi = inject(VenuesApiService);
-  private readonly citiesApi = inject(CitiesApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -85,18 +81,19 @@ export class EventList {
   protected readonly priceLabel = (event: EventListItem) =>
     eventPriceLabel(this.i18n, event.price);
 
-  /** The 81, from the API. The same source the venue form reads (ADR-0210). */
-  private readonly allCities = signal<City[]>([]);
-
-  /** The canonical names of the cities that actually have a venue. */
-  private readonly citiesInUse = signal<Set<string>>(new Set());
+  /** The provinces something is on in, from the API (#177). */
+  private readonly citiesOnOffer = signal<City[]>([]);
 
   /**
-   * What the filter offers: the provinces something is actually scheduled in, named and
-   * ordered by the canonical list.
+   * What the filter offers: the provinces something is actually scheduled in.
    *
    * Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse filter
    * than one with three, and the API would answer every one of them with an empty page.
+   *
+   * The server decides which those are, from published events rather than from the venue
+   * catalogue. It used to be the intersection of GET /api/cities with the cities of every
+   * venue - which needed an account to read, so a signed-out visitor was offered nothing at
+   * all and the screen looked like a filter that did not filter (#177).
    *
    * The ordering is the part that was wrong before. The list was sorted with a bare .sort(),
    * which is code-point order: Çanakkale and İstanbul came out **after** Zonguldak, at the
@@ -104,8 +101,7 @@ export class EventList {
    * where somebody scanning the list would look.
    */
   protected readonly cities = computed(() =>
-    this.allCities()
-      .filter((city) => this.citiesInUse().has(city.name))
+    this.citiesOnOffer()
       .map((city) => city.name)
       .sort((a, b) => a.localeCompare(b, 'tr')),
   );
@@ -177,22 +173,13 @@ export class EventList {
         error: () => this.categories.set([]),
       });
 
-    this.venuesApi
-      .list()
+    this.api
+      .cities()
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: (result) =>
-          this.citiesInUse.set(new Set(result.items.map((venue) => venue.city))),
-        error: () => this.citiesInUse.set(new Set()),
-      });
-
-    this.citiesApi
-      .list()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (cities) => this.allCities.set(cities),
+        next: (cities) => this.citiesOnOffer.set(cities),
         // A filter that failed to load is not a reason to hide the list.
-        error: () => this.allCities.set([]),
+        error: () => this.citiesOnOffer.set([]),
       });
 
     this.search.valueChanges

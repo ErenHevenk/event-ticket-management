@@ -97,6 +97,30 @@ def user_row(email: str) -> tuple[str, str, str]:
     return parts[0], parts[1], parts[2]
 
 
+def read_profile(user_id: str) -> tuple[str | None, str | None]:
+    row = sql(f"SELECT coalesce(date_of_birth::text, ''), coalesce(gender, '') FROM users WHERE id = '{user_id}';")
+    dob, gender = row.split("|")
+    return dob or None, gender or None
+
+
+def write_profile(user_id: str, date_of_birth: str | None, gender: str | None) -> None:
+    dob_sql = f"'{date_of_birth}'" if date_of_birth else "NULL"
+    gender_sql = f"'{gender}'" if gender else "NULL"
+    sql(f"UPDATE users SET date_of_birth = {dob_sql}, gender = {gender_sql} WHERE id = '{user_id}';")
+
+
+def ensure_profile_complete(user_id: str) -> tuple[str | None, str | None]:
+    """#76's gate refuses every registration for a caller with no date of birth or gender on
+    file. A clean seed leaves both null, which refuses every trial with a 409 that reads exactly
+    like a concurrency failure rather than like a missing profile (#170). Returns what was there
+    before, so main() can put it back once racing is done - these tools already clean up their
+    events and tickets afterward, and a participant's profile deserves the same discipline."""
+    original = read_profile(user_id)
+    if original[0] is None or original[1] is None:
+        write_profile(user_id, "1995-06-01", "PreferNotToSay")
+    return original
+
+
 def request(method: str, path: str, token: str | None, body) -> tuple[int, dict | str]:
     headers = {"Accept": "application/json"}
     data = None
@@ -276,11 +300,23 @@ def main() -> int:
     participant2_token = mint_token(signing_key, participant2_id, participant2_name, "participant2@eventticket.local", "Participant")
 
     venue_id = sql("SELECT id::text FROM venues WHERE name='Main Auditorium';")
-    category_id = sql("SELECT id::text FROM categories WHERE name='Software';")
+    # Not a name, on purpose: the founding four (Software, Music, Business, Sports) were
+    # replaced in ADR-0020 §8 and only survive a fresh seed if they already have events on this
+    # machine (ADR-0208's migration). Any category works for a capacity race (#170).
+    category_id = sql("SELECT id::text FROM categories LIMIT 1;")
 
-    a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
-    b_clean = scenario_b_cap_exceeded(organizer_token, admin_token, participant1_token, venue_id, category_id)
-    c_clean = scenario_c_party_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
+    # #76's gate refuses every trial on a clean seed (#170) - fill what it needs and put it back
+    # once racing is done, regardless of how the scenarios below turn out.
+    participant1_original_profile = ensure_profile_complete(participant1_id)
+    participant2_original_profile = ensure_profile_complete(participant2_id)
+
+    try:
+        a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
+        b_clean = scenario_b_cap_exceeded(organizer_token, admin_token, participant1_token, venue_id, category_id)
+        c_clean = scenario_c_party_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
+    finally:
+        write_profile(participant1_id, *participant1_original_profile)
+        write_profile(participant2_id, *participant2_original_profile)
 
     return 0 if a_clean and b_clean and c_clean else 2
 

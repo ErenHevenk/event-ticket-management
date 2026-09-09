@@ -121,6 +121,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profile updated.',
     'profile.saveErrorDuplicate': 'An account with this email already exists.',
     'profile.saveErrorGeneric': 'Could not save your changes.',
+    'profile.saveErrorFields': 'Some of these need a change before this can be saved.',
+    'profile.error.field': 'Check this field.',
+    'profile.error.dateOfBirthImplausible':
+      'Enter a date of birth from {earliestYear} onwards, in the past, and at least {minimumAge} years ago.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Choose a nationality as well, so this number is checked against the right format.',
+    'profile.error.turkishIdentityNumberFormat': 'A TC kimlik number is {length} digits.',
+    'profile.error.passportNumberFormat':
+      'A passport number is {minimum} to {maximum} letters and digits.',
     'profile.dateOfBirth': 'Date of birth',
     'profile.gender': 'Gender',
     'profile.nationality': 'Nationality',
@@ -834,6 +843,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil güncellendi.',
     'profile.saveErrorDuplicate': 'Bu e-posta ile kayıtlı bir hesap zaten var.',
     'profile.saveErrorGeneric': 'Değişiklikleriniz kaydedilemedi.',
+    'profile.saveErrorFields': 'Kaydedebilmek için aşağıdaki alanlardan bazılarını düzeltin.',
+    'profile.error.field': 'Bu alanı gözden geçirin.',
+    'profile.error.dateOfBirthImplausible':
+      'Doğum tarihi {earliestYear} yılından sonra, geçmişte ve en az {minimumAge} yıl önce olmalı.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Numaranın doğru biçime göre denetlenebilmesi için bir uyruk da seçin.',
+    'profile.error.turkishIdentityNumberFormat': 'TC kimlik numarası {length} rakamdır.',
+    'profile.error.passportNumberFormat':
+      'Pasaport numarası {minimum} ile {maximum} arasında harf ve rakamdan oluşur.',
     'profile.dateOfBirth': 'Doğum tarihi',
     'profile.gender': 'Cinsiyet',
     'profile.nationality': 'Uyruk',
@@ -1549,6 +1567,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil aktualisiert.',
     'profile.saveErrorDuplicate': 'Für diese E-Mail-Adresse besteht bereits ein Konto.',
     'profile.saveErrorGeneric': 'Ihre Änderungen konnten nicht gespeichert werden.',
+    'profile.saveErrorFields': 'Einige dieser Angaben müssen geändert werden, bevor gespeichert werden kann.',
+    'profile.error.field': 'Bitte dieses Feld prüfen.',
+    'profile.error.dateOfBirthImplausible':
+      'Geben Sie ein Geburtsdatum ab {earliestYear} an, das in der Vergangenheit und mindestens {minimumAge} Jahre her ist.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Wählen Sie auch eine Staatsangehörigkeit, damit die Nummer im richtigen Format geprüft wird.',
+    'profile.error.turkishIdentityNumberFormat': 'Eine TC-kimlik-Nummer hat {length} Ziffern.',
+    'profile.error.passportNumberFormat':
+      'Eine Passnummer besteht aus {minimum} bis {maximum} Buchstaben und Ziffern.',
     'profile.dateOfBirth': 'Geburtsdatum',
     'profile.gender': 'Geschlecht',
     'profile.nationality': 'Staatsangehörigkeit',
@@ -2296,6 +2323,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Профиль обновлён.',
     'profile.saveErrorDuplicate': 'Аккаунт с таким адресом электронной почты уже существует.',
     'profile.saveErrorGeneric': 'Не удалось сохранить изменения.',
+    'profile.saveErrorFields': 'Прежде чем сохранить, исправьте отмеченные поля.',
+    'profile.error.field': 'Проверьте это поле.',
+    'profile.error.dateOfBirthImplausible':
+      'Укажите дату рождения не ранее {earliestYear} года, в прошлом и не менее {minimumAge} лет назад.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Выберите также гражданство, чтобы номер проверялся по нужному формату.',
+    'profile.error.turkishIdentityNumberFormat': 'Номер TC kimlik состоит из {length} цифр.',
+    'profile.error.passportNumberFormat':
+      'Номер паспорта — от {minimum} до {maximum} букв и цифр.',
     'profile.dateOfBirth': 'Дата рождения',
     'profile.gender': 'Пол',
     'profile.nationality': 'Национальность',
@@ -3021,6 +3057,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profilo aggiornato.',
     'profile.saveErrorDuplicate': 'Esiste già un account con questa email.',
     'profile.saveErrorGeneric': 'Impossibile salvare le modifiche.',
+    'profile.saveErrorFields': 'Alcuni di questi campi vanno corretti prima di salvare.',
+    'profile.error.field': 'Controlla questo campo.',
+    'profile.error.dateOfBirthImplausible':
+      'Inserisci una data di nascita dal {earliestYear} in poi, nel passato e di almeno {minimumAge} anni fa.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Scegli anche una nazionalità, così il numero viene controllato nel formato giusto.',
+    'profile.error.turkishIdentityNumberFormat': 'Un numero TC kimlik ha {length} cifre.',
+    'profile.error.passportNumberFormat':
+      'Un numero di passaporto va da {minimum} a {maximum} lettere e cifre.',
     'profile.dateOfBirth': 'Data di nascita',
     'profile.gender': 'Genere',
     'profile.nationality': 'Nazionalità',
@@ -3750,6 +3795,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'profile.saveSuccess': 'Profil mis à jour.',
     'profile.saveErrorDuplicate': 'Un compte existe déjà avec cet e-mail.',
     'profile.saveErrorGeneric': "Impossible d'enregistrer vos modifications.",
+    'profile.saveErrorFields': 'Certains de ces champs doivent être corrigés avant l’enregistrement.',
+    'profile.error.field': 'Vérifiez ce champ.',
+    'profile.error.dateOfBirthImplausible':
+      'Saisissez une date de naissance à partir de {earliestYear}, dans le passé et d’au moins {minimumAge} ans.',
+    'profile.error.nationalityRequiredForIdNumber':
+      'Choisissez aussi une nationalité, pour que le numéro soit vérifié au bon format.',
+    'profile.error.turkishIdentityNumberFormat': 'Un numéro TC kimlik compte {length} chiffres.',
+    'profile.error.passportNumberFormat':
+      'Un numéro de passeport compte {minimum} à {maximum} lettres et chiffres.',
     'profile.dateOfBirth': 'Date de naissance',
     'profile.gender': 'Genre',
     'profile.nationality': 'Nationalité',

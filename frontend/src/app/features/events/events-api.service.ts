@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { City } from '../cities/cities.models';
 import { PagedResult } from '../../core/api/paged-result';
 import { environment } from '../../../environments/environment';
 import {
@@ -20,6 +21,17 @@ export class EventsApiService {
   private readonly http = inject(HttpClient);
 
   private readonly base = `${environment.apiBaseUrl}/api/events`;
+
+  /**
+   * The provinces something is actually on in, for the list's city filter.
+   *
+   * Not the venue list, which is what this used to be built from: that is the admin's
+   * catalogue, it holds rooms nothing is booked in, and reading it needs an account - so the
+   * filter came out empty for anybody signed out (#177).
+   */
+  cities(): Observable<City[]> {
+    return this.http.get<City[]>(`${this.base}/cities`);
+  }
 
   /** The participant-facing list. Drafts are excluded by the API, not by this. */
   list(filters: PublicEventFilters = {}): Observable<PagedResult<EventListItem>> {

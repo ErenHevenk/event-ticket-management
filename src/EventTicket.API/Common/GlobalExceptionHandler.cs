@@ -161,16 +161,34 @@ public sealed class GlobalExceptionHandler(
 
     private static ValidationProblemDetails ValidationProblem(ValidationException exception)
     {
-        var errors = exception.Errors
+        var failures = exception.Errors
             .GroupBy(failure => failure.PropertyName)
-            .ToDictionary(
-                group => group.Key,
-                group => group.Select(failure => failure.ErrorMessage).ToArray());
+            .ToList();
 
-        return new ValidationProblemDetails(errors)
+        var errors = failures.ToDictionary(
+            group => group.Key,
+            group => group.Select(failure => failure.ErrorMessage).ToArray());
+
+        var problemDetails = new ValidationProblemDetails(errors)
         {
             Status = StatusCodes.Status400BadRequest,
             Title = "Validation failed"
         };
+
+        // The messages above are English on every screen: FluentValidation is pinned to the
+        // invariant culture (ADR-0012), deliberately, so a message is never a thing a client
+        // can put in front of a user in one of the other five languages. The codes are, and
+        // they ride alongside rather than replacing anything - a caller that does not know
+        // this extension reads exactly what it read before (#158).
+        //
+        // A rule with no explicit WithErrorCode still reports FluentValidation's own default
+        // ("NotNullValidator" and friends). That is left as it comes: a client maps the codes
+        // it knows and falls back for the rest, so an unmapped code costs a generic message
+        // rather than a wrong one.
+        problemDetails.Extensions["errorCodes"] = failures.ToDictionary(
+            group => group.Key,
+            group => group.Select(failure => failure.ErrorCode).ToArray());
+
+        return problemDetails;
     }
 }
