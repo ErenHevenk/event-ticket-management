@@ -1103,6 +1103,75 @@ in the viewer's language and anything an Admin typed reads as typed.
 
 ---
 
+## Favourites - Intern 3
+
+A participant's own standing list of events they have marked, independent of anything else on
+this ticket (#106). **Favouriting is not registering** - it checks nothing about the event's
+window, capacity or status, and claims no seat. A draft, a full event, one that has already
+happened, all favourite the same way, and a favourited event that later sells out is still
+favourited.
+
+### `POST /api/events/{eventId}/favourite`
+
+Marks the event as a favourite. `200 OK` with the caller's whole favourites list afterwards -
+not `204 No Content` - the same choice `POST /api/cart/{eventId}` already made and for the same
+reason: a screen holding the list can simply replace what it has, and needs no second request
+to know the add landed. Shape: see `GET /api/favourites/mine` below.
+
+| Status | When |
+| --- | --- |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | no such event |
+| `409` | already one of the caller's favourites |
+
+### `DELETE /api/events/{eventId}/favourite`
+
+Un-favourites it. `404` if it was not favourited - there is nothing to say "already removed"
+about, the same way `DELETE /api/cart/{eventId}` and `DELETE /api/events/{id}/waitlist` answer.
+
+`200 OK` with the caller's whole (now-shorter) favourites list, for the same reason as `POST`
+above.
+
+### `GET /api/favourites/mine`
+
+Every event the caller has favourited, most recently favourited first.
+
+`200 OK`:
+
+```json
+[
+  {
+    "eventId": "01a05bd7-0000-7000-8000-000000000001",
+    "eventTitle": "Angular and .NET Meetup",
+    "categoryName": "Software",
+    "categorySlug": null,
+    "venueName": "Main Auditorium",
+    "startDate": "2026-10-01T09:00:00+00:00",
+    "endDate": "2026-10-01T13:00:00+00:00",
+    "price": 0.00,
+    "status": "Published",
+    "imageUrl": null,
+    "createdDate": "2026-09-09T11:00:00+00:00"
+  }
+]
+```
+
+Carries the event's own title, category, venue, dates, price, status and image - the same
+reasoning `EventListItemDto` already gives for not making the screen fetch each one separately.
+`categorySlug` is null for an Admin-typed category, the same as everywhere else it appears
+(ADR-0208). No pagination: a participant's own favourites are not expected to reach a size
+where one matters, and this is the same choice `GET /waitlist/mine` already made for the same
+reason.
+
+**Not embedded on the event list or detail shapes.** `EventListItemDto`/`EventDetailDto` are
+readable anonymously (#166, #172) and carry nothing about who is asking - adding an
+`isFavourited` flag there would mean every event-list response either knows the caller's
+identity or lies about it for a signed-out visitor. The screen reads this endpoint once and
+keeps its own set of favourited ids instead.
+
+---
+
 ## Check-in and dashboard - Intern 4
 
 ### The approval queue

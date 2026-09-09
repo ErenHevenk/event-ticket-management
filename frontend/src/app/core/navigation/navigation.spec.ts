@@ -43,6 +43,10 @@ describe('destinationsFor', () => {
     expect(pathsFor('Participant')).toContain('/tickets/mine');
   });
 
+  it('gets a participant to their own favourites', () => {
+    expect(pathsFor('Participant')).toContain('/favourites/mine');
+  });
+
   it('gets staff to the scanner', () => {
     expect(pathsFor('Staff')).toContain('/check-in');
   });

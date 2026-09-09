@@ -331,6 +331,41 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.ToTable("event_required_fields", (string)null);
                 });
 
+            modelBuilder.Entity("EventTicket.Domain.Entities.Favourite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_favourites");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_favourites_event_id");
+
+                    b.HasIndex("UserId", "CreatedDate")
+                        .HasDatabaseName("ix_favourites_user_id_created_date");
+
+                    b.HasIndex("UserId", "EventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_favourites_user_event");
+
+                    b.ToTable("favourites", (string)null);
+                });
+
             modelBuilder.Entity("EventTicket.Domain.Entities.Feedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -803,6 +838,27 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_event_required_fields_events_event_id");
 
                     b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.Favourite", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_favourites_events_event_id");
+
+                    b.HasOne("EventTicket.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_favourites_users_user_id");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.Feedback", b =>

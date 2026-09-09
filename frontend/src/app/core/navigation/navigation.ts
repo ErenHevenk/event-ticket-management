@@ -59,6 +59,12 @@ export const DESTINATIONS: readonly Destination[] = [
     roles: ['Participant'],
   },
   {
+    path: '/favourites/mine',
+    label: 'nav.favourites.label',
+    description: 'nav.favourites.description',
+    roles: ['Participant'],
+  },
+  {
     path: '/cart',
     label: 'nav.cart.label',
     description: 'nav.cart.description',

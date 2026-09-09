@@ -17,6 +17,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<EventRequiredField> EventRequiredFields => Set<EventRequiredField>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<Favourite> Favourites => Set<Favourite>();
     public DbSet<CheckIn> CheckIns => Set<CheckIn>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
