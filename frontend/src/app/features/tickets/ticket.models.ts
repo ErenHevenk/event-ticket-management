@@ -66,4 +66,10 @@ export interface TicketDetails {
   qrCodeImage: string;
   status: TicketStatus;
   createdDate: string;
+
+  /** What this ticket cost, snapshotted at issue time - zero for a free registration. */
+  pricePaid: number;
+
+  /** Groups this ticket with every other one bought in the same checkout. Null for a free registration. */
+  purchaseId: string | null;
 }

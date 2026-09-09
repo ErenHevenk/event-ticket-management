@@ -533,6 +533,12 @@ The symbol and the format belong to the frontend and follow the chosen language.
 
 ### 3. Free is a price of zero, not a separate concept
 
+> An amendment to this section is **proposed in ADR-0507** and not yet accepted: a free event
+> would be checked out like any other, withdrawing the paragraph below about skipping checkout.
+> Until ADR-0507 is accepted, **what follows is still what the repository does.** The
+> `Price >= 0` ruling either side of it is not in question and is what makes that amendment
+> small.
+
 `Price >= 0`. Zero means free.
 
 A free event **skips checkout entirely** and registers exactly the way it does today. No cart
@@ -2041,6 +2047,107 @@ racing each other for scarce seats - run clean at 6 of 6 against the real API an
 via `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than duplicated
 here.
 
+## ADR-0307 - PricePaid and PurchaseId land on the ticket before checkout does, and both doors that issue a ticket for free now refuse a priced event
+
+**Status:** accepted
+
+Issue #108's first slice. ADR-0020 §1 and §9 already decided that a ticket snapshots what it
+cost and carries a reference to the checkout it came from - `Ticket.PricePaid`,
+`Ticket.PurchaseId`. Checkout itself (#113, the cart) has not merged yet and its failure-shape
+design is still waiting on review. Rather than block the whole issue on that, this lands the
+column shape ADR-0020 already settled, and closes the gap that shape creates the moment
+`Event.Price` can be nonzero: today's two free-issuing paths - direct registration and waitlist
+promotion - had no reason to look at price before, and without a gate, either one would hand out
+a paid event's ticket for nothing.
+
+### The columns, exactly as ADR-0020 specified them
+
+`PricePaid` is `numeric(10,2)`, `NOT NULL`, defaulting existing rows to `0` - the same
+migration-honesty reasoning ADR-0306 already used for six other columns: every ticket issued
+before this column existed keeps reading as free, which is what it always was.
+`ck_tickets_price_paid_not_negative` backs it at the database, not only in a handler, matching
+how `Event.Price` is already constrained.
+
+`PurchaseId` is a nullable `Guid`, indexed (sparse in practice, since nothing sets it yet) but
+deliberately not a foreign key - ADR-0020 §9 already ruled out an `Order` table, and there is
+nothing on the other end of that key to reference until one exists.
+
+### A ticket has always been issued from exactly one place; that place now takes a price
+
+`TicketIssuer.IssueAsync` is the single constructor both `RegisterForEventCommandHandler` and
+`CancelTicketCommandHandler`'s waitlist promotion call (established building #78/ADR-0306,
+"registering friends" and "promoting off the waitlist" are not two ways to make a ticket). It
+now takes `pricePaid` and `purchaseId`, both optional and defaulting to `0` / `null` - the shape
+every caller before checkout still wants, without a signature that forces every existing call
+site to think about a purchase it does not have. Checkout, once it exists, calls the same method
+with the real order's price and id rather than gaining a second way to construct a `Ticket`.
+
+### Refusing a priced event at both doors that issue for free, not only the obvious one
+
+`TicketErrorCodes.EventNotFree` (409) is thrown by `RegisterForEventCommandHandler` when
+`Event.Price > 0` - a free event registers exactly as it always has, but a priced one has
+nothing to fall back to until checkout exists, and letting it through here would hand out for
+free what the event asks a price for.
+
+**The same check was added to `JoinWaitlistCommandHandler`, not only to registration.** Found
+while wiring the first gate, not asked for: `CancelTicketCommandHandler`'s promotion (ADR-0302)
+calls `TicketIssuer.IssueAsync` the same free way registration does. Gating registration alone
+would have only moved the loophole one step sideways - someone could still join the waitlist for
+a priced event and be handed a free ticket automatically the moment a seat opened up, with
+`PricePaid` correctly showing what the event cost and nobody having paid it. Both call sites
+share one gate for the same reason `TicketIssuer` is one method: a priced event has one answer
+to "can this door hand out a ticket for nothing," asked from two places.
+
+### `ITicketRevenueSource` gets its real reader
+
+Intern 4 built the revenue dashboard and the organizer report's money column (#109) against
+`EmptyTicketRevenueSource` - a `0.00` stand-in documented as waiting on exactly this column.
+`TicketRevenueSource` replaces it in `DependencyInjection.cs`, the same one-line swap
+`TicketAttendeeDistributionSource` made for the distribution charts once its own two halves
+existed (ADR-0306).
+
+Both methods group tickets by status (and by event, for the batch reader every event's report
+row shares one round trip through), materialize that grouped sum, and only then filter with
+`TicketRules.OccupiesSeat` in memory - the same split `GetEventDashboardRevenueQueryHandler`
+already used for the seat count, and for the same reason `TicketAttendeeDistributionSource`'s
+own comment gives: a domain-rule method call has no SQL translation to fall back on, only a
+raw column comparison or a `GroupBy` key does. The batch reader omits an event with nothing to
+sum rather than mapping it to `0` - `GetOrganizerReportQueryHandler` already reads the result
+back with `TryGetValue`, so a missing key and a key holding `0` mean the same thing to the only
+caller that exists.
+
+### What this deliberately does not do yet
+
+**No ticket is ever issued at a nonzero `PricePaid` yet.** Both remaining free paths now refuse
+a priced event outright, and checkout - the only path meant to set a real price - has not
+merged. The column and the constraint are live in production shape; a nonzero value in it is
+still a fact about the future, not something a query can find today. `PurchaseId` is null on
+every row for the identical reason, and every revenue figure this ADR's reader can currently
+produce is `0.00` - correct, but not yet the interesting case checkout will exercise.
+
+**The ticket detail page's "Price paid" row is built and tested against synthetic data
+(`pricePaid: 1250.5` in the spec), not anything the running app can produce yet** - deliberately
+built ahead of its data so the checkout PR only has to call an endpoint that already renders the
+result correctly, rather than land a frontend change of its own.
+
+**Verified**: `dotnet test` - 597 backend tests, the nine new ones (four on the registration/
+waitlist/cancellation gates - a free registration snapshots zero and no purchase reference; a
+priced event refuses registration; a priced event refuses a waitlist join; a promoted ticket
+snapshots the event's current price - and five on `TicketRevenueSource` itself) mutation-checked
+by breaking each corresponding code path or filter and confirming the right assertion fails,
+then reverted. The migration applies cleanly against the real Postgres container - `\d tickets`
+shows `price_paid numeric(10,2) not null default 0` and `purchase_id uuid` nullable and indexed,
+and an `INSERT` with a negative `price_paid` fails the check constraint exactly as it should.
+`docs/TESTING.md`'s own warning about the in-memory provider taken seriously here too: both
+`TicketRevenueSource` methods were exercised against the real container, not only the in-memory
+suite - a temporary priced event with an Active, a CheckedIn and a Cancelled ticket inserted
+directly (registration itself now refuses a priced event, so there is no API path to create
+one), `GET .../dashboard/revenue` and `GET /api/organizer-reports` both answered `399.98`
+(two tickets at `199.99`, the cancelled one correctly excluded), matching what the `GroupBy`
+was meant to compute; the event and its tickets were removed afterward. `ng test` - 409 frontend
+tests, including the two new ones asserting the price row is absent on a free ticket and shows
+correctly formatted (`formatTry`) on a priced one.
+
 ## ADR-0308 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
 
 **Status:** accepted
@@ -2703,3 +2810,105 @@ dots rather than a tear - flagged directly as looking wrong - and came out. The 
 alone already says "perforation" without them, and removing the notches also removed the
 `::before`/`::after` pair that existed only to draw them, along with the border-colour clash
 they carried (the app's `--colour-primary`, not this panel's own ink tone).
+
+## ADR-0507 - Every event is checked out, free ones included, and attendee details are asked for once
+
+**Status:** proposed
+
+**Becomes `accepted` in the pull request that lands the screen** (#161/#110). The decision itself
+is the lead's and is not in doubt; recording it as `proposed` until the code exists keeps this
+file honest about what the repository actually does, which is the same reason ADR-0205 was
+withdrawn rather than left standing over a branch that never landed.
+
+**Amends ADR-0020 §3** once accepted. That section's ruling that a free event "skips checkout
+entirely" is withdrawn. Its other ruling - that `Price >= 0` and zero is free, with no nullable
+price and no second concept in the schema - stands untouched and is the reason this amendment is
+the smaller change rather than the larger one.
+
+### What was actually happening
+
+The event page offered **Register** and **Add to cart** side by side on every published event.
+Register issues the ticket immediately, and the endpoint behind it had no price check, so a
+participant could take a priced ticket for nothing and find it in My tickets having passed no
+payment at all. Reproduced against the running API with a free event as a control before any of
+this was written; both returned `201` and both left an `Active` row (#159).
+
+The immediate hole is closed: **#167** hid Register on a priced event and is merged, and
+`EVENT_NOT_FREE` (ADR-0307) refuses it in the handler. **This ADR is about the shape that
+produced the hole**, not about either fix - a screen that offered two calls to action where one
+claimed a seat instantly and the other did not.
+
+### The decision
+
+**One path. Every event goes cart -> checkout, whatever it costs.**
+
+1. The event page offers **Add to cart** and nothing else. `RegisterButton` leaves it.
+2. The cart holds events and quantities, as it already does.
+3. **Checkout asks for the attendee details, once, for every seat in the order** - grouped by
+   line, only the fields each event's own `AttendeeField` selection asks for, the caller's own
+   entry prefilled from their profile.
+4. Payment is last. **On a zero total there is no payment step**: the same screen confirms the
+   order instead of collecting a card.
+
+### Why, given §3 said the opposite three weeks ago
+
+**§3's own title is the argument.** "Free is a price of zero, not a separate concept" - and then
+its second paragraph gave free events a separate concept anyway: a separate button, a separate
+endpoint, a separate moment for collecting attendee details, and a separate set of screens to
+keep working. The schema half of §3 was right and the flow half quietly contradicted it.
+
+Three things that were not visible when §3 was written:
+
+- **The two buttons sat next to each other and meant different things.** §3 was written before
+  the cart existed on screen. Once it did, the event page had two calls to action where one
+  claimed a seat instantly and the other did not, distinguishable only by reading them
+  carefully. That is what the lead hit.
+- **Attendee details moved.** #161 established that a cart holds events and quantities, not
+  people, so the details belong at checkout. Keeping a second collection point on the event page
+  means the same form lives in two places, drifts in one, and is tested twice.
+- **The refusals are the same refusals.** Window closed, personal cap, not enough seats, missing
+  deferred field - `TicketRegistrar` decides all of them for both callers already (#164). Two
+  entry points do not buy two behaviours; they buy one behaviour reached two ways.
+
+### What it costs, stated rather than discovered
+
+**A free ticket goes from one click to three.** That is a real loss and it is the reason to write
+this down rather than assume it is obviously right. It buys: a quantity on a free event, a party
+registered in one order, several events bought together, and one place where attendee details are
+collected. The judgement is that a free event on this platform is not a different kind of thing
+from a paid one, and the flow should stop insisting that it is.
+
+**The waitlist offer has to move.** Today it appears inside `RegisterButton`, and only after a
+registration has been refused as fully booked - so removing that button removes the only way to
+reach it. Checkout refuses a full line with the same message, and that is where the offer
+belongs. **Until it moves, a full event has no waitlist path on screen**, which is a regression
+this ADR accepts as temporary and names so that it is fixed rather than found.
+
+### What does not change
+
+- **`POST /api/events/{id}/tickets` stays.** Waitlist promotion issues tickets through it, and
+  that is a server-side caller with no screen. It stops being the participant's path; it does not
+  stop existing.
+- **`Price >= 0`, zero means free, no nullable price** - ADR-0020 §3's first paragraph.
+- **Nothing in the backend needs adding.** `AddToCartCommandHandler` has no price gate, and
+  `CheckoutCommandHandler` issues a line at `pricePaid: @event.Price` with no gate either, so a
+  zero-priced line already checks out correctly. This is a screen change and a decision, not a
+  schema or API change.
+- **Details are snapshotted onto the ticket at issue** (ADR-0306), never joined from the profile
+  later.
+
+### Consequences for work in flight
+
+- **#164** (checkout issues the tickets) needs nothing for this. Its validator requires at least
+  one attendee per line, which is exactly what a checkout collecting details produces.
+- **#125**'s `EVENT_NOT_FREE` stays correct and becomes harder to reach, which is the right
+  direction for a refusal.
+- **#161 / #110** is the screen this describes, and is the work this unblocks.
+- **ADR-0020 §3 is cited 22 times across 19 files, and exactly one of them has to change.**
+  Counted rather than guessed, because the number is the argument: twenty-one of those cite the
+  price ruling ("zero means free", "`0.00`, not a missing card"), which this amendment leaves
+  standing. The one that states the withdrawn flow ruling is
+  `frontend/src/app/features/events/events.models.ts:45` - *"registers exactly the way it did
+  before tickets were sold - no checkout"* - and it becomes wrong the moment the screen lands.
+  That ratio is the evidence that this amendment is narrow: if withdrawing §3's flow paragraph
+  had meant touching nineteen files, it would have been the wrong shape.
