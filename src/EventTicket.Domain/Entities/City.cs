@@ -18,7 +18,7 @@ public class City
     public required string Name { get; set; }
 
     /// <summary>The official 1-81 numbering. The order the list is offered in.</summary>
-    public int PlateCode { get; set; }
+    public int Ordinal { get; set; }
 
     /// <summary>Lower-case ASCII, for matching what somebody typed. Never produced by ToLower.</summary>
     public required string Slug { get; set; }

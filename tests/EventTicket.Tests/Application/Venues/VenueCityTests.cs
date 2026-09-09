@@ -184,9 +184,9 @@ public class VenueCityTests
 
         Assert.Equal(81, cities.Count);
         Assert.Equal("Adana", cities[0].Name);
-        Assert.Equal(1, cities[0].PlateCode);
+        Assert.Equal(1, cities[0].Ordinal);
         Assert.Equal("Zonguldak", cities[80].Name);
-        Assert.Equal(81, cities[80].PlateCode);
+        Assert.Equal(81, cities[80].Ordinal);
     }
 
     [Fact]
