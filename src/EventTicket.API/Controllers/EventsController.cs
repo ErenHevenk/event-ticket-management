@@ -19,15 +19,23 @@ using Microsoft.AspNetCore.Mvc;
 namespace EventTicket.API.Controllers;
 
 /// <summary>
-/// Events. Reading the list is open to anybody signed in; creating and running one belongs
-/// to its organizer, and to an admin.
+/// Events. The participant-facing list and one event's detail are open to anybody at all,
+/// signed in or not - a catalogue nobody can read until they have an account is a shop with
+/// the shutters down. Creating and running an event belongs to its organizer, and to an admin.
+///
+/// The class stays [Authorize] and the two public reads opt out individually, so a new action
+/// added here is closed until somebody decides otherwise.
 /// </summary>
 [Authorize]
 [Route("api/events")]
 public sealed class EventsController : ApiControllerBase
 {
-    /// <summary>The participant-facing list, soonest first. Drafts are never in it.</summary>
+    /// <summary>
+    /// The participant-facing list, soonest first. Open to anonymous callers. Drafts are
+    /// never in it - the query filters them out in SQL rather than trusting the caller.
+    /// </summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<EventListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<EventListItemDto>>> GetAll(
@@ -96,10 +104,15 @@ public sealed class EventsController : ApiControllerBase
     }
 
     /// <summary>
-    /// One event. A draft answers 404 to anybody but its organizer and an admin, so that a
-    /// status code cannot be used to discover that a draft exists.
+    /// One event. Open to anonymous callers.
+    ///
+    /// A draft answers 404 to anybody but its organizer and an admin - <b>including a caller
+    /// with no token</b>, who gets the same 404 rather than the 401 a missing token would
+    /// otherwise produce. Either code alone is fine; the two differing is what would let a
+    /// stranger discover that a draft exists by reading the status.
     /// </summary>
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(EventDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventDetailDto>> GetById(Guid id, CancellationToken cancellationToken)

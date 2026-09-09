@@ -188,8 +188,9 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 
 ### `GET /api/events`
 
-The participant-facing list, soonest first. **Any signed-in user.** Drafts are excluded by
-the query itself, so rule 1 does not depend on the caller passing a filter.
+The participant-facing list, soonest first. **Anonymous.** No token is needed - this is the
+catalogue, and it is the first thing a visitor sees. Drafts are excluded by the query itself,
+so rule 1 does not depend on the caller passing a filter, or on there being a caller.
 
 Query: `search` (matches the title, ignoring case), `categoryId`, `venueId`, `city`,
 `status`, `startingFrom`, `startingBefore` (both compared against the event's start),
@@ -289,7 +290,7 @@ Query: `search`, `status`, `page`, `pageSize`. Same shape as the list above.
 
 ### `GET /api/events/{id}`
 
-One event in full. **Any signed-in user**, with one exception.
+One event in full. **Anonymous**, with one exception.
 
 `200 OK`:
 
@@ -326,6 +327,10 @@ One event in full. **Any signed-in user**, with one exception.
 
 A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
 that id exists.
+
+A caller with no token gets that same `404`, not the `401` a missing token usually produces.
+Either code on its own gives nothing away; the two differing would, because then a draft id
+and an unknown id could be told apart by anyone who tried both.
 
 ### `POST /api/events`
 
@@ -540,8 +545,9 @@ talk starting at 12:00 do not collide. That is how a room is actually used.
 
 ### `GET /api/cities`
 
-The 81 provinces of Türkiye, in plate-code order. **Any signed-in user.** Not paged: it fills
-a picker and it is 81 rows.
+The 81 provinces of Türkiye, in plate-code order. **Anonymous.** It is the events list's city
+filter, and a catalogue anybody can read but nobody can narrow is only half a front door. Not
+paged: it fills a picker and it is 81 rows.
 
 Reference data the product ships, so this is the whole of it - there is no POST, PUT or
 DELETE, and there will not be (ADR-0210). `slug` is on the wire so a screen can match what
@@ -680,8 +686,9 @@ status does.
 
 ### `GET /api/categories`
 
-The whole category vocabulary, alphabetical. **Any signed-in user.** Not paged - it fills a
-dropdown and a filter bar, and paging it would only make both harder to use.
+The whole category vocabulary, alphabetical. **Anonymous**, for the same reason as
+`GET /api/cities`: it fills the participant list's filter bar as well as the event form's
+dropdown. Not paged - paging it would only make both harder to use.
 
 `200 OK`:
 
