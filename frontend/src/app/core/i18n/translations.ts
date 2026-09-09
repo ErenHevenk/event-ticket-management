@@ -215,6 +215,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Welcome back, {name}',
     'home.signedInAs': 'Signed in as {role}',
+    'home.welcomeAnonymous': 'What is on',
+    'home.browseOrSignIn': 'Browse what is coming up. To buy a ticket or see your own,',
 
     'eventForm.backToMyEvents': '← My events',
     'eventForm.newEventTitle': 'New event',
@@ -919,6 +921,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Tekrar hoş geldin, {name}',
     'home.signedInAs': '{role} olarak giriş yaptın',
+    'home.welcomeAnonymous': 'Neler var',
+    'home.browseOrSignIn': 'Yaklaşan etkinliklere göz at. Bilet almak ya da kendi biletlerini görmek için',
 
     'eventForm.backToMyEvents': '← Etkinliklerim',
     'eventForm.newEventTitle': 'Yeni etkinlik',
@@ -1625,6 +1629,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Willkommen zurück, {name}',
     'home.signedInAs': 'Angemeldet als {role}',
+    'home.welcomeAnonymous': 'Was ansteht',
+    'home.browseOrSignIn': 'Sehen Sie sich an, was kommt. Zum Kaufen oder für Ihre eigenen Tickets',
 
     'eventForm.backToMyEvents': '← Meine Veranstaltungen',
     'eventForm.newEventTitle': 'Neue Veranstaltung',
@@ -2355,6 +2361,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'С возвращением, {name}',
     'home.signedInAs': 'Вы вошли как {role}',
+    'home.welcomeAnonymous': 'Что предстоит',
+    'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
 
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
@@ -3070,6 +3078,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Bentornato, {name}',
     'home.signedInAs': 'Accesso effettuato come {role}',
+    'home.welcomeAnonymous': 'Cosa c’è in programma',
+    'home.browseOrSignIn': 'Guarda i prossimi eventi. Per comprare un biglietto o vedere i tuoi,',
 
     'eventForm.backToMyEvents': '← I miei eventi',
     'eventForm.newEventTitle': 'Nuovo evento',
@@ -3788,6 +3798,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
     'home.welcome': 'Bon retour, {name}',
     'home.signedInAs': 'Connecté en tant que {role}',
+    'home.welcomeAnonymous': 'Ce qui arrive',
+    'home.browseOrSignIn': 'Découvrez les prochains événements. Pour acheter un billet ou voir les vôtres,',
 
     'eventForm.backToMyEvents': '← Mes événements',
     'eventForm.newEventTitle': 'Nouvel événement',
