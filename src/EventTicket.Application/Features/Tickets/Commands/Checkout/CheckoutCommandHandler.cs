@@ -96,15 +96,33 @@ public sealed class CheckoutCommandHandler(
             issued.Add((@event, tickets));
         }
 
-        // Every line just became tickets, so the cart lines that described them are stale -
-        // removed here, in the same transaction, so a reader can never see a cart line and its
-        // finished ticket at once. Scoped to this order's events only: a line for an event that
-        // was not part of this checkout (there is no such line, today, but nothing enforces
-        // that it never could be) must not be touched by an order that never mentioned it.
+        // Every line just became tickets, so the matching cart line needs to shrink by exactly
+        // how many - not vanish outright. Nothing enforces that a line's quantity matches how
+        // many attendees this order actually sent for it: the screen builds one attendee form
+        // per unit of quantity, but that screen is unbuilt and this endpoint is reachable
+        // without it, the same reasoning already applied two lines up about a cart line for an
+        // event the order never mentioned. Scoped to this order's events only for the same
+        // reason. A line bought in full - the ordinary case - is removed rather than left
+        // sitting at zero, since nothing else in the cart ever shows a zero-quantity row.
         var spentCartLines = await context.CartItems
             .Where(item => item.UserId == userId && eventIds.Contains(item.EventId))
             .ToListAsync(cancellationToken);
-        context.CartItems.RemoveRange(spentCartLines);
+
+        foreach (var cartLine in spentCartLines)
+        {
+            var boughtForThisEvent = issued
+                .Where(line => line.Event.Id == cartLine.EventId)
+                .Sum(line => line.Tickets.Count);
+
+            if (boughtForThisEvent >= cartLine.Quantity)
+            {
+                context.CartItems.Remove(cartLine);
+            }
+            else
+            {
+                cartLine.Quantity -= boughtForThisEvent;
+            }
+        }
 
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
@@ -141,6 +159,7 @@ public sealed class CheckoutCommandHandler(
                 line.Event.StartDate,
                 line.Event.Category!.Name,
                 line.Event.Category!.Slug,
+                line.Event.ImageUrl,
                 line.Event.Venue!.Name,
                 line.Event.Venue!.Address,
                 line.Event.Venue!.City,

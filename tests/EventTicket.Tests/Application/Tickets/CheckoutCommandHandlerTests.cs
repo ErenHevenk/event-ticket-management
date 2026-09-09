@@ -127,24 +127,47 @@ public class CheckoutCommandHandlerTests
     }
 
     [Fact]
-    public async Task Clears_only_the_cart_lines_this_checkout_bought()
+    public async Task Removes_a_cart_line_bought_in_full_and_leaves_an_unrelated_one_alone()
     {
         var untouchedEventId = Guid.CreateVersion7();
         await using var context = Arrange(extraUntouchedEventId: untouchedEventId);
         var handler = HandlerFor(context);
 
-        // Buys both of Arrange's default lines, leaving only the untouched third one behind -
-        // otherwise EventHighId's own untouched cart line would also survive and the single
-        // remaining row below would not prove anything about *which* line was spared.
+        // Buys both of Arrange's default lines in full - one attendee for EventLowId's cart
+        // quantity of one, two for EventHighId's cart quantity of two - leaving only the
+        // untouched third one behind. Buying anything less than a line's own quantity would
+        // decrement it instead of removing it (see the test below), which would also leave more
+        // than one row and not prove anything about *which* line was spared.
         await handler.Handle(
             new CheckoutCommand([
                 new CheckoutLine(EventLowId, [OneAttendee()]),
-                new CheckoutLine(EventHighId, [OneAttendee()]),
+                new CheckoutLine(EventHighId, [OneAttendee(), OneAttendee()]),
             ]),
             CancellationToken.None);
 
         var remaining = Assert.Single(context.CartItems);
         Assert.Equal(untouchedEventId, remaining.EventId);
+    }
+
+    [Fact]
+    public async Task Decrements_rather_than_removes_a_cart_line_bought_only_in_part()
+    {
+        // Nothing enforces that the order matches the cart's own quantity - the screen builds
+        // one attendee form per unit of quantity, but that screen does not exist yet and this
+        // command does not read the cart to decide anything (CheckoutCommand's own doc comment).
+        // EventHighId's cart line asks for two; this order buys only one of them.
+        await using var context = Arrange();
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventHighId, [OneAttendee()])]),
+            CancellationToken.None);
+
+        var stillLow = context.CartItems.Single(item => item.EventId == EventLowId);
+        Assert.Equal(1, stillLow.Quantity);
+
+        var partiallyBought = context.CartItems.Single(item => item.EventId == EventHighId);
+        Assert.Equal(1, partiallyBought.Quantity);
     }
 
     [Fact]
