@@ -160,12 +160,12 @@ describe('OrganizerEvents', () => {
     expect(text()).not.toContain('₺');
   });
 
-  it('gives the organizer the same answer a participant gets', () => {
+  it('gives the organizer the same answer a participant gets', async () => {
     // The organizer grid, the participant card and the detail share one helper. An organizer
     // reading a different number from the one on sale is the failure this prevents.
     loadPriced(1234.5);
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('1.234,50 ₺');

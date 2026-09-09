@@ -141,7 +141,9 @@ export class App {
   }
 
   protected chooseLanguage(code: Language): void {
-    this.i18n.setLanguage(code);
+    // Not awaited: the menu closes immediately, and the screen re-renders on its own once the
+    // chunk arrives, the same way any other translated screen picks up a language switch.
+    void this.i18n.setLanguage(code);
     this.languageMenuOpen.set(false);
   }
 

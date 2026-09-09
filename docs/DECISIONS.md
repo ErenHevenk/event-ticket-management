@@ -710,6 +710,79 @@ Decided in #73, with @ziyaberkalas and @emirkanktk both arriving at the same opt
 own merge cycles. The sentence keeps the stack and the split, which is what it was actually
 good for - @ziyaberkalas's refinement.
 
+## ADR-0023 - Translations lazy-load per language; `t()` stays synchronous
+
+**Status:** accepted
+
+`translations.ts` held all six languages in one eagerly-imported module. Every translated
+screen shipped six copies of its strings to every visitor, five of them dead weight for
+whoever picked one language and never saw the rest (#133).
+
+### The number that forced this
+
+Filed against #132 (19 keys for the payment form) crossing the 500 kB initial-bundle warning
+by 4.84 kB. By the time this landed, re-measured on `develop`: **573.74 kB, 73.74 kB over the
+line**, `translations.ts` itself 234.7 kB of source across roughly 3,648 keys. `#103`'s
+postmortem is the reason this did not wait for the error budget instead of the warning one: a
+warning nobody looks at is exactly how a shared file crosses into breaking the build for five
+people at once, and `ticket-intro.scss` had already repeated the pattern once.
+
+### `translations.ts` splits into one module per language
+
+`translations.en.ts` … `translations.fr.ts`, each a plain `Dictionary` (`Record<string,
+string>`), `export default`. English stays a static import in `TranslationService` - it is the
+fallback `t()` needs before anything else has loaded, so it was never a candidate for lazy
+loading. Each of the other five is loaded through its own `() => import('./translations.xx')`
+entry in a `LOADERS` map, requested only once a visitor's language - stored, or chosen from the
+switcher - is actually one of them.
+
+`translations.ts` itself stays, repurposed: it eagerly assembles all six into the `TRANSLATIONS`
+constant three tests already import (`computed-label-keys.spec.ts` and its siblings, which check
+every language answers a given key). Nothing under `app/` reaches it - only those tests do -
+which is what keeps re-assembling all six there from undoing the split for the running app.
+
+### `t()` had to stay synchronous, because every call site already was
+
+Every translated template calls `i18n.t('some.key')` directly, with no `async` pipe anywhere -
+hundreds of call sites across the app. Making `t()` itself return a promise would have meant
+rewriting every one of them, which is a different and much larger change than this issue asked
+for. Instead, `t()` reads a `dictionaries` signal (`Partial<Record<Language, Dictionary>>`,
+seeded with English). A language whose chunk has not arrived yet takes the same English-fallback
+branch an ordinarily-untranslated key already took - the two look identical from `t()`'s side,
+and because the call site is a template reading a signal, an OnPush screen re-renders on its own
+the moment the real dictionary lands, self-correcting with no call site needing to know loading
+ever happened.
+
+`setLanguage` returns the load's promise; a production caller (the header's language switcher)
+leaves it unawaited, since the screen corrects itself regardless. `ensureLoaded(language)` is
+the same promise by another name, public for a test that asserts a translation immediately after
+switching - which every existing "leaves no English label behind" test across fifteen spec files
+already did synchronously. Updating those to `await` the switch was the actual size of this
+change: `TranslationService` and the six-way split are a few hundred lines; the spec updates
+touched every screen this landed in the middle of.
+
+### The result
+
+| | before | after |
+| --- | --- | --- |
+| initial bundle | 573.74 kB | **391.66 kB** |
+| over the 500 kB warning | 73.74 kB | none - 108 kB of headroom |
+
+Each language its own lazy chunk (34-48 kB depending on the language), fetched once, on the one
+occasion it is ever needed for a given visitor.
+
+### The two options not taken
+
+**Move the strings out of TypeScript into JSON, fetched on demand.** Same lazy effect, more
+conventional. Rejected because it gives up the `Record<Union, ...>` compile-time checks
+`computed-label-keys.spec.ts` and the other vocabulary guards rely on - a JSON asset cannot
+fail a build the way a missing object key can.
+
+**Raise the warning budget.** One line, and the reflex `app.scss` (#103) and
+`ticket-intro.scss` both already used once each. Buys time and nothing else; the underlying
+cost of translating each remaining #83 screen is unchanged, and by #133's own account this
+would have been the third repeat of that reflex.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted

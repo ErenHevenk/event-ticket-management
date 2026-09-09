@@ -95,7 +95,7 @@ describe('DistributionCharts', () => {
 
   it('labels the pie from the chosen language, not the English payload', async () => {
     fixture.componentRef.setInput('charts', [GENDER]);
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
     await fixture.whenStable();
 

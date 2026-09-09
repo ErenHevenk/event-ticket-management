@@ -125,37 +125,37 @@ describe('EventDetail', () => {
     expect(text()).not.toContain('₺');
   });
 
-  it('formats the price for the chosen language', () => {
+  it('formats the price for the chosen language', async () => {
     // The grouping and the decimal separator move with the language; the lira sign does not,
     // because there is one currency and no column for it (ADR-0020 §2).
     load({ price: 1234.5 });
 
     expect(text()).toContain('1,234.50 ₺');
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('1.234,50 ₺');
   });
 
-  it('translates free, so it does not survive the switch either', () => {
+  it('translates free, so it does not survive the switch either', async () => {
     // The one part of the price that is a label rather than a number, and so the one part
     // that can silently stay English.
     load({ price: 0 });
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
     expect(text()).toContain('Ücretsiz');
   });
 
-  it('leaves no English label behind when the language changes', () => {
+  it('leaves no English label behind when the language changes', async () => {
     // The guard this screen wanted. Each of these is a label that was written straight into
     // the template before, and each would survive the switch unchanged if it still were.
     load();
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     for (const english of [
@@ -198,24 +198,24 @@ describe('EventDetail', () => {
     expect(text()).toContain('could not be loaded');
   });
 
-  it('translates the category, so the detail agrees with the tile that led here', () => {
+  it('translates the category, so the detail agrees with the tile that led here', async () => {
     // ADR-0208. The discovery panel says Sinema; without this the page it opens says Cinema,
     // which is the mixed-language outcome the decision exists to avoid, one click later.
     load();
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Sinema');
     expect(text()).not.toContain('Cinema');
   });
 
-  it('shows an Admin-added category exactly as it was typed', () => {
+  it('shows an Admin-added category exactly as it was typed', async () => {
     // No slug means data somebody chose, in the language they chose it. Falling back to the
     // name is the correct behaviour here rather than a gap.
     load({ categoryName: 'Yoga on the roof', categorySlug: null });
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Yoga on the roof');

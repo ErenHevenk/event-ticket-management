@@ -211,7 +211,7 @@ describe('OrganizerReports', () => {
     });
     await fixture.whenStable();
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -257,7 +257,7 @@ describe('OrganizerReports', () => {
     });
     await fixture.whenStable();
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
     await fixture.whenStable();
 
