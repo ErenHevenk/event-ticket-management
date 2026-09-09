@@ -80,6 +80,18 @@ public sealed class RegisterForEventCommandHandler(
                 @event.Id, "Registration is not open for this event.");
         }
 
+        // ADR-0020 §3 / ADR-0307: a free event registers exactly as it always has. A priced
+        // one does not fall back to this endpoint - it has nothing to fall back to until
+        // checkout (#108/#110) exists, and letting it through here would hand out for free
+        // what the event asks a price for.
+        if (@event.Price > 0)
+        {
+            throw RegistrationConflicts.ForEvent(
+                @event.Id,
+                "This event is not free. Buy a ticket from checkout.",
+                TicketErrorCodes.EventNotFree);
+        }
+
         // ADR-0022: nationality and the ID number are asked for only when this event's own
         // selection asks for them. Every other field this event might require is already
         // enforced client-side by the attendee form (#78) and is not re-checked here - this is
@@ -154,7 +166,8 @@ public sealed class RegisterForEventCommandHandler(
         foreach (var attendee in attendees)
         {
             tickets.Add(await TicketIssuer.IssueAsync(
-                context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken, attendee));
+                context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken,
+                attendee, pricePaid: @event.Price));
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -193,6 +206,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.StartDate,
                 @event.Category!.Name,
                 @event.Category!.Slug,
+                @event.ImageUrl,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
                 @event.Venue!.City,
@@ -204,7 +218,9 @@ public sealed class RegisterForEventCommandHandler(
                 AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
                 qrCodeGenerator.ToPngDataUri(ticket.QrToken),
                 ticket.Status,
-                ticket.CreatedDate))
+                ticket.CreatedDate,
+                ticket.PricePaid,
+                ticket.PurchaseId))
             .ToList();
     }
 

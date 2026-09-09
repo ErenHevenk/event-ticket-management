@@ -102,9 +102,13 @@ public sealed class CancelTicketCommandHandler(
 
             if (promoted is not null)
             {
+                // The promotion is free registration's own continuation (ADR-0302), not a
+                // second issuing path - it carries the event's current price the same way
+                // RegisterForEventCommandHandler does, which is 0 today since a priced event
+                // has no free path to have joined the waitlist from in the first place.
                 var issuedTicket = await TicketIssuer.IssueAsync(
                     context, ticketNumberGenerator, promoted.EventId, promoted.UserId,
-                    clock.UtcNow, cancellationToken);
+                    clock.UtcNow, cancellationToken, pricePaid: @event.Price);
                 context.WaitlistEntries.Remove(promoted);
 
                 var promotedUser = await context.Users

@@ -29,6 +29,7 @@ public sealed class GetTicketDetailsQueryHandler(
                 EventStartDate = ticket.Event!.StartDate,
                 EventCategory = ticket.Event!.Category!.Name,
                 EventCategorySlug = ticket.Event!.Category!.Slug,
+                EventImageUrl = ticket.Event!.ImageUrl,
                 VenueName = ticket.Event!.Venue!.Name,
                 VenueAddress = ticket.Event!.Venue!.Address,
                 VenueCity = ticket.Event!.Venue!.City,
@@ -43,7 +44,9 @@ public sealed class GetTicketDetailsQueryHandler(
                 ticket.TicketNumber,
                 ticket.QrToken,
                 ticket.Status,
-                ticket.CreatedDate
+                ticket.CreatedDate,
+                ticket.PricePaid,
+                ticket.PurchaseId
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Ticket), request.TicketId);
@@ -64,6 +67,7 @@ public sealed class GetTicketDetailsQueryHandler(
             ticket.EventStartDate,
             ticket.EventCategory,
             ticket.EventCategorySlug,
+            ticket.EventImageUrl,
             ticket.VenueName,
             ticket.VenueAddress,
             ticket.VenueCity,
@@ -75,6 +79,8 @@ public sealed class GetTicketDetailsQueryHandler(
             AttendeeIdentityMasking.MaskLast4(ticket.AttendeeIdNumber),
             qrCodeGenerator.ToPngDataUri(ticket.QrToken),
             ticket.Status,
-            ticket.CreatedDate);
+            ticket.CreatedDate,
+            ticket.PricePaid,
+            ticket.PurchaseId);
     }
 }

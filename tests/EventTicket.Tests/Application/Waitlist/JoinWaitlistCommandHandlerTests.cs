@@ -1,4 +1,5 @@
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Features.Tickets;
 using EventTicket.Application.Features.Waitlist.Commands.JoinWaitlist;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -113,6 +114,20 @@ public class JoinWaitlistCommandHandlerTests
     }
 
     [Fact]
+    public async Task Refuses_to_join_the_waitlist_for_a_priced_event()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1, price: 250m);
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new JoinWaitlistCommand(EventId), CancellationToken.None));
+
+        Assert.Equal("This event is not free. Buy a ticket from checkout.", exception.Message);
+        Assert.Equal(TicketErrorCodes.EventNotFree, exception.ErrorCode);
+        Assert.Empty(context.WaitlistEntries);
+    }
+
+    [Fact]
     public async Task Refuses_to_join_once_the_registration_window_has_closed()
     {
         await using var context = Arrange(
@@ -133,7 +148,8 @@ public class JoinWaitlistCommandHandlerTests
         EventStatus eventStatus,
         int capacity,
         int existingActiveTickets,
-        DateTimeOffset? registrationEndDate = null)
+        DateTimeOffset? registrationEndDate = null,
+        decimal price = 0m)
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -157,6 +173,7 @@ public class JoinWaitlistCommandHandlerTests
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
             Capacity = capacity,
+            Price = price,
             Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),

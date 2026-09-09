@@ -65,13 +65,28 @@ export class EventDetail {
   });
 
   /**
-   * Whether to offer registration. `RegisterButton` itself refuses cleanly - a closed window,
-   * a full event, an existing ticket - so this only needs to keep it off a screen where
-   * registering could never make sense: not signed in as a Participant, or not Published.
+   * Whether this screen offers a participant anything to do with the event at all. The buttons
+   * themselves refuse cleanly - a closed window, a full event, an existing ticket - so this
+   * only needs to keep them off a screen where they could never make sense: not signed in as a
+   * Participant, or not Published.
+   */
+  protected readonly canTakePart = computed(() => {
+    const current = this.event();
+    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
+  });
+
+  /**
+   * Registration issues the ticket on the spot, so it is offered for a **free** event only
+   * (ADR-0020 section 3). A priced event is bought through the cart.
+   *
+   * Offering it beside the cart on a priced event was #159: the register endpoint has no price
+   * check, so the participant got the paid ticket for nothing, and it went straight to My
+   * tickets without ever passing a payment. The server-side half of that refusal is #125's
+   * `EVENT_NOT_FREE`; this is the half that stops offering what would be refused.
    */
   protected readonly canRegister = computed(() => {
     const current = this.event();
-    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
+    return this.canTakePart() && current !== null && current.price === 0;
   });
 
   constructor() {
