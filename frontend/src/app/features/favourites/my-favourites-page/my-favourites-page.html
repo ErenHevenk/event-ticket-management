@@ -1,0 +1,47 @@
+<section class="favourites">
+  <header class="favourites__hero">
+    <h1>{{ i18n.t('favourites.title') }}</h1>
+    <p class="favourites__slogan">{{ i18n.t('favourites.slogan') }}</p>
+  </header>
+
+  @if (loadFailed()) {
+    <p class="note note--error">{{ i18n.t('favourites.loadFailed') }}</p>
+  } @else if (loading()) {
+    <p class="note">{{ i18n.t('favourites.loading') }}</p>
+  } @else if (items().length === 0) {
+    <p class="note">{{ i18n.t('favourites.empty') }}</p>
+  } @else {
+    <ul class="favourites__grid">
+      @for (item of items(); track item.eventId) {
+        <li class="card favourites__card">
+          @if (item.imageUrl) {
+            <img class="favourites__image" [src]="item.imageUrl" alt="" />
+          }
+
+          <div class="favourites__card-head">
+            <a class="card__title favourites__title" [routerLink]="['/events', item.eventId]">
+              {{ item.eventTitle }}
+            </a>
+            <app-event-status-badge [status]="item.status" />
+          </div>
+
+          <p class="favourites__meta">
+            {{ item.startDate | date: 'EEE d MMM y, HH:mm' }} –
+            {{ item.endDate | date: 'HH:mm' }}
+          </p>
+          <p class="favourites__meta">
+            {{ i18n.t('eventList.venueCategory', {
+              venue: item.venueName,
+              category: categoryLabel(item)
+            }) }}
+          </p>
+          <p class="favourites__price">{{ priceLabel(item) }}</p>
+
+          <div class="favourites__card-foot">
+            <app-favourite-button [eventId]="item.eventId" />
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

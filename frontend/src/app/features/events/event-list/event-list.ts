@@ -13,6 +13,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PagedResult } from '../../../core/api/paged-result';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import {
@@ -21,6 +22,7 @@ import {
   eventCategoryLabel,
 } from '../../categories/categories.models';
 import { City } from '../../cities/cities.models';
+import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
@@ -35,7 +37,7 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge, FavouriteButton],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })
@@ -44,7 +46,15 @@ export class EventList {
   private readonly categoriesApi = inject(CategoriesApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
+
+  /**
+   * Favouriting is Participant-only (FavouritesController), so the heart is offered only to
+   * one - nothing here checks the event itself: favouriting refuses nothing about an event's
+   * status, capacity or window (AddFavouriteCommandHandler), so every card qualifies alike.
+   */
+  protected readonly canFavourite = computed(() => this.auth.role() === 'Participant');
 
   // load() is also called from a click handler, which is not an injection context, so the
   // teardown reference has to be held rather than resolved on the spot.

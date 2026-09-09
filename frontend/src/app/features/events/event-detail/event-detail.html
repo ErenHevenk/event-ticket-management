@@ -17,7 +17,12 @@
     <article class="card">
       <header class="detail__head">
         <h1 class="detail__title">{{ item.title }}</h1>
-        <app-event-status-badge [status]="item.status" />
+        <div class="detail__head-actions">
+          <app-event-status-badge [status]="item.status" />
+          @if (canFavourite()) {
+            <app-favourite-button [eventId]="item.id" />
+          }
+        </div>
       </header>
 
       <p class="detail__meta">

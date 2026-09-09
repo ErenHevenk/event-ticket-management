@@ -172,6 +172,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'nav.events.description': 'Browse what is on, search by title and filter by category.',
     'nav.myTickets.label': 'My tickets',
     'nav.myTickets.description': 'The tickets you hold, with the QR code for each one.',
+    'nav.favourites.label': 'Favourites',
+    'nav.favourites.description': 'The events you have marked, all in one place.',
 
     'nav.cart.label': 'Cart',
     'nav.cart.description': 'What you intend to buy, and what it comes to.',
@@ -540,6 +542,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Rating',
     'reports.noReviews': 'No reviews yet',
 
+    'favourites.title': 'My favourites',
+    'favourites.slogan': 'Everything you have marked, ready when you are.',
+    'favourites.loadFailed': 'Your favourites could not be loaded. Try reloading the page.',
+    'favourites.empty': 'You have not favourited anything yet.',
+    'favourites.loading': 'Loading…',
+    'favourites.add': 'Add to favourites',
+    'favourites.remove': 'Remove from favourites',
+
     'myTickets.title': 'My tickets',
     'myTickets.loadFailed': 'Your tickets could not be loaded. Try reloading the page.',
     'myTickets.empty': 'You have not registered for any events yet.',
@@ -883,6 +893,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Neler var bir bakın, başlığa göre arayın, kategoriye göre filtreleyin.',
     'nav.myTickets.label': 'Biletlerim',
     'nav.myTickets.description': 'Sahip olduğunuz biletler, her biri için QR kodu ile birlikte.',
+    'nav.favourites.label': 'Favorilerim',
+    'nav.favourites.description': 'İşaretlediğiniz etkinlikler, tek bir yerde.',
 
     'nav.cart.label': 'Sepet',
     'nav.cart.description': 'Almayı düşündükleriniz ve tutarı.',
@@ -1253,6 +1265,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Puan',
     'reports.noReviews': 'Henüz değerlendirme yok',
 
+    'favourites.title': 'Favorilerim',
+    'favourites.slogan': 'İşaretlediğiniz her şey, tam burada.',
+    'favourites.loadFailed': 'Favorileriniz yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
+    'favourites.empty': 'Henüz hiçbir şeyi favorilere eklemediniz.',
+    'favourites.loading': 'Yükleniyor…',
+    'favourites.add': 'Favorilere ekle',
+    'favourites.remove': 'Favorilerden çıkar',
+
     'myTickets.title': 'Biletlerim',
     'myTickets.loadFailed': 'Biletlerin yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
     'myTickets.empty': 'Henüz herhangi bir etkinliğe kayıt olmadınız.',
@@ -1599,6 +1619,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Sehen Sie, was los ist, suchen Sie nach Titel und filtern Sie nach Kategorie.',
     'nav.myTickets.label': 'Meine Tickets',
     'nav.myTickets.description': 'Die Tickets, die Sie besitzen, mit dem QR-Code für jedes.',
+    'nav.favourites.label': 'Favoriten',
+    'nav.favourites.description': 'Die Veranstaltungen, die Sie markiert haben, an einem Ort.',
 
     'nav.cart.label': 'Warenkorb',
     'nav.cart.description': 'Was Sie kaufen möchten und was es kostet.',
@@ -1990,6 +2012,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Bewertung',
     'reports.noReviews': 'Noch keine Bewertungen',
 
+    'favourites.title': 'Meine Favoriten',
+    'favourites.slogan': 'Alles, was Sie markiert haben, an einem Ort bereit.',
+    'favourites.loadFailed':
+      'Ihre Favoriten konnten nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
+    'favourites.empty': 'Sie haben noch nichts zu Ihren Favoriten hinzugefügt.',
+    'favourites.loading': 'Wird geladen…',
+    'favourites.add': 'Zu Favoriten hinzufügen',
+    'favourites.remove': 'Aus Favoriten entfernen',
+
     'myTickets.title': 'Meine Tickets',
     'myTickets.loadFailed':
       'Ihre Tickets konnten nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
@@ -2343,6 +2374,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Смотрите, что проходит, ищите по названию и фильтруйте по категории.',
     'nav.myTickets.label': 'Мои билеты',
     'nav.myTickets.description': 'Билеты, которыми вы владеете, с QR-кодом для каждого.',
+    'nav.favourites.label': 'Избранное',
+    'nav.favourites.description': 'Мероприятия, которые вы отметили, в одном месте.',
 
     'nav.cart.label': 'Корзина',
     'nav.cart.description': 'Что вы собираетесь купить и сколько это стоит.',
@@ -2722,6 +2755,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Оценка',
     'reports.noReviews': 'Пока нет отзывов',
 
+    'favourites.title': 'Избранное',
+    'favourites.slogan': 'Всё, что вы отметили, готово для вас.',
+    'favourites.loadFailed': 'Не удалось загрузить избранное. Попробуйте перезагрузить страницу.',
+    'favourites.empty': 'Вы пока ничего не добавили в избранное.',
+    'favourites.loading': 'Загрузка…',
+    'favourites.add': 'Добавить в избранное',
+    'favourites.remove': 'Удалить из избранного',
+
     'myTickets.title': 'Мои билеты',
     'myTickets.loadFailed': 'Не удалось загрузить ваши билеты. Попробуйте перезагрузить страницу.',
     'myTickets.empty': 'Вы ещё не зарегистрировались ни на одно мероприятие.',
@@ -3067,6 +3108,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       "Sfoglia cosa c'è in programma, cerca per titolo e filtra per categoria.",
     'nav.myTickets.label': 'I miei biglietti',
     'nav.myTickets.description': 'I biglietti che possiedi, con il codice QR per ciascuno.',
+    'nav.favourites.label': 'Preferiti',
+    'nav.favourites.description': 'Gli eventi che hai contrassegnato, tutti in un unico posto.',
 
     'nav.cart.label': 'Carrello',
     'nav.cart.description': 'Che cosa intendi acquistare e quanto costa.',
@@ -3447,6 +3490,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.rating': 'Valutazione',
     'reports.noReviews': 'Ancora nessuna recensione',
 
+    'favourites.title': 'I miei preferiti',
+    'favourites.slogan': 'Tutto ciò che hai contrassegnato, pronto quando vuoi.',
+    'favourites.loadFailed': 'Impossibile caricare i tuoi preferiti. Prova a ricaricare la pagina.',
+    'favourites.empty': 'Non hai ancora aggiunto nulla ai preferiti.',
+    'favourites.loading': 'Caricamento…',
+    'favourites.add': 'Aggiungi ai preferiti',
+    'favourites.remove': 'Rimuovi dai preferiti',
+
     'myTickets.title': 'I miei biglietti',
     'myTickets.loadFailed': 'Impossibile caricare i tuoi biglietti. Prova a ricaricare la pagina.',
     'myTickets.empty': 'Non ti sei ancora registrato a nessun evento.',
@@ -3795,6 +3846,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
       'Parcourez ce qui se passe, recherchez par titre et filtrez par catégorie.',
     'nav.myTickets.label': 'Mes billets',
     'nav.myTickets.description': 'Les billets que vous détenez, avec le QR code de chacun.',
+    'nav.favourites.label': 'Favoris',
+    'nav.favourites.description': 'Les événements que vous avez marqués, réunis au même endroit.',
 
     'nav.cart.label': 'Panier',
     'nav.cart.description': 'Ce que vous comptez acheter, et le montant.',
@@ -4182,6 +4235,15 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'reports.occupancy': 'Occupation',
     'reports.rating': 'Note',
     'reports.noReviews': 'Aucun avis pour le moment',
+
+    'favourites.title': 'Mes favoris',
+    'favourites.slogan': 'Tout ce que vous avez marqué, prêt au même endroit.',
+    'favourites.loadFailed':
+      "Vos favoris n'ont pas pu être chargés. Essayez de recharger la page.",
+    'favourites.empty': "Vous n'avez encore rien ajouté à vos favoris.",
+    'favourites.loading': 'Chargement…',
+    'favourites.add': 'Ajouter aux favoris',
+    'favourites.remove': 'Retirer des favoris',
 
     'myTickets.title': 'Mes billets',
     'myTickets.loadFailed': "Vos billets n'ont pas pu être chargés. Essayez de recharger la page.",

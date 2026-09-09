@@ -24,6 +24,7 @@ import { EventDetail } from './event-detail';
  */
 describe('EventDetail', () => {
   const base = `${environment.apiBaseUrl}/api/events`;
+  const favouritesUrl = `${environment.apiBaseUrl}/api/favourites/mine`;
 
   let fixture: ComponentFixture<EventDetail>;
   let http: HttpTestingController;
@@ -250,18 +251,40 @@ describe('EventDetail', () => {
       (fixture.nativeElement as HTMLElement).querySelector('app-register-button');
     const cartButton = (): Element | null =>
       (fixture.nativeElement as HTMLElement).querySelector('app-add-to-cart-button');
+    const favouriteButton = (): Element | null =>
+      (fixture.nativeElement as HTMLElement).querySelector('app-favourite-button');
+
+    /**
+     * A signed-in participant also gets the heart (#106): `app-favourite-button` mounts and
+     * `FavouritesStore` fetches the caller's list the moment it does, which is a request this
+     * file's `load()` knows nothing about.
+     */
+    function flushFavourites(): void {
+      http.expectOne({ method: 'GET', url: favouritesUrl }).flush([]);
+      fixture.detectChanges();
+    }
 
     it('offers a priced event through the cart only, never registration', () => {
       signInAsParticipant();
       load({ price: 250 });
+      flushFavourites();
 
       expect(cartButton()).not.toBeNull();
       expect(registerButton()).toBeNull();
     });
 
+    it('offers a signed-in participant the heart, whatever the event costs', () => {
+      signInAsParticipant();
+      load({ price: 250 });
+      flushFavourites();
+
+      expect(favouriteButton()).not.toBeNull();
+    });
+
     it('still offers registration on a free event, where it is the whole transaction', () => {
       signInAsParticipant();
       load({ price: 0 });
+      flushFavourites();
 
       // The control for the test above: without this, "no register button" would also pass on
       // a screen that had stopped rendering it for everybody.
@@ -274,6 +297,7 @@ describe('EventDetail', () => {
 
       expect(registerButton()).toBeNull();
       expect(cartButton()).toBeNull();
+      expect(favouriteButton()).toBeNull();
     });
 
     // The API 404s a draft to a participant, so this combination never arrives over the wire.
@@ -282,6 +306,7 @@ describe('EventDetail', () => {
     it('offers neither on an event that is not published, whatever it costs', () => {
       signInAsParticipant();
       load({ price: 0, status: 'Draft' });
+      flushFavourites();
 
       expect(registerButton()).toBeNull();
       expect(cartButton()).toBeNull();

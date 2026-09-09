@@ -1,0 +1,83 @@
+.favourites {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.favourites__hero {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.favourites__hero h1 {
+  margin-bottom: 0.35rem;
+}
+
+.favourites__slogan {
+  margin: 0;
+  color: var(--colour-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.favourites__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The shared .card stacks with a margin; inside a grid the gap does that instead. */
+.favourites__card {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.favourites__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-bottom: 0.6rem;
+}
+
+.favourites__card-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.favourites__title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.favourites__title:hover,
+.favourites__title:focus-visible {
+  text-decoration: underline;
+}
+
+.favourites__meta {
+  margin: 0.15rem 0;
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+}
+
+.favourites__price {
+  margin: 0.45rem 0 0;
+  color: var(--colour-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.favourites__card-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}

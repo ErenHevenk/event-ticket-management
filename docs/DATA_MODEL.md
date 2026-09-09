@@ -1,10 +1,10 @@
 # Data model
 
-PostgreSQL 18. Thirteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Fourteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
-`AddCities`.
+`AddCities`, `AddFavourites`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -364,6 +364,36 @@ The check constraint's bound mirrors ADR-0019's ten tickets per person per event
 validation rather than that rule: the real cap counts tickets already held and is enforced at
 checkout (#108). Both were watched rejecting a row against the container - `0`, `11`, and a
 duplicate `(user_id, event_id)`.
+
+### `favourites` - Intern 3
+
+One participant marking one event as a favourite (#106). The simplest of the three
+participant-owned join tables - no quantity, no window, no promotion into anything else.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `user_id` | uuid | FK users, `Restrict` |
+| `event_id` | uuid | FK events, `Cascade` |
+| `created_date` | timestamptz | when it was favourited - the list order |
+
+```sql
+CREATE UNIQUE INDEX ux_favourites_user_event ON favourites (user_id, event_id);
+CREATE INDEX ix_favourites_user_id_created_date ON favourites (user_id, created_date);
+```
+
+**Favouriting is not registering.** It checks nothing about the event's window, capacity or
+status, and claims no seat - a draft, a full event, one that has already happened, all
+favourite the same way, and a favourited event that later sells out is still favourited.
+
+**`Cascade` on the event, `Restrict` on the user** - the same split `cart_items` already makes
+and for the same reason: a favourite is not a record of anything that happened, so a deleted
+event leaves nothing behind it is worth keeping.
+
+**The unique index is the handler check's backstop**, the same shape
+`ux_waitlist_entries_event_user` and `ux_cart_items_user_event` already are - two taps on the
+heart from a slow connection is the ordinary way to try to write the row twice. Watched
+rejecting a duplicate `(user_id, event_id)` against the container before being trusted.
 
 ## Seed data
 

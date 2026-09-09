@@ -19,6 +19,7 @@ public interface IApplicationDbContext
     DbSet<EventRequiredField> EventRequiredFields { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<CartItem> CartItems { get; }
+    DbSet<Favourite> Favourites { get; }
     DbSet<CheckIn> CheckIns { get; }
     DbSet<Feedback> Feedbacks { get; }
     DbSet<RefreshToken> RefreshTokens { get; }

@@ -123,6 +123,15 @@ export const routes: Routes = [
       import('./features/tickets/my-tickets-page/my-tickets-page').then((m) => m.MyTicketsPage),
   },
   {
+    path: 'favourites/mine',
+    title: 'My favourites',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () =>
+      import('./features/favourites/my-favourites-page/my-favourites-page').then(
+        (m) => m.MyFavouritesPage,
+      ),
+  },
+  {
     path: 'tickets/:id',
     title: 'Ticket',
     canActivate: [requireRole('Participant')],

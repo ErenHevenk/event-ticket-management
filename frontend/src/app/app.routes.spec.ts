@@ -312,6 +312,11 @@ describe('the event routes', () => {
     request.flush(eventDetail());
     harness.detectChanges();
 
+    // A signed-in participant also gets the heart (#106), which fetches the caller's
+    // favourites the moment it mounts - a request this route has no other reason to expect.
+    http.expectOne((r) => r.url === `${api}/api/favourites/mine`).flush([]);
+    harness.detectChanges();
+
     expect(text()).toContain('Istanbul Angular Summit');
     expect(text()).toContain('Main Auditorium');
   });

@@ -40,6 +40,7 @@ list that grows would renumber those citations out from under them.
 | A date of birth is a real one: 1900 or later, in the past, at least 13 years ago | `ProfileRules.IsPlausibleDateOfBirth`, read by `UpdateCurrentUserCommandValidator` | - a validator rule on the caller's own row. `MinimumAge` was always there; the 1900 floor is `ProfileRules.EarliestDateOfBirth` (#158), which is what stops `1400-01-01` being stored because a year was typed into wrong. Both are typo guards and neither claims anything about human lifespan |
 | An identity number has the shape the nationality it belongs to actually uses | `ProfileRules.IsPlausibleIdentityNumber`, read by `UpdateCurrentUserCommandValidator` | - a validator rule; the column is `varchar(50)` and the rule is stricter, so nothing can overflow it. **See the ruling below** |
 | A priced event cannot be registered for, or waitlisted for, outside checkout | `RegisterForEventCommandHandler` and `JoinWaitlistCommandHandler` both refuse when `Event.Price > 0` (`EVENT_NOT_FREE`) | - a handler check on both free-issuing doors; a waitlist promotion reuses `TicketIssuer` the same way registration does, so gating only one door would leave the other open (ADR-0020 §3, ADR-0307) |
+| A participant can favourite an event at most once | `AddFavouriteCommandHandler` | `ux_favourites_user_event` (#106) |
 
 ## The identity number: what "TC kimlik or passport number" was decided to mean
 
