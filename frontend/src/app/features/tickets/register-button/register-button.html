@@ -1,32 +1,36 @@
 <div class="register-button">
   @if (waitlistEntry(); as entry) {
-    <p class="register-button__note">
+    <p class="note register-button__note">
       {{ i18n.t('registerButton.waitlistPosition', { position: entry.position }) }}
     </p>
 
     @if (waitlistError()) {
-      <p class="register-button__error">{{ waitlistError() }}</p>
+      <p class="note note--error register-button__error">{{ waitlistError() }}</p>
     }
 
-    <button type="button" (click)="leaveWaitlist()" [disabled]="leavingWaitlist()">
+    <button class="button" type="button" (click)="leaveWaitlist()" [disabled]="leavingWaitlist()">
       {{ leavingWaitlist() ? i18n.t('registerButton.leaving') : i18n.t('registerButton.leave') }}
     </button>
   } @else if (!formOpen()) {
     @if (errorMessage()) {
-      <p class="register-button__error">{{ errorMessage() }}</p>
+      <p class="note note--error register-button__error">{{ errorMessage() }}</p>
     }
 
     @if (waitlistError()) {
-      <p class="register-button__error">{{ waitlistError() }}</p>
+      <p class="note note--error register-button__error">{{ waitlistError() }}</p>
     }
 
-    <button type="button" (click)="openForm()">{{ i18n.t('registerButton.register') }}</button>
-
-    @if (canOfferWaitlist()) {
-      <button type="button" (click)="joinWaitlist()" [disabled]="joiningWaitlist()">
-        {{ joiningWaitlist() ? i18n.t('registerButton.joining') : i18n.t('registerButton.joinWaitlist') }}
+    <div class="register-button__row">
+      <button class="button button--primary" type="button" (click)="openForm()">
+        {{ i18n.t('registerButton.register') }}
       </button>
-    }
+
+      @if (canOfferWaitlist()) {
+        <button class="button" type="button" (click)="joinWaitlist()" [disabled]="joiningWaitlist()">
+          {{ joiningWaitlist() ? i18n.t('registerButton.joining') : i18n.t('registerButton.joinWaitlist') }}
+        </button>
+      }
+    </div>
   } @else {
     <!-- One card per seat wanted - yourself, and anybody you're registering along with you.
          Every field beyond the name is only asked for when this event's own
@@ -38,92 +42,108 @@
             {{ i === 0 ? i18n.t('registerButton.attendeeYou') : i18n.t('registerButton.attendeeOther', { number: i + 1 }) }}
           </legend>
 
-          <label>
-            {{ i18n.t('attendeeField.FirstName') }}
-            <input type="text" formControlName="firstName" autocomplete="given-name" />
-          </label>
-          @if (attendee.controls.firstName.touched && attendee.controls.firstName.invalid) {
-            <span class="register-button__field-error">{{ i18n.t('registerButton.firstNameRequired') }}</span>
-          }
+          <div class="register-button__names">
+            <div class="field">
+              <label class="field__label" [attr.for]="'firstName-' + i">{{ i18n.t('attendeeField.FirstName') }}</label>
+              <input
+                class="field__control"
+                [id]="'firstName-' + i"
+                type="text"
+                formControlName="firstName"
+                autocomplete="given-name" />
+              @if (attendee.controls.firstName.touched && attendee.controls.firstName.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.firstNameRequired') }}</span>
+              }
+            </div>
 
-          <label>
-            {{ i18n.t('attendeeField.Surname') }}
-            <input type="text" formControlName="surname" autocomplete="family-name" />
-          </label>
-          @if (attendee.controls.surname.touched && attendee.controls.surname.invalid) {
-            <span class="register-button__field-error">{{ i18n.t('registerButton.surnameRequired') }}</span>
-          }
+            <div class="field">
+              <label class="field__label" [attr.for]="'surname-' + i">{{ i18n.t('attendeeField.Surname') }}</label>
+              <input
+                class="field__control"
+                [id]="'surname-' + i"
+                type="text"
+                formControlName="surname"
+                autocomplete="family-name" />
+              @if (attendee.controls.surname.touched && attendee.controls.surname.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.surnameRequired') }}</span>
+              }
+            </div>
+          </div>
 
           @if (requiredAttendeeFields().includes('DateOfBirth')) {
-            <label>
-              {{ i18n.t('attendeeField.DateOfBirth') }}
-              <input type="date" formControlName="dateOfBirth" />
-            </label>
-            @if (attendee.controls.dateOfBirth.touched && attendee.controls.dateOfBirth.invalid) {
-              <span class="register-button__field-error">{{ i18n.t('registerButton.dateOfBirthRequired') }}</span>
-            }
+            <div class="field">
+              <label class="field__label" [attr.for]="'dateOfBirth-' + i">{{ i18n.t('attendeeField.DateOfBirth') }}</label>
+              <input class="field__control" [id]="'dateOfBirth-' + i" type="date" formControlName="dateOfBirth" />
+              @if (attendee.controls.dateOfBirth.touched && attendee.controls.dateOfBirth.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.dateOfBirthRequired') }}</span>
+              }
+            </div>
           }
 
           @if (requiredAttendeeFields().includes('Gender')) {
-            <label>
-              {{ i18n.t('attendeeField.Gender') }}
-              <select formControlName="gender">
+            <div class="field">
+              <label class="field__label" [attr.for]="'gender-' + i">{{ i18n.t('attendeeField.Gender') }}</label>
+              <select class="field__control" [id]="'gender-' + i" formControlName="gender">
                 <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
                 @for (value of genderValues; track value) {
                   <option [value]="value">{{ i18n.t('profile.gender.' + value) }}</option>
                 }
               </select>
-            </label>
-            @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
-              <span class="register-button__field-error">{{ i18n.t('registerButton.genderRequired') }}</span>
-            }
+              @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.genderRequired') }}</span>
+              }
+            </div>
           }
 
           @if (requiredAttendeeFields().includes('Nationality')) {
-            <label>
-              {{ i18n.t('attendeeField.Nationality') }}
-              <select formControlName="nationality">
+            <div class="field">
+              <label class="field__label" [attr.for]="'nationality-' + i">{{ i18n.t('attendeeField.Nationality') }}</label>
+              <select class="field__control" [id]="'nationality-' + i" formControlName="nationality">
                 <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
                 @for (value of nationalityValues; track value) {
                   <option [value]="value">{{ i18n.t('profile.nationality.' + value) }}</option>
                 }
               </select>
-            </label>
-            @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
-              <span class="register-button__field-error">{{ i18n.t('registerButton.nationalityRequired') }}</span>
-            }
+              @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.nationalityRequired') }}</span>
+              }
+            </div>
           }
 
           @if (requiredAttendeeFields().includes('IdNumber')) {
-            <label>
-              {{ i18n.t('attendeeField.IdNumber') }}
-              <input type="text" formControlName="idNumber" />
-            </label>
-            @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
-              <span class="register-button__field-error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
-            }
-            <p class="register-button__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
+            <div class="field">
+              <label class="field__label" [attr.for]="'idNumber-' + i">{{ i18n.t('attendeeField.IdNumber') }}</label>
+              <input class="field__control" [id]="'idNumber-' + i" type="text" formControlName="idNumber" />
+              @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
+                <span class="field__error register-button__field-error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
+              }
+              <p class="field__hint register-button__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
+            </div>
           }
 
           @if (attendeesArray.length > 1) {
-            <button type="button" (click)="removeAttendee(i)">{{ i18n.t('registerButton.removePerson') }}</button>
+            <button class="button register-button__remove" type="button" (click)="removeAttendee(i)">
+              {{ i18n.t('registerButton.removePerson') }}
+            </button>
           }
         </fieldset>
       }
 
       @if (attendeesArray.length < maxAttendees) {
-        <button type="button" (click)="addAttendee()">{{ i18n.t('registerButton.addPerson') }}</button>
+        <button class="button register-button__add" type="button" (click)="addAttendee()">
+          {{ i18n.t('registerButton.addPerson') }}
+        </button>
       }
 
       @if (errorMessage()) {
-        <p class="register-button__error">{{ errorMessage() }}</p>
+        <p class="note note--error register-button__error">{{ errorMessage() }}</p>
       }
 
       <div class="register-button__actions">
-        <button type="submit" [disabled]="registering()">
+        <button class="button button--primary" type="submit" [disabled]="registering()">
           {{ registering() ? i18n.t('registerButton.registering') : i18n.t('registerButton.confirmRegistration') }}
         </button>
-        <button type="button" (click)="cancelForm()" [disabled]="registering()">
+        <button class="button" type="button" (click)="cancelForm()" [disabled]="registering()">
           {{ i18n.t('registerButton.cancel') }}
         </button>
       </div>
