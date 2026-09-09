@@ -1107,9 +1107,16 @@ in the viewer's language and anything an Admin typed reads as typed.
 
 A participant's own standing list of events they have marked, independent of anything else on
 this ticket (#106). **Favouriting is not registering** - it checks nothing about the event's
-window, capacity or status, and claims no seat. A draft, a full event, one that has already
-happened, all favourite the same way, and a favourited event that later sells out is still
-favourited.
+window or capacity, and claims no seat. A full event, one that has already happened, both
+favourite the same way, and a favourited event that later sells out is still favourited.
+
+**It does check Rule 1.** A draft or a submission still awaiting a decision does not exist as
+far as a participant is concerned (`docs/BUSINESS_RULES.md`), and `POST` answers with the
+whole favourites list - the event's own title, venue and dates included - so favouriting one
+would be a second way past the 404 the event list and detail already give it. `GET
+/favourites/mine` needs no matching check of its own: `EventRules.CanTransitionTo` has no edge
+from a visible status back to `Draft` or `PendingApproval`, so a favourite that was legal when
+it was made cannot go on to leak something hidden.
 
 ### `POST /api/events/{eventId}/favourite`
 
@@ -1122,7 +1129,7 @@ to know the add landed. Shape: see `GET /api/favourites/mine` below.
 | --- | --- |
 | `401` | no token |
 | `403` | the caller is not a Participant |
-| `404` | no such event |
+| `404` | no such event, or one Rule 1 hides (a draft, a submission awaiting a decision) |
 | `409` | already one of the caller's favourites |
 
 ### `DELETE /api/events/{eventId}/favourite`

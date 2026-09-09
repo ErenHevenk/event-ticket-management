@@ -64,16 +64,14 @@ public class AddFavouriteCommandHandlerTests
     }
 
     [Fact]
-    public async Task Draft_capacity_and_window_are_none_of_this_handlers_business()
+    public async Task Capacity_and_window_are_none_of_this_handlers_business()
     {
-        // Favouriting is not registering (#106) - a draft, a full event, one whose window has
-        // closed, all favourite the same way. This event fails every one of those and still
-        // favourites cleanly.
+        // Favouriting is not registering (#106) - a full event, one whose window has closed,
+        // both favourite the same way. This event fails both and still favourites cleanly.
         await using var context = Arrange();
-        var draftEvent = context.Events.Single(e => e.Id == OtherEventId);
-        draftEvent.Status = EventStatus.Draft;
-        draftEvent.Capacity = 0;
-        draftEvent.RegistrationEndDate = FakeClock.DefaultNow.AddDays(-100);
+        var fullClosedEvent = context.Events.Single(e => e.Id == OtherEventId);
+        fullClosedEvent.Capacity = 0;
+        fullClosedEvent.RegistrationEndDate = FakeClock.DefaultNow.AddDays(-100);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -83,6 +81,31 @@ public class AddFavouriteCommandHandlerTests
 
         Assert.Single(context.Favourites, favourite => favourite.EventId == OtherEventId);
         Assert.Single(result, favourite => favourite.EventId == OtherEventId);
+    }
+
+    [Theory]
+    [InlineData(EventStatus.Draft)]
+    [InlineData(EventStatus.PendingApproval)]
+    public async Task Refuses_an_event_a_participant_cannot_see(EventStatus hiddenStatus)
+    {
+        // Rule 1: a draft or a submission still awaiting a decision does not exist as far as a
+        // participant is concerned - the same 404 GetEventByIdQueryHandler and
+        // GetPublicEventsQueryHandler already give it. Answering with the event's own title,
+        // venue and dates here (Add answers with the whole list) would be a second way past
+        // that rule, on an endpoint Participant-only, so nobody legitimately reaching this
+        // handler could ever be the organizer it belongs to.
+        await using var context = Arrange();
+        var hiddenEvent = context.Events.Single(e => e.Id == OtherEventId);
+        hiddenEvent.Status = hiddenStatus;
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => handler.Handle(new AddFavouriteCommand(OtherEventId), CancellationToken.None));
+
+        Assert.Empty(context.Favourites);
     }
 
     // -----------------------------------------------------------------------------------

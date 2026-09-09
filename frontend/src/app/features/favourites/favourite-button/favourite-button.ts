@@ -5,10 +5,11 @@ import { FavouritesStore } from '../favourites-store.service';
 /**
  * The heart. Toggles one event in the caller's favourites (#106).
  *
- * Favouriting is not registering: it claims no seat and refuses nothing about the event's own
- * status, capacity or window (`AddFavouriteCommandHandler` checks none of those) - anywhere a
- * participant can see an event at all, this button works on it, which is why it takes only an
- * id and asks nothing about the event otherwise.
+ * Favouriting is not registering: it claims no seat and refuses nothing about the event's
+ * capacity or window (`AddFavouriteCommandHandler` checks neither). It does still refuse an
+ * event Rule 1 hides - a draft or one still awaiting approval - the same 404 the event list
+ * and detail already give a participant, so this button only ever appears where the caller
+ * could already see the event on its own.
  *
  * State comes from `FavouritesStore` rather than a request of this component's own: several of
  * these can be on screen at once (a whole page of cards), and one shared list is what keeps

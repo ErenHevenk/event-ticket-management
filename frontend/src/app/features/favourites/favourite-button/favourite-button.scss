@@ -56,8 +56,10 @@
   height: 1.35rem;
 }
 
-/* Plays in both directions of the toggle - favouriting and un-favouriting both restart the
-   animation, since the class is what re-triggers it and the class is what just changed. */
+/* Plays on favouriting only: the selector needs --active to match at all, so removing it on
+   un-favourite stops the animation from firing rather than running it in reverse. A one-way
+   pop is enough to notice the change either way - the colour and aria-pressed still flip
+   instantly on both - so this is left one-directional rather than re-triggered on removal. */
 .favourite-button--active .favourite-button__icon {
   animation: favourite-pop 0.35s ease;
 }
