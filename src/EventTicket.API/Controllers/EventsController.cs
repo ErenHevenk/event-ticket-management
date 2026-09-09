@@ -1,5 +1,6 @@
 using EventTicket.API.Common;
 using EventTicket.Application.Common.Models;
+using EventTicket.Application.Features.Cities.Dtos;
 using EventTicket.Application.Features.Events.Commands.ApproveEvent;
 using EventTicket.Application.Features.Events.Commands.ChangeEventStatus;
 using EventTicket.Application.Features.Events.Commands.CreateEvent;
@@ -8,6 +9,7 @@ using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
 using EventTicket.Application.Features.Events.Commands.UpdateEvent;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
+using EventTicket.Application.Features.Events.Queries.GetEventCities;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
 using EventTicket.Application.Features.Events.Queries.GetPendingApprovalEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
@@ -60,6 +62,27 @@ public sealed class EventsController : ApiControllerBase
             cancellationToken);
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// The provinces something is on in, in plate-code order. Open to anonymous callers.
+    ///
+    /// What the events list's city filter offers. Deliberately not the venue list: that is the
+    /// admin's catalogue, it contains rooms nothing is booked in, and it needs an account -
+    /// three reasons it answers a different question from the one the filter asks.
+    ///
+    /// A draft's city is not in here. The filter would otherwise say somebody is running
+    /// something in a province where the only event is one nobody has approved (rule 1).
+    /// </summary>
+    [HttpGet("cities")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CityDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CityDto>>> GetCities(
+        CancellationToken cancellationToken)
+    {
+        var cities = await Sender.Send(new GetEventCitiesQuery(), cancellationToken);
+
+        return Ok(cities);
     }
 
     /// <summary>
