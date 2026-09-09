@@ -23,6 +23,7 @@ const ACTIVE_TICKET: TicketDetails = {
   // it carries no slug. The scene tests below therefore exercise the name-matching path, which
   // is the one an Admin-typed category still takes.
   eventCategorySlug: null,
+  eventImageUrl: null,
   venueName: 'Main Auditorium',
   venueAddress: 'Teknopark Istanbul, Pendik',
   venueCity: 'Istanbul',
@@ -64,6 +65,7 @@ describe('TicketDetailPage', () => {
   const abortButton = (): HTMLButtonElement =>
     fixture.nativeElement.querySelector('.ticket-detail__confirm-actions button:nth-child(2)');
   const intro = (): HTMLElement | null => fixture.nativeElement.querySelector('.ticket-intro');
+  const photo = (): HTMLElement | null => fixture.nativeElement.querySelector('.stub__photo');
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -289,6 +291,41 @@ describe('TicketDetailPage', () => {
       expect(intro()).not.toBe(firstIntroElement);
       expect(intro()?.className).toContain('ticket-intro--sports');
       expect(intro()?.className).not.toContain('ticket-intro--software');
+    });
+  });
+
+  describe('the stub photo', () => {
+    it("uses the event's own uploaded photo when there is one", async () => {
+      await createFor(TICKET_ID);
+      http
+        .expectOne(TICKET_URL)
+        .flush({ ...ACTIVE_TICKET, eventImageUrl: 'https://cdn.example.com/events/athena.jpg' });
+      await fixture.whenStable();
+
+      expect(photo()?.style.backgroundImage).toContain('https://cdn.example.com/events/athena.jpg');
+      expect(photo()?.className).toContain('stub__photo--photo');
+    });
+
+    it("falls back to the category's own still when the event has no photo of its own", async () => {
+      await createFor(TICKET_ID);
+      http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, eventImageUrl: null });
+      await fixture.whenStable();
+
+      // ACTIVE_TICKET is Software with no slug, matched by name the same way the reveal
+      // scene's own legacy path is.
+      expect(photo()?.style.backgroundImage).toContain('ticket-poster-software.jpg');
+      expect(photo()?.className).toContain('stub__photo--photo');
+    });
+
+    it('stays plain when neither the event nor the category has an image', async () => {
+      await createFor(TICKET_ID);
+      http
+        .expectOne(TICKET_URL)
+        .flush({ ...ACTIVE_TICKET, eventImageUrl: null, eventCategory: 'Cooking' });
+      await fixture.whenStable();
+
+      expect(photo()?.style.backgroundImage).toBeFalsy();
+      expect(photo()?.className).not.toContain('stub__photo--photo');
     });
   });
 });
