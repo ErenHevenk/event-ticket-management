@@ -16,6 +16,9 @@ public sealed record TicketDetailsDto(
     /// </summary>
     string? EventCategorySlug,
 
+    /// <summary>The organizer's own photo for this event, or null if none was uploaded.</summary>
+    string? EventImageUrl,
+
     /// <summary>Where to go. The name is what people navigate by; the address is what they paste into a map.</summary>
     string VenueName,
     string VenueAddress,

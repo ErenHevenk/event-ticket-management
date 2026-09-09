@@ -1019,6 +1019,37 @@ paths, including that a *refused* handler holds the lock and never commits.
 No behaviour changed. Both races were re-run against the real container after the fold; the
 numbers are in `docs/TESTING.md`.
 
+## ADR-0205 - Withdrawn, never landed
+
+**Status:** withdrawn, number retired
+
+This number was claimed by `feature/i2-organizer-reports` (#46) on 3 September and never
+reached `develop`. The pull request was closed unmerged four minutes after it opened: Intern 2
+and Intern 3 took the same item off the bonus list the same morning, #43 opened thirty-five
+minutes earlier, and it was #43 that merged. The shipped decision for that feature is
+**ADR-0304**, in a different block, by the other author. `ROADMAP.md` already records the
+incident as the reason a bonus is claimed on the board before it is built.
+
+**The number is retired rather than reused.** #46's branch still exists and still carries its
+own ADR-0205 under this heading, so minting a second one would leave two different decisions
+answering to the same number for anyone who reads that pull request. Numbers are cheaper than
+that ambiguity. The next decision in this block takes the next free number and skips this one.
+
+This placeholder exists because a bare gap is read two different ways and both are wrong:
+somebody scanning only this file sees 0205 free and mints a phantom collision with a dead
+branch, and somebody scanning every branch - which is what this file asks for - sees 0205
+claimed and skips it forever without knowing why.
+
+**One thing in #46 is worth reading before the report is next touched.** Its argument was that
+fill and turnout are two questions and belong in two columns: seats held over capacity, and
+checked in over seats held. An event that sold half its seats and had all of those people turn
+up, and an event that sold out and had half of them not bother, both report the same single
+figure. ADR-0304 chose one number deliberately and for a good reason - agreeing with the
+dashboard's own formula, so the two screens cannot quote different occupancies for the same
+event - but it weighed *which* single formula to use, not whether one was enough. That is not a
+reopening and nothing is being asked for here; it is a pointer, so the argument is found on
+purpose next time rather than rediscovered by accident.
+
 ## ADR-0206 - Submitting for approval is what claims the venue, not approving
 
 **Status:** accepted
@@ -2708,3 +2739,68 @@ cause was obvious.
 - The simulation notice is **not optional decoration**. A form asking for a card number
   without saying it is fake is the one thing this screen must never be mistaken for, so it
   renders before anything is typed, in all six languages, and a test asserts it in two of them.
+
+## ADR-0309 - The ticket is a festival pass now, and the photo is the event's own
+
+**Status:** accepted
+
+The ticket detail screen was a plain stub: one flat card, no imagery, a label/value list. This
+replaces it with a banner shaped like a real pass - a dark date stub, the event's own photo
+behind its title, and a QR panel - and gives every ticket a picture that actually belongs to
+the event it is for, not a generic one shared by everything in its category.
+
+### `Event.ImageUrl` reaches the ticket; the category still is the fallback, not the source
+
+`Ticket.PricePaid` already snapshots what the ticket needs to remember about its event rather
+than joining back to it (ADR-0307's own reasoning). `EventImageUrl` on `TicketDetailsDto` is
+the same kind of field, but it is not a snapshot - it is read live from `Event.ImageUrl`
+through both `GetTicketDetailsQueryHandler` and `RegisterForEventCommandHandler`, because an
+organizer correcting a wrong photo should fix every ticket for that event at once, not leave
+old ones showing the mistake forever the way a snapshotted price is supposed to.
+
+`ticket-detail-page.poster.ts` picks the picture: the event's own `ImageUrl` first, and only
+when that is null does it fall back to a still frame from the category's own reveal clip
+(`ticket-intro.videos.ts`'s clips, sampled partway through so the frame is never a title card
+or a fade). Two Video Demo events made this concrete before it shipped: given the wrong
+category's photo on purpose - a concert-themed event tagged with a cinema photo - the ticket
+still showed the cinema photo, proving the field genuinely drives the picture rather than the
+category quietly winning underneath it.
+
+### The banner is a fixed shape, not a card that grows to fit its content
+
+Every other panel on this page sizes itself to what it holds. This one does not -
+`aspect-ratio` on `.stub` pins it to the wide, short rectangle a printed festival pass is cut
+to, the same shape real ones use for the reason real ones use it: a ticket is meant to be
+recognised at a glance, not read top to bottom like a form.
+
+That only works if the banner never has to hold content whose length is not under this
+screen's control. Attendee details - date of birth, gender, nationality, a masked ID number -
+are exactly that: `#78`'s optional per-event fields, zero to four of them, each a
+name and a value with no length limit worth trusting. Cramming them into a fixed-height pane
+would either overflow through `overflow: hidden` (invisible data loss, the worst kind) or force
+the banner to abandon the shape it exists for. They render instead in
+`.ticket-detail__attendee`, a plain card below the banner that only appears when at least one
+of the four was actually collected - same rule the old `.stub__facts` list used, moved rather
+than dropped.
+
+### One local ink palette, not the app's shared tokens, for the pass itself
+
+The date stub, the pass panel and the scrim over the photo all read `--stub-ink`/
+`--stub-ink-text`/`--stub-accent`, three custom properties declared once on `.stub` and
+inherited down rather than three separate hard-coded darks. `ticket-intro.scss`'s own
+`--intro-accent` already sets the precedent for this: colours that belong to one illustration,
+not the shared palette, stay local instead of pretending to be reusable tokens. The status
+chips (`.stub__chip--active` etc.) follow the same reasoning - fixed hex per status rather than
+`--colour-success`/`--colour-danger`/`--colour-info`, because those are tuned for a surface
+that follows the app's own light/dark theme, and this panel does not; it is always the ink
+tone, so a token built for both app themes could still land low-contrast against this one
+background in either of them.
+
+### The perforation lost its notch circles
+
+An earlier pass drew a small circle at each end of the tear line between panels, meant to read
+as a torn edge the way a real ticket stub does. At this card's size the circles read as stray
+dots rather than a tear - flagged directly as looking wrong - and came out. The dashed line
+alone already says "perforation" without them, and removing the notches also removed the
+`::before`/`::after` pair that existed only to draw them, along with the border-colour clash
+they carried (the app's `--colour-primary`, not this panel's own ink tone).

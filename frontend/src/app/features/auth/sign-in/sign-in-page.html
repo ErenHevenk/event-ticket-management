@@ -2,6 +2,12 @@
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <h1>{{ i18n.t('signIn.title') }}</h1>
 
+    <!-- Why you are looking at this screen, when you did not ask to be. Only reason so far is
+         a password change, which ends every session the account has (#59). -->
+    @if (signedOutReason() === 'password') {
+      <p class="note">{{ i18n.t('password.success') }}</p>
+    }
+
     @if (errorMessage()) {
       <p class="form-error">{{ i18n.t(errorMessage()!) }}</p>
     }
