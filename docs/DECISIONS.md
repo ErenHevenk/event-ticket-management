@@ -738,6 +738,21 @@ against the running API rather than read: the profile-gate 409 carries no `event
 The contradiction it was raised about is recorded below rather than deleted, so a reader who
 finds the gate counting two fields and not four can see why.
 
+**One path does not enforce this, and that is deliberate.** Making the identity number a
+per-event requirement makes it something a *registration* asks for, and waitlist promotion is
+not a registration: `CancelTicketCommandHandler` issues the promoted ticket through
+`TicketIssuer.IssueAsync` directly, under the same lock that freed the seat, without going near
+`RegisterForEventCommandHandler` or the field check. So somebody promoted into an event that
+asks for a nationality and an identity number takes their seat without being asked for either.
+
+Not a regression - promotion never collected attendee details, and there is nobody to ask: the
+promotion happens inside somebody else's cancellation, with no request from the person being
+promoted and no screen in front of them. What is new is that the two paths now *disagree* about
+what the same event requires, where before they agreed by requiring nothing extra. Recorded
+rather than fixed, because the fix is a conversation about what a promoted ticket is worth
+without the details the event asked for, and that is a bigger question than this ADR
+(raised as item 3 of #155).
+
 ### The contradiction
 
 Both of these are `accepted`, both are in this file, and they cannot both be true.
