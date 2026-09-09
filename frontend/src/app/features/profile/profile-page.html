@@ -121,9 +121,6 @@
     <div class="profile-card">
       <h1>{{ i18n.t('password.title') }}</h1>
 
-      @if (passwordSuccessMessage()) {
-        <p class="form-error profile-success">{{ i18n.t(passwordSuccessMessage()!) }}</p>
-      }
       @if (passwordErrorMessage()) {
         <p class="form-error">{{ i18n.t(passwordErrorMessage()!) }}</p>
       }

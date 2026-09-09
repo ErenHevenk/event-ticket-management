@@ -2,9 +2,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Router, provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../core/auth/auth.service';
 import { CurrentUserProfile } from '../../core/auth/auth.models';
 import { ProfilePage } from './profile-page';
 
@@ -200,8 +201,15 @@ describe('ProfilePage', () => {
     expect(saveButton()).not.toBeNull();
   });
 
-  it('changes the password and closes the form', async () => {
+  it('changes the password, then signs out and leaves for sign-in saying why', async () => {
+    // The server ends every session for the account, this one included (#59). Staying on a
+    // screen whose token is already dead is the behaviour this replaced.
     await createAndLoad();
+
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const signOut = vi.spyOn(auth, 'signOut').mockImplementation(() => {});
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     changePasswordButton()!.click();
     await fixture.whenStable();
@@ -218,8 +226,33 @@ describe('ProfilePage', () => {
     request.flush(null);
     await fixture.whenStable();
 
-    expect(text()).toContain('Password changed.');
-    expect(changePasswordButton()).not.toBeNull();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith(['/sign-in'], {
+      queryParams: { signedOut: 'password' },
+    });
+  });
+
+  it('stays put and says why when the current password was wrong', async () => {
+    // The control for the test above: a refused change must not sign anybody out.
+    await createAndLoad();
+
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const signOut = vi.spyOn(auth, 'signOut').mockImplementation(() => {});
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    changePasswordButton()!.click();
+    await fixture.whenStable();
+    fillPasswordForm('WrongPassword1', 'NewPassw0rd', 'NewPassw0rd');
+    changePasswordSubmitButton().click();
+    await fixture.whenStable();
+
+    http.expectOne(PASSWORD_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+
+    expect(signOut).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(text()).toContain('The current password is incorrect.');
   });
 
   it('rejects a new password that does not match the confirmation', async () => {

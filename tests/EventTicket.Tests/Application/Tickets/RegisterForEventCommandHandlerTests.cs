@@ -1,5 +1,7 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Tickets;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Application.Features.Tickets.Common;
@@ -8,6 +10,7 @@ using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
+using NSubstitute;
 using Xunit;
 
 namespace EventTicket.Tests.Application.Tickets;
@@ -43,6 +46,37 @@ public class RegisterForEventCommandHandlerTests
         var stored = Assert.Single(context.Tickets);
         Assert.Equal(ParticipantId, stored.UserId);
         Assert.False(string.IsNullOrWhiteSpace(stored.QrToken));
+    }
+
+    [Fact]
+    public async Task A_free_event_snapshots_zero_as_the_price_paid_and_no_purchase_reference()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 0m);
+        var handler = HandlerFor(context);
+
+        var result = Assert.Single(
+            await handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal(0m, result.PricePaid);
+        Assert.Null(result.PurchaseId);
+
+        var stored = Assert.Single(context.Tickets);
+        Assert.Equal(0m, stored.PricePaid);
+        Assert.Null(stored.PurchaseId);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_for_a_priced_event()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 250m);
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("This event is not free. Buy a ticket from checkout.", exception.Message);
+        Assert.Equal(TicketErrorCodes.EventNotFree, exception.ErrorCode);
+        Assert.Empty(context.Tickets);
     }
 
     [Fact]
@@ -576,6 +610,65 @@ public class RegisterForEventCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    // --- the confirmation email -------------------------------------------------------------
+
+    [Fact]
+    public async Task Emails_the_registrant_a_link_to_their_new_ticket()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var result = await HandlerFor(context, emailSender: emailSender)
+            .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None);
+        var ticket = Assert.Single(result);
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "participant@eventticket.local"
+                && message.Body.Contains(ticket.TicketNumber)
+                && message.Body.Contains($"http://localhost:4200/tickets/{ticket.Id}")
+                // Not the waitlist-promotion wording - direct registration is not a promotion.
+                && !message.Body.Contains("waitlist")),
+            Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// The case the single-ticket test above cannot reach: BuildForRegistration takes the
+    /// whole party (ADR-0306/ADR-0308), and this is what proves it is actually called that
+    /// way rather than with one ticket picked out of the list.
+    /// </summary>
+    [Fact]
+    public async Task Emails_one_message_naming_every_ticket_when_registering_friends()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 10, existingActiveTickets: 0);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        var result = await HandlerFor(context, emailSender: emailSender)
+            .Handle(
+                new RegisterForEventCommand(EventId, [Attendee("A"), Attendee("B")]),
+                CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal(2, result.Select(ticket => ticket.TicketNumber).Distinct().Count());
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message => result.All(ticket => message.Body.Contains(ticket.TicketNumber))),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sends_no_email_when_registration_is_refused()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 1, existingActiveTickets: 1);
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            HandlerFor(context, emailSender: emailSender)
+                .Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
     /// <summary>
     /// Every refusal that is <i>about the event</i> names it, so a checkout registering a cart
     /// of several events in one call can point at the line that failed rather than saying that
@@ -586,12 +679,16 @@ public class RegisterForEventCommandHandlerTests
     [Fact]
     public async Task Every_refusal_about_the_event_carries_its_id()
     {
-        // Each case is arranged to reach a different one of the four throws.
+        // Each case is arranged to reach a different one of the five throws.
         var cases = new (string Name, Func<Task<ConflictException>> Act)[]
         {
             ("registration is not open", () => RefusalFrom(
                 Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0,
                     registrationEndDate: FakeClock.DefaultNow.AddDays(-1)),
+                [])),
+
+            ("the event is priced", () => RefusalFrom(
+                Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0, price: 250m),
                 [])),
 
             ("fully booked", () => RefusalFrom(
@@ -698,20 +795,29 @@ public class RegisterForEventCommandHandlerTests
         ApplicationDbContext context,
         FakeTicketNumberGenerator? ticketNumberGenerator = null,
         FakeRowLock? rowLock = null,
-        AuditTrail? auditTrail = null) =>
-        new(context,
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null)
+    {
+        var appUrls = Substitute.For<IAppUrlProvider>();
+        appUrls.FrontendBaseUrl.Returns("http://localhost:4200");
+
+        return new(context,
             new FakeCurrentUser(ParticipantId, UserRole.Participant),
             new FakeClock(),
             rowLock ?? new FakeRowLock(),
             new FakeQrCodeGenerator(),
             ticketNumberGenerator ?? new FakeTicketNumberGenerator(),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            appUrls);
+    }
 
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus,
         int capacity,
         int existingActiveTickets,
         DateTimeOffset? registrationEndDate = null,
+        decimal price = 0m,
         IReadOnlyList<AttendeeField>? requiredFields = null)
     {
         var context = TestDatabase.Create();
@@ -765,6 +871,7 @@ public class RegisterForEventCommandHandlerTests
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
             Capacity = capacity,
+            Price = price,
             Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),

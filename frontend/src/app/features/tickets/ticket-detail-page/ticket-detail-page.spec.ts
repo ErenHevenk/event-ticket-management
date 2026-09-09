@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketDetailPage } from './ticket-detail-page';
 import { TicketDetails } from '../ticket.models';
 
@@ -23,6 +24,7 @@ const ACTIVE_TICKET: TicketDetails = {
   // it carries no slug. The scene tests below therefore exercise the name-matching path, which
   // is the one an Admin-typed category still takes.
   eventCategorySlug: null,
+  eventImageUrl: null,
   venueName: 'Main Auditorium',
   venueAddress: 'Teknopark Istanbul, Pendik',
   venueCity: 'Istanbul',
@@ -35,6 +37,8 @@ const ACTIVE_TICKET: TicketDetails = {
   qrCodeImage: 'data:image/png;base64,fake-image-bytes',
   status: 'Active',
   createdDate: '2026-09-01T07:30:00+00:00',
+  pricePaid: 0,
+  purchaseId: null,
 };
 
 /**
@@ -64,6 +68,7 @@ describe('TicketDetailPage', () => {
   const abortButton = (): HTMLButtonElement =>
     fixture.nativeElement.querySelector('.ticket-detail__confirm-actions button:nth-child(2)');
   const intro = (): HTMLElement | null => fixture.nativeElement.querySelector('.ticket-intro');
+  const photo = (): HTMLElement | null => fixture.nativeElement.querySelector('.stub__photo');
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -76,6 +81,11 @@ describe('TicketDetailPage', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+
+    // TranslationService persists the chosen language to localStorage, which survives past
+    // this test's own TestBed - reset explicitly so the one test below that switches to 'tr'
+    // cannot leave every test after it (in this file or the next) reading Turkish.
+    TestBed.inject(TranslationService).setLanguage('en');
   });
 
   async function createFor(id: string): Promise<void> {
@@ -94,6 +104,40 @@ describe('TicketDetailPage', () => {
     expect(text()).toContain('EVT-2026-482913');
     expect(text()).toContain('Pat Participant');
     expect(qrImage()?.getAttribute('src')).toBe(ACTIVE_TICKET.qrCodeImage);
+  });
+
+  it('says nothing about price on a free ticket', async () => {
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush(ACTIVE_TICKET);
+    await fixture.whenStable();
+
+    expect(text()).not.toContain('Price paid');
+  });
+
+  it('shows what was paid, formatted, on a ticket that cost something', async () => {
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Price paid');
+    expect(text()).toContain('1,250.50');
+  });
+
+  it('formats the price in the reader\'s own language, not always English', async () => {
+    // Pins the bug the merge onto #135's i18n introduced: money(amount) hardcoded 'en' while
+    // the label around it started reading i18n.t(...), so a Turkish reader saw an English
+    // thousands separator next to a translated word. Setting the language before the ticket
+    // loads is what would have failed before formatTry(amount, this.i18n.language()).
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });
+    await fixture.whenStable();
+
+    expect(text()).toContain('1.250,50');
+    expect(text()).not.toContain('1,250.50');
   });
 
   it('says where to go, not only what and when', async () => {
@@ -289,6 +333,41 @@ describe('TicketDetailPage', () => {
       expect(intro()).not.toBe(firstIntroElement);
       expect(intro()?.className).toContain('ticket-intro--sports');
       expect(intro()?.className).not.toContain('ticket-intro--software');
+    });
+  });
+
+  describe('the stub photo', () => {
+    it("uses the event's own uploaded photo when there is one", async () => {
+      await createFor(TICKET_ID);
+      http
+        .expectOne(TICKET_URL)
+        .flush({ ...ACTIVE_TICKET, eventImageUrl: 'https://cdn.example.com/events/athena.jpg' });
+      await fixture.whenStable();
+
+      expect(photo()?.style.backgroundImage).toContain('https://cdn.example.com/events/athena.jpg');
+      expect(photo()?.className).toContain('stub__photo--photo');
+    });
+
+    it("falls back to the category's own still when the event has no photo of its own", async () => {
+      await createFor(TICKET_ID);
+      http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, eventImageUrl: null });
+      await fixture.whenStable();
+
+      // ACTIVE_TICKET is Software with no slug, matched by name the same way the reveal
+      // scene's own legacy path is.
+      expect(photo()?.style.backgroundImage).toContain('ticket-poster-software.jpg');
+      expect(photo()?.className).toContain('stub__photo--photo');
+    });
+
+    it('stays plain when neither the event nor the category has an image', async () => {
+      await createFor(TICKET_ID);
+      http
+        .expectOne(TICKET_URL)
+        .flush({ ...ACTIVE_TICKET, eventImageUrl: null, eventCategory: 'Cooking' });
+      await fixture.whenStable();
+
+      expect(photo()?.style.backgroundImage).toBeFalsy();
+      expect(photo()?.className).not.toContain('stub__photo--photo');
     });
   });
 });
