@@ -13,8 +13,13 @@ import { MAX_QUANTITY_PER_LINE } from '../cart.models';
  *
  * <b>Adding is not registering.</b> A cart line holds no seat (ADR-0020 §4), so this claims
  * nothing and refuses nothing that registration would refuse; the event can fill up while the
- * line sits there. Registering directly is still the button next to this one, and the two are
- * deliberately not merged: one takes a seat now, the other says what you intend to buy.
+ * line sits there.
+ *
+ * <b>On a priced event this is the only button.</b> Registering directly issues the ticket on
+ * the spot with no payment in front of it, so it is offered for a free event alone (ADR-0020
+ * §3) - the two sat side by side until #159, where a participant could take the paid ticket for
+ * nothing. Where both appear, they are still deliberately not merged: one takes a seat now, the
+ * other says what you intend to buy.
  */
 @Component({
   selector: 'app-add-to-cart-button',

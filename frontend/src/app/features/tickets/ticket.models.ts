@@ -48,6 +48,9 @@ export interface TicketDetails {
    */
   eventCategorySlug: string | null;
 
+  /** The organizer's own photo for this event, or null if none was uploaded. */
+  eventImageUrl: string | null;
+
   /** Where to go. The name is what people navigate by; the address is what they paste into a map. */
   venueName: string;
   venueAddress: string;
@@ -63,4 +66,10 @@ export interface TicketDetails {
   qrCodeImage: string;
   status: TicketStatus;
   createdDate: string;
+
+  /** What this ticket cost, snapshotted at issue time - zero for a free registration. */
+  pricePaid: number;
+
+  /** Groups this ticket with every other one bought in the same checkout. Null for a free registration. */
+  purchaseId: string | null;
 }

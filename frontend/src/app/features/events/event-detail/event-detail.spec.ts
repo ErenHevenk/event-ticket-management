@@ -7,6 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventDetail } from './event-detail';
 
@@ -44,6 +45,11 @@ describe('EventDetail', () => {
   afterEach(() => {
     http.verify();
     TestBed.inject(TranslationService).setLanguage('en');
+
+    // setAccessToken persists to localStorage, which outlives this TestBed - without clearing
+    // it, the first test that signs in decides what every later one sees, here and in whatever
+    // file runs next.
+    localStorage.clear();
   });
 
   function load(overrides: Record<string, unknown> = {}): void {
@@ -212,5 +218,73 @@ describe('EventDetail', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('Yoga on the roof');
+  });
+
+  /**
+   * #159: the register endpoint has no price check, so "Register" beside a priced event handed
+   * out the paid ticket for nothing and sent it straight to My tickets.
+   *
+   * These assert on the rendered elements rather than on button text, because the question is
+   * which component is on the page at all - a disabled or relabelled button would still be a
+   * way in. `signInAsParticipant` is what makes them meaningful: without a Participant role
+   * neither button renders, so a test written without it passes no matter what this decides.
+   */
+  describe('what a participant is offered', () => {
+    function signInAsParticipant(): void {
+      TestBed.inject(AuthService).setAccessToken(
+        'header.' +
+          btoa(
+            JSON.stringify({
+              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000001',
+              name: 'Pat Participant',
+              email: 'pat@eventticket.local',
+              role: 'Participant',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ) +
+          '.signature',
+      );
+    }
+
+    const registerButton = (): Element | null =>
+      (fixture.nativeElement as HTMLElement).querySelector('app-register-button');
+    const cartButton = (): Element | null =>
+      (fixture.nativeElement as HTMLElement).querySelector('app-add-to-cart-button');
+
+    it('offers a priced event through the cart only, never registration', () => {
+      signInAsParticipant();
+      load({ price: 250 });
+
+      expect(cartButton()).not.toBeNull();
+      expect(registerButton()).toBeNull();
+    });
+
+    it('still offers registration on a free event, where it is the whole transaction', () => {
+      signInAsParticipant();
+      load({ price: 0 });
+
+      // The control for the test above: without this, "no register button" would also pass on
+      // a screen that had stopped rendering it for everybody.
+      expect(registerButton()).not.toBeNull();
+      expect(cartButton()).not.toBeNull();
+    });
+
+    it('offers neither to somebody who is not a signed-in participant', () => {
+      load({ price: 0 });
+
+      expect(registerButton()).toBeNull();
+      expect(cartButton()).toBeNull();
+    });
+
+    // The API 404s a draft to a participant, so this combination never arrives over the wire.
+    // The guard is still worth pinning: it is the half of canTakePart that is not about price,
+    // and nothing else in this file would notice if it were dropped.
+    it('offers neither on an event that is not published, whatever it costs', () => {
+      signInAsParticipant();
+      load({ price: 0, status: 'Draft' });
+
+      expect(registerButton()).toBeNull();
+      expect(cartButton()).toBeNull();
+    });
   });
 });
