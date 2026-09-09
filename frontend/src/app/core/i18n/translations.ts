@@ -578,6 +578,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': 'Join waitlist instead',
     'registerButton.joining': 'Joining…',
     'registerButton.attendeeYou': 'Attendee 1 (you)',
+    'registerButton.useMyDetails': "I'm registering for myself",
     'registerButton.attendeeOther': 'Attendee {number}',
     'registerButton.selectPlaceholder': 'Select…',
     'registerButton.firstNameRequired': 'First name is required.',
@@ -588,6 +589,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'This is required.',
     'registerButton.idNumberHint':
       'Stored for this event only. Never shown in full again, never in charts or exports.',
+    'registerButton.idNumberEnterAgain':
+      'Your ID number is not shown from your profile. Enter it here for this ticket.',
+    'registerButton.profileLoadFailed': 'Could not load your profile. Enter the details by hand.',
     'registerButton.removePerson': 'Remove this person',
     'registerButton.addPerson': 'Add another person',
     'registerButton.cancel': 'Cancel',
@@ -1302,6 +1306,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': 'Bunun yerine bekleme listesine katıl',
     'registerButton.joining': 'Katılıyor…',
     'registerButton.attendeeYou': '1. Katılımcı (siz)',
+    'registerButton.useMyDetails': 'Kendim için kayıt oluyorum',
     'registerButton.attendeeOther': '{number}. Katılımcı',
     'registerButton.selectPlaceholder': 'Seçiniz',
     'registerButton.firstNameRequired': 'Ad zorunludur.',
@@ -1312,6 +1317,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'Bu alan zorunludur.',
     'registerButton.idNumberHint':
       'Yalnızca bu etkinlik için saklanır. Bir daha tam hâliyle gösterilmez, grafiklere veya dışa aktarmalara girmez.',
+    'registerButton.idNumberEnterAgain':
+      'Kimlik numaran profilde tam olarak gösterilmez. Bu bilet için buraya yaz.',
+    'registerButton.profileLoadFailed': 'Profilin yüklenemedi. Bilgileri elle gir.',
     'registerButton.removePerson': 'Bu kişiyi kaldır',
     'registerButton.addPerson': 'Başka bir kişi ekle',
     'registerButton.cancel': 'Vazgeç',
@@ -2051,6 +2059,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': 'Stattdessen der Warteliste beitreten',
     'registerButton.joining': 'Wird beigetreten…',
     'registerButton.attendeeYou': 'Teilnehmer 1 (Sie)',
+    'registerButton.useMyDetails': 'Ich registriere mich für mich selbst',
     'registerButton.attendeeOther': 'Teilnehmer {number}',
     'registerButton.selectPlaceholder': 'Auswählen…',
     'registerButton.firstNameRequired': 'Vorname ist erforderlich.',
@@ -2061,6 +2070,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'Dies ist erforderlich.',
     'registerButton.idNumberHint':
       'Wird nur für diese Veranstaltung gespeichert. Wird nie wieder vollständig angezeigt, nie in Diagrammen oder Exporten verwendet.',
+    'registerButton.idNumberEnterAgain':
+      'Ihre Ausweisnummer wird aus dem Profil nicht angezeigt. Geben Sie sie hier für dieses Ticket ein.',
+    'registerButton.profileLoadFailed':
+      'Ihr Profil konnte nicht geladen werden. Geben Sie die Angaben von Hand ein.',
     'registerButton.removePerson': 'Diese Person entfernen',
     'registerButton.addPerson': 'Weitere Person hinzufügen',
     'registerButton.cancel': 'Abbrechen',
@@ -2792,6 +2805,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': 'Встать в список ожидания вместо этого',
     'registerButton.joining': 'Присоединение…',
     'registerButton.attendeeYou': 'Участник 1 (вы)',
+    'registerButton.useMyDetails': 'Я регистрируюсь за себя',
     'registerButton.attendeeOther': 'Участник {number}',
     'registerButton.selectPlaceholder': 'Выберите…',
     'registerButton.firstNameRequired': 'Имя обязательно.',
@@ -2802,6 +2816,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'Это поле обязательно.',
     'registerButton.idNumberHint':
       'Хранится только для этого мероприятия. Никогда больше не показывается полностью, не используется в графиках и экспортах.',
+    'registerButton.idNumberEnterAgain':
+      'Номер документа из профиля не показывается. Введите его здесь для этого билета.',
+    'registerButton.profileLoadFailed': 'Не удалось загрузить профиль. Введите данные вручную.',
     'registerButton.removePerson': 'Удалить этого человека',
     'registerButton.addPerson': 'Добавить ещё одного человека',
     'registerButton.cancel': 'Отмена',
@@ -3527,6 +3544,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': 'Iscriviti invece alla lista d\'attesa',
     'registerButton.joining': 'Iscrizione…',
     'registerButton.attendeeYou': 'Partecipante 1 (tu)',
+    'registerButton.useMyDetails': 'Mi sto registrando per me stesso',
     'registerButton.attendeeOther': 'Partecipante {number}',
     'registerButton.selectPlaceholder': 'Scegli…',
     'registerButton.firstNameRequired': 'Il nome è obbligatorio.',
@@ -3537,6 +3555,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'Questo campo è obbligatorio.',
     'registerButton.idNumberHint':
       'Conservato solo per questo evento. Non più mostrato per intero, mai incluso in grafici o esportazioni.',
+    'registerButton.idNumberEnterAgain':
+      'Il numero di documento non viene mostrato dal profilo. Inseriscilo qui per questo biglietto.',
+    'registerButton.profileLoadFailed': 'Impossibile caricare il profilo. Inserisci i dati a mano.',
     'registerButton.removePerson': 'Rimuovi questa persona',
     'registerButton.addPerson': 'Aggiungi un\'altra persona',
     'registerButton.cancel': 'Annulla',
@@ -4274,6 +4295,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.joinWaitlist': "Rejoindre la liste d'attente à la place",
     'registerButton.joining': 'Inscription…',
     'registerButton.attendeeYou': 'Participant 1 (vous)',
+    'registerButton.useMyDetails': 'Je m\'inscris pour moi-même',
     'registerButton.attendeeOther': 'Participant {number}',
     'registerButton.selectPlaceholder': 'Choisir…',
     'registerButton.firstNameRequired': 'Le prénom est requis.',
@@ -4284,6 +4306,10 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.idNumberRequired': 'Ce champ est requis.',
     'registerButton.idNumberHint':
       "Conservé uniquement pour cet événement. Plus jamais affiché en entier, jamais inclus dans les graphiques ou les exports.",
+    'registerButton.idNumberEnterAgain':
+      "Le numéro d'identité n'est pas affiché depuis le profil. Saisissez-le ici pour ce billet.",
+    'registerButton.profileLoadFailed':
+      'Impossible de charger le profil. Saisissez les informations à la main.',
     'registerButton.removePerson': 'Retirer cette personne',
     'registerButton.addPerson': 'Ajouter une autre personne',
     'registerButton.cancel': 'Annuler',

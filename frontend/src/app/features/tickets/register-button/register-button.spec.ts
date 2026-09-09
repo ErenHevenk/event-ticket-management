@@ -5,13 +5,28 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { RegisterButton } from './register-button';
+import { CurrentUserProfile } from '../../../core/auth/auth.models';
+import { RegisterButton, profileDateInputValue, splitProfileName } from './register-button';
 
 const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const TICKET_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c';
 const TICKET_ID_2 = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d';
 const REGISTER_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/tickets`;
 const WAITLIST_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/waitlist`;
+const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
+
+const PROFILE: CurrentUserProfile = {
+  id: 'user-1',
+  name: 'Pat Participant',
+  email: 'pat@eventticket.local',
+  role: 'Participant',
+  createdDate: '2026-01-15T00:00:00Z',
+  dateOfBirth: '1995-06-01',
+  gender: 'PreferNotToSay',
+  nationality: 'Turkiye',
+  nationalIdNumberMasked: '•••• 8901',
+  isProfileComplete: true,
+};
 
 describe('RegisterButton', () => {
   let fixture: ComponentFixture<RegisterButton>;
@@ -181,8 +196,8 @@ describe('RegisterButton', () => {
     await fixture.whenStable();
 
     const card = attendeeCards()[0];
-    expect(card.querySelector('select[formControlName="gender"]')).not.toBeNull();
-    expect(card.querySelector('select[formControlName="nationality"]')).not.toBeNull();
+    expect(card.querySelector('#gender-0')).not.toBeNull();
+    expect(card.querySelector('#nationality-0')).not.toBeNull();
     expect(card.querySelector('input[formControlName="dateOfBirth"]')).toBeNull();
     expect(card.querySelector('input[formControlName="idNumber"]')).toBeNull();
   });
@@ -302,6 +317,114 @@ describe('RegisterButton', () => {
     expect(buttonNamed('Register')).toBeUndefined();
   });
 
+  it('checking "I\'m registering for myself" fills the first card from the profile', async () => {
+    fixture.componentRef.setInput('requiredAttendeeFields', [
+      'FirstName',
+      'Surname',
+      'DateOfBirth',
+      'Gender',
+      'Nationality',
+      'IdNumber',
+    ]);
+    await fixture.whenStable();
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    const card = attendeeCards()[0];
+    const checkbox = card.querySelector<HTMLInputElement>('.register-button__myself-check')!;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    http.expectOne(ME_URL).flush(PROFILE);
+    await fixture.whenStable();
+
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="firstName"]')!.value).toBe(
+      'Pat',
+    );
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="surname"]')!.value).toBe(
+      'Participant',
+    );
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="dateOfBirth"]')!.value).toBe(
+      '1995-06-01',
+    );
+    expect(card.querySelector('#gender-0')!.textContent).toContain('Prefer not to say');
+    expect(card.querySelector('#nationality-0')!.textContent).toContain('Türkiye');
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="idNumber"]')!.value).toBe('');
+  });
+
+  it('unchecking the box clears the first card again', async () => {
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    const card = attendeeCards()[0];
+    const checkbox = card.querySelector<HTMLInputElement>('.register-button__myself-check')!;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne(ME_URL).flush(PROFILE);
+    await fixture.whenStable();
+
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="firstName"]')!.value).toBe(
+      '',
+    );
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="surname"]')!.value).toBe('');
+  });
+
+  it('a failed profile load leaves the card empty and says so', async () => {
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    const card = attendeeCards()[0];
+    const checkbox = card.querySelector<HTMLInputElement>('.register-button__myself-check')!;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    http.expectOne(ME_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    expect(card.querySelector<HTMLInputElement>('input[formControlName="firstName"]')!.value).toBe(
+      '',
+    );
+    expect(errorText()).toContain('Could not load your profile');
+    expect(checkbox.checked).toBe(false);
+  });
+
+  it('the gender listbox opens under the trigger with the same options the profile uses', async () => {
+    fixture.componentRef.setInput('requiredAttendeeFields', ['FirstName', 'Surname', 'Gender']);
+    await fixture.whenStable();
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    const card = attendeeCards()[0];
+    expect(card.querySelector('#gender-list-0')).toBeNull();
+
+    card.querySelector<HTMLButtonElement>('#gender-0')!.click();
+    await fixture.whenStable();
+
+    const list = card.querySelector('#gender-list-0');
+    expect(list).not.toBeNull();
+    expect(list!.textContent).toContain('Female');
+    expect(list!.textContent).toContain('Male');
+    expect(list!.textContent).toContain('Prefer not to say');
+
+    const female = Array.from(list!.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Female'),
+    )!;
+    female.click();
+    await fixture.whenStable();
+
+    expect(card.querySelector('#gender-list-0')).toBeNull();
+    expect(card.querySelector('#gender-0')!.textContent).toContain('Female');
+  });
+
   it('leaving the waitlist returns to the register button', async () => {
     await registerAndRefuseAsFullyBooked();
 
@@ -319,5 +442,30 @@ describe('RegisterButton', () => {
 
     expect(noteText()).toBeNull();
     expect(buttonNamed('Register')).toBeDefined();
+  });
+});
+
+describe('splitProfileName', () => {
+  it('splits on the first space and keeps the rest as the surname', () => {
+    expect(splitProfileName('Pat Participant')).toEqual({
+      firstName: 'Pat',
+      surname: 'Participant',
+    });
+    expect(splitProfileName('  Mary Ann Smith  ')).toEqual({
+      firstName: 'Mary',
+      surname: 'Ann Smith',
+    });
+  });
+
+  it('leaves surname empty when there is no space, rather than inventing one', () => {
+    expect(splitProfileName('Madonna')).toEqual({ firstName: 'Madonna', surname: '' });
+  });
+});
+
+describe('profileDateInputValue', () => {
+  it('keeps a calendar date and trims a longer ISO timestamp', () => {
+    expect(profileDateInputValue('1995-06-01')).toBe('1995-06-01');
+    expect(profileDateInputValue('1995-06-01T00:00:00Z')).toBe('1995-06-01');
+    expect(profileDateInputValue(null)).toBe('');
   });
 });

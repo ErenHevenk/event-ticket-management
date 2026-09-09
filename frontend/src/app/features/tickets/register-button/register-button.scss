@@ -44,6 +44,20 @@
   font-weight: 600;
 }
 
+.register-button__myself {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.register-button__myself-check {
+  margin: 0;
+  accent-color: var(--colour-primary);
+  flex: none;
+}
+
 .register-button__names {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -67,6 +81,109 @@
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
+}
+
+/* Native <select> paints its own menu and cannot match .field__control. These listboxes
+   sit flush under the trigger, the same width, and slide open from the top edge. */
+.field-select {
+  position: relative;
+}
+
+.field-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-select__trigger::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.5rem;
+  flex: none;
+  border-right: 2px solid var(--colour-text-muted);
+  border-bottom: 2px solid var(--colour-text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.field-select--open .field-select__trigger {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.field-select--open .field-select__trigger::after {
+  transform: translateY(0.15rem) rotate(-135deg);
+}
+
+.field-select__trigger--placeholder {
+  color: var(--colour-text-muted);
+}
+
+.field-select__options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% - 1px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.2rem;
+  list-style: none;
+  overflow: hidden;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  transform-origin: top;
+  animation: field-select-slide 0.16s ease-out;
+}
+
+.field-select__option {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-select__option:hover,
+.field-select__option:focus-visible {
+  background: var(--colour-background);
+}
+
+.field-select__option--chosen {
+  font-weight: 600;
+}
+
+@keyframes field-select-slide {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-select__options {
+    animation: none;
+  }
+
+  .field-select__trigger::after {
+    transition: none;
+  }
 }
 
 @media (max-width: 32rem) {

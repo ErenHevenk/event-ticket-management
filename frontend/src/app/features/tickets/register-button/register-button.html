@@ -42,6 +42,18 @@
             {{ i === 0 ? i18n.t('registerButton.attendeeYou') : i18n.t('registerButton.attendeeOther', { number: i + 1 }) }}
           </legend>
 
+          @if (i === 0) {
+            <label class="register-button__myself">
+              <input
+                class="register-button__myself-check"
+                type="checkbox"
+                [checked]="registeringForMyself()"
+                [disabled]="profileLoading()"
+                (change)="toggleRegisteringForMyself($any($event.target).checked)" />
+              {{ i18n.t('registerButton.useMyDetails') }}
+            </label>
+          }
+
           <div class="register-button__names">
             <div class="field">
               <label class="field__label" [attr.for]="'firstName-' + i">{{ i18n.t('attendeeField.FirstName') }}</label>
@@ -83,12 +95,38 @@
           @if (requiredAttendeeFields().includes('Gender')) {
             <div class="field">
               <label class="field__label" [attr.for]="'gender-' + i">{{ i18n.t('attendeeField.Gender') }}</label>
-              <select class="field__control" [id]="'gender-' + i" formControlName="gender">
-                <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
-                @for (value of genderValues; track value) {
-                  <option [value]="value">{{ i18n.t('profile.gender.' + value) }}</option>
+              <div
+                class="field-select"
+                [class.field-select--open]="isSelectOpen(i, 'gender')"
+                (click)="$event.stopPropagation()">
+                <button
+                  class="field__control field-select__trigger"
+                  [id]="'gender-' + i"
+                  type="button"
+                  role="combobox"
+                  aria-haspopup="listbox"
+                  [attr.aria-expanded]="isSelectOpen(i, 'gender')"
+                  [attr.aria-controls]="'gender-list-' + i"
+                  [class.field-select__trigger--placeholder]="!attendee.controls.gender.value"
+                  (click)="toggleSelect($event, i, 'gender')">
+                  {{ selectLabel('gender', attendee.controls.gender.value) }}
+                </button>
+                @if (isSelectOpen(i, 'gender')) {
+                  <ul [id]="'gender-list-' + i" class="field-select__options" role="listbox">
+                    @for (value of genderValues; track value) {
+                      <li role="option" [attr.aria-selected]="attendee.controls.gender.value === value">
+                        <button
+                          type="button"
+                          class="field-select__option"
+                          [class.field-select__option--chosen]="attendee.controls.gender.value === value"
+                          (click)="chooseSelect(i, 'gender', value)">
+                          {{ i18n.t('profile.gender.' + value) }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
                 }
-              </select>
+              </div>
               @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
                 <span class="field__error register-button__field-error">{{ i18n.t('registerButton.genderRequired') }}</span>
               }
@@ -98,12 +136,38 @@
           @if (requiredAttendeeFields().includes('Nationality')) {
             <div class="field">
               <label class="field__label" [attr.for]="'nationality-' + i">{{ i18n.t('attendeeField.Nationality') }}</label>
-              <select class="field__control" [id]="'nationality-' + i" formControlName="nationality">
-                <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
-                @for (value of nationalityValues; track value) {
-                  <option [value]="value">{{ i18n.t('profile.nationality.' + value) }}</option>
+              <div
+                class="field-select"
+                [class.field-select--open]="isSelectOpen(i, 'nationality')"
+                (click)="$event.stopPropagation()">
+                <button
+                  class="field__control field-select__trigger"
+                  [id]="'nationality-' + i"
+                  type="button"
+                  role="combobox"
+                  aria-haspopup="listbox"
+                  [attr.aria-expanded]="isSelectOpen(i, 'nationality')"
+                  [attr.aria-controls]="'nationality-list-' + i"
+                  [class.field-select__trigger--placeholder]="!attendee.controls.nationality.value"
+                  (click)="toggleSelect($event, i, 'nationality')">
+                  {{ selectLabel('nationality', attendee.controls.nationality.value) }}
+                </button>
+                @if (isSelectOpen(i, 'nationality')) {
+                  <ul [id]="'nationality-list-' + i" class="field-select__options" role="listbox">
+                    @for (value of nationalityValues; track value) {
+                      <li role="option" [attr.aria-selected]="attendee.controls.nationality.value === value">
+                        <button
+                          type="button"
+                          class="field-select__option"
+                          [class.field-select__option--chosen]="attendee.controls.nationality.value === value"
+                          (click)="chooseSelect(i, 'nationality', value)">
+                          {{ i18n.t('profile.nationality.' + value) }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
                 }
-              </select>
+              </div>
               @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
                 <span class="field__error register-button__field-error">{{ i18n.t('registerButton.nationalityRequired') }}</span>
               }
@@ -116,6 +180,9 @@
               <input class="field__control" [id]="'idNumber-' + i" type="text" formControlName="idNumber" />
               @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
                 <span class="field__error register-button__field-error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
+              }
+              @if (i === 0 && registeringForMyself()) {
+                <p class="field__hint register-button__hint">{{ i18n.t('registerButton.idNumberEnterAgain') }}</p>
               }
               <p class="field__hint register-button__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
             </div>
