@@ -184,9 +184,11 @@ export const routes: Routes = [
     // at a list of events with no way to reach the scanner but to know its URL. It is a
     // home page now, offering each role what that role actually does.
     //
-    // authGuard keeps the other half of the old behaviour: a signed-out visitor still ends
-    // up at sign-in, which matters because the sign-in screen navigates here on success.
-    canActivate: [authGuard],
+    // **No guard (#160).** It carried authGuard until the front door was allowed to be public,
+    // for a reason that was good at the time: destinationsFor(null) returned nothing, so a
+    // signed-out visitor would have landed on a page offering them nothing at all. It now
+    // offers the event list - the thing somebody does before deciding to have an account.
+    // Sign-in still navigates here on success and still finds the signed-in version.
     loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
   },
   {

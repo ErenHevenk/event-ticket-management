@@ -1,7 +1,17 @@
 <section class="home">
   <header class="home__head">
-    <h1>{{ i18n.t('home.welcome', { name: name() }) }}</h1>
-    <p class="home__role">{{ i18n.t('home.signedInAs', { role: roleLabel() }) }}</p>
+    @if (signedIn()) {
+      <h1>{{ i18n.t('home.welcome', { name: name() }) }}</h1>
+      <p class="home__role">{{ i18n.t('home.signedInAs', { role: roleLabel() }) }}</p>
+    } @else {
+      <!-- Not the signed-in header with the name left blank: that renders "Welcome ," and
+           claims a session nobody has. -->
+      <h1>{{ i18n.t('home.welcomeAnonymous') }}</h1>
+      <p class="home__role">
+        {{ i18n.t('home.browseOrSignIn') }}
+        <a routerLink="/sign-in">{{ i18n.t('header.signIn') }}</a>
+      </p>
+    }
   </header>
 
   <ul class="home__grid">
