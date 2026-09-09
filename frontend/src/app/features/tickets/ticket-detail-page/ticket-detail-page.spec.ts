@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketDetailPage } from './ticket-detail-page';
 import { TicketDetails } from '../ticket.models';
 
@@ -78,6 +79,11 @@ describe('TicketDetailPage', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+
+    // TranslationService persists the chosen language to localStorage, which survives past
+    // this test's own TestBed - reset explicitly so the one test below that switches to 'tr'
+    // cannot leave every test after it (in this file or the next) reading Turkish.
+    TestBed.inject(TranslationService).setLanguage('en');
   });
 
   async function createFor(id: string): Promise<void> {
@@ -115,6 +121,21 @@ describe('TicketDetailPage', () => {
 
     expect(text()).toContain('Price paid');
     expect(text()).toContain('1,250.50');
+  });
+
+  it('formats the price in the reader\'s own language, not always English', async () => {
+    // Pins the bug the merge onto #135's i18n introduced: money(amount) hardcoded 'en' while
+    // the label around it started reading i18n.t(...), so a Turkish reader saw an English
+    // thousands separator next to a translated word. Setting the language before the ticket
+    // loads is what would have failed before formatTry(amount, this.i18n.language()).
+    TestBed.inject(TranslationService).setLanguage('tr');
+    await createFor(TICKET_ID);
+
+    http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });
+    await fixture.whenStable();
+
+    expect(text()).toContain('1.250,50');
+    expect(text()).not.toContain('1,250.50');
   });
 
   it('says where to go, not only what and when', async () => {
