@@ -297,8 +297,7 @@ describe('the event routes', () => {
     await harness.navigateByUrl('/events');
 
     http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-    http.expectOne((r) => r.url === `${api}/api/venues`).flush(emptyPage());
-    http.expectOne((r) => r.url === `${api}/api/cities`).flush([]);
+    http.expectOne((r) => r.url === `${api}/api/events/cities`).flush([]);
     flushList(`${api}/api/events`, emptyPage());
 
     expect(text()).toContain('Events');

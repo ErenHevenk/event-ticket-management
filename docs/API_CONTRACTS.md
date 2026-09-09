@@ -279,6 +279,40 @@ mistake instead of reporting it.
 A cancelled event stays in the list and carries `"status": "Cancelled"`. "Is it still on?"
 is a question a participant needs answered rather than hidden.
 
+### `GET /api/events/cities`
+
+The provinces something is actually on in, in the canonical list's own order. **Anonymous.**
+
+What the events list's city filter offers. Deliberately **not** `GET /api/venues`, which the
+filter used to be built from: that is the admin's catalogue, it holds rooms nothing is booked
+in, and reading it needs an account - so the filter came out empty for anybody signed out.
+This answers the question the filter actually asks and exposes strictly less: a city name that
+already appears on an event anybody can open.
+
+A **draft's** city is not in here, and neither is a submitted one's. Same rule 1 the list
+applies, and it matters more quietly here: a draft is absent from the list either way, but its
+province appearing in the filter would say somebody is running something there.
+
+No query parameters: it answers the same thing for every caller, which is what lets it be read
+without an account.
+
+`200 OK`:
+
+```json
+[
+  { "plateCode": 7, "name": "Ankara", "slug": "ankara" },
+  { "plateCode": 8, "name": "Antalya", "slug": "antalya" },
+  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+]
+```
+
+Same shape as `GET /api/cities`, so a screen reads both the same way - a subset of that list
+rather than a different idea of what a province is. `name` is what `GET /api/events?city=`
+expects back. An empty array is a normal answer: nothing is published yet.
+
+Display order belongs to the caller. The events list sorts these with Turkish collation, which
+is where the language is known - a bare sort puts Çanakkale and İstanbul after Zonguldak.
+
 ### `GET /api/events/mine`
 
 The events the caller runs, **drafts included**, newest first - the organizer's grid.
