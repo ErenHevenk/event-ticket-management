@@ -2205,6 +2205,112 @@ onto a ticket for it. Your ticket number is EVT-2026-343090 ...
 - matching this ADR exactly, not just the generated C#. Event, tickets, waitlist entry and
 both `.eml` files removed afterward.
 
+## ADR-0310 - Checkout locks every line's event at once, in id order, and reuses registration's own refusal shape
+
+**Status:** accepted
+
+Issue #108: checkout (ADR-0020 §5) buys a cart of several events in one call, all or none,
+under the same capacity lock registration already uses. Three decisions were made ahead of the
+screen that calls this (#110), because the API shape they produce is not something the screen
+can guess at correctly and then have handed to it later.
+
+### One lock, every event, in ascending id order - not one lock per line
+
+`IRowLock.OnEventAsync` opens a transaction per call; a second call on the same `DbContext`
+cannot open a second transaction underneath the first, so locking a multi-line order one line
+at a time was never actually available as an option, only as something that would compile.
+`IRowLock.OnEventsAsync` takes every event in the order at once: one transaction,
+`SELECT id FROM events WHERE id = ANY(...) ORDER BY id FOR UPDATE`.
+
+**The `ORDER BY id` is not decoration.** Two checkouts that share two events but list them in
+opposite request order would otherwise be free to take the two row locks in opposite order -
+the textbook shape of a multi-resource deadlock, where each transaction holds what the other
+is waiting for. Locking in one fixed order regardless of the request's own order removes the
+possibility rather than making it merely unlikely: whichever checkout reaches the first row in
+id order first, the other blocks behind it and proceeds once it is free, and neither can ever
+be waiting on a row the other has yet to ask for.
+
+### `TicketRegistrar`: one place decides whether a line issues, shared rather than duplicated
+
+`RegisterForEventCommandHandler`'s window/deferred-fields/personal-cap/capacity checks moved
+into `TicketRegistrar.ValidateAndIssueAsync`, called by both the free-registration handler and
+`CheckoutCommandHandler` for each line. The alternative - checkout re-implementing its own
+version of the same four checks - is exactly the shape #108's own issue warned against: "the
+capacity lock exists in two versions and one of them is wrong," except now for four rules
+instead of one. `EVENT_NOT_FREE` stays outside the shared method and specific to registration -
+checkout is the paid door, so a free event reaching it is not a rule the shared code needs to
+know about.
+
+`CartRules.MaxQuantityPerLine` and `TicketRules.MaxTicketsPerPersonPerEvent` are one constant
+now rather than two that happened to agree on ten - `CartRules`'s own doc comment asked for
+this the day the bound was added, once #108 landed the ticket-side cap it was mirroring.
+
+### The refusal is registration's own, unchanged - not a new shape, and not an array
+
+`ConflictException.Extensions` and `RegistrationConflicts.ForEvent` already existed anticipating
+this call: their own doc comments name checkout specifically as the reason a 409 carries
+`eventId` at all. Checkout throws through the identical helper a single registration already
+does, on the first line that fails - not a list of every line that would have failed.
+
+**Deliberately not an array of every failing line.** `RegisterForEventCommandHandler` already
+reports the first problem it finds rather than every one; a five-line order that is wrong in
+two places is still wrong, and the caller fixes the first, resubmits, and learns about the
+second then. ADR-0020 §4's "the screen has to say which line failed and what is left of the
+order" does not need more than that: naming one line is saying which, and touching nothing
+about the others - the whole order rolls back together on any failure - is what is left of it.
+
+**"First" means the locked order (ascending event id), not the order the request listed its
+lines in.** Evaluating in request order would make which refusal comes back a fact about how
+the client happened to build the array rather than about the order itself, and two logically
+identical requests that merely listed their lines differently would disagree about which line
+gets named.
+
+### The cart is cleared of what checkout just bought, in the same transaction
+
+Every line that becomes tickets has its `CartItem` removed before `SaveChangesAsync`, scoped to
+this order's own events only. The alternative - leaving the cart for a later, separate call -
+allows a window where the cart shows a line that has already become a ticket, which is worse
+than doing it here: nothing about clearing the cart can partially succeed if it shares the
+transaction that decided the order fit.
+
+**Verified**: `dotnet test` - 735 backend tests, six new ones on `CheckoutCommandHandler`
+(issues across lines under one `purchaseId`; refuses the whole order and saves nothing when one
+line cannot fit, even though an earlier line would have succeeded alone; locks every event in
+ascending id order regardless of the request's own order; the first failure is always the
+lowest-id line regardless of request order; clears only the cart lines this checkout bought,
+leaving an unrelated line alone; refuses when the caller's profile is incomplete) plus the
+existing `RegisterForEventCommandHandlerTests` unchanged and still green against the extracted
+`TicketRegistrar`. `dotnet build` - 0 warnings, 0 errors.
+
+Raced against the real container, `tools/race-checkout.py`, both scenarios 6 of 6 clean:
+
+```
+checkout oversell, 6 trials              cross-event lock order, 6 trials
+  201/409 -> 1 ticket in the database      201/201 in 0.1s -> A=2 B=2
+  409/201 -> 1 ticket in the database      201/201 in 0.0s -> A=2 B=2
+  201/409 -> 1 ticket in the database      201/201 in 0.1s -> A=2 B=2
+  409/201 -> 1 ticket in the database      201/201 in 0.0s -> A=2 B=2
+  409/201 -> 1 ticket in the database      201/201 in 0.1s -> A=2 B=2
+  201/409 -> 1 ticket in the database      201/201 in 0.1s -> A=2 B=2
+  ... 6 of 6 clean, none oversold          ... 6 of 6 clean, no deadlock
+```
+
+The right column is two participants each checking out the same two events in opposite line
+order, timed - a real deadlock would show up as a timeout or a Postgres `deadlock_detected`
+error after roughly its one-second `deadlock_timeout`, not as a slow success, so 0.0-0.1s
+completion on every trial is the absence of one, not merely the absence of an error.
+
+**No "without the ordering" column, and that is worth saying rather than leaving quiet.** Every
+other guard in this codebase that got a two-column table had a one-line toggle - delete the
+lock, delete the check - that turned a real code path into the broken one. `ORDER BY id` has no
+equivalent one-line removal that stays a real implementation: dropping it leaves Postgres free
+to choose whatever scan order it likes for `= ANY(...)`, which is not guaranteed to reproduce
+opposite orders either way, and the only faithful "without it" would be locking each event with
+its own `OnEventAsync` call in request order - which the interface's own doc comment already
+says cannot work at all on one `DbContext`, not "works but risks a deadlock." There is no
+working alternative implementation to race this against; there is only this one and a program
+that does not compile.
+
 ## ADR-0400 - Check-in is one transaction, and the database is the last word on a double scan
 
 **Status:** accepted

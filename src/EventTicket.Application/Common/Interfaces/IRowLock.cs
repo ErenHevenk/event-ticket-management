@@ -35,6 +35,20 @@ public interface IRowLock
     /// <summary>Locks the event, for anything that counts seats against its capacity.</summary>
     Task<IRowLockScope> OnEventAsync(Guid eventId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Locks several events at once, in one transaction - a checkout spanning more than one
+    /// event needs every line's capacity to hold for the same commit, not one lock per line
+    /// (a second <see cref="OnEventAsync"/> on the same <c>DbContext</c> cannot open a second
+    /// transaction underneath the first).
+    ///
+    /// Always locks in ascending id order regardless of the order <paramref name="eventIds"/>
+    /// arrives in. Two checkouts sharing two events lock them in the same order this way, so
+    /// neither can hold what the other is waiting for - the standard fix for a multi-row lock
+    /// deadlock, and worth stating here rather than leaving it to whichever caller happens to
+    /// list its events in a consistent order by accident.
+    /// </summary>
+    Task<IRowLockScope> OnEventsAsync(IReadOnlyList<Guid> eventIds, CancellationToken cancellationToken);
+
     /// <summary>Locks the venue, for anything that claims its schedule.</summary>
     Task<IRowLockScope> OnVenueAsync(Guid venueId, CancellationToken cancellationToken);
 

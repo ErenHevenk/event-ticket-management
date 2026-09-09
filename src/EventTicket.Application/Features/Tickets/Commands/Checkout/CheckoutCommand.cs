@@ -1,0 +1,30 @@
+using EventTicket.Application.Features.Tickets.Common;
+using EventTicket.Application.Features.Tickets.Dtos;
+using MediatR;
+
+namespace EventTicket.Application.Features.Tickets.Commands.Checkout;
+
+/// <summary>
+/// One event's worth of a checkout: which event, and the attendee details for every ticket
+/// this line buys. Unlike <c>RegisterForEventCommand</c>, an empty <see cref="Attendees"/> is
+/// not "one unattributed ticket" - checkout has no caller old enough to need that fallback, so
+/// an empty line is simply an empty order for that event and the validator rejects it.
+/// </summary>
+public sealed record CheckoutLine(Guid EventId, IReadOnlyList<AttendeeDetails> Attendees);
+
+/// <summary>
+/// Buys every line at once, all or none, under one lock spanning every event in the order
+/// (ADR-0020 §5, #108). The participant account is always taken from the bearer token, the
+/// same as registration - nobody checks out *as* somebody else.
+///
+/// <para>
+/// The cart (#145) is where a line's quantity came from, but it is not read here - nothing
+/// about a cart holds a seat or an attendee's details (ADR-0020 §4), so the checkout screen
+/// already turned each line's quantity into that many attendee forms before this command ever
+/// sees the order. What this command does own: it removes the caller's cart lines for the
+/// events this checkout just turned into tickets, in the same transaction, so the cart can
+/// never be read back showing a line that already became a ticket.
+/// </para>
+/// </summary>
+public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines)
+    : IRequest<IReadOnlyList<TicketDetailsDto>>;
