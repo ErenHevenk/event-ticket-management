@@ -71,8 +71,14 @@
         </p>
       }
 
+      <!-- Registration is the free event's whole transaction, so it appears only there
+           (ADR-0020 section 3). A priced event offers the cart alone: registering it directly
+           handed out the ticket for nothing (#159). -->
       @if (canRegister()) {
         <app-register-button [eventId]="item.id" [requiredAttendeeFields]="item.requiredAttendeeFields" />
+      }
+
+      @if (canTakePart()) {
         <app-add-to-cart-button [eventId]="item.id" />
       }
     </article>
