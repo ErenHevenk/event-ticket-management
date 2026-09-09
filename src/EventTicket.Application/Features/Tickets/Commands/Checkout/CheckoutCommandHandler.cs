@@ -121,6 +121,7 @@ public sealed class CheckoutCommandHandler(
             else
             {
                 cartLine.Quantity -= boughtForThisEvent;
+                cartLine.UpdatedDate = clock.UtcNow;
             }
         }
 

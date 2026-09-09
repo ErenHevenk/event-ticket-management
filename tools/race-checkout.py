@@ -97,6 +97,19 @@ def user_row(email: str) -> tuple[str, str, str]:
     return parts[0], parts[1], parts[2]
 
 
+def ensure_profile_complete(user_id: str) -> None:
+    """#76's gate refuses every registration - and every checkout line, through the same
+    TicketRegistrar - for a caller with no date of birth or gender on file. A clean seed leaves
+    both null, which reads as a false "concurrency failure": both racers get 409 and zero
+    tickets, indistinguishable from the guard actually working. Idempotent - only touches a row
+    that is not already complete, so re-running this against a database that already has real
+    profiles (the ordinary case once these tools have been run a few times) changes nothing."""
+    sql(
+        f"UPDATE users SET date_of_birth = '1995-06-01', gender = 'PreferNotToSay' "
+        f"WHERE id = '{user_id}' AND (date_of_birth IS NULL OR gender IS NULL);"
+    )
+
+
 def request(method: str, path: str, token: str | None, body, timeout: float = 30) -> tuple[int, dict | str]:
     headers = {"Accept": "application/json"}
     data = None
@@ -278,8 +291,18 @@ def main() -> int:
     participant2_id, participant2_name, _ = user_row("participant2@eventticket.local")
     participant2_token = mint_token(signing_key, participant2_id, participant2_name, "participant2@eventticket.local", "Participant")
 
+    # #76's profile gate landed after this tool was written - a clean seed leaves both
+    # participants' profiles empty, which refuses every checkout with 409 before the row lock
+    # is ever reached and looks exactly like the race failing.
+    ensure_profile_complete(participant1_id)
+    ensure_profile_complete(participant2_id)
+
     venue_id = sql("SELECT id::text FROM venues WHERE name='Main Auditorium';")
-    category_id = sql("SELECT id::text FROM categories WHERE name='Software';")
+    # Not a name, on purpose: the founding four (Software, Music, Business, Sports) were
+    # replaced in ADR-0020 §8 and only survive a fresh seed if they already have events on this
+    # machine (ADR-0208's migration). Any category works for a capacity race - what matters is
+    # that it exists.
+    category_id = sql("SELECT id::text FROM categories LIMIT 1;")
 
     a_clean = scenario_a_oversell(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)
     b_clean, _ = scenario_b_deadlock(organizer_token, admin_token, participant1_token, participant2_token, venue_id, category_id)

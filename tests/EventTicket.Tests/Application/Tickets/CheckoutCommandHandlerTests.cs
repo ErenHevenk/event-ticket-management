@@ -165,9 +165,15 @@ public class CheckoutCommandHandlerTests
 
         var stillLow = context.CartItems.Single(item => item.EventId == EventLowId);
         Assert.Equal(1, stillLow.Quantity);
+        // Untouched by this checkout - its own UpdatedDate must not move just because some
+        // other line in the same cart did.
+        Assert.Equal(FakeClock.DefaultNow.AddDays(-1), stillLow.UpdatedDate);
 
         var partiallyBought = context.CartItems.Single(item => item.EventId == EventHighId);
         Assert.Equal(1, partiallyBought.Quantity);
+        // CartReader orders the cart by UpdatedDate - a decrement that left it stale would sort
+        // a line the participant just half-bought as though it had not been touched.
+        Assert.Equal(FakeClock.DefaultNow, partiallyBought.UpdatedDate);
     }
 
     [Fact]
@@ -313,14 +319,18 @@ public class CheckoutCommandHandlerTests
             });
         }
 
+        // Seeded a day stale rather than at `now` - Decrements_rather_than_removes_a_cart_line_
+        // bought_only_in_part needs a value it can tell apart from what the handler's own clock
+        // would stamp, to prove the decremented line's UpdatedDate actually moves rather than
+        // merely equalling `now` by coincidence.
         context.CartItems.AddRange(
             new CartItem
             {
-                UserId = ParticipantId, EventId = EventLowId, Quantity = 1, UpdatedDate = now,
+                UserId = ParticipantId, EventId = EventLowId, Quantity = 1, UpdatedDate = now.AddDays(-1),
             },
             new CartItem
             {
-                UserId = ParticipantId, EventId = EventHighId, Quantity = 2, UpdatedDate = now,
+                UserId = ParticipantId, EventId = EventHighId, Quantity = 2, UpdatedDate = now.AddDays(-1),
             });
 
         if (extraUntouchedEventId is { } untouchedId)
