@@ -923,8 +923,9 @@ value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 `pricePaid` is what this ticket cost, snapshotted at issue time - `0` for every ticket this
 endpoint can currently produce, since a priced event refuses registration below (see
 `EVENT_NOT_FREE`). `purchaseId` groups tickets bought together in one checkout; always `null`
-here, since nothing this endpoint issues comes from one (ADR-0307). Both exist now so checkout,
-once it lands (#113), needs no shape change on this response - only a nonzero value in it.
+here, since nothing this endpoint issues comes from one (ADR-0307). Both exist now so checkout
+(#108, below) needed no shape change on this response when it landed - only a nonzero value
+in it.
 
 | Status | When |
 | --- | --- |
@@ -962,6 +963,84 @@ it as applying to the request, not to a row.
 The two uncoded refusals still have no `errorCode`, only a message. That was left alone
 deliberately: adding codes is a separate decision from saying which event, and `"This event is
 fully booked."` is string-matched by `register-button.ts` today.
+
+### `POST /api/checkout`
+
+Buys every line of an order at once, **all or none** (ADR-0020 §5, ADR-0310, #108) - the paid
+twin of `POST /api/events/{eventId}/tickets` above, sharing its window/deferred-fields/
+personal-cap/capacity rules rather than re-deciding them. Every event in the order is locked
+for the whole request, not one at a time (ADR-0310) - a line failing after another has already
+passed leaves nothing from either one saved.
+
+```json
+{
+  "lines": [
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000001",
+      "attendees": [
+        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null }
+      ]
+    },
+    {
+      "eventId": "01a05bd7-0000-7000-8000-000000000002",
+      "attendees": [
+        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": null, "idNumber": null },
+        { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
+      ]
+    }
+  ]
+}
+```
+
+One line per event, at most once each - a second line for an event already in the order is
+rejected with a `400`, not silently combined. Each line needs one `attendees` entry per ticket
+it buys - unlike registration, an empty `attendees` is not "one unattributed seat": checkout has
+no caller old enough to need that fallback, so an empty or oversized line (over the ten-ticket
+bound `CartRules.MaxQuantityPerLine`/`TicketRules.MaxTicketsPerPersonPerEvent` share, ADR-0310)
+is a `400`. The cart (`GET /api/cart`) is where a line's quantity came from on screen, but this
+endpoint does not read the cart to decide anything - it buys exactly the attendees it was sent,
+and clears the matching cart lines afterward (below), not before.
+
+`nationality`/`idNumber` are still refused per-attendee with `409 MISSING_REQUIRED_ATTENDEE_FIELD`
+when that line's event asks for them and an attendee did not send one, exactly as registration
+does.
+
+`201 Created`, every ticket from every line, same shape as registration's response, sharing one
+`purchaseId`:
+
+```json
+[
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000001", "...": "...", "pricePaid": 45.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" },
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000002", "...": "...", "pricePaid": 30.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" },
+  { "id": "...", "eventId": "01a05bd7-0000-7000-8000-000000000002", "...": "...", "pricePaid": 30.00, "purchaseId": "01a05be0-0000-7000-8000-0000000000aa" }
+]
+```
+
+`pricePaid` is that ticket's own event's price - never the same figure copied across every
+line of the order.
+
+| Status | When |
+| --- | --- |
+| `400` | a line's `attendees` is empty or over ten; the same event appears on two lines |
+| `401` | no token |
+| `403` | the caller is not a Participant |
+| `404` | a line's event does not exist |
+| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+
+**The first line that fails is the one the `409` names**, via the same `eventId` +
+`errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,
+unchanged) - not an array of every line that would have failed. "First" means the order events
+are locked in (ascending id, ADR-0310), not the order the request listed its lines in, so two
+requests differing only in line order fail identically. Nothing about the other lines is
+touched, dropped, or reduced - the whole order rolls back together, so the caller's cart still
+holds every line exactly as it did before the attempt and can retry once the named line is
+fixed.
+
+**Cart lines this checkout just bought are removed in the same transaction.** Scoped to the
+order's own events - a cart line for an event that was not part of this checkout is never
+touched by it. A caller reading `GET /api/cart` after a `201` never sees a line that already
+became a ticket; after a `409`, the cart is untouched, including the lines that would have
+succeeded.
 
 ### `GET /api/tickets/mine`
 

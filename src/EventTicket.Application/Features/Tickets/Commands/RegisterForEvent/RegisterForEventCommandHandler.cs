@@ -31,7 +31,9 @@ public sealed class RegisterForEventCommandHandler(
         // own profile is complete. Checked first and outside the event lock below: it is a
         // fact about the caller, not the event, so it costs nothing to refuse before a lock
         // is even taken. Kept rather than re-fetched later - its Name is also the fallback
-        // for a ticket with no snapshotted attendee name, below.
+        // for a ticket with no snapshotted attendee name, below, and it is also the only
+        // place the caller's own profile may be read for a deferred field (#155/#156).
+
         var registrant = await context.Users
             .AsNoTracking()
             .SingleAsync(user => user.Id == userId, cancellationToken);
@@ -45,17 +47,15 @@ public sealed class RegisterForEventCommandHandler(
         // own business, checked once above regardless of what is being registered for.
         // Nationality and the ID number are not - ADR-0019 §5 already said the ID number is
         // asked for only when an event's own selection asks for it, and this extends that to
-        // nationality for the same reason. Checked below, once the event (and its selection)
-        // is known, against what was submitted for each attendee - or, for the caller's own
-        // synthesized entry only, against what their profile already holds (#155).
+        // nationality for the same reason. Checked inside TicketRegistrar, once the event
+        // (and its selection) is known, against what was submitted for each attendee - or,
+        // for the caller's own synthesized entry only, against what their profile already
+        // holds (#155/#156, below).
 
         // An absent or empty list means exactly one, unattributed ticket - what registration
         // did before attendee details existed, so a caller that has not been updated to send
-        // any keeps working exactly as it did.
-        //
-        // That one entry is also the only place the caller's own profile may be read for a
-        // deferred field (#155) - filled in below, once the event's selection is known, since
-        // which fields may be taken from the profile depends on which ones it asked for.
+        // any keeps working exactly as it did. Also the only case #155/#156's profile fallback
+        // applies to - see the boundary this draws below, once the event's selection is known.
         var callerIsRegisteringThemselvesUnattributed = request.Attendees.Count == 0;
 
         var attendees = callerIsRegisteringThemselvesUnattributed
@@ -68,29 +68,14 @@ public sealed class RegisterForEventCommandHandler(
         // insert (ADR-0306).
         await using var @lock = await rowLock.OnEventAsync(request.EventId, cancellationToken);
 
-        var @event = await context.Events
-            .AsNoTracking()
-            .Include(e => e.Category)
-            // The venue comes back with it because the ticket this returns carries where to go,
-            // and a participant who has just registered should not have to open a second screen
-            // to find out.
-            .Include(e => e.Venue)
-            .Include(e => e.RequiredFields)
-            .SingleOrDefaultAsync(e => e.Id == request.EventId, cancellationToken)
-            ?? throw new NotFoundException(nameof(Event), request.EventId);
-
-        // Rules 1 and 8 - a draft a participant should never have seen is refused the same
-        // way a closed registration window is, rather than confirming the event exists.
-        if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
-        {
-            throw RegistrationConflicts.ForEvent(
-                @event.Id, "Registration is not open for this event.");
-        }
+        var @event = await TicketRegistrar.LoadEventAsync(context, request.EventId, cancellationToken);
 
         // ADR-0020 §3 / ADR-0307: a free event registers exactly as it always has. A priced
         // one does not fall back to this endpoint - it has nothing to fall back to until
         // checkout (#108/#110) exists, and letting it through here would hand out for free
-        // what the event asks a price for.
+        // what the event asks a price for. Checked before the shared line rules below, which
+        // know nothing about price and would happily validate a paid event's capacity for
+        // free registration to then hand out.
         if (@event.Price > 0)
         {
             throw RegistrationConflicts.ForEvent(
@@ -99,20 +84,9 @@ public sealed class RegisterForEventCommandHandler(
                 TicketErrorCodes.EventNotFree);
         }
 
-        // ADR-0022: nationality and the ID number are asked for only when this event's own
-        // selection asks for them. Every other field this event might require is already
-        // enforced client-side by the attendee form (#78) and is not re-checked here - this is
-        // specifically the pair AttendeeDetails' own doc comment says nothing downstream was
-        // checking. First party member found missing one is the one refused with, matching how
-        // the rest of this handler reports the first problem it finds rather than every one.
-        var deferredFields = @event.RequiredFields
-            .Select(required => required.Field)
-            .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
-            .ToList();
-
-        // #155: a participant whose profile already holds what this event asks for was being
-        // told to go and add it. The caller's synthesized entry - and only that one - is filled
-        // in from their own profile before the check below.
+        // #155/#156: a participant whose profile already holds what this event asks for was
+        // being told to go and add it. The caller's synthesized entry - and only that one - is
+        // filled in from their own profile before the shared checks below run.
         //
         // Two boundaries, and both matter more than the fix itself:
         //
@@ -122,83 +96,33 @@ public sealed class RegisterForEventCommandHandler(
         // who has no profile to read - which is why #78 exists - and borrowing the caller's
         // identity number for somebody else's ticket is the mistake this boundary makes
         // impossible. A caller who sends themselves explicitly is sending, and is treated as
-        // such; the handler cannot tell which member of a sent party is the account holder.
+        // such; nothing here can tell which member of a sent party is the account holder.
         //
         // Only the fields this event actually asked for. Copying the profile wholesale would
         // put an identity number on a ticket for an event that never asked, which is precisely
         // what ADR-0019 §5 forbids - not collected, never stored, the organizer's selection the
-        // only thing that causes anyone to be asked. deferredFields is that selection.
+        // only thing that causes anyone to be asked.
+        //
+        // ForSelf stays here rather than inside TicketRegistrar: checkout's own line validator
+        // guarantees a quantity of at least one, so a checkout line can never reach that shared
+        // code with an empty attendee list - the branch is unreachable there, not merely
+        // unreached today, and TicketRegistrar has no reason to know about a registrant at all.
+        var deferredFields = @event.RequiredFields
+            .Select(required => required.Field)
+            .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
+            .ToList();
+
         if (callerIsRegisteringThemselvesUnattributed && deferredFields.Count > 0)
         {
             attendees = [ForSelf(registrant, deferredFields)];
         }
 
-        if (deferredFields.Count > 0)
-        {
-            for (var index = 0; index < attendees.Count; index++)
-            {
-                var missing = deferredFields.Where(field => IsMissing(attendees[index], field)).ToList();
-                if (missing.Count > 0)
-                {
-                    throw RegistrationConflicts.ForEvent(
-                        @event.Id,
-                        DescribeMissingAttendeeFields(index, attendees.Count, missing),
-                        TicketErrorCodes.MissingRequiredAttendeeField);
-                }
-            }
-        }
-
-        // Rule 5's replacement: at most ten tickets per person per event, counting only seats
-        // still held. Checked before capacity, the same ordering the old single-ticket rule
-        // used, so a participant already at the cap is told that rather than that the event
-        // is full.
-        var existingActiveForUser = await context.Tickets
-            .CountAsync(
-                ticket => ticket.EventId == request.EventId
-                    && ticket.UserId == userId
-                    && ticket.Status != TicketStatus.Cancelled,
-                cancellationToken);
-
-        if (!TicketRules.IsWithinPersonalCap(existingActiveForUser, attendees.Count))
-        {
-            throw RegistrationConflicts.ForEvent(
-                @event.Id,
-                $"You already hold {existingActiveForUser} ticket(s) for this event; " +
-                $"registering {attendees.Count} more would pass the " +
-                $"{TicketRules.MaxTicketsPerPersonPerEvent}-ticket limit.",
-                TicketErrorCodes.PersonalCapExceeded);
-        }
-
-        var occupiedSeats = await context.Tickets
-            .Where(ticket => ticket.EventId == request.EventId && ticket.Status != TicketStatus.Cancelled)
-            .CountAsync(cancellationToken);
-
-        if (!TicketRules.HasSeatsLeftForParty(@event.Capacity, occupiedSeats, attendees.Count))
-        {
-            var availableSeats = @event.Capacity - occupiedSeats;
-
-            // register-button.ts string-matches this exact message (FULLY_BOOKED_DETAIL) to
-            // decide whether to offer the waitlist - reword it and the offer silently stops
-            // appearing. The shortfall case below is new and carries its own code instead,
-            // since "fully booked" would be misleading when three of five seats exist.
-            if (availableSeats <= 0)
-            {
-                throw RegistrationConflicts.ForEvent(@event.Id, "This event is fully booked.");
-            }
-
-            throw RegistrationConflicts.ForEvent(
-                @event.Id,
-                $"Only {availableSeats} seat(s) are left for this event; you asked for {attendees.Count}.",
-                TicketErrorCodes.NotEnoughSeatsForParty);
-        }
-
-        var tickets = new List<Ticket>(attendees.Count);
-        foreach (var attendee in attendees)
-        {
-            tickets.Add(await TicketIssuer.IssueAsync(
-                context, ticketNumberGenerator, request.EventId, userId, clock.UtcNow, cancellationToken,
-                attendee, pricePaid: @event.Price));
-        }
+        // The window, ADR-0022's deferred fields, the personal cap and remaining capacity -
+        // shared with checkout (#108) so the two callers cannot drift into two different
+        // answers for the same event. See TicketRegistrar's own doc comment.
+        var tickets = await TicketRegistrar.ValidateAndIssueAsync(
+            context, ticketNumberGenerator, @event, userId, attendees, clock.UtcNow,
+            pricePaid: @event.Price, purchaseId: null, cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
         await @lock.CommitAsync(cancellationToken);
@@ -256,7 +180,7 @@ public sealed class RegisterForEventCommandHandler(
 
     /// <summary>
     /// The caller's own unattributed entry, carrying the deferred fields
-    /// <paramref name="requiredFields"/> names and nothing else (#155).
+    /// <paramref name="requiredFields"/> names and nothing else (#155/#156).
     ///
     /// Built rather than merged: the entry this replaces is the synthesized all-null one, so
     /// there is nothing to preserve, and a "fill the gaps" version would carry two branches
@@ -276,34 +200,4 @@ public sealed class RegisterForEventCommandHandler(
             null,
             requiredFields.Contains(AttendeeField.Nationality) ? registrant.Nationality : null,
             requiredFields.Contains(AttendeeField.IdNumber) ? registrant.NationalIdNumber : null);
-
-    /// <summary>ADR-0022's two deferred fields only - never called with anything else.</summary>
-    private static bool IsMissing(AttendeeDetails attendee, AttendeeField field) => field switch
-    {
-        AttendeeField.Nationality => attendee.Nationality is null,
-        AttendeeField.IdNumber => string.IsNullOrWhiteSpace(attendee.IdNumber),
-        _ => throw new InvalidOperationException(
-            $"{field} is not one of ADR-0022's deferred fields - it should never reach here."),
-    };
-
-    /// <summary>
-    /// Names which of the party this is about, only when the party is more than one person -
-    /// a solo registration has nothing to disambiguate and "attendee 1" would just be noise.
-    /// </summary>
-    private static string DescribeMissingAttendeeFields(
-        int attendeeIndex, int partySize, IReadOnlyList<AttendeeField> missingFields)
-    {
-        var names = missingFields.Select(field => field switch
-        {
-            AttendeeField.Nationality => "a nationality",
-            AttendeeField.IdNumber => "a national ID or passport number",
-            _ => throw new InvalidOperationException(
-                $"{field} is not one of ADR-0022's deferred fields - it should never reach here."),
-        });
-
-        var who = partySize > 1 ? $"attendee {attendeeIndex + 1}" : "this registration";
-
-        return $"This event also asks for {string.Join(" and ", names)} for {who}. " +
-            "Add it before registering.";
-    }
 }
