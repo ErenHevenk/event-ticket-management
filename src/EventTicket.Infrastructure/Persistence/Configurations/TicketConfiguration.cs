@@ -42,6 +42,12 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(ticket => ticket.AttendeeIdNumber)
             .HasMaxLength(50);
 
+        // numeric(10,2), the same reasoning and precision as Event.Price (ADR-0020 §1) - a
+        // ticket snapshots what was true when it was issued rather than joining to find out.
+        builder.Property(ticket => ticket.PricePaid)
+            .IsRequired()
+            .HasPrecision(10, 2);
+
         // The xmin system column of PostgreSQL is the concurrency token. Two doors updating
         // the same ticket both send the version they read, and the second UPDATE matches
         // zero rows instead of silently overwriting the first.
@@ -77,5 +83,12 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
 
         // Capacity counting and the dashboard both group by (event, status).
         builder.HasIndex(ticket => new { ticket.EventId, ticket.Status });
+
+        // My tickets grouping "these were one purchase" (#108) looks these up together;
+        // sparse in practice since it is null on every free-registration ticket.
+        builder.HasIndex(ticket => ticket.PurchaseId);
+
+        builder.ToTable(table =>
+            table.HasCheckConstraint("ck_tickets_price_paid_not_negative", "price_paid >= 0"));
     }
 }

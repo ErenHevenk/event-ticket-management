@@ -89,7 +89,8 @@
       ticket.attendeeDateOfBirth ||
       ticket.attendeeGender ||
       ticket.attendeeNationality ||
-      ticket.attendeeIdNumberMasked
+      ticket.attendeeIdNumberMasked ||
+      ticket.pricePaid > 0
     ) {
       <dl class="ticket-detail__attendee">
         @if (ticket.attendeeDateOfBirth) {
@@ -110,6 +111,11 @@
         @if (ticket.attendeeIdNumberMasked) {
           <dt>{{ i18n.t('ticketDetail.idNumber') }}</dt>
           <dd class="stub__mono">{{ ticket.attendeeIdNumberMasked }}</dd>
+        }
+
+        @if (ticket.pricePaid > 0) {
+          <dt>{{ i18n.t('ticketDetail.pricePaid') }}</dt>
+          <dd>{{ money(ticket.pricePaid) }}</dd>
         }
       </dl>
     }

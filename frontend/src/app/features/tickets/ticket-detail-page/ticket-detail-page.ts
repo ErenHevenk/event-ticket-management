@@ -1,6 +1,7 @@
 
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { formatTry } from '../../../core/i18n/format-try';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
@@ -74,6 +75,10 @@ export class TicketDetailPage {
     const city = ticket.venueCity.trim();
 
     return address.toLowerCase().endsWith(city.toLowerCase()) ? address : `${address}, ${city}`;
+  }
+
+  protected money(amount: number): string {
+    return formatTry(amount, this.i18n.language());
   }
 
   /**

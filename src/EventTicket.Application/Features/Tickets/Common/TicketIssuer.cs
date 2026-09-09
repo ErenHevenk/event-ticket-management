@@ -39,7 +39,9 @@ internal static class TicketIssuer
         Guid userId,
         DateTimeOffset issuedAt,
         CancellationToken cancellationToken,
-        AttendeeDetails? attendee = null)
+        AttendeeDetails? attendee = null,
+        decimal pricePaid = 0m,
+        Guid? purchaseId = null)
     {
         var ticket = new Ticket
         {
@@ -54,7 +56,14 @@ internal static class TicketIssuer
             AttendeeDateOfBirth = attendee?.DateOfBirth,
             AttendeeGender = attendee?.Gender,
             AttendeeNationality = attendee?.Nationality,
-            AttendeeIdNumber = attendee?.IdNumber
+            AttendeeIdNumber = attendee?.IdNumber,
+            // Defaults to 0 rather than being required: the waitlist promotion in
+            // CancelTicketCommandHandler is free registration's own continuation (ADR-0302),
+            // not a second issuing path, so it passes the event's real price the same way
+            // RegisterForEventCommandHandler does - the default only covers a caller that
+            // genuinely means "free" (nothing does, today).
+            PricePaid = pricePaid,
+            PurchaseId = purchaseId
         };
 
         context.Tickets.Add(ticket);

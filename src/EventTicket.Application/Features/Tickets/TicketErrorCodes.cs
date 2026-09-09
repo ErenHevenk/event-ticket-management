@@ -9,4 +9,11 @@ public static class TicketErrorCodes
     public const string PersonalCapExceeded = "PERSONAL_CAP_EXCEEDED";
     public const string NotEnoughSeatsForParty = "NOT_ENOUGH_SEATS_FOR_PARTY";
     public const string MissingRequiredAttendeeField = "MISSING_REQUIRED_ATTENDEE_FIELD";
+
+    /// <summary>
+    /// A paid event's tickets are issued by checkout, not by this endpoint (ADR-0020 §3,
+    /// ADR-0307) - free registration keeps working exactly as it always has, but a
+    /// <c>Price &gt; 0</c> event has nothing here to fall back to until checkout exists.
+    /// </summary>
+    public const string EventNotFree = "EVENT_NOT_FREE";
 }

@@ -2047,6 +2047,107 @@ racing each other for scarce seats - run clean at 6 of 6 against the real API an
 via `tools/race-registration.py`; full tables are in `docs/TESTING.md` rather than duplicated
 here.
 
+## ADR-0307 - PricePaid and PurchaseId land on the ticket before checkout does, and both doors that issue a ticket for free now refuse a priced event
+
+**Status:** accepted
+
+Issue #108's first slice. ADR-0020 §1 and §9 already decided that a ticket snapshots what it
+cost and carries a reference to the checkout it came from - `Ticket.PricePaid`,
+`Ticket.PurchaseId`. Checkout itself (#113, the cart) has not merged yet and its failure-shape
+design is still waiting on review. Rather than block the whole issue on that, this lands the
+column shape ADR-0020 already settled, and closes the gap that shape creates the moment
+`Event.Price` can be nonzero: today's two free-issuing paths - direct registration and waitlist
+promotion - had no reason to look at price before, and without a gate, either one would hand out
+a paid event's ticket for nothing.
+
+### The columns, exactly as ADR-0020 specified them
+
+`PricePaid` is `numeric(10,2)`, `NOT NULL`, defaulting existing rows to `0` - the same
+migration-honesty reasoning ADR-0306 already used for six other columns: every ticket issued
+before this column existed keeps reading as free, which is what it always was.
+`ck_tickets_price_paid_not_negative` backs it at the database, not only in a handler, matching
+how `Event.Price` is already constrained.
+
+`PurchaseId` is a nullable `Guid`, indexed (sparse in practice, since nothing sets it yet) but
+deliberately not a foreign key - ADR-0020 §9 already ruled out an `Order` table, and there is
+nothing on the other end of that key to reference until one exists.
+
+### A ticket has always been issued from exactly one place; that place now takes a price
+
+`TicketIssuer.IssueAsync` is the single constructor both `RegisterForEventCommandHandler` and
+`CancelTicketCommandHandler`'s waitlist promotion call (established building #78/ADR-0306,
+"registering friends" and "promoting off the waitlist" are not two ways to make a ticket). It
+now takes `pricePaid` and `purchaseId`, both optional and defaulting to `0` / `null` - the shape
+every caller before checkout still wants, without a signature that forces every existing call
+site to think about a purchase it does not have. Checkout, once it exists, calls the same method
+with the real order's price and id rather than gaining a second way to construct a `Ticket`.
+
+### Refusing a priced event at both doors that issue for free, not only the obvious one
+
+`TicketErrorCodes.EventNotFree` (409) is thrown by `RegisterForEventCommandHandler` when
+`Event.Price > 0` - a free event registers exactly as it always has, but a priced one has
+nothing to fall back to until checkout exists, and letting it through here would hand out for
+free what the event asks a price for.
+
+**The same check was added to `JoinWaitlistCommandHandler`, not only to registration.** Found
+while wiring the first gate, not asked for: `CancelTicketCommandHandler`'s promotion (ADR-0302)
+calls `TicketIssuer.IssueAsync` the same free way registration does. Gating registration alone
+would have only moved the loophole one step sideways - someone could still join the waitlist for
+a priced event and be handed a free ticket automatically the moment a seat opened up, with
+`PricePaid` correctly showing what the event cost and nobody having paid it. Both call sites
+share one gate for the same reason `TicketIssuer` is one method: a priced event has one answer
+to "can this door hand out a ticket for nothing," asked from two places.
+
+### `ITicketRevenueSource` gets its real reader
+
+Intern 4 built the revenue dashboard and the organizer report's money column (#109) against
+`EmptyTicketRevenueSource` - a `0.00` stand-in documented as waiting on exactly this column.
+`TicketRevenueSource` replaces it in `DependencyInjection.cs`, the same one-line swap
+`TicketAttendeeDistributionSource` made for the distribution charts once its own two halves
+existed (ADR-0306).
+
+Both methods group tickets by status (and by event, for the batch reader every event's report
+row shares one round trip through), materialize that grouped sum, and only then filter with
+`TicketRules.OccupiesSeat` in memory - the same split `GetEventDashboardRevenueQueryHandler`
+already used for the seat count, and for the same reason `TicketAttendeeDistributionSource`'s
+own comment gives: a domain-rule method call has no SQL translation to fall back on, only a
+raw column comparison or a `GroupBy` key does. The batch reader omits an event with nothing to
+sum rather than mapping it to `0` - `GetOrganizerReportQueryHandler` already reads the result
+back with `TryGetValue`, so a missing key and a key holding `0` mean the same thing to the only
+caller that exists.
+
+### What this deliberately does not do yet
+
+**No ticket is ever issued at a nonzero `PricePaid` yet.** Both remaining free paths now refuse
+a priced event outright, and checkout - the only path meant to set a real price - has not
+merged. The column and the constraint are live in production shape; a nonzero value in it is
+still a fact about the future, not something a query can find today. `PurchaseId` is null on
+every row for the identical reason, and every revenue figure this ADR's reader can currently
+produce is `0.00` - correct, but not yet the interesting case checkout will exercise.
+
+**The ticket detail page's "Price paid" row is built and tested against synthetic data
+(`pricePaid: 1250.5` in the spec), not anything the running app can produce yet** - deliberately
+built ahead of its data so the checkout PR only has to call an endpoint that already renders the
+result correctly, rather than land a frontend change of its own.
+
+**Verified**: `dotnet test` - 597 backend tests, the nine new ones (four on the registration/
+waitlist/cancellation gates - a free registration snapshots zero and no purchase reference; a
+priced event refuses registration; a priced event refuses a waitlist join; a promoted ticket
+snapshots the event's current price - and five on `TicketRevenueSource` itself) mutation-checked
+by breaking each corresponding code path or filter and confirming the right assertion fails,
+then reverted. The migration applies cleanly against the real Postgres container - `\d tickets`
+shows `price_paid numeric(10,2) not null default 0` and `purchase_id uuid` nullable and indexed,
+and an `INSERT` with a negative `price_paid` fails the check constraint exactly as it should.
+`docs/TESTING.md`'s own warning about the in-memory provider taken seriously here too: both
+`TicketRevenueSource` methods were exercised against the real container, not only the in-memory
+suite - a temporary priced event with an Active, a CheckedIn and a Cancelled ticket inserted
+directly (registration itself now refuses a priced event, so there is no API path to create
+one), `GET .../dashboard/revenue` and `GET /api/organizer-reports` both answered `399.98`
+(two tickets at `199.99`, the cancelled one correctly excluded), matching what the `GroupBy`
+was meant to compute; the event and its tickets were removed afterward. `ng test` - 409 frontend
+tests, including the two new ones asserting the price row is absent on a free ticket and shows
+correctly formatted (`formatTry`) on a priced one.
+
 ## ADR-0308 - The ticket email sends after the commit, and is one template for both doors that issue a ticket for free
 
 **Status:** accepted
