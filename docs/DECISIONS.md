@@ -710,6 +710,133 @@ Decided in #73, with @ziyaberkalas and @emirkanktk both arriving at the same opt
 own merge cycles. The sentence keeps the stack and the split, which is what it was actually
 good for - @ziyaberkalas's refinement.
 
+## ADR-0022 - Two accepted decisions disagree about the identity number, and one of them has to move
+
+**Status:** accepted - 2026-09-08, ruled by the lead on #134. **Option (a):** `IsComplete`
+narrows to `DateOfBirth` and `Gender`; nationality and the identity number are asked for at
+registration, and only when that event's own `AttendeeField` selection asks for them.
+
+(a) is the only one of the three that leaves both original intents standing. ADR-0019 §5's
+promise is kept exactly as written, and ADR-0104's argument is kept too - completeness stays
+one flag on the account rather than a predicate that changes meaning depending on which event
+is being looked at. ADR-0104 weighed *per-event versus once* and never weighed whether the
+*set* could be smaller; it can, and shrinking it costs that ADR nothing it argued for.
+
+**What moved, and what did not.** ADR-0104 is **amended, not superseded** - its principle
+survives intact and only the enumeration goes from four fields to two; that edit is Intern 1's
+and landed with the implementation in #151. **ADR-0019 §5 and #75 item 2 do not change.** They
+were right; the gate was what had drifted.
+
+**One condition the lead set on the implementation, and it is met.** Once the identity number
+is required per event, a refusal for a missing one is a refusal *about that event*, so it must
+carry `eventId` the way #139 requires of every event-scoped 409 - otherwise a multi-line cart
+can only say that something, somewhere, needs more information. The profile-gate refusal
+correctly carries none, because it refuses the whole basket and is about the caller. Verified
+against the running API rather than read: the profile-gate 409 carries no `eventId`, and
+`MISSING_REQUIRED_ATTENDEE_FIELD` carries the id of the event that asked.
+
+The contradiction it was raised about is recorded below rather than deleted, so a reader who
+finds the gate counting two fields and not four can see why.
+
+**One path does not enforce this, and that is deliberate.** Making the identity number a
+per-event requirement makes it something a *registration* asks for, and waitlist promotion is
+not a registration: `CancelTicketCommandHandler` issues the promoted ticket through
+`TicketIssuer.IssueAsync` directly, under the same lock that freed the seat, without going near
+`RegisterForEventCommandHandler` or the field check. So somebody promoted into an event that
+asks for a nationality and an identity number takes their seat without being asked for either.
+
+Not a regression - promotion never collected attendee details, and there is nobody to ask: the
+promotion happens inside somebody else's cancellation, with no request from the person being
+promoted and no screen in front of them. What is new is that the two paths now *disagree* about
+what the same event requires, where before they agreed by requiring nothing extra. Recorded
+rather than fixed, because the fix is a conversation about what a promoted ticket is worth
+without the details the event asked for, and that is a bigger question than this ADR
+(raised as item 3 of #155).
+
+### The contradiction
+
+Both of these are `accepted`, both are in this file, and they cannot both be true.
+
+**ADR-0019 §5**, on the identity number:
+
+> **It is not collected unless the event asked for it.** Not collected and hidden, not
+> collected and ignored - never sent and never stored. The organizer's field selection is the
+> only thing that causes any participant to be asked for one.
+
+**ADR-0104**, on the profile gate:
+
+> **`IsComplete` reads all four together, and there is no partial credit.** A profile with
+> three of four set registers for nothing, the same as one with none set.
+
+The four are `DateOfBirth`, `Gender`, `Nationality` and `NationalIdNumber`.
+
+So today **every account gives its passport or TC kimlik number before it can register for
+anything at all** - including a free event whose organizer selected no identity field, which
+is precisely the case §5 says must never ask for one. The organizer's field selection is no
+longer "the only thing that causes any participant to be asked".
+
+There is also #75, item 2, which the vocabulary was built from:
+
+> **Nationality and the ID number may be deferred**; the rest may not.
+
+That is a third statement of the same intent, and the gate contradicts it too.
+
+Neither ADR is careless. ADR-0104 weighed a per-event gate and rejected it for a good reason:
+completeness that depends on which event you are looking at is harder to explain than "finish
+your profile once". That reasoning stands. What it did not weigh is that the *set* could be
+smaller.
+
+### Three ways out
+
+**(a) Narrow `IsComplete` to what may not be deferred.** Completeness becomes `DateOfBirth`
+and `Gender`. `Nationality` and `NationalIdNumber` are asked for at registration, and only
+when the event's `AttendeeField` selection asks for them. "Finish your profile once" is not
+broken by this - it gets shorter, and it stays one flag on the account rather than a per-event
+predicate, so ADR-0104's own reasoning survives intact.
+
+*Cost, measured rather than guessed:* narrowing the predicate turns **3 tests** red, and all
+three are restatements of the rule itself -
+`A_national_id_number_that_is_only_whitespace_does_not_count`, plus two of the four cases of
+`Missing_any_one_of_the_four_leaves_it_incomplete`. **`Refuses_registration_when_the_profile_is_incomplete`
+still passes**, so the gate itself keeps working; what changes is only what it counts. For
+comparison, disabling the rule outright (`IsComplete => true`) turns **7** red, which is the
+measure of how much of the suite is about the gate rather than about the four fields.
+
+*What it touches:* `ProfileRules.IsComplete` and its test; the profile screen's copy, which
+currently presents four fields as equally required; and the registration path, which gains the
+ask it does not have. The columns, the migration, the masking and
+`UpdateCurrentUserCommand` are all unaffected - the number is still stored, still nullable,
+still masked on the way out. Nothing about §5's *other* rulings changes.
+
+**(b) Revise ADR-0019 §5.** Decide that the identity number is collected from everybody as
+part of the account, and rewrite the privacy reasoning to match. This is the smallest change
+to the code - none - and the largest to what the product promises. §5's own justification is
+"both about holding less of it rather than holding it more carefully", so this option has to
+replace that justification rather than trim it.
+
+**(c) Model deferral per field.** A profile is complete with a field explicitly deferred, and
+the registration flow asks for a deferred field when an event needs it. This is the most
+faithful reading of #75's "may be deferred" and the most machinery: a third state per field,
+and a completeness answer that is no longer one predicate over four nulls.
+
+### Why it was not settled here
+
+This ADR was raised as `proposed`, deliberately without a recommendation between the three.
+§5 was the lead's ruling and ADR-0104 is Intern 1's; a decision by Intern 2 in the 0200 block
+would have been a fourth opinion rather than a resolution. What was asked for was which of the
+three became `accepted` - answered above, on #134.
+
+**The point was that the file should stop saying both**, whichever way it went: the
+contradiction was cheap to fix at this size and expensive later, once a third decision had been
+built on whichever half somebody happened to read first.
+
+One note for the next time this shape appears. What made it rulable in a single read was
+**measuring option (a) rather than estimating it** - narrowing the predicate turned three tests
+red, all three restatements of the rule itself, with
+`Refuses_registration_when_the_profile_is_incomplete` still passing. That last one is what said
+the gate kept working and only its enumeration changed, which is the fact the ruling turned on.
+
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
