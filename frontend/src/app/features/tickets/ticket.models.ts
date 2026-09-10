@@ -48,8 +48,14 @@ export interface TicketDetails {
    */
   eventCategorySlug: string | null;
 
-  /** The organizer's own photo for this event, or null if none was uploaded. */
-  eventImageUrl: string | null;
+  /**
+   * The event's cover - the wide banner, not the poster (#198). The ticket stub's photo panel
+   * is a fixed wide/short rectangle built to be recognised at a glance; the poster's portrait
+   * artwork would crop to a thin sliver of itself in a strip that shape. Read live from the
+   * event, not snapshotted, so a corrected cover reaches every outstanding ticket at once.
+   * Never null - both of an event's photographs are required (ADR-0212).
+   */
+  eventCoverImageUrl: string;
 
   /** Where to go. The name is what people navigate by; the address is what they paste into a map. */
   venueName: string;

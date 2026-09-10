@@ -85,7 +85,7 @@ function ticket(overrides: Partial<TicketDetails> = {}): TicketDetails {
     eventStartDate: '2026-11-10T10:00:00+00:00',
     eventCategory: 'Concert',
     eventCategorySlug: 'concert',
-    eventImageUrl: null,
+    eventCoverImageUrl: 'https://cdn.example.com/events/autumn-live-session-cover.jpg',
     venueName: 'Main Auditorium',
     venueAddress: '1 Main Street',
     venueCity: 'Istanbul',
