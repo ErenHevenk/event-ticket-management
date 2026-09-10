@@ -140,12 +140,33 @@ describe('the feedback and assist routes', () => {
   });
 
   describe('the shared routes', () => {
+    function emptyShowcase() {
+      return {
+        items: [],
+        page: 1,
+        pageSize: 8,
+        totalCount: 0,
+        totalPages: 0,
+        hasPrevious: false,
+        hasNext: false,
+      };
+    }
+
+    async function openHome() {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/');
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url.endsWith('/api/events'))
+        .flush(emptyShowcase());
+      harness.detectChanges();
+      return harness;
+    }
+
     it('keeps a signed-out visitor at the root, and offers them the events list', async () => {
       // This asserted the opposite until #160: the root carried authGuard, so the front door
       // was the sign-in screen. The lead's ask was that browsing comes first and signing in is
       // required at the point somebody wants a ticket.
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl('/');
+      const harness = await openHome();
 
       expect(TestBed.inject(Router).url).toBe('/');
       expect(harness.routeNativeElement!.querySelector('a[href="/events"]')).not.toBeNull();
@@ -155,8 +176,7 @@ describe('the feedback and assist routes', () => {
       // The control for the test above. "It renders the events link" would also pass on a page
       // that offered everything to everybody, which is the opposite failure and a worse one -
       // a cart and a ticket list that bounce the moment they are clicked.
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl('/');
+      const harness = await openHome();
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
@@ -166,8 +186,7 @@ describe('the feedback and assist routes', () => {
     });
 
     it('tells a signed-out visitor how to get the rest, rather than greeting them by name', async () => {
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl('/');
+      const harness = await openHome();
       const text = harness.routeNativeElement!.textContent ?? '';
 
       expect(text).toContain('What is on');
@@ -183,6 +202,10 @@ describe('the feedback and assist routes', () => {
       // navigates here when it succeeds - so signing in put you straight back where you
       // started, with no error and nothing to explain it.
       const harness = await navigateAs('Participant', '/');
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url.endsWith('/api/events'))
+        .flush(emptyShowcase());
+      harness.detectChanges();
 
       expect(TestBed.inject(Router).url).not.toBe('/sign-in');
     });
@@ -191,6 +214,10 @@ describe('the feedback and assist routes', () => {
       // It used to redirect to the event list, which is the right screen for a participant
       // browsing and the wrong one for staff at a door.
       const harness = await navigateAs('Staff', '/');
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url.endsWith('/api/events'))
+        .flush(emptyShowcase());
+      harness.detectChanges();
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('a[href="/check-in"]')).not.toBeNull();
@@ -199,6 +226,10 @@ describe('the feedback and assist routes', () => {
 
     it('and offers a participant theirs instead', async () => {
       const harness = await navigateAs('Participant', '/');
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url.endsWith('/api/events'))
+        .flush(emptyShowcase());
+      harness.detectChanges();
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('a[href="/tickets/mine"]')).not.toBeNull();
@@ -207,6 +238,10 @@ describe('the feedback and assist routes', () => {
 
     it('offers an admin the approval queue', async () => {
       const harness = await navigateAs('Admin', '/');
+      TestBed.inject(HttpTestingController)
+        .expectOne((request) => request.url.endsWith('/api/events'))
+        .flush(emptyShowcase());
+      harness.detectChanges();
       const element = harness.routeNativeElement!;
 
       expect(element.querySelector('a[href="/admin/approvals"]')).not.toBeNull();

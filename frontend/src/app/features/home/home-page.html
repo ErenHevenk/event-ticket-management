@@ -1,4 +1,6 @@
 <section class="home">
+  <app-cover-showcase />
+
   <header class="home__head">
     @if (signedIn()) {
       <h1>{{ i18n.t('home.welcome', { name: name() }) }}</h1>

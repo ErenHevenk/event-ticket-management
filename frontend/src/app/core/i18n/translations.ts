@@ -270,6 +270,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.welcomeAnonymous': 'What is on',
     'home.browseOrSignIn': 'Browse what is coming up. To buy a ticket or see your own,',
 
+    'coverShowcase.region': 'Upcoming events',
+    'coverShowcase.previous': 'Previous',
+    'coverShowcase.next': 'Next',
+    'coverShowcase.goTo': 'Show {title}',
+
     'eventForm.backToMyEvents': '← My events',
     'eventForm.newEventTitle': 'New event',
     'eventForm.editEventTitle': 'Edit event',
@@ -1035,6 +1040,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.signedInAs': '{role} olarak giriş yaptın',
     'home.welcomeAnonymous': 'Neler var',
     'home.browseOrSignIn': 'Yaklaşan etkinliklere göz at. Bilet almak ya da kendi biletlerini görmek için',
+
+    'coverShowcase.region': 'Yaklaşan etkinlikler',
+    'coverShowcase.previous': 'Önceki',
+    'coverShowcase.next': 'Sonraki',
+    'coverShowcase.goTo': '{title} etkinliğini göster',
 
     'eventForm.backToMyEvents': '← Etkinliklerim',
     'eventForm.newEventTitle': 'Yeni etkinlik',
@@ -1803,6 +1813,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.signedInAs': 'Angemeldet als {role}',
     'home.welcomeAnonymous': 'Was ansteht',
     'home.browseOrSignIn': 'Sehen Sie sich an, was kommt. Zum Kaufen oder für Ihre eigenen Tickets',
+
+    'coverShowcase.region': 'Kommende Veranstaltungen',
+    'coverShowcase.previous': 'Zurück',
+    'coverShowcase.next': 'Weiter',
+    'coverShowcase.goTo': '{title} zeigen',
 
     'eventForm.backToMyEvents': '← Meine Veranstaltungen',
     'eventForm.newEventTitle': 'Neue Veranstaltung',
@@ -2597,6 +2612,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.welcomeAnonymous': 'Что предстоит',
     'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
 
+    'coverShowcase.region': 'Предстоящие события',
+    'coverShowcase.previous': 'Назад',
+    'coverShowcase.next': 'Далее',
+    'coverShowcase.goTo': 'Показать {title}',
+
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
     'eventForm.editEventTitle': 'Редактировать мероприятие',
@@ -3373,6 +3393,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.signedInAs': 'Accesso effettuato come {role}',
     'home.welcomeAnonymous': 'Cosa c’è in programma',
     'home.browseOrSignIn': 'Guarda i prossimi eventi. Per comprare un biglietto o vedere i tuoi,',
+
+    'coverShowcase.region': 'Prossimi eventi',
+    'coverShowcase.previous': 'Precedente',
+    'coverShowcase.next': 'Successivo',
+    'coverShowcase.goTo': 'Mostra {title}',
 
     'eventForm.backToMyEvents': '← I miei eventi',
     'eventForm.newEventTitle': 'Nuovo evento',
@@ -4153,6 +4178,11 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'home.signedInAs': 'Connecté en tant que {role}',
     'home.welcomeAnonymous': 'Ce qui arrive',
     'home.browseOrSignIn': 'Découvrez les prochains événements. Pour acheter un billet ou voir les vôtres,',
+
+    'coverShowcase.region': 'Événements à venir',
+    'coverShowcase.previous': 'Précédent',
+    'coverShowcase.next': 'Suivant',
+    'coverShowcase.goTo': 'Afficher {title}',
 
     'eventForm.backToMyEvents': '← Mes événements',
     'eventForm.newEventTitle': 'Nouvel événement',

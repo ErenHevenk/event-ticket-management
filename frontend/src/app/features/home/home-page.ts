@@ -3,9 +3,13 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { destinationsFor } from '../../core/navigation/navigation';
 import { TranslationService } from '../../core/i18n/translation.service';
+import { CoverShowcase } from './cover-showcase/cover-showcase';
 
 /**
  * Where a visitor lands, and what they can do from here.
+ *
+ * The rotating cover showcase (#197) sits at the top. Emir's front-door rebuild (#196) will
+ * reshape the rest of this page; the selector `app-cover-showcase` is the join.
  *
  * The root used to redirect straight to the event list. That is the right screen for a
  * participant browsing, and the wrong one for staff at a door - they arrived at a list of
@@ -20,7 +24,7 @@ import { TranslationService } from '../../core/i18n/translation.service';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, CoverShowcase],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })

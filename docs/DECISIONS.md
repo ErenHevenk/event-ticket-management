@@ -2668,6 +2668,34 @@ ways cannot be up simultaneously on the same port, which is a feature: a request
 unexpected process is a confusing half hour. Loopback binding matches the reasoning already
 applied to PostgreSQL.
 
+## ADR-0402 - The front-door showcase is the eight soonest published upcoming events
+
+**Status:** accepted
+
+`app-cover-showcase` (#197) asks `GET /api/events?timeframe=Upcoming&status=Published&pageSize=8`.
+The list is already ordered by `StartDate`, then `Id`, so the covers are "what is next", not
+"what was created last".
+
+**Why not newest.** A shop window that leads with an event six months out because it was typed
+in this morning, while tonight's concert sits on slide seven, is advertising the catalogue
+order rather than the night. Soonest is the order the list already made.
+
+**Why published.** Drafts and pending submissions are already off the public list (Rule 1).
+Cancelled is a different status; asking for `Published` keeps a cancelled row out of the
+window even if it has not ended yet.
+
+**Why eight.** Enough to rotate, small enough that the query is the cap rather than a
+hundred-row download filtered in the browser. The endpoint already pages.
+
+**Why the component loads the list itself.** Emir's front door (#196) drops `<app-cover-showcase />`
+in. An `events` input would block that page on whoever is composing the parent; a self-contained
+query does not. Intern 2's `coverImageUrl` (#195) is preferred when present, and `imageUrl` is
+the photograph until then.
+
+**Zero and one.** Zero published upcoming events is the seed state: render nothing, not a
+hollow frame. One event is a still cover with no controls and no timer — rotating it against
+itself is a carousel that has already failed.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted
