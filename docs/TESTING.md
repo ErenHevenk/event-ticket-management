@@ -600,6 +600,33 @@ Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on
 not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
 or restore from a copy.
 
+### The six dictionaries are checked against each other
+
+ADR-0023 split `translations.ts` into one file per language and keeps them in step **by hand**.
+`dictionaries-agree.spec.ts` is the net under that: for each of the five non-English languages
+it reports, **by name**, any key English has and it does not, any key it has and English does
+not, and any value that is blank.
+
+The reason it exists is that the failure it catches is invisible. `t()` falls back to English
+and then to the key itself, so a language that has quietly lost a string renders an English
+sentence on a translated page, or a raw `some.key.name`, and **nothing goes red**. Deleting one
+Turkish key during the review of #183 left the suite at **688 of 688 passing**.
+
+It deliberately does **not** check that a translation differs from English. `CVV`, `Email` and
+proper nouns legitimately coincide, so a global rule there would cry wolf; a feature that wants
+that guarantee writes it for its own keys, as the event form does for its photograph fields.
+
+**Mutations tried**, each reverted afterwards, and each killing exactly one of the sixteen
+assertions while the other four languages stayed green:
+
+- `'cart.total'` deleted from `translations.tr.ts` — the same deletion that left 688/688 green
+  before this file existed. Now: `tr is missing 1 key(s): expected [ 'cart.total' ] to deeply
+  equal []`.
+- `'cart.totalX'` added to `translations.de.ts` only — `de has 1 key(s) English does not:
+  expected [ 'cart.totalX' ]`. This is the shape a typo in one file takes.
+- `'cart.total'` set to `''` in `translations.fr.ts` — `fr has 1 blank value(s)`. A blank is
+  worse than a missing key: `t()` finds it and the screen renders nothing at all.
+
 ## A vocabulary shared by two sides needs a guard on each
 
 `AttendeeDistributionAggregator`'s nationality list and the frontend's `dashboard.slice.*`
