@@ -1,6 +1,5 @@
 /** Mirrors CityDto - one of the 81 provinces (ADR-0210). */
 export interface City {
-  /** The official 1-81 numbering, and the order the API returns them in. */
   /**
    * The row number of the Ministry's alphabetical list, and the order the API answers in.
    *
