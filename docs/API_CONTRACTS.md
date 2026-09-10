@@ -912,7 +912,7 @@ something they have already given (#155). Two limits on that, both deliberate:
     "eventTitle": "Angular and .NET Meetup",
     "eventStartDate": "2026-10-01T09:00:00+00:00",
     "eventCategory": "Software",
-    "eventImageUrl": null,
+    "eventCoverImageUrl": "https://cdn.example.com/events/cover.jpg",
     "venueName": "Main Auditorium",
     "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
     "venueCity": "Istanbul",
@@ -937,12 +937,12 @@ lookup. `venueName`/`venueAddress`/`venueCity` are where to go - added so the ti
 does not send someone looking up the venue on a second screen while holding this one. Note for
 anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
-only when the address does not already end with it. `eventImageUrl` is the organizer's own
-photo for the event, bound to `Event.CoverImageUrl` since the event grew a second photograph
-(ADR-0212). **It is no longer ever null**, because both photographs are now required, so the
-fallback to a still from the category's own reveal clip no longer has a case that reaches it.
-Which of the two photographs a ticket ought to show is #198 - this field was pointed at the
-cover to keep compiling and nothing more.
+only when the address does not already end with it. `eventCoverImageUrl` is the event's cover -
+the wide banner, not the poster (#198, ADR-0309's addendum): the ticket stub's photo panel is a
+fixed wide/short rectangle built to be recognised at a glance, and the poster's portrait artwork
+would crop to a thin sliver of itself in a strip that shape. Read live from `Event.CoverImageUrl`,
+not snapshotted, so an organizer correcting a wrong cover fixes every outstanding ticket for that
+event at once. **Never null** - both of an event's photographs are required (ADR-0212).
 
 `attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
 ticket issued before attendee details existed, or a promoted waitlist entry, still answers

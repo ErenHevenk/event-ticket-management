@@ -5,7 +5,6 @@ import { formatTry } from '../../../core/i18n/format-try';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketDetails } from '../ticket.models';
-import { posterFor } from './ticket-detail-page.poster';
 import { TicketIntro } from './ticket-intro/ticket-intro';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
@@ -82,13 +81,19 @@ export class TicketDetailPage {
   }
 
   /**
-   * The event's own photo, when the organizer uploaded one - this is what makes one ticket
-   * look like Athena's concert and another like a different show entirely, rather than every
-   * event in a category sharing one generic picture. Falls back to a still from the category's
-   * own reveal clip (ticket-detail-page.poster.ts) only when the event has no photo of its own.
+   * The event's own cover photo - this is what makes one ticket look like Athena's concert and
+   * another like a different show entirely, rather than every event in a category sharing one
+   * generic picture. Named `coverImage`, not `poster`: an event now carries two photographs
+   * (#198, ADR-0212), and this panel wants the wide one - a fixed wide/short rectangle built to
+   * be recognised at a glance (ADR-0309), which the poster's portrait artwork would only crop
+   * into a thin sliver of.
+   *
+   * No fallback to a category still any more (`ticket-detail-page.poster.ts`, since removed):
+   * both of an event's photographs are required now, so `eventCoverImageUrl` is never null and
+   * that branch could never run.
    */
-  protected poster(ticket: TicketDetails): string | null {
-    return ticket.eventImageUrl ?? posterFor({ name: ticket.eventCategory, slug: ticket.eventCategorySlug });
+  protected coverImage(ticket: TicketDetails): string {
+    return ticket.eventCoverImageUrl;
   }
 
   protected requestCancel(): void {

@@ -160,9 +160,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.StartDate,
                 @event.Category!.Name,
                 @event.Category!.Slug,
-                // Smallest change that keeps this compiling after the rename. Which of the two
-                // photographs belongs on a ticket is Intern 3's call (#198), not this pull
-                // request's - so it stays bound to what it read before, now called the cover.
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
                 @event.CoverImageUrl,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
