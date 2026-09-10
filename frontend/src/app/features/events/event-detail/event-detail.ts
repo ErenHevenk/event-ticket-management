@@ -107,6 +107,14 @@ export class EventDetail {
           this.loading.set(true);
           this.notFound.set(false);
           this.failed.set(false);
+
+          // The component outlives the event: the router reuses it across /events/:id, which
+          // is what the stream below is shaped for. A photograph that failed on the last one
+          // says nothing about this one, and remembering it would hide a perfectly good
+          // banner behind the class the stylesheet keys on - indistinguishable, to the
+          // reader, from an event that has no picture at all.
+          this.coverFailed.set(false);
+          this.posterFailed.set(false);
         }),
         // The failure is caught inside the switchMap rather than in the subscriber: an
         // error reaching the outer stream would end it, and navigating from a missing event

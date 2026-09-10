@@ -88,6 +88,46 @@ describe('EventDetail', () => {
     fixture.detectChanges();
   }
 
+  /**
+   * A second event through the same component instance. The router reuses `EventDetail`
+   * across `/events/:id` - `toObservable(this.id)` exists precisely so a 404 does not kill
+   * the stream - so anything remembered from the previous event is still remembered here.
+   */
+  function loadAnother(id: string, overrides: Record<string, unknown> = {}): void {
+    fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+
+    http.expectOne(`${base}/${id}`).flush({
+      id,
+      title: 'Ankara Jazz Night',
+      description: 'A different event entirely.',
+      coverImageUrl: 'https://cdn.example.com/events/other-cover.jpg',
+      posterImageUrl: 'https://cdn.example.com/events/other-poster.jpg',
+      organizerId: 'user-1',
+      organizerName: 'Olivia Organizer',
+      categoryId: 'category-1',
+      categoryName: 'Cinema',
+      categorySlug: 'cinema',
+      venueId: 'venue-1',
+      venueName: 'Main Auditorium',
+      venueAddress: 'Teknopark Istanbul',
+      venueCapacity: 250,
+      startDate: '2026-10-15T10:00:00Z',
+      endDate: '2026-10-15T14:00:00Z',
+      registrationStartDate: '2026-09-15T00:00:00Z',
+      registrationEndDate: '2026-10-15T10:00:00Z',
+      capacity: 100,
+      price: 250,
+      status: 'Published',
+      rejectionReason: null,
+      requiredAttendeeFields: ['FirstName', 'Surname'],
+      createdDate: '2026-09-01T00:00:00Z',
+      ...overrides,
+    });
+
+    fixture.detectChanges();
+  }
+
   function text(): string {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
@@ -422,6 +462,43 @@ describe('EventDetail', () => {
       fixture.detectChanges();
 
       expect(element('.detail__card .detail__cover-image--gone')).not.toBeNull();
+    });
+
+    /**
+     * The component outlives the event (#205 review). A photograph that failed on one event
+     * must not be remembered on the next one: the `--gone` class is what the stylesheet
+     * hides the figure by, so carrying it over hides a perfectly good banner and the reader
+     * has no way to tell it apart from an event that simply has no picture.
+     *
+     * The reset belongs beside `loading`/`notFound`/`failed`, which the same `tap` already
+     * clears for exactly this reason.
+     */
+    it('forgets a failed cover when a different event is opened', () => {
+      load();
+      element<HTMLImageElement>('.detail__cover-image')!.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(element('.detail__cover-image--gone')).not.toBeNull();
+
+      loadAnother('event-2');
+
+      expect(element('.detail__cover-image--gone')).toBeNull();
+      expect(element<HTMLImageElement>('.detail__cover-image')!.getAttribute('src')).toBe(
+        'https://cdn.example.com/events/other-cover.jpg',
+      );
+    });
+
+    it('forgets a failed poster the same way', () => {
+      load();
+      element<HTMLImageElement>('.detail__poster-image')!.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(element('.detail__poster-image--gone')).not.toBeNull();
+
+      loadAnother('event-2');
+
+      expect(element('.detail__poster-image--gone')).toBeNull();
+      expect(element<HTMLImageElement>('.detail__poster-image')!.getAttribute('src')).toBe(
+        'https://cdn.example.com/events/other-poster.jpg',
+      );
     });
 
     /**
