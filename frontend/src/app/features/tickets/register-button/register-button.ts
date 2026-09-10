@@ -10,10 +10,11 @@ import { TicketApiService } from '../ticket-api.service';
 import { WaitlistApiService } from '../waitlist-api.service';
 import { WaitlistEntry } from '../waitlist.models';
 
-// Written by the backend to already be shown to a participant as-is (docs/API_CONTRACTS.md) -
-// never translated here, and kept byte-identical to what the API actually sends so the string
-// match in `isFullyBooked` below keeps working.
-const FULLY_BOOKED_DETAIL = 'This event is fully booked.';
+// TicketErrorCodes.FullyBooked on the backend. A stable identifier rather than the sentence
+// itself (#186) - `isFullyBooked` below used to string-match "This event is fully booked."
+// byte for byte, which meant rewording that message would have silently stopped the waitlist
+// offer from appearing.
+const FULLY_BOOKED_CODE = 'FULLY_BOOKED';
 const MAX_ATTENDEES_PER_REQUEST = 10; // ADR-0306's cap - the server is the last word, this is only to stop an obviously doomed request.
 
 /**
@@ -223,9 +224,10 @@ export class RegisterButton {
 /**
  * The 409 reasons ("fully booked", "already registered", "registration is not open", the
  * personal cap) are written by the backend to already be shown to a participant as-is - see
- * docs/API_CONTRACTS.md - and are passed through untranslated for the same reason
- * `FULLY_BOOKED_DETAIL` above is: the frontend has no way to translate text it did not write.
- * Everything else gets a translated, generic message instead of a raw HTTP error.
+ * docs/API_CONTRACTS.md - and are passed through untranslated: the frontend has no way to
+ * translate text it did not write. Everything else gets a translated, generic message instead
+ * of a raw HTTP error. Separate from `isFullyBooked` below, which decides on the error code
+ * rather than reading this sentence.
  */
 function describeRegistrationError(error: unknown, i18n: TranslationService): string {
   if (error instanceof HttpErrorResponse) {
@@ -246,8 +248,8 @@ function describeRegistrationError(error: unknown, i18n: TranslationService): st
 
 function isFullyBooked(error: unknown): boolean {
   if (error instanceof HttpErrorResponse && error.status === 409) {
-    const detail = (error.error as { detail?: string } | null)?.detail;
-    return detail === FULLY_BOOKED_DETAIL;
+    const errorCode = (error.error as { errorCode?: string } | null)?.errorCode;
+    return errorCode === FULLY_BOOKED_CODE;
   }
 
   return false;

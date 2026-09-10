@@ -65,7 +65,8 @@ internal static class TicketRegistrar
         if (!EventRules.IsRegistrationOpen(@event, now))
         {
             throw RegistrationConflicts.ForEvent(
-                @event.Id, "Registration is not open for this event.");
+                @event.Id, "Registration is not open for this event.",
+                TicketErrorCodes.RegistrationNotOpen);
         }
 
         var deferredFields = @event.RequiredFields
@@ -113,13 +114,14 @@ internal static class TicketRegistrar
         {
             var availableSeats = @event.Capacity - occupiedSeats;
 
-            // register-button.ts string-matches this exact message (FULLY_BOOKED_DETAIL) to
-            // decide whether to offer the waitlist - reword it and the offer silently stops
-            // appearing. The shortfall case below is new and carries its own code instead,
-            // since "fully booked" would be misleading when three of five seats exist.
+            // register-button.ts used to string-match this exact message to decide whether to
+            // offer the waitlist - it now keys on FullyBooked instead (#186), so the message
+            // itself is free to reword. The shortfall case below carries its own code for the
+            // same reason "fully booked" would be misleading when three of five seats exist.
             if (availableSeats <= 0)
             {
-                throw RegistrationConflicts.ForEvent(@event.Id, "This event is fully booked.");
+                throw RegistrationConflicts.ForEvent(
+                    @event.Id, "This event is fully booked.", TicketErrorCodes.FullyBooked);
             }
 
             throw RegistrationConflicts.ForEvent(
