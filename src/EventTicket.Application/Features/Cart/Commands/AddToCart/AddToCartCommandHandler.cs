@@ -2,6 +2,7 @@ using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Cart.Dtos;
 using EventTicket.Application.Features.Cart.Queries.GetMyCart;
+using EventTicket.Application.Features.Tickets;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Rules;
 using MediatR;
@@ -30,7 +31,13 @@ public sealed class AddToCartCommandHandler(
         // guarantees.
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            // The same refusal registration, checkout and the waitlist all give, through the
+            // same helper (#188, #191): a code a translated screen can key on, and the event it
+            // was about. The sentence is unchanged - a caller ignoring errorCode reads today's
+            // answer.
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.",
+                TicketErrorCodes.RegistrationNotOpen);
         }
 
         var existing = await context.CartItems
@@ -57,9 +64,18 @@ public sealed class AddToCartCommandHandler(
             // find out at the till.
             if (!CartRules.IsQuantityInRange(combined))
             {
+                // Coded, and carrying what the line already holds, for the same reason the
+                // refusal above is: `add-to-cart-button` printed this sentence straight at a
+                // participant reading a Turkish page (#191). The number travels with it so the
+                // translated wording can say as much as the English one does rather than less.
                 throw new ConflictException(
                     $"A cart line holds at most {CartRules.MaxQuantityPerLine} tickets, and this "
-                    + $"one already holds {existing.Quantity}.");
+                    + $"one already holds {existing.Quantity}.",
+                    CartErrorCodes.LineQuantityExceeded,
+                    new Dictionary<string, object?>
+                    {
+                        [CartErrorCodes.LineQuantityKey] = existing.Quantity,
+                    });
             }
 
             existing.Quantity = combined;

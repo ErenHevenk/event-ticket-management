@@ -185,9 +185,13 @@ const ru: Dictionary = {
     'cart.addedToCart': 'Добавлено в корзину.',
     'cart.goToCart': 'Перейти в корзину',
     'cart.addFailed': 'Не удалось добавить в корзину.',
+    'cart.error.registrationClosed': 'Регистрация на это событие больше не открыта.',
+    'cart.error.lineQuantity':
+      'В одной строке корзины не больше {max} билетов, а в этой уже {held}.',
     'cart.decreaseToAdd': 'На один билет меньше',
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
+    'cart.signInToBuy': 'Войдите, чтобы купить',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',

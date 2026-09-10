@@ -186,9 +186,13 @@ const it: Dictionary = {
     'cart.addedToCart': 'Aggiunto al carrello.',
     'cart.goToCart': 'Vai al carrello',
     'cart.addFailed': 'Non è stato possibile aggiungerlo al carrello.',
+    'cart.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni.',
+    'cart.error.lineQuantity':
+      'Una riga del carrello contiene al massimo {max} biglietti e questa ne contiene già {held}.',
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
+    'cart.signInToBuy': 'Accedi per acquistare',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',

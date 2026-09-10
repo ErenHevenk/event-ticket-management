@@ -16,8 +16,19 @@ public sealed record TicketDetailsDto(
     /// </summary>
     string? EventCategorySlug,
 
-    /// <summary>The organizer's own photo for this event, or null if none was uploaded.</summary>
-    string? EventImageUrl,
+    /// <summary>
+    /// The event's cover - the wide banner, not the poster (#198). The ticket stub's photo
+    /// panel is a fixed wide/short rectangle (<c>aspect-ratio: 2.7</c> on <c>.stub</c>,
+    /// <c>background-size: cover</c> on the photo itself) built to be recognised at a glance,
+    /// the same reasoning ADR-0309 gave for putting a photo there at all - the poster's
+    /// portrait artwork, cropped into a strip that wide, would show a thin vertical sliver of
+    /// itself rather than the picture an organizer chose. Read live from
+    /// <c>Event.CoverImageUrl</c>, not snapshotted - ADR-0309's reasoning for that (an organizer
+    /// correcting a wrong photo should fix every ticket for that event at once) is unaffected by
+    /// there now being two photographs instead of one. Never null: both of an event's
+    /// photographs are required (ADR-0212).
+    /// </summary>
+    string EventCoverImageUrl,
 
     /// <summary>Where to go. The name is what people navigate by; the address is what they paste into a map.</summary>
     string VenueName,
