@@ -1,5 +1,5 @@
 .detail {
-  max-width: 45rem;
+  max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
@@ -55,4 +55,104 @@
   .detail__facts dd {
     margin-bottom: 0.5rem;
   }
+}
+
+/* --- the two photographs (ADR-0212) --------------------------------------- */
+
+/*
+  The card loses its own padding at the top so the cover can run edge to edge. A banner with
+  a gutter around it reads as an illustration inside the page; without one it reads as the
+  page's own header, which is what it is.
+*/
+.detail__card {
+  padding-top: 0;
+  overflow: hidden;
+}
+
+/*
+  The padding comes back when there is no cover to run edge to edge. Without this the title
+  sits 1px from the card's border - measured, not guessed: the screenshot looked fine because
+  the h1's line box leaves a gap the element itself does not have.
+*/
+.detail__card:has(.detail__cover-image--gone) {
+  padding-top: 1.25rem;
+}
+
+/* 1.25rem is .card's own padding in styles.scss; there is no token for it to borrow. */
+.detail__cover {
+  margin: 0 -1.25rem 1.25rem;
+}
+
+.detail__cover-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 6;
+  object-fit: cover;
+}
+
+/*
+  A dead link leaves nothing rather than the browser's broken-picture glyph. display:none on
+  the image alone would collapse the figure, so the whole frame goes with it - otherwise the
+  page keeps a banner-shaped hole where a banner used to be.
+*/
+.detail__cover-image--gone,
+.detail__poster-image--gone {
+  display: none;
+}
+
+.detail__cover:has(.detail__cover-image--gone),
+.detail__poster:has(.detail__poster-image--gone) {
+  display: none;
+}
+
+/*
+  The description beside the poster. The poster column is fixed rather than fractional: a
+  2:3 image that grows with the viewport ends up taller than the text it sits beside, and
+  the point of the pair is that they read together.
+*/
+.detail__body {
+  display: grid;
+  grid-template-columns: 1fr 16rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.detail__poster {
+  margin: 0;
+}
+
+.detail__poster-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+/*
+  Stacked below this, and the poster goes first: on a phone the picture is what tells you
+  what the event is, and burying it under a fact list means scrolling past the answer.
+*/
+@media (max-width: 48rem) {
+  .detail__body {
+    grid-template-columns: 1fr;
+  }
+
+  /*
+    A taller crop on a phone. 16:6 across 1280px is a banner; across 390px it is a 125px
+    strip too shallow to show what is in it, which is the one thing a cover is for.
+  */
+  .detail__cover-image {
+    aspect-ratio: 16 / 9;
+  }
+
+  .detail__poster {
+    order: -1;
+    max-width: 16rem;
+    margin-inline: auto;
+  }
+}
+
+.detail__comments {
+  margin-top: 1.5rem;
 }

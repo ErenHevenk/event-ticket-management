@@ -320,4 +320,124 @@ describe('EventDetail', () => {
       expect(cartButton()).toBeNull();
     });
   });
+  /**
+   * The re-layout (ADR-0212, #195). A rearrangement, not a rewrite of what the page can do,
+   * so the first test here is the inventory: every action the page offered before the cover
+   * and the poster arrived is still on it afterwards.
+   *
+   * jsdom has no layout engine, so nothing here can say the two columns sit side by side or
+   * that they stack on a narrow screen. That was checked in a browser and said so in the pull
+   * request. What a spec *can* pin is that both photographs are drawn from the right fields,
+   * that they are in the right halves of the page, and that nothing was dropped on the way.
+   */
+  describe('the page rebuilt around the two photographs', () => {
+    function signInAsParticipant(): void {
+      TestBed.inject(AuthService).setAccessToken(
+        'header.' +
+          btoa(
+            JSON.stringify({
+              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000001',
+              name: 'Pat Participant',
+              email: 'pat@eventticket.local',
+              role: 'Participant',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ) +
+          '.signature',
+      );
+    }
+
+    function element<T extends Element>(selector: string): T | null {
+      return (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
+    }
+
+    it('still offers everything it offered before', () => {
+      signInAsParticipant();
+      load();
+      http.expectOne({ method: 'GET', url: favouritesUrl }).flush([]);
+      fixture.detectChanges();
+
+      // The inventory, taken from the template before it was rearranged.
+      expect(element('a[href="/events"]')).not.toBeNull();
+      expect(element('h1')?.textContent).toContain('Istanbul Angular Summit');
+      expect(element('app-event-status-badge')).not.toBeNull();
+      expect(element('app-favourite-button')).not.toBeNull();
+      expect(element('app-add-to-cart-button')).not.toBeNull();
+      expect(text()).toContain('Cinema · organised by Olivia Organizer');
+      expect(text()).toContain('A day of talks.');
+      expect(text()).toContain('Main Auditorium');
+      expect(element('.detail__facts')?.querySelectorAll('dt').length).toBe(6);
+    });
+
+    it('draws the cover across the top and the poster beside the description', () => {
+      load();
+
+      const cover = element<HTMLImageElement>('.detail__cover-image')!;
+      const poster = element<HTMLImageElement>('.detail__poster-image')!;
+
+      expect(cover.getAttribute('src')).toBe('https://cdn.example.com/events/cover.jpg');
+      expect(poster.getAttribute('src')).toBe('https://cdn.example.com/events/poster.jpg');
+
+      // The poster belongs to the description's half of the page; the cover is above it.
+      expect(element('.detail__body')!.contains(poster)).toBe(true);
+      expect(element('.detail__body')!.contains(cover)).toBe(false);
+      expect(element('.detail__story')!.contains(poster)).toBe(false);
+    });
+
+    it('does not draw the cover in both places', () => {
+      load();
+
+      expect(element<HTMLImageElement>('.detail__cover-image')!.getAttribute('src')).not.toBe(
+        element<HTMLImageElement>('.detail__poster-image')!.getAttribute('src'),
+      );
+    });
+
+    it('takes a photograph away rather than leaving a broken one', () => {
+      load();
+
+      element<HTMLImageElement>('.detail__cover-image')!.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      expect(element('.detail__cover-image--gone')).not.toBeNull();
+
+      // Only that one. The poster, the title and the facts are untouched.
+      expect(element('.detail__poster-image--gone')).toBeNull();
+      expect(element('.detail__poster-image')).not.toBeNull();
+      expect(element('h1')).not.toBeNull();
+      expect(element('.detail__facts')).not.toBeNull();
+    });
+
+    /**
+     * The card gives its top padding up so the cover can run edge to edge, which leaves the
+     * title against the border on the one page that has no cover to show. jsdom cannot say
+     * how far apart they are, but it can say the marker the stylesheet keys on is there -
+     * measured in a browser as 1px before and 20px after.
+     */
+    it('marks the card so it can take its padding back when the cover is gone', () => {
+      load();
+
+      expect(element('.detail__card .detail__cover-image--gone')).toBeNull();
+
+      element<HTMLImageElement>('.detail__cover-image')!.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      expect(element('.detail__card .detail__cover-image--gone')).not.toBeNull();
+    });
+
+    /**
+     * @ErenHevenk is building the comments as <app-event-feedback-section [eventId]>. The
+     * slot is here and empty on purpose, so dropping the component in is one line rather than
+     * a second argument about where it should go.
+     */
+    it('leaves an empty slot for the comments, below the event itself', () => {
+      load();
+
+      const slot = element('[data-comments-slot]');
+      expect(slot).not.toBeNull();
+      expect(slot!.children.length).toBe(0);
+
+      const card = element('.detail__card')!;
+      expect(card.compareDocumentPosition(slot!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
 });

@@ -55,6 +55,17 @@ export class EventDetail {
   protected readonly failed = signal(false);
 
   /**
+   * A photograph whose address does not resolve. Both are required, so neither is ever
+   * missing - but a URL that was right when it was typed can stop answering, and an img whose
+   * source fails leaves the browser's broken-picture glyph in a slot sized for a banner.
+   * Hidden rather than replaced: on the page itself there is nothing useful to say to a
+   * participant about somebody else's dead link, and the event reads perfectly well without
+   * it. The organizer is told, on the form, where they can do something about it.
+   */
+  protected readonly coverFailed = signal(false);
+  protected readonly posterFailed = signal(false);
+
+  /**
    * Whether to offer the edit link. The API decides for real; this only decides whether a
    * button is worth drawing, so a viewer is not sent to a screen that will refuse them.
    */
