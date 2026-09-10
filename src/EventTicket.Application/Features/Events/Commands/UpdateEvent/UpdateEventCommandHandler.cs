@@ -113,7 +113,8 @@ public sealed class UpdateEventCommandHandler(
         @event.CategoryId = request.CategoryId;
         @event.Title = request.Title.Trim();
         @event.Description = Cleaned(request.Description);
-        @event.ImageUrl = Cleaned(request.ImageUrl);
+        @event.CoverImageUrl = Trimmed(request.CoverImageUrl);
+        @event.PosterImageUrl = Trimmed(request.PosterImageUrl);
         @event.StartDate = request.StartDate;
         @event.EndDate = request.EndDate;
         @event.RegistrationStartDate = request.RegistrationStartDate;
@@ -155,4 +156,12 @@ public sealed class UpdateEventCommandHandler(
 
     private static string? Cleaned(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>
+    /// The required counterpart of <see cref="Cleaned"/>. Cleaned turns a blank into null,
+    /// which is right for an optional field and wrong for a required one - the validator has
+    /// already refused a blank photograph with a 400, so there is nothing here to turn into
+    /// null and the column stays NOT NULL (ADR-0212).
+    /// </summary>
+    private static string Trimmed(string value) => value.Trim();
 }

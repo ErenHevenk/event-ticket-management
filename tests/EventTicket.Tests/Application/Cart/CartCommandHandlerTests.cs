@@ -446,6 +446,8 @@ public class CartCommandHandlerTests
                 VenueId = venueId,
                 CategoryId = categoryId,
                 Title = title,
+                CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+                PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
                 Price = price,
                 Capacity = 100,
                 Status = eventStatus,

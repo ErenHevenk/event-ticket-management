@@ -18,7 +18,18 @@ public sealed class UpdateEventCommandValidator : AbstractValidator<UpdateEventC
         RuleFor(command => command.Description)
             .MaximumLength(EventRules.MaxDescriptionLength);
 
-        RuleFor(command => command.ImageUrl)
+        // Both photographs are required (ADR-0212). NotEmpty rather than a length rule alone:
+        // an update that blanks one is a 400, not a silent null, and the two are separate rules
+        // so a 400 names the photograph that is missing rather than "an image".
+        //
+        // NotEmpty treats a whitespace-only string as empty, so "   " is refused here and never
+        // reaches the handler's Trimmed() - see the whitespace tests beside the empty ones.
+        RuleFor(command => command.CoverImageUrl)
+            .NotEmpty()
+            .MaximumLength(EventRules.MaxImageUrlLength);
+
+        RuleFor(command => command.PosterImageUrl)
+            .NotEmpty()
             .MaximumLength(EventRules.MaxImageUrlLength);
 
         RuleFor(command => command.Capacity)

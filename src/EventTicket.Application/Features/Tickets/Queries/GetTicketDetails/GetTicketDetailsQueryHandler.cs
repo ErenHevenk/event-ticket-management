@@ -29,7 +29,8 @@ public sealed class GetTicketDetailsQueryHandler(
                 EventStartDate = ticket.Event!.StartDate,
                 EventCategory = ticket.Event!.Category!.Name,
                 EventCategorySlug = ticket.Event!.Category!.Slug,
-                EventImageUrl = ticket.Event!.ImageUrl,
+                // Same as above: the field keeps its name, only its source is renamed (#198).
+                EventImageUrl = ticket.Event!.CoverImageUrl,
                 VenueName = ticket.Event!.Venue!.Name,
                 VenueAddress = ticket.Event!.Venue!.Address,
                 VenueCity = ticket.Event!.Venue!.City,

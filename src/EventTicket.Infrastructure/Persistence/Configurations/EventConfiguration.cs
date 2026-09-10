@@ -18,8 +18,16 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(e => e.Description)
             .HasMaxLength(8000);
 
-        builder.Property(e => e.ImageUrl)
-            .HasMaxLength(1000);
+        // Both photographs are required (ADR-0212). The column is NOT NULL, so a row without
+        // one cannot exist - which is the point: a card with nothing to show is a hole in the
+        // catalogue, and the cheapest moment to say so is before the table fills up.
+        builder.Property(e => e.CoverImageUrl)
+            .IsRequired()
+            .HasMaxLength(EventRules.MaxImageUrlLength);
+
+        builder.Property(e => e.PosterImageUrl)
+            .IsRequired()
+            .HasMaxLength(EventRules.MaxImageUrlLength);
 
         builder.Property(e => e.Status)
             .IsRequired()

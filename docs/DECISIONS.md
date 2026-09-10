@@ -1644,6 +1644,104 @@ mistake with better intentions. Worth doing the moment somebody has the list; th
 ready for it, and `tools/provinces.mjs --check` would need its ordering assertion split in two
 (names alphabetical, codes unique) rather than rewritten.
 
+## ADR-0212 - An event carries two photographs, a cover and a poster, and both are required
+
+**Status:** accepted
+
+`Event.CoverImageUrl` and `Event.PosterImageUrl`, both `NOT NULL`, both `varchar(1000)`, both
+on the list shape and the detail shape. `Event.ImageUrl` is renamed to `CoverImageUrl`.
+
+Part of #194, where the photographs feature was decided. **That URLs are used rather than
+uploads was settled there and is not re-opened here** - this is about what the two photographs
+*are*.
+
+### They are two photographs, not one photograph at two sizes
+
+The cover is a wide banner across the top of the event page. The poster is portrait artwork
+beside the description. A ticketing site uses both because they do different jobs: the banner
+is the room the event is in, the poster is the thing you would put on a wall. One is not a
+crop of the other, and an organizer who has both has two different files.
+
+That is the whole reason there are two columns. If the poster were the cover at another size,
+this would be one column and a rendering decision.
+
+### Both are required
+
+An event with no photograph is a hole in the catalogue: a card with an empty rectangle, next
+to cards that have one. There is nothing to fall back to that is not either a placeholder
+nobody chose or a layout that changes shape per row.
+
+**The cost of deciding this now is zero, and it will never be zero again.** The events table
+holds four rows on the machine this was written on and none in a fresh setup, so `NOT NULL`
+here is a constraint on data that does not exist yet. The same decision next month is a
+backfill, and a backfill for a required photograph is either a person visiting every event or
+a placeholder written into a column that says it is the event's own picture.
+
+The migration refuses rather than guesses, and that shape is load-bearing - see below.
+
+### Rejected: one column plus a `type` discriminator
+
+`event_images (event_id, type, url)` generalizes to a third photograph, a gallery, an ordering.
+It also turns two scalar reads into a join on every list row and every card, makes "both are
+required" a rule no constraint can state (a row is present or it is not; a *pair* is not
+something `NOT NULL` can express), and buys flexibility for a feature nobody has asked for.
+`event_required_fields` is the one table in this model with that shape, and it is that shape
+because the set is genuinely open-ended. Two named photographs are not.
+
+### Rejected: a nullable poster falling back to the cover
+
+The smaller change, and the one that quietly loses the decision. A poster that falls back to
+the cover means the two-column layout renders the same wide image twice, once squeezed into a
+portrait slot - which looks like a bug, is reported as one, and is actually the design. It also
+makes "both are required" untestable: every request is valid, so nothing tells an organizer
+they have not finished.
+
+Fallbacks are right where the missing thing is genuinely optional. This one is not.
+
+### What follows from "required" that is not obvious
+
+- **An update that blanks one is a `400`, not a silent null.** `NotEmpty` on both fields, on
+  `CreateEventCommandValidator` and `UpdateEventCommandValidator`. The rules are separate, so a
+  refusal names the photograph that is missing - "an image is required" on a form with two of
+  them makes the organizer guess.
+- **A whitespace-only URL is refused, not cleaned.** The handlers' `Cleaned()` turns a blank
+  into `null`, which is right for an optional field and impossible for a required one.
+  Measured, not assumed: FluentValidation's `NotEmpty` treats a whitespace-only string as
+  empty, so a blank is refused at the validator and the handler's `Trimmed()` is never handed
+  one.
+- **Both are on the list shape as well as the detail shape.** They are scalar columns, so they
+  cost no join per row - the reason `requiredAttendeeFields` is kept off the list does not
+  apply. A card needs the cover; the poster rides along so the page the card opens does not
+  read the row a second time.
+- **A favourite is a card, so it gets the cover.** `FavouriteDto` keeps the field name it has;
+  renaming another intern's wire contract is their call, not a side effect of this rename.
+- **What a ticket shows is not decided here.** `TicketDetailsDto.EventImageUrl` is bound to the
+  cover so it keeps compiling, and nothing more - that is #198.
+
+### The migration refuses rather than guesses, and it is two migrations for that reason
+
+`dotnet ef migrations add` scaffolded this as `DROP image_url` + `ADD cover_image_url`, and
+filled `NOT NULL` with `defaultValue: ""`. Both are wrong in the way that only shows up on
+somebody else's database:
+
+- The drop-and-add is invisible where the column is empty and throws away every URL an
+  organizer typed where it is not. `RenameColumn` keeps the data.
+- `defaultValue: ""` is worse than failing. It satisfies the constraint while breaking the rule
+  the constraint exists to state, and what reaches the page is an `img` with an empty `src` -
+  a broken picture, on a database that reports itself healthy, with nothing to say who emptied
+  it.
+
+So `AddEventPhotographs` renames the cover and adds the poster nullable, and
+`RequireEventPhotographs` refuses if any row lacks either, naming the events, then sets
+`NOT NULL`. Same shape as ADR-0210's guard.
+
+**They are two migrations because one could never be satisfied.** A single migration that adds
+the poster column *and* demands a value in it asks for a value to be put somewhere that does
+not exist until the migration runs, inside a transaction its own failure rolls back - a
+refusal nobody can act on. Split, the refusal is actionable: the column is there, an `UPDATE`
+fills it, migrating again succeeds. On an empty events table both run straight through, which
+is the case #195 was written for.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
