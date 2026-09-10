@@ -932,7 +932,7 @@ in it.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or the exact string `"This event is fully booked."` with no code when zero seats remain - `register-button.ts` string-matches that one to offer the waitlist); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
 
 #### Every 409 about the event says which event
 
@@ -952,17 +952,22 @@ where there is one:
 Redundant for this endpoint - the caller put the id in the URL. It is here for **checkout**,
 which registers a cart of several events in one call: a cart line holds no seat (ADR-0020 §4),
 so any one of them can be refused between adding and paying, and without the id "Registration
-is not open for this event" identifies the reason and not the row. All four event-scoped
-refusals carry it: registration not open, fully booked, not enough seats, personal cap.
+is not open for this event" identifies the reason and not the row. All six event-scoped
+refusals carry it: registration not open, the event is not free, fully booked, not enough
+seats, personal cap, and a missing required attendee field.
 
 **The profile gate deliberately does not.** It is a fact about the caller rather than about any
 event - it is checked before the event row is even read - and in a multi-line purchase it
 refuses the whole thing, not one line. A client that sees a `409` with no `eventId` should treat
 it as applying to the request, not to a row.
 
-The two uncoded refusals still have no `errorCode`, only a message. That was left alone
-deliberately: adding codes is a separate decision from saying which event, and `"This event is
-fully booked."` is string-matched by `register-button.ts` today.
+**Every event-scoped refusal now carries a code** (`#186`): `REGISTRATION_NOT_OPEN` and
+`FULLY_BOOKED` joined the other three once the checkout screen (#110) made them ordinary rather
+than exotic - a cart line holds no seat, so an event closing or filling up between adding it and
+paying is the expected case, not the strange one, and a screen translating three of five 409s
+while passing the other two through in the server's English was the gap #83 was filed for.
+`register-button.ts` keys on `FULLY_BOOKED` now, not on the sentence - the messages are free to
+reword.
 
 ### `POST /api/checkout`
 

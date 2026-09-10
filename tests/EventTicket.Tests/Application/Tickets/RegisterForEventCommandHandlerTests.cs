@@ -337,11 +337,26 @@ public class RegisterForEventCommandHandlerTests
             () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Single(context.Tickets);
-
-        // register-button.ts reads this exact string to decide whether to offer the waitlist
-        // instead of a generic refusal - see FULLY_BOOKED_DETAIL. Nothing else ties the two
-        // together, so reword the message here and the Angular offer silently stops appearing.
         Assert.Equal("This event is fully booked.", exception.Message);
+
+        // register-button.ts reads this code (#186) to decide whether to offer the waitlist
+        // instead of a generic refusal - the message is free to reword without disturbing it.
+        Assert.Equal(TicketErrorCodes.FullyBooked, exception.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_outside_the_window_with_its_own_code()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("Registration is not open for this event.", exception.Message);
+        Assert.Equal(TicketErrorCodes.RegistrationNotOpen, exception.ErrorCode);
     }
 
     [Fact]
