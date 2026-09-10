@@ -374,6 +374,20 @@ public class CartCommandHandlerTests
     /// Two lines, two different selections, in one assertion: a reader that answered with the
     /// caller's first event's fields for every line, or with the whole vocabulary, passes a
     /// one-line version of this test.
+    ///
+    /// <para>
+    /// <b>The set, not the order, and that is not laziness.</b> The projection orders by
+    /// <c>required.Field</c>, and the two providers do not agree on what that means: the
+    /// in-memory provider compares the enum's numeric value, so it answers in vocabulary order,
+    /// while Npgsql orders the <c>varchar(30)</c> the member is stored as, so it answers
+    /// alphabetically. Verified against the running API rather than reasoned about -
+    /// <c>GET /api/cart</c> returns <c>[DateOfBirth, FirstName, Gender, IdNumber, Nationality,
+    /// Surname]</c> where this provider would return <c>[FirstName, Surname, DateOfBirth,
+    /// Gender, Nationality, IdNumber]</c>. An ordered assertion here would pin the one the
+    /// application never sees. <c>EventProjections</c> orders identically and so answers
+    /// identically, which is what makes the contract's "same order as the event" true; and
+    /// nothing reads this positionally - the screen asks whether a field is in the set.
+    /// </para>
     /// </summary>
     [Fact]
     public async Task Each_line_carries_its_own_events_attendee_fields()
@@ -385,12 +399,16 @@ public class CartCommandHandlerTests
         var cart = await Read(context);
 
         Assert.Equal(
-            [AttendeeField.FirstName, AttendeeField.Surname, AttendeeField.DateOfBirth, AttendeeField.IdNumber],
-            cart.Lines.Single(line => line.EventId == EventId).RequiredAttendeeFields);
+            new HashSet<AttendeeField>
+            {
+                AttendeeField.FirstName, AttendeeField.Surname,
+                AttendeeField.DateOfBirth, AttendeeField.IdNumber
+            },
+            cart.Lines.Single(line => line.EventId == EventId).RequiredAttendeeFields.ToHashSet());
 
         Assert.Equal(
-            [AttendeeField.FirstName, AttendeeField.Surname],
-            cart.Lines.Single(line => line.EventId == SecondEventId).RequiredAttendeeFields);
+            new HashSet<AttendeeField> { AttendeeField.FirstName, AttendeeField.Surname },
+            cart.Lines.Single(line => line.EventId == SecondEventId).RequiredAttendeeFields.ToHashSet());
     }
 
     private static ApplicationDbContext Arrange(

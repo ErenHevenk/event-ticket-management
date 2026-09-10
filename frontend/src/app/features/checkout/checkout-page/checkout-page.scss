@@ -283,6 +283,24 @@
   padding-left: 1.1rem;
 }
 
+/*
+ * The receipt's ticket links, coloured explicitly. Left to the browser's default they render
+ * in its own link blue, which is roughly 2:1 against the dark theme's surface and unreadable -
+ * found in a screenshot, because there is no global `a` rule in `styles.scss` to inherit from
+ * and jsdom renders no colour to catch it in a test.
+ */
+.checkout__receipt-group a {
+  color: var(--colour-primary);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout__receipt-group a:hover,
+.checkout__receipt-group a:focus-visible {
+  color: var(--colour-primary-dark);
+  text-decoration: underline;
+}
+
 @media (max-width: 40rem) {
   .checkout-line {
     grid-template-columns: 1fr;

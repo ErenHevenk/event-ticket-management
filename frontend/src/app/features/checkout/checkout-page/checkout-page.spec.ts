@@ -302,6 +302,11 @@ describe('CheckoutPage', () => {
     expect(continueButton().disabled).toBe(true);
     expect(text()).toContain('no longer on sale');
 
+    // No quantity makes it buyable, so the only live control on that row is Remove.
+    const steppers = Array.from(rows()[0].querySelectorAll<HTMLButtonElement>('button.stepper'));
+    expect(steppers.every((stepper) => stepper.disabled)).toBe(true);
+    expect(rows()[0].querySelector<HTMLButtonElement>('.checkout-line__remove')!.disabled).toBe(false);
+
     // The control: the same screen with a Published line offers the way on.
     await fixture.whenStable();
     rows()[0].querySelector<HTMLButtonElement>('.checkout-line__remove')!.click();
@@ -310,6 +315,12 @@ describe('CheckoutPage', () => {
     fixture.detectChanges();
 
     expect(continueButton().disabled).toBe(false);
+
+    // The control for the stepper assertion above: on a line that can be bought, the plus is
+    // live. Without it, "every stepper is disabled" would also pass on a screen that had
+    // disabled them for everybody.
+    const plus = Array.from(rows()[0].querySelectorAll<HTMLButtonElement>('button.stepper'))[1];
+    expect(plus.disabled).toBe(false);
   });
 
   it('fills the first attendee from the profile, but never the ID number', async () => {

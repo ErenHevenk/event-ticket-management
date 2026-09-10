@@ -84,10 +84,14 @@
   </div>
 
   <div class="payment-card__actions">
-    <button type="submit" class="payment-card__pay" [disabled]="busy()">
+    <!-- The app's own button classes, not the browser's defaults. This component was written
+         before any screen mounted it, so it had never been seen rendered: the pay button came
+         out as a full-width white rectangle on the dark theme and Cancel as a grey system
+         button, next to a checkout drawn entirely in the app's own pills. -->
+    <button type="submit" class="button button--primary payment-card__pay" [disabled]="busy()">
       {{ busy() ? i18n.t('checkout.payment.paying') : i18n.t('checkout.payment.pay', { total: formattedTotal() }) }}
     </button>
-    <button type="button" (click)="cancel()" [disabled]="busy()">
+    <button type="button" class="button" (click)="cancel()" [disabled]="busy()">
       {{ i18n.t('checkout.payment.cancel') }}
     </button>
   </div>
@@ -102,7 +106,7 @@
     <ul class="payment-card__test-cards">
       @for (card of testCards; track card.number) {
         <li>
-          <button type="button" (click)="useTestCard(card.number)" [disabled]="busy()">
+          <button type="button" class="button" (click)="useTestCard(card.number)" [disabled]="busy()">
             <code>{{ card.number }}</code>
             <span>{{ i18n.t('checkout.payment.outcome.' + card.outcome) }}</span>
           </button>

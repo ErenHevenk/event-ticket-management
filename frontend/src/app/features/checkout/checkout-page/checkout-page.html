@@ -176,10 +176,16 @@
             </header>
 
             <div class="checkout-line__quantity">
+              <!-- The steppers are off on a line that cannot be bought: no quantity makes it
+                   buyable, so the only useful action on that row is Remove, which stays on. -->
               <button
                 class="stepper"
                 type="button"
-                [disabled]="line.cart.quantity <= 1 || busyEventId() === line.cart.eventId"
+                [disabled]="
+                  line.cart.quantity <= 1
+                    || busyEventId() === line.cart.eventId
+                    || line.cart.eventStatus !== 'Published'
+                "
                 [attr.aria-label]="i18n.t('cart.decrease', { title: line.cart.eventTitle })"
                 (click)="decrease(line)"
               >
@@ -201,7 +207,11 @@
               <button
                 class="stepper"
                 type="button"
-                [disabled]="line.cart.quantity >= maxQuantity || busyEventId() === line.cart.eventId"
+                [disabled]="
+                  line.cart.quantity >= maxQuantity
+                    || busyEventId() === line.cart.eventId
+                    || line.cart.eventStatus !== 'Published'
+                "
                 [attr.aria-label]="i18n.t('cart.increase', { title: line.cart.eventTitle })"
                 (click)="increase(line)"
               >
