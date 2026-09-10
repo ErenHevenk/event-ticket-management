@@ -78,8 +78,9 @@ export class EventDetail {
    *
    * A signed-out visitor passes this (#160): `AddToCartButton` renders a "sign in to buy" link
    * in that case rather than its usual controls, which is what gives a signed-out visitor
-   * something to press at all. Only a signed-in Organizer or Admin is excluded - a role that
-   * could never take part, rather than one that merely hasn't signed in yet.
+   * something to press at all. A signed-in Organizer, Admin or Staff member is still excluded,
+   * because `CartController` is `[Authorize(Roles = Roles.Participant)]` - offering the button
+   * to a role the endpoint refuses would be offering a guaranteed 403, not a way to buy.
    */
   protected readonly canTakePart = computed(() => {
     const current = this.event();

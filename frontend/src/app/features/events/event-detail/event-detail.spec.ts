@@ -247,6 +247,45 @@ describe('EventDetail', () => {
       );
     }
 
+    function signInAsOrganizer(): void {
+      TestBed.inject(AuthService).setAccessToken(
+        'header.' +
+          btoa(
+            JSON.stringify({
+              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000002',
+              name: 'Olivia Organizer',
+              email: 'olivia@eventticket.local',
+              role: 'Organizer',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ) +
+          '.signature',
+      );
+    }
+
+    /**
+     * #160's review: `CartController` is `[Authorize(Roles = Roles.Participant)]`, so Staff is
+     * excluded from `canTakePart` for the same reason Organizer and Admin are - offering the
+     * button would be offering a guaranteed 403. Nothing here had pinned that before Eren's
+     * review caught the comment claiming only two roles were excluded when the code excluded
+     * three.
+     */
+    function signInAsStaff(): void {
+      TestBed.inject(AuthService).setAccessToken(
+        'header.' +
+          btoa(
+            JSON.stringify({
+              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000003',
+              name: 'Sam Staff',
+              email: 'sam@eventticket.local',
+              role: 'Staff',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ) +
+          '.signature',
+      );
+    }
+
     const registerButton = (): Element | null =>
       (fixture.nativeElement as HTMLElement).querySelector('app-register-button');
     const cartButton = (): Element | null =>
@@ -313,21 +352,24 @@ describe('EventDetail', () => {
       expect(favouriteButton()).toBeNull();
     });
 
-    it('offers neither to a signed-in Organizer or Admin - a role that could never take part', () => {
-      TestBed.inject(AuthService).setAccessToken(
-        'header.' +
-          btoa(
-            JSON.stringify({
-              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000002',
-              name: 'Olivia Organizer',
-              email: 'olivia@eventticket.local',
-              role: 'Organizer',
-              exp: Math.floor(Date.now() / 1000) + 3600,
-            }),
-          ) +
-          '.signature',
-      );
+    it('offers neither to a signed-in Organizer - a role that could never take part', () => {
+      signInAsOrganizer();
       load({ price: 0, organizerId: 'user-2' });
+
+      expect(registerButton()).toBeNull();
+      expect(cartButton()).toBeNull();
+      expect(favouriteButton()).toBeNull();
+    });
+
+    /**
+     * The third excluded role, and the one Eren's review on #192 found missing here: the
+     * comment named Organizer and Admin, the code also excluded Staff, and nothing pinned that
+     * gap. `CartController` is `[Authorize(Roles = Roles.Participant)]`, so offering the button
+     * to Staff would be offering a 403.
+     */
+    it('offers neither to a signed-in Staff member - the cart endpoint refuses them too', () => {
+      signInAsStaff();
+      load({ price: 0 });
 
       expect(registerButton()).toBeNull();
       expect(cartButton()).toBeNull();
