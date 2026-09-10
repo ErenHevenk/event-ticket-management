@@ -47,6 +47,10 @@ public class CheckoutCommandHandlerTests
         Assert.Equal(3, result.Count);
         Assert.All(result, ticket => Assert.Equal(result[0].PurchaseId, ticket.PurchaseId));
         Assert.NotNull(result[0].PurchaseId);
+        // #198, caught by Eren's review of #206: this DTO is built in three places and only
+        // one had a test pinning cover-not-poster. The fixture gives each event two different
+        // URLs specifically so this can't pass on the wrong one by coincidence.
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", result[0].EventCoverImageUrl);
 
         Assert.Equal(1, result.Count(t => t.EventId == EventLowId));
         Assert.Equal(2, result.Count(t => t.EventId == EventHighId));
