@@ -18,7 +18,17 @@ public class Event : BaseEntity
     /// </summary>
     public string? Description { get; set; }
 
-    public string? ImageUrl { get; set; }
+    /// <summary>
+    /// The wide banner across the top of the event page. Required, and a URL rather than an
+    /// upload (ADR-0212).
+    /// </summary>
+    public required string CoverImageUrl { get; set; }
+
+    /// <summary>
+    /// The portrait artwork beside the description. A different photograph from the cover, not
+    /// a smaller copy of it, which is why it is a column of its own (ADR-0212).
+    /// </summary>
+    public required string PosterImageUrl { get; set; }
 
     public DateTimeOffset StartDate { get; set; }
     public DateTimeOffset EndDate { get; set; }

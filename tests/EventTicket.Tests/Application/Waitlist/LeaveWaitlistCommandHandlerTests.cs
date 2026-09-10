@@ -90,6 +90,8 @@ public class LeaveWaitlistCommandHandlerTests
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = 1,
             Status = EventStatus.Published,
             StartDate = now.AddDays(10),

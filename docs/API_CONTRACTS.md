@@ -296,7 +296,8 @@ mistake instead of reporting it.
       "price": 0,
       "status": "Published",
       "rejectionReason": null,
-      "imageUrl": null
+      "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+      "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg"
     }
   ],
   "page": 1,
@@ -369,11 +370,13 @@ One event in full. **Anonymous**, with one exception.
   "id": "01a05bd7-0000-7000-8000-000000000030",
   "title": "Angular and .NET Meetup",
   "description": "Hands-on sessions on Angular 22 and .NET 10.",
-  "imageUrl": null,
+  "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+  "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg",
   "organizerId": "01a05bd7-0000-7000-8000-000000000002",
   "organizerName": "Olivia Organizer",
   "categoryId": "01a05bd7-0000-7000-8000-000000000020",
   "categoryName": "Software",
+  "categorySlug": "software",
   "venueId": "01a05bd7-0000-7000-8000-000000000010",
   "venueName": "Main Auditorium",
   "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
@@ -413,7 +416,8 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "categoryId": "01a05bd7-0000-7000-8000-000000000020",
   "title": "Angular and .NET Meetup",
   "description": "Hands-on sessions.",
-  "imageUrl": null,
+  "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+  "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg",
   "startDate": "2026-10-15T10:00:00+00:00",
   "endDate": "2026-10-15T14:00:00+00:00",
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
@@ -428,7 +432,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
+| `400` | empty title, title over 250, description over 8000, **a missing or blank `coverImageUrl` or `posterImageUrl`, or either over 1000**, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -457,6 +461,30 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
+
+### The two photographs
+
+**Both are required, on create and on update** (ADR-0212). They are two different pictures,
+not one at two sizes:
+
+- `coverImageUrl` - the wide banner across the top of the event page
+- `posterImageUrl` - the portrait artwork beside the description
+
+```json
+"coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+"posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg"
+```
+
+Both are on the list shape as well as the detail one - scalar columns, so no join per row,
+unlike `requiredAttendeeFields`. A card shows the cover; the poster is there so the page the
+card opens does not read the row again.
+
+**An update that blanks one is a `400`, not a silent null.** The two rules are separate, so
+the response names the photograph that is missing rather than saying "an image is required" on
+a form that has two of them. A value of nothing but whitespace is refused the same way - it is
+not trimmed into an empty column.
+
+Each is at most 1000 characters. URLs rather than uploads: decided on #194.
 
 ### The ticket price
 
@@ -910,9 +938,11 @@ does not send someone looking up the venue on a second screen while holding this
 anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
 only when the address does not already end with it. `eventImageUrl` is the organizer's own
-photo for the event (`Event.ImageUrl`), null until one is uploaded - the ticket screen falls
-back to a still from the category's own reveal clip only when this is null, so two events in
-the same category still look like two different tickets once each has a photo of its own.
+photo for the event, bound to `Event.CoverImageUrl` since the event grew a second photograph
+(ADR-0212). **It is no longer ever null**, because both photographs are now required, so the
+fallback to a still from the category's own reveal clip no longer has a case that reaches it.
+Which of the two photographs a ticket ought to show is #198 - this field was pointed at the
+cover to keep compiling and nothing more.
 
 `attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
 ticket issued before attendee details existed, or a promoted waitlist entry, still answers
@@ -1311,7 +1341,7 @@ Every event the caller has favourited, most recently favourited first.
     "endDate": "2026-10-01T13:00:00+00:00",
     "price": 0.00,
     "status": "Published",
-    "imageUrl": null,
+    "imageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
     "createdDate": "2026-09-09T11:00:00+00:00"
   }
 ]
@@ -1319,6 +1349,9 @@ Every event the caller has favourited, most recently favourited first.
 
 Carries the event's own title, category, venue, dates, price, status and image - the same
 reasoning `EventListItemDto` already gives for not making the screen fetch each one separately.
+`imageUrl` is the event's **cover**: a favourite is a card, and a card shows the banner
+(ADR-0212). The field keeps its name; whether it should be renamed to match the events shapes
+is this endpoint's owner's call. It is no longer ever null.
 `categorySlug` is null for an Admin-typed category, the same as everywhere else it appears
 (ADR-0208). No pagination: a participant's own favourites are not expected to reach a size
 where one matters, and this is the same choice `GET /waitlist/mine` already made for the same

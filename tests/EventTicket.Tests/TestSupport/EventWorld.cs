@@ -86,6 +86,10 @@ internal static class EventWorld
         int startHour = 10,
         int endHour = 14,
         decimal price = 0m,
+        // Deliberately different from each other, so a projection that returns the cover where
+        // the poster belongs shows up as a wrong value rather than an equal one.
+        string coverImageUrl = "https://cdn.example.com/events/cover.jpg",
+        string posterImageUrl = "https://cdn.example.com/events/poster.jpg",
         IReadOnlyList<AttendeeField>? requiredFields = null)
     {
         var start = At(startHour);
@@ -97,6 +101,8 @@ internal static class EventWorld
             VenueId = venueId ?? MainHallId,
             CategoryId = categoryId ?? SoftwareId,
             Title = title,
+            CoverImageUrl = coverImageUrl,
+            PosterImageUrl = posterImageUrl,
             Capacity = capacity,
             Price = price,
             Status = status,

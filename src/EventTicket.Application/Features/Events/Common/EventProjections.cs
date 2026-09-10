@@ -30,14 +30,16 @@ internal static class EventProjections
             e.Price,
             e.Status,
             e.RejectionReason,
-            e.ImageUrl);
+            e.CoverImageUrl,
+            e.PosterImageUrl);
 
     public static Expression<Func<Event, EventDetailDto>> ToDetail =>
         e => new EventDetailDto(
             e.Id,
             e.Title,
             e.Description,
-            e.ImageUrl,
+            e.CoverImageUrl,
+            e.PosterImageUrl,
             e.OrganizerId,
             e.Organizer!.Name,
             e.CategoryId,
