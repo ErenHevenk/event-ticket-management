@@ -336,9 +336,9 @@ without an account.
 
 ```json
 [
-  { "plateCode": 7, "name": "Ankara", "slug": "ankara" },
-  { "plateCode": 8, "name": "Antalya", "slug": "antalya" },
-  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+  { "ordinal": 7, "name": "Ankara", "slug": "ankara" },
+  { "ordinal": 8, "name": "Antalya", "slug": "antalya" },
+  { "ordinal": 40, "name": "İstanbul", "slug": "istanbul" }
 ]
 ```
 
@@ -622,7 +622,7 @@ talk starting at 12:00 do not collide. That is how a room is actually used.
 
 ### `GET /api/cities`
 
-The 81 provinces of Türkiye, in plate-code order. **Anonymous.** It is the events list's city
+The 81 provinces of Türkiye, in the order the Ministry lists them. **Anonymous.** It is the events list's city
 filter, and a catalogue anybody can read but nobody can narrow is only half a front door. Not
 paged: it fills a picker and it is 81 rows.
 
@@ -634,11 +634,11 @@ somebody is typing without re-implementing the Turkish folding rules.
 
 ```json
 [
-  { "plateCode": 1, "name": "Adana", "slug": "adana" },
-  { "plateCode": 4, "name": "Ağrı", "slug": "agri" },
-  { "plateCode": 38, "name": "Iğdır", "slug": "igdir" },
-  { "plateCode": 39, "name": "Isparta", "slug": "isparta" },
-  { "plateCode": 40, "name": "İstanbul", "slug": "istanbul" }
+  { "ordinal": 1, "name": "Adana", "slug": "adana" },
+  { "ordinal": 4, "name": "Ağrı", "slug": "agri" },
+  { "ordinal": 38, "name": "Iğdır", "slug": "igdir" },
+  { "ordinal": 39, "name": "Isparta", "slug": "isparta" },
+  { "ordinal": 40, "name": "İstanbul", "slug": "istanbul" }
 ]
 ```
 

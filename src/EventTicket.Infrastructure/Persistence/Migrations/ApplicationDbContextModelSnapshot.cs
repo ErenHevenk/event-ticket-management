@@ -185,9 +185,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
-                    b.Property<int>("PlateCode")
+                    b.Property<int>("Ordinal")
                         .HasColumnType("integer")
-                        .HasColumnName("plate_code");
+                        .HasColumnName("ordinal");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -198,9 +198,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.HasKey("Name")
                         .HasName("pk_cities");
 
-                    b.HasIndex("PlateCode")
+                    b.HasIndex("Ordinal")
                         .IsUnique()
-                        .HasDatabaseName("ix_cities_plate_code");
+                        .HasDatabaseName("ix_cities_ordinal");
 
                     b.HasIndex("Slug")
                         .IsUnique()
@@ -208,7 +208,7 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
 
                     b.ToTable("cities", null, t =>
                         {
-                            t.HasCheckConstraint("ck_cities_plate_code", "plate_code BETWEEN 1 AND 81");
+                            t.HasCheckConstraint("ck_cities_ordinal", "ordinal BETWEEN 1 AND 81");
                         });
                 });
 

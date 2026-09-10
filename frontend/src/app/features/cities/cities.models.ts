@@ -1,7 +1,12 @@
 /** Mirrors CityDto - one of the 81 provinces (ADR-0210). */
 export interface City {
-  /** The official 1-81 numbering, and the order the API returns them in. */
-  plateCode: number;
+  /**
+   * The row number of the Ministry's alphabetical list, and the order the API answers in.
+   *
+   * Not a vehicle plate code, though it was called one until #179 - İstanbul is 34 on a car
+   * and 40 here. Nothing renders it, and nothing should until it is the real thing.
+   */
+  ordinal: number;
 
   /** What to show, and what to send back as a venue's city. Never translated: it is a proper noun. */
   name: string;

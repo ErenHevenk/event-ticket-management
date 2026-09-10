@@ -72,7 +72,7 @@ with no create or update path (ADR-0210).
 | column | type | notes |
 | --- | --- | --- |
 | `name` | `varchar(100)` | **primary key.** The display form, and the value `venues.city` holds |
-| `plate_code` | `int` | the official 1-81 numbering, unique, `CHECK (1..81)` |
+| `ordinal` | `int` | the Ministry list's own 1-81 row number, unique, `CHECK (1..81)` - **not** a vehicle plate code (#179) |
 | `slug` | `varchar(100)` | lower-case ASCII, unique. What a typed value is matched on |
 
 The name is the key rather than a surrogate id, the second such table after
