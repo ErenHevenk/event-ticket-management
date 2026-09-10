@@ -1,5 +1,6 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CartApiService } from '../cart-api.service';
 import { MAX_QUANTITY_PER_LINE } from '../cart.models';
@@ -20,6 +21,13 @@ import { MAX_QUANTITY_PER_LINE } from '../cart.models';
  * §3) - the two sat side by side until #159, where a participant could take the paid ticket for
  * nothing. Where both appear, they are still deliberately not merged: one takes a seat now, the
  * other says what you intend to buy.
+ *
+ * <b>A signed-out visitor gets a "Sign in to buy" link in place of the controls</b> (#160).
+ * `EventDetail.canTakePart` renders this component for a signed-out visitor now, precisely so
+ * there is something here to press - a bare event page with nothing clickable cannot send
+ * anyone to sign-in and back. The link carries a `returnUrl` back to this exact event, built
+ * from `eventId` rather than read from the router, so it stays correct even if this instance is
+ * reused for a different event without a full navigation.
  */
 @Component({
   selector: 'app-add-to-cart-button',
@@ -29,9 +37,13 @@ import { MAX_QUANTITY_PER_LINE } from '../cart.models';
 })
 export class AddToCartButton {
   private readonly api = inject(CartApiService);
+  private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
 
   readonly eventId = input.required<string>();
+
+  protected readonly signedIn = computed(() => this.auth.isSignedIn());
+  protected readonly returnUrl = computed(() => `/events/${this.eventId()}`);
 
   protected readonly quantity = signal(1);
   protected readonly busy = signal(false);

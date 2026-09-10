@@ -71,14 +71,20 @@ export class EventDetail {
   });
 
   /**
-   * Whether this screen offers a participant anything to do with the event at all. The buttons
-   * themselves refuse cleanly - a closed window, a full event, an existing ticket - so this
-   * only needs to keep them off a screen where they could never make sense: not signed in as a
-   * Participant, or not Published.
+   * Whether this screen offers a way to buy the event at all. The buttons themselves refuse
+   * cleanly - a closed window, a full event, an existing ticket - so this only needs to keep
+   * them off a screen where they could never make sense: signed in as the wrong role, or not
+   * Published.
+   *
+   * A signed-out visitor passes this (#160): `AddToCartButton` renders a "sign in to buy" link
+   * in that case rather than its usual controls, which is what gives a signed-out visitor
+   * something to press at all. Only a signed-in Organizer or Admin is excluded - a role that
+   * could never take part, rather than one that merely hasn't signed in yet.
    */
   protected readonly canTakePart = computed(() => {
     const current = this.event();
-    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
+    const role = this.auth.role();
+    return current !== null && (role === null || role === 'Participant') && current.status === 'Published';
   });
 
   /**

@@ -299,8 +299,35 @@ describe('EventDetail', () => {
       expect(registerButton()).toBeNull();
     });
 
-    it('offers neither to somebody who is not a signed-in participant', () => {
+    /**
+     * #160: a signed-out visitor used to get nothing at all on this screen - no button, so
+     * nothing that could send them to sign-in and back. `AddToCartButton` still mounts; it is
+     * the component's own job to swap in a "sign in to buy" link rather than its usual controls
+     * (see `add-to-cart-button.spec.ts`'s "signed out" block for that half).
+     */
+    it('still mounts the cart entry point for a signed-out visitor, so there is something to press', () => {
       load({ price: 0 });
+
+      expect(registerButton()).toBeNull();
+      expect(cartButton()).not.toBeNull();
+      expect(favouriteButton()).toBeNull();
+    });
+
+    it('offers neither to a signed-in Organizer or Admin - a role that could never take part', () => {
+      TestBed.inject(AuthService).setAccessToken(
+        'header.' +
+          btoa(
+            JSON.stringify({
+              sub: '0199a1b2-c3d4-7e5f-8a9b-000000000002',
+              name: 'Olivia Organizer',
+              email: 'olivia@eventticket.local',
+              role: 'Organizer',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ) +
+          '.signature',
+      );
+      load({ price: 0, organizerId: 'user-2' });
 
       expect(registerButton()).toBeNull();
       expect(cartButton()).toBeNull();

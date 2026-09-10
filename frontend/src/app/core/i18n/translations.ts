@@ -244,6 +244,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'One fewer ticket to add',
     'cart.increaseToAdd': 'One more ticket to add',
     'cart.quantityToAdd': 'Tickets to add',
+    'cart.signInToBuy': 'Sign in to buy',
     'nav.myEvents.label': 'My events',
     'nav.myEvents.description': 'The events you run: drafts, published, and everything in between.',
     'nav.newEvent.label': 'New event',
@@ -1004,6 +1005,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'Eklenecek bilet sayısını azalt',
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',
+    'cart.signInToBuy': 'Satın almak için giriş yapın',
     'nav.myEvents.label': 'Etkinliklerim',
     'nav.myEvents.description':
       'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
@@ -1769,6 +1771,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'Ein Ticket weniger hinzufügen',
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',
+    'cart.signInToBuy': 'Zum Kaufen anmelden',
     'nav.myEvents.label': 'Meine Veranstaltungen',
     'nav.myEvents.description':
       'Die Veranstaltungen, die Sie leiten: Entwürfe, veröffentlichte und alles dazwischen.',
@@ -2563,6 +2566,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'На один билет меньше',
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
+    'cart.signInToBuy': 'Войдите, чтобы купить',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',
@@ -3336,6 +3340,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
+    'cart.signInToBuy': 'Accedi per acquistare',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',
@@ -4113,6 +4118,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'cart.decreaseToAdd': 'Un billet de moins à ajouter',
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',
+    'cart.signInToBuy': 'Connectez-vous pour acheter',
     'nav.myEvents.label': 'Mes événements',
     'nav.myEvents.description':
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',
