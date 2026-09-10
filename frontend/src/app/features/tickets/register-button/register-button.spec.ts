@@ -354,6 +354,40 @@ describe('RegisterButton', () => {
     expect(card.querySelector<HTMLInputElement>('input[formControlName="idNumber"]')!.value).toBe('');
   });
 
+  it('does not prefill a field this event did not ask for', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    // Names only — the default. The profile still holds a gender and a nationality.
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+
+    const card = attendeeCards()[0];
+    const checkbox = card.querySelector<HTMLInputElement>('.register-button__myself-check')!;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    http.expectOne(ME_URL).flush(PROFILE);
+    await fixture.whenStable();
+
+    expect(card.querySelector('#gender-0')).toBeNull();
+    expect(card.querySelector('#nationality-0')).toBeNull();
+
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    const request = http.expectOne(REGISTER_URL);
+    expect(request.request.body.attendees[0]).toEqual({
+      firstName: 'Pat',
+      surname: 'Participant',
+      dateOfBirth: null,
+      gender: null,
+      nationality: null,
+      idNumber: null,
+    });
+  });
+
   it('unchecking the box clears the first card again', async () => {
     buttonNamed('Register')!.click();
     await fixture.whenStable();
