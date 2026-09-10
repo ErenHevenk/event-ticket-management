@@ -187,6 +187,9 @@ const fr: Dictionary = {
     'cart.addedToCart': 'Ajouté à votre panier.',
     'cart.goToCart': 'Aller au panier',
     'cart.addFailed': 'Impossible de l\'ajouter à votre panier.',
+    'cart.error.registrationClosed': 'Les inscriptions à cet événement ne sont plus ouvertes.',
+    'cart.error.lineQuantity':
+      'Une ligne du panier contient au maximum {max} billets, et celle-ci en contient déjà {held}.',
     'cart.decreaseToAdd': 'Un billet de moins à ajouter',
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',

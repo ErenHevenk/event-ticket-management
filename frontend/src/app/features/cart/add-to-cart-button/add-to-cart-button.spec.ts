@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { AddToCartButton } from './add-to-cart-button';
 
 const CART_URL = `${environment.apiBaseUrl}/api/cart`;
@@ -39,6 +40,11 @@ describe('AddToCartButton', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+
+    // The choice is persisted and `setLanguage` is asynchronous since #183, so a spec that
+    // switches would otherwise decide what the next one reads.
+    await TestBed.inject(TranslationService).setLanguage('en');
+
     fixture = TestBed.createComponent(AddToCartButton);
     fixture.componentRef.setInput('eventId', EVENT_ID);
     await fixture.whenStable();
@@ -101,16 +107,73 @@ describe('AddToCartButton', () => {
   /**
    * A 409 here is a real answer - the window closed, or the line would go over ten - and the
    * server's own sentence says more than one invented message for all of them would.
+   *
+   * This is now the **fall-through**: a refusal that carries no `errorCode`. Both of the ones
+   * this endpoint actually gives carry one since #191, and the two tests after it are what
+   * check they are read rather than printed.
    */
-  it('shows what the server said when it refuses', async () => {
+  it('shows what the server said when it refuses without a code', async () => {
     await press(addButton());
     http.expectOne({ method: 'POST', url: CART_URL }).flush(
-      { detail: 'Registration for this event is not open.' },
+      { detail: 'Something we have no key for.' },
       { status: 409, statusText: 'Conflict' },
     );
     await fixture.whenStable();
 
-    expect(text()).toContain('Registration for this event is not open.');
+    expect(text()).toContain('Something we have no key for.');
+  });
+
+  it('reads a coded refusal in the reader\'s language instead of printing the English', async () => {
+    await press(addButton());
+    http.expectOne({ method: 'POST', url: CART_URL }).flush(
+      {
+        detail: 'Registration is not open for this event.',
+        errorCode: 'REGISTRATION_NOT_OPEN',
+        eventId: EVENT_ID,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(text()).toContain('This event is no longer open for registration.');
+    // The half that matters: the server's own sentence is *not* what the participant reads.
+    // Without it this passes on the version that prints `detail`, since both are English.
+    expect(text()).not.toContain('Registration is not open for this event.');
+  });
+
+  it('says the coded refusal in Turkish on a Turkish page', async () => {
+    await TestBed.inject(TranslationService).setLanguage('tr');
+    await press(addButton());
+    http.expectOne({ method: 'POST', url: CART_URL }).flush(
+      { detail: 'Registration is not open for this event.', errorCode: 'REGISTRATION_NOT_OPEN' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    // #83's family: one English sentence in the middle of a translated page is the whole bug
+    // this closes, and only a non-English assertion can tell the two versions apart.
+    expect(text()).toContain('Bu etkinlik artık kayıda açık değil.');
+  });
+
+  it('keeps the numbers when the line would go over the maximum', async () => {
+    await press(addButton());
+    http.expectOne({ method: 'POST', url: CART_URL }).flush(
+      {
+        // Deliberately *not* the sentence the server really sends. If it were, this test could
+        // not tell "read the code and the numbers" apart from "print detail" - the two would
+        // produce the same string and the assertion would pass either way.
+        detail: 'The server would say this, and this screen must not.',
+        errorCode: 'CART_LINE_QUANTITY_EXCEEDED',
+        cartLineQuantity: 9,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    // The translated wording says as much as the English one did, which is why the held
+    // quantity travels on the refusal rather than being left out of it.
+    expect(text()).toContain('A cart line holds at most 10 tickets, and this one already holds 9.');
+    expect(text()).not.toContain('The server would say this');
   });
 
   it('falls back to its own wording when the refusal carries no detail', async () => {
