@@ -10,6 +10,15 @@ public static class TicketErrorCodes
     public const string NotEnoughSeatsForParty = "NOT_ENOUGH_SEATS_FOR_PARTY";
     public const string MissingRequiredAttendeeField = "MISSING_REQUIRED_ATTENDEE_FIELD";
 
+    /// <summary>Zero seats remain. Distinct from <see cref="NotEnoughSeatsForParty"/>, which
+    /// still has some - "fully booked" would be misleading when three of five seats exist.</summary>
+    public const string FullyBooked = "FULLY_BOOKED";
+
+    /// <summary>Not published, or published but outside its window
+    /// (<c>EventRules.IsRegistrationOpen</c>) - one code covering everything that rule refuses,
+    /// the same way the message is already one sentence for all of them.</summary>
+    public const string RegistrationNotOpen = "REGISTRATION_NOT_OPEN";
+
     /// <summary>
     /// A paid event's tickets are issued by checkout, not by this endpoint (ADR-0020 §3,
     /// ADR-0307) - free registration keeps working exactly as it always has, but a

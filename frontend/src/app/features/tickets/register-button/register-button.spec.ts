@@ -59,7 +59,10 @@ describe('RegisterButton', () => {
 
     http
       .expectOne(REGISTER_URL)
-      .flush({ detail: 'This event is fully booked.' }, { status: 409, statusText: 'Conflict' });
+      .flush(
+        { detail: 'This event is fully booked.', errorCode: 'FULLY_BOOKED' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
   }
 
@@ -270,7 +273,7 @@ describe('RegisterButton', () => {
 
   // --- the waitlist offer, once the event is genuinely full -----------------------------
 
-  it('offers the waitlist only when the refusal was "fully booked"', async () => {
+  it('offers the waitlist only for the FULLY_BOOKED code, not just any refusal', async () => {
     await openFormAndFillFirstAttendee();
     buttonNamed('Confirm registration')!.click();
     await fixture.whenStable();
@@ -278,12 +281,44 @@ describe('RegisterButton', () => {
     http
       .expectOne(REGISTER_URL)
       .flush(
-        { detail: 'The party would pass the ten-ticket cap for this participant at this event.' },
+        {
+          detail: 'The party would pass the ten-ticket cap for this participant at this event.',
+          errorCode: 'PERSONAL_CAP_EXCEEDED',
+        },
         { status: 409, statusText: 'Conflict' },
       );
     await fixture.whenStable();
 
     expect(buttonNamed('Join waitlist instead')).toBeUndefined();
+  });
+
+  // #186: this used to string-match the message byte for byte, so rewording it would have
+  // silently dropped the offer. These two prove the decision now rides on the code alone.
+  it('does not offer the waitlist for the old message text with no code attached', async () => {
+    await openFormAndFillFirstAttendee();
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    http
+      .expectOne(REGISTER_URL)
+      .flush({ detail: 'This event is fully booked.' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+
+    expect(buttonNamed('Join waitlist instead')).toBeUndefined();
+  });
+
+  it('offers the waitlist for the code even if the message has been reworded', async () => {
+    await openFormAndFillFirstAttendee();
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    http.expectOne(REGISTER_URL).flush(
+      { detail: 'Sorry, no seats are left for this event.', errorCode: 'FULLY_BOOKED' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(buttonNamed('Join waitlist instead')).toBeDefined();
   });
 
   it('joining the waitlist shows the position and a way to leave', async () => {

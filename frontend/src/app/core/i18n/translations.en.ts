@@ -755,6 +755,8 @@ const en: Dictionary = {
     'checkout.error.notEnoughSeats': 'There are not enough seats left for this line. Lower the quantity or remove it.',
     'checkout.error.personalCap': 'This would pass the ten-ticket limit for one person at one event.',
     'checkout.error.eventGone': 'This event is no longer available. Remove it to continue.',
+    'checkout.error.fullyBooked': 'This event has sold out since you added it. Lower the quantity or remove the line.',
+    'checkout.error.registrationClosed': 'This event is no longer open for registration. Remove it to continue.',
     'checkout.waitlist.join': 'Join the waitlist',
     'checkout.waitlist.joining': 'Joining…',
     'checkout.waitlist.joined': 'You are on the waitlist. If a seat frees up, the ticket is issued to you.',

@@ -784,6 +784,8 @@ const fr: Dictionary = {
     'checkout.error.notEnoughSeats': 'Il ne reste pas assez de places pour cette ligne. Réduisez la quantité ou retirez-la.',
     'checkout.error.personalCap': 'Cela dépasserait la limite de dix billets par personne pour un événement.',
     'checkout.error.eventGone': 'Cet événement n\'est plus disponible. Retirez-le pour continuer.',
+    'checkout.error.fullyBooked': 'Cet événement est complet depuis que vous l\'avez ajouté. Réduisez la quantité ou retirez la ligne.',
+    'checkout.error.registrationClosed': 'Les inscriptions à cet événement ne sont plus ouvertes. Retirez-le pour continuer.',
     'checkout.waitlist.join': 'Rejoindre la liste d\'attente',
     'checkout.waitlist.joining': 'Inscription en cours…',
     'checkout.waitlist.joined': 'Vous êtes sur la liste d\'attente. Si une place se libère, le billet vous est émis.',

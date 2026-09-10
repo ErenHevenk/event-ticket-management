@@ -770,6 +770,8 @@ const it: Dictionary = {
     'checkout.error.notEnoughSeats': 'Per questa riga non restano abbastanza posti. Riduci la quantità o rimuovila.',
     'checkout.error.personalCap': 'Si supererebbe il limite di dieci biglietti a persona per un evento.',
     'checkout.error.eventGone': 'Questo evento non è più disponibile. Rimuovilo per continuare.',
+    'checkout.error.fullyBooked': 'Questo evento è esaurito da quando lo hai aggiunto. Riduci la quantità o rimuovi la riga.',
+    'checkout.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni. Rimuovilo per continuare.',
     'checkout.waitlist.join': 'Entra in lista d\'attesa',
     'checkout.waitlist.joining': 'Iscrizione in corso…',
     'checkout.waitlist.joined': 'Sei in lista d\'attesa. Se si libera un posto, il biglietto viene emesso a te.',

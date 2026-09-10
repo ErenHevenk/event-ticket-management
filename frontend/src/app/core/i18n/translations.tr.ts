@@ -756,6 +756,8 @@ const tr: Dictionary = {
     'checkout.error.notEnoughSeats': 'Bu satır için yeterli yer kalmadı. Adedi azaltın ya da satırı çıkarın.',
     'checkout.error.personalCap': 'Bu, bir kişinin bir etkinlik için alabileceği on biletlik sınırı aşar.',
     'checkout.error.eventGone': 'Bu etkinlik artık mevcut değil. Devam etmek için çıkarın.',
+    'checkout.error.fullyBooked': 'Bu etkinlik siz sepete ekledikten sonra tükendi. Adedi azaltın ya da satırı çıkarın.',
+    'checkout.error.registrationClosed': 'Bu etkinlik artık kayıda açık değil. Devam etmek için çıkarın.',
     'checkout.waitlist.join': 'Bekleme listesine katıl',
     'checkout.waitlist.joining': 'Katılınıyor…',
     'checkout.waitlist.joined': 'Bekleme listesindesiniz. Bir yer açılırsa bilet size düzenlenir.',

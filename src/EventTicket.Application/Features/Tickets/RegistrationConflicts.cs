@@ -28,8 +28,9 @@ internal static class RegistrationConflicts
 
     /// <summary>
     /// A refusal that belongs to <paramref name="eventId"/>. <paramref name="errorCode"/> is
-    /// optional because two of registration's refusals have never had one - the message is the
-    /// whole answer for them - and adding codes is a separate decision from saying which event.
+    /// optional so a future refusal is not forced to invent one before it has a caller that
+    /// needs it - every refusal today carries one (#186), but naming the event and naming the
+    /// reason stay two separate decisions.
     /// </summary>
     public static ConflictException ForEvent(
         Guid eventId,

@@ -791,6 +791,8 @@ const de: Dictionary = {
     'checkout.error.notEnoughSeats': 'Für diese Zeile sind nicht mehr genug Plätze frei. Verringern Sie die Anzahl oder entfernen Sie die Zeile.',
     'checkout.error.personalCap': 'Damit würde das Limit von zehn Tickets pro Person und Veranstaltung überschritten.',
     'checkout.error.eventGone': 'Diese Veranstaltung gibt es nicht mehr. Entfernen Sie sie, um fortzufahren.',
+    'checkout.error.fullyBooked': 'Diese Veranstaltung ist ausverkauft, seit Sie sie hinzugefügt haben. Verringern Sie die Anzahl oder entfernen Sie die Zeile.',
+    'checkout.error.registrationClosed': 'Für diese Veranstaltung ist die Anmeldung nicht mehr offen. Entfernen Sie sie, um fortzufahren.',
     'checkout.waitlist.join': 'Auf die Warteliste',
     'checkout.waitlist.joining': 'Wird eingetragen…',
     'checkout.waitlist.joined': 'Sie stehen auf der Warteliste. Wird ein Platz frei, wird Ihnen das Ticket ausgestellt.',
