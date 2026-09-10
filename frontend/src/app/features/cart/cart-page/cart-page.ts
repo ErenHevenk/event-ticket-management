@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatTry } from '../../../core/i18n/format-try';
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { eventCategoryLabel } from '../../categories/categories.models';
 import { EventStatusBadge } from '../../events/event-status-badge/event-status-badge';
 import { EventStatus } from '../../events/events.models';
 import { CartApiService } from '../cart-api.service';
@@ -65,6 +66,18 @@ export class CartPage {
 
   protected remove(line: CartLine): void {
     this.run(line.eventId, this.api.remove(line.eventId));
+  }
+
+  /**
+   * What this line's category is called, through the same rule the tile, the card and the
+   * detail page use - deliberately delegating rather than deciding again (ADR-0208).
+   *
+   * A third copy of "translate it if it ships, show it as typed if an Admin wrote it" is how
+   * the four surfaces come to disagree, which is exactly what happened here: the cart printed
+   * the stored name, so the same event read "Sinema" on the tile and "Cinema" in the basket.
+   */
+  protected categoryLabel(line: CartLine): string {
+    return eventCategoryLabel(this.i18n, line);
   }
 
   protected money(amount: number): string {

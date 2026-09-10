@@ -23,6 +23,15 @@ public sealed record CartLineDto(
     Guid EventId,
     string EventTitle,
     string CategoryName,
+
+    /// <summary>
+    /// The category's machine key, or null for one an Admin added (ADR-0208).
+    ///
+    /// On the wire because a cart line shows the category, and a shipped category reads in the
+    /// chosen language. Without it the line printed the stored name, so the same event read
+    /// "Sinema" on the tile that led to it and "Cinema" once it was in the basket (#169).
+    /// </summary>
+    string? CategorySlug,
     string VenueName,
     string VenueCity,
     DateTimeOffset EventStartDate,
