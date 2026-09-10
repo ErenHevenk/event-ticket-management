@@ -150,3 +150,12 @@
   padding-top: 1rem;
   border-top: 1px solid var(--colour-border);
 }
+
+/*
+ * `.button` sets no text-decoration and there is no global `a` rule, so an anchor styled as a
+ * button keeps the browser's underline - which is why the cart and checkout screens each set
+ * this on their own link-buttons.
+ */
+.reviews__invite a {
+  text-decoration: none;
+}

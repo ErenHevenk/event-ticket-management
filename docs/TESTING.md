@@ -527,6 +527,7 @@ already in place at the founding commit; the specs arrived with the first screen
 | The routes | `app.routes.spec.ts` | mounting a lazy guarded route is the only way to find out what it actually renders |
 | A shared control | `shared/ui/star-rating/star-rating.spec.ts` | it is used by two screens and is the one control a keyboard user has to be able to operate |
 | A screen's behaviour | `features/feedback/participant-feedback-form/*.spec.ts` | what it posts, and what it says back for each status the API can answer with |
+| A section somebody else's page hosts | `features/feedback/event-feedback-section/*.spec.ts` | it renders for four roles and for nobody at all, and "who may see this" reads identically in English whichever answer it gives |
 
 Assert against the rendered DOM rather than against component internals. A signal holding
 the right value is not the same claim as a participant being able to see it, and the bug
@@ -581,6 +582,29 @@ Each was reverted and the suite went green again.
 Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
 not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
 or restore from a copy.
+
+### Mutations tried on the reviews section
+
+`EventFeedbackSection` is a public read on a page anybody can open, so three of its assertions
+are of the "this does **not** happen" kind. Each was broken deliberately and each run names the
+control that stayed green - a mutation that kills a test while its neighbour survives is proof
+rather than a reading.
+
+- The guard that keeps the ticket check off a page nobody is signed in to replaced with
+  `if (false)`. Three tests went red - the signed-out one, the not-yet-finished one and the
+  organizer one - and so did `event-detail.spec.ts` and `app.routes.spec.ts`, on
+  `Expected no open requests: GET /api/tickets/mine`. The control, `offers the way in to a
+  participant who was there`, stayed green.
+- `tickets.some((ticket) => ticket.eventId === eventId)` replaced with `tickets.length > 0`,
+  which is the version that offers the form to anybody holding a ticket for anything at all.
+  `does not offer it to a participant who holds no ticket for this event` went red on its own -
+  the control beside it, with a ticket for the right event, passed.
+- `{{ review.comment }}` replaced with `[innerHTML]="review.comment"`. `renders a comment as
+  text, never as markup` went red. A comment is 2000 characters somebody else typed and it goes
+  on a public page; interpolation is the whole guarantee, and it is one character from not
+  being there.
+
+Each was reverted and the suite went green again.
 
 ## A vocabulary shared by two sides needs a guard on each
 
