@@ -1662,6 +1662,64 @@ Counts and average. **The organizer of that event, or an Admin.**
 Every star from 1 to 5 is present even at zero, so a chart keeps its shape. With no
 feedback at all, `totalCount` is 0 and `averageRating` is 0 - not null.
 
+### `GET /api/events/{eventId}/feedback/public`
+
+The reviews underneath the event page. **Open to anonymous callers** - no token needed, and a
+token changes nothing about what comes back.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100) - they page the comments, not the
+numbers.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "totalCount": 3,
+  "averageRating": 4.33,
+  "ratingDistribution": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 },
+  "comments": {
+    "items": [
+      {
+        "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+        "authorName": "Pat Participant",
+        "rating": 5,
+        "comment": "The hands-on part was the best bit.",
+        "createdDate": "2026-09-01T07:30:01.52+00:00"
+      }
+    ],
+    "page": 1,
+    "pageSize": 20,
+    "totalCount": 2,
+    "totalPages": 1,
+    "hasPrevious": false,
+    "hasNext": false
+  }
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | `page` below 1, or `pageSize` outside 1-100 |
+| `404` | no such event, **or** an event nobody has approved and the caller is not its organizer or an Admin |
+
+**This is a narrower shape than the organizer's list above, deliberately.** There is no
+`userId` on a public review and there is not going to be one - see ADR-0509. Adding it here
+would publish a durable handle to a person to callers with no account.
+
+**The two counts answer different questions.** `totalCount` is how many people rated the event,
+and it is what `averageRating` is computed over. `comments.totalCount` is how many of them also
+wrote something, and only those are in `comments.items` - a rating on its own is in the average
+and is not a card on the page. So `totalCount: 3` beside two comments is correct, not a
+paging bug.
+
+Newest first. Every star from 1 to 5 is present even at zero, and with no feedback at all
+`totalCount` is 0 and `averageRating` is 0 - not null.
+
+An unapproved event answers `404` here to everybody who cannot manage it, including a caller
+with no token, who gets that same `404` rather than the `401` a missing token would otherwise
+produce - exactly as `GET /api/events/{id}` does, and for the same reason (Rule 1).
+
 ---
 
 ## Cart - Intern 5
