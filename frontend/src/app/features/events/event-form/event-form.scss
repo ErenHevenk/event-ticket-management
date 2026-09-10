@@ -125,3 +125,57 @@
 .details__item--sensitive .details__note {
   color: var(--colour-info);
 }
+
+/* --- the live preview beside each photograph field ------------------------ */
+
+/*
+  Here rather than in app.scss: that file carries a whole component's styles inside a
+  single-component budget and has already broken the build once (#103). These belong to the
+  form, so they live with the form.
+*/
+.photo-preview {
+  margin: 0.5rem 0 0;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--colour-surface-muted, var(--colour-surface));
+}
+
+/*
+  A fixed frame per photograph, in the shape that photograph is actually used in: the cover
+  is a wide banner, the poster is upright. The preview is worth little if it shows a portrait
+  image stretched into a landscape box - the point is to see what the page will do with it.
+*/
+.photo-preview__image {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
+.photo-preview--cover .photo-preview__image {
+  aspect-ratio: 16 / 6;
+}
+
+/*
+  The frame hugs the poster rather than stretching to the column. Looked at in a browser, a
+  full-width box around a 2:3 image left two empty gutters that read as a loading failure -
+  and at 18rem the poster stood more than twice as tall as the cover beside it, pushing the
+  rest of the form down for no reason. 12rem keeps the pair on speaking terms.
+*/
+.photo-preview--poster {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.photo-preview--poster .photo-preview__image {
+  aspect-ratio: 2 / 3;
+  height: 12rem;
+  width: auto;
+}
+
+.photo-preview__failed {
+  padding: 0.75rem;
+  color: var(--colour-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}

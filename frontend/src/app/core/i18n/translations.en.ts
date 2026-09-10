@@ -253,7 +253,15 @@ const en: Dictionary = {
     'eventForm.priceFree': 'Free — participants register without paying.',
     'eventForm.formInvalid':
       'Nothing was saved: some details are missing or invalid. They are marked below.',
-    'eventForm.imageUrl': 'Image URL',
+    'eventForm.coverImageUrl': 'Cover photograph URL',
+    'eventForm.coverImageUrlHint': 'The wide banner across the top of the event page.',
+    'eventForm.coverImageUrlError': 'A cover photograph URL is required.',
+    'eventForm.posterImageUrl': 'Poster photograph URL',
+    'eventForm.posterImageUrlHint':
+      'The upright artwork shown beside the description. A different picture from the cover, not a smaller copy of it.',
+    'eventForm.posterImageUrlError': 'A poster photograph URL is required.',
+    'eventForm.imagePreviewFailed': 'This address did not load a picture.',
+    'eventForm.imageUrlNotAWebAddress': 'Enter a web address that starts with http:// or https://.',
 
     'eventForm.attendeeDetails': 'Details to collect at registration',
     'eventForm.attendeeDetailsIntro':

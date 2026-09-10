@@ -257,7 +257,15 @@ const tr: Dictionary = {
     'eventForm.priceFree': 'Ücretsiz — katılımcılar ödeme yapmadan kaydolur.',
     'eventForm.formInvalid':
       'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
-    'eventForm.imageUrl': "Görsel URL'si",
+    'eventForm.coverImageUrl': "Kapak fotoğrafı URL'si",
+    'eventForm.coverImageUrlHint': 'Etkinlik sayfasının en üstündeki geniş afiş.',
+    'eventForm.coverImageUrlError': "Kapak fotoğrafı URL'si zorunludur.",
+    'eventForm.posterImageUrl': "Afiş fotoğrafı URL'si",
+    'eventForm.posterImageUrlHint':
+      'Açıklamanın yanında gösterilen dikey görsel. Kapağın küçültülmüş hâli değil, ondan farklı bir fotoğraf.',
+    'eventForm.posterImageUrlError': "Afiş fotoğrafı URL'si zorunludur.",
+    'eventForm.imagePreviewFailed': 'Bu adresten bir görsel yüklenemedi.',
+    'eventForm.imageUrlNotAWebAddress': "http:// veya https:// ile başlayan bir web adresi girin.",
 
     'eventForm.attendeeDetails': 'Kayıtta toplanacak bilgiler',
     'eventForm.attendeeDetailsIntro':

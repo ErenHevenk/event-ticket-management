@@ -247,8 +247,81 @@
 
     <div class="form__row">
       <div class="field">
-        <label class="field__label" for="imageUrl">{{ i18n.t('eventForm.imageUrl') }}</label>
-        <input id="imageUrl" class="field__control" type="url" formControlName="imageUrl" />
+        <label class="field__label" for="coverImageUrl">
+          {{ i18n.t('eventForm.coverImageUrl') }}
+        </label>
+        <input
+          id="coverImageUrl"
+          class="field__control"
+          type="text"
+          inputmode="url"
+          formControlName="coverImageUrl"
+          [maxlength]="maxImageUrlLength"
+          [attr.aria-invalid]="isBad('coverImageUrl') ? 'true' : null" />
+        <p class="field__hint">{{ i18n.t('eventForm.coverImageUrlHint') }}</p>
+        @if (isBad('coverImageUrl')) {
+          <p class="field__error">
+            {{
+              form.controls.coverImageUrl.hasError('notAWebAddress')
+                ? i18n.t('eventForm.imageUrlNotAWebAddress')
+                : i18n.t('eventForm.coverImageUrlError')
+            }}
+          </p>
+        }
+        @if (coverPreviewUrl(); as url) {
+          <figure class="photo-preview photo-preview--cover">
+            @if (coverPreviewFailedUrl() === url) {
+              <figcaption class="photo-preview__failed">
+                {{ i18n.t('eventForm.imagePreviewFailed') }}
+              </figcaption>
+            } @else {
+              <img
+                class="photo-preview__image"
+                [src]="url"
+                alt=""
+                (error)="coverPreviewFailedUrl.set(url)" />
+            }
+          </figure>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="posterImageUrl">
+          {{ i18n.t('eventForm.posterImageUrl') }}
+        </label>
+        <input
+          id="posterImageUrl"
+          class="field__control"
+          type="text"
+          inputmode="url"
+          formControlName="posterImageUrl"
+          [maxlength]="maxImageUrlLength"
+          [attr.aria-invalid]="isBad('posterImageUrl') ? 'true' : null" />
+        <p class="field__hint">{{ i18n.t('eventForm.posterImageUrlHint') }}</p>
+        @if (isBad('posterImageUrl')) {
+          <p class="field__error">
+            {{
+              form.controls.posterImageUrl.hasError('notAWebAddress')
+                ? i18n.t('eventForm.imageUrlNotAWebAddress')
+                : i18n.t('eventForm.posterImageUrlError')
+            }}
+          </p>
+        }
+        @if (posterPreviewUrl(); as url) {
+          <figure class="photo-preview photo-preview--poster">
+            @if (posterPreviewFailedUrl() === url) {
+              <figcaption class="photo-preview__failed">
+                {{ i18n.t('eventForm.imagePreviewFailed') }}
+              </figcaption>
+            } @else {
+              <img
+                class="photo-preview__image"
+                [src]="url"
+                alt=""
+                (error)="posterPreviewFailedUrl.set(url)" />
+            }
+          </figure>
+        }
       </div>
     </div>
 

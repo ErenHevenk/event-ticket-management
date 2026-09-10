@@ -32,6 +32,7 @@ import {
   EventDetail,
   EventWriteRequest,
   MAX_DESCRIPTION_LENGTH,
+  MAX_IMAGE_URL_LENGTH,
   MAX_TITLE_LENGTH,
   attendeeFieldsAreMutable,
   holdsTheVenue,
@@ -54,7 +55,9 @@ type ValidatedField =
   | 'registrationStartDate'
   | 'registrationEndDate'
   | 'capacity'
-  | 'price';
+  | 'price'
+  | 'coverImageUrl'
+  | 'posterImageUrl';
 
 /**
  * Mirrors `EventRules.HasCoherentSchedule`, which the API enforces in
@@ -74,6 +77,49 @@ type ValidatedField =
  * `form.invalid` - so the refusal note, the focus move and the early return all work with no
  * change to any of them.
  */
+/**
+ * A photograph field holds a web address, and says so in its own language.
+ *
+ * The obvious way to say that is `type="url"`, and it is the wrong way here. The browser
+ * then has its own opinion about the value, in **its** interface language rather than the
+ * one this application is set to - so an organizer reading Turkish can be told
+ * "Please enter a URL." in whatever language the browser happens to be. Two messages in two
+ * languages for one mistake is what #195 asks not to happen.
+ *
+ * Measured rather than reasoned about: with `type="url"` the field really does report
+ * `validity.typeMismatch` and carry a `validationMessage` this application never wrote and
+ * cannot translate. So the input is plain text with `inputmode="url"` - the phone keyboard
+ * without the browser's commentary - and this says what a URL is.
+ *
+ * Deliberately forgiving, and deliberately stricter than the API, which asks only that the
+ * field is not empty and fits in 1000 characters. Refusing here is not distrust of the API;
+ * it is that a typed address that cannot be a picture costs a round trip to find out, and
+ * the answer that comes back is not in the reader's language. Same reasoning as
+ * `coherentSchedule` above.
+ */
+function webAddress(control: AbstractControl): ValidationErrors | null {
+  const value = (control.value as string | null)?.trim();
+
+  // Empty is `required`'s to complain about, not this one's. Two messages under one field
+  // for one empty box is the same fault in a different costume.
+  if (!value) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return { notAWebAddress: true };
+  }
+
+  // A picture the page can load, so http(s) only: mailto: and javascript: parse perfectly
+  // well and are not photographs.
+  return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    ? null
+    : { notAWebAddress: true };
+}
+
 function coherentSchedule(group: AbstractControl): ValidationErrors | null {
   const { startDate, endDate, registrationStartDate, registrationEndDate } =
     group.value as Record<string, string>;
@@ -141,6 +187,7 @@ export class EventForm {
   readonly eventId = input<string | null>(null);
 
   protected readonly maxTitleLength = MAX_TITLE_LENGTH;
+  protected readonly maxImageUrlLength = MAX_IMAGE_URL_LENGTH;
   protected readonly maxDescriptionLength = MAX_DESCRIPTION_LENGTH;
 
   /** ADR-0208: the shipped ten read in the chosen language, anything typed reads as typed. */
@@ -187,7 +234,16 @@ export class EventForm {
   protected readonly form = this.builder.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(MAX_TITLE_LENGTH)]],
     description: ['', [Validators.maxLength(MAX_DESCRIPTION_LENGTH)]],
-    imageUrl: [''],
+    // Both required, and separately, so the message under a field is about that field
+    // (ADR-0212). maxLength mirrors EventRules.MaxImageUrlLength; the API refuses either way.
+    coverImageUrl: [
+      '',
+      [Validators.required, Validators.maxLength(MAX_IMAGE_URL_LENGTH), webAddress],
+    ],
+    posterImageUrl: [
+      '',
+      [Validators.required, Validators.maxLength(MAX_IMAGE_URL_LENGTH), webAddress],
+    ],
     categoryId: ['', [Validators.required]],
     venueId: ['', [Validators.required]],
     startDate: ['', [Validators.required]],
@@ -312,6 +368,44 @@ export class EventForm {
    * assistant's inputs are all computed from one place rather than recalculated by hand.
    */
   private readonly formValue = signal(this.form.getRawValue());
+
+  /**
+   * A live preview beside each field. Two required URLs with no feedback until save is a form
+   * where a typo costs a round trip - the organizer finds out from a 201 that shows the wrong
+   * picture, or from the event page a day later.
+   *
+   * Only the trimmed, non-empty value: an empty box shows no frame rather than a broken one,
+   * because "you have not filled this in yet" is the field's own error to say, not the
+   * preview's.
+   */
+  protected readonly coverPreviewUrl = computed(() => this.previewable('coverImageUrl'));
+  protected readonly posterPreviewUrl = computed(() => this.previewable('posterImageUrl'));
+
+  /**
+   * The value to preview, or null.
+   *
+   * Nothing is previewed for a value the shape rule has already refused. Looked at in a
+   * browser, the pair said two things about one mistake: "Enter a web address that starts
+   * with http://" from the validator, and "This address did not load a picture" from the
+   * preview underneath it. The second is true and useless - of course it did not load, it is
+   * not an address. One mistake, one message.
+   */
+  private previewable(control: 'coverImageUrl' | 'posterImageUrl'): string | null {
+    const value = this.formValue()[control].trim();
+    return value && !this.form.controls[control].hasError('notAWebAddress') ? value : null;
+  }
+
+  /**
+   * The URL that failed to load, rather than a boolean. Keyed on the value itself so typing a
+   * new one clears the message without anything having to remember to reset it - a plain flag
+   * would stay stuck on the first typo and call every later URL broken.
+   *
+   * A note rather than the browser's broken-image glyph: the glyph looks like the page is
+   * broken, and this is the preview saying something useful - that the address does not
+   * resolve, which is worth knowing before saving it.
+   */
+  protected readonly coverPreviewFailedUrl = signal<string | null>(null);
+  protected readonly posterPreviewFailedUrl = signal<string | null>(null);
 
   constructor() {
     this.venuesApi
@@ -505,7 +599,8 @@ export class EventForm {
           this.form.patchValue({
             title: event.title,
             description: event.description ?? '',
-            imageUrl: event.imageUrl ?? '',
+            coverImageUrl: event.coverImageUrl,
+            posterImageUrl: event.posterImageUrl,
             categoryId: event.categoryId,
             venueId: event.venueId,
             startDate: toInputValue(event.startDate),
@@ -617,7 +712,8 @@ export class EventForm {
       categoryId: value.categoryId,
       title: value.title.trim(),
       description: value.description.trim() || null,
-      imageUrl: value.imageUrl.trim() || null,
+      coverImageUrl: value.coverImageUrl.trim(),
+      posterImageUrl: value.posterImageUrl.trim(),
       startDate: toIso(value.startDate)!,
       endDate: toIso(value.endDate)!,
       registrationStartDate: toIso(value.registrationStartDate)!,

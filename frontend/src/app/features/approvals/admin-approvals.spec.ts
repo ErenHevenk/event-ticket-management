@@ -160,7 +160,8 @@ describe('AdminApprovals', () => {
       price: 0,
       status: 'PendingApproval',
       rejectionReason: null,
-      imageUrl: null,
+      coverImageUrl: 'https://cdn.example.com/events/cover.jpg',
+      posterImageUrl: 'https://cdn.example.com/events/poster.jpg',
       requiredAttendeeFields: ['FirstName', 'Surname'],
       createdDate: '2026-09-01T00:00:00Z',
     };

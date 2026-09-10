@@ -256,7 +256,15 @@ const ru: Dictionary = {
     'eventForm.priceFree': 'Бесплатно — участники регистрируются без оплаты.',
     'eventForm.formInvalid':
       'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
-    'eventForm.imageUrl': 'URL изображения',
+    'eventForm.coverImageUrl': 'URL обложки',
+    'eventForm.coverImageUrlHint': 'Широкий баннер в верхней части страницы события.',
+    'eventForm.coverImageUrlError': 'URL обложки обязателен.',
+    'eventForm.posterImageUrl': 'URL постера',
+    'eventForm.posterImageUrlHint':
+      'Вертикальное изображение рядом с описанием. Другая фотография, а не уменьшенная копия обложки.',
+    'eventForm.posterImageUrlError': 'URL постера обязателен.',
+    'eventForm.imagePreviewFailed': 'По этому адресу изображение не загрузилось.',
+    'eventForm.imageUrlNotAWebAddress': 'Введите веб-адрес, начинающийся с http:// или https://.',
 
     'eventForm.attendeeDetails': 'Данные, собираемые при регистрации',
     'eventForm.attendeeDetailsIntro':
