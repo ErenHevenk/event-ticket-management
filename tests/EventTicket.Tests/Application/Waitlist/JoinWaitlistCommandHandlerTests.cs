@@ -135,8 +135,14 @@ public class JoinWaitlistCommandHandlerTests
             registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new JoinWaitlistCommand(EventId), CancellationToken.None));
+
+        // #191: this used to carry neither a code nor an eventId, the one inconsistency #188
+        // left behind - the same refusal from registration and checkout has carried both since.
+        Assert.Equal("Registration is not open for this event.", exception.Message);
+        Assert.Equal(TicketErrorCodes.RegistrationNotOpen, exception.ErrorCode);
+        Assert.Equal(EventId, exception.Extensions["eventId"]);
     }
 
     // -----------------------------------------------------------------------------------
@@ -172,6 +178,8 @@ public class JoinWaitlistCommandHandlerTests
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = capacity,
             Price = price,
             Status = eventStatus,

@@ -137,7 +137,7 @@ describe('LiveDashboard', () => {
   it('renders the door counters in the chosen language', async () => {
     flushDoor();
     await fixture.whenStable();
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Doluluk');

@@ -236,7 +236,7 @@ describe('OrganizerFeedbackPanel', () => {
   });
 
   it('reads in the chosen language, not the language it was built in', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await mount(EVENT_A);
 
     http.expectOne(summaryUrl(EVENT_A)).flush(summaryOf(EVENT_A, 2, 4.5));
@@ -274,7 +274,7 @@ describe('OrganizerFeedbackPanel', () => {
 
     expect(text()).toContain('The assistant is busy.');
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await settle();
 
     expect(text()).toContain('Asistan meşgul. Biraz bekleyip tekrar deneyin.');

@@ -532,6 +532,24 @@ Assert against the rendered DOM rather than against component internals. A signa
 the right value is not the same claim as a participant being able to see it, and the bug
 below sat entirely in the gap between those two.
 
+### `TranslationService.setLanguage` has to be awaited
+
+Since ADR-0023, a non-English language is a lazy chunk: `setLanguage` returns the load's
+promise, and `t()` answers in English until it resolves. A test that switches language and
+then asserts a translation in the same tick - the pattern every "leaves no English label
+behind" test used before ADR-0023 - now reads English regardless of which language was asked
+for, because the chunk has not arrived yet.
+
+```ts
+await TestBed.inject(TranslationService).setLanguage('tr');
+fixture.detectChanges();
+```
+
+English itself never lazy-loads, so a cleanup call back to `'en'` (the common `afterEach`) and
+anything that only reads `i18n.language()` rather than `t()` (`LocalisedDatePipe`, for
+instance) need no `await` - only a test that calls `t()` (or renders a template that does)
+right after switching to a non-English language does.
+
 ### Route tests are not ceremony
 
 `withComponentInputBinding()` sets **every** input the route has no matching param for to
@@ -581,6 +599,33 @@ Each was reverted and the suite went green again.
 Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
 not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
 or restore from a copy.
+
+### The six dictionaries are checked against each other
+
+ADR-0023 split `translations.ts` into one file per language and keeps them in step **by hand**.
+`dictionaries-agree.spec.ts` is the net under that: for each of the five non-English languages
+it reports, **by name**, any key English has and it does not, any key it has and English does
+not, and any value that is blank.
+
+The reason it exists is that the failure it catches is invisible. `t()` falls back to English
+and then to the key itself, so a language that has quietly lost a string renders an English
+sentence on a translated page, or a raw `some.key.name`, and **nothing goes red**. Deleting one
+Turkish key during the review of #183 left the suite at **688 of 688 passing**.
+
+It deliberately does **not** check that a translation differs from English. `CVV`, `Email` and
+proper nouns legitimately coincide, so a global rule there would cry wolf; a feature that wants
+that guarantee writes it for its own keys, as the event form does for its photograph fields.
+
+**Mutations tried**, each reverted afterwards, and each killing exactly one of the sixteen
+assertions while the other four languages stayed green:
+
+- `'cart.total'` deleted from `translations.tr.ts` — the same deletion that left 688/688 green
+  before this file existed. Now: `tr is missing 1 key(s): expected [ 'cart.total' ] to deeply
+  equal []`.
+- `'cart.totalX'` added to `translations.de.ts` only — `de has 1 key(s) English does not:
+  expected [ 'cart.totalX' ]`. This is the shape a typo in one file takes.
+- `'cart.total'` set to `''` in `translations.fr.ts` — `fr has 1 blank value(s)`. A blank is
+  worse than a missing key: `t()` finds it and the screen renders nothing at all.
 
 ## A vocabulary shared by two sides needs a guard on each
 

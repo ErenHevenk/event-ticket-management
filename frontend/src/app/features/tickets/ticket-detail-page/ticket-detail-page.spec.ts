@@ -130,7 +130,7 @@ describe('TicketDetailPage', () => {
     // the label around it started reading i18n.t(...), so a Turkish reader saw an English
     // thousands separator next to a translated word. Setting the language before the ticket
     // loads is what would have failed before formatTry(amount, this.i18n.language()).
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await createFor(TICKET_ID);
 
     http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });

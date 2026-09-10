@@ -266,7 +266,7 @@ describe('CartPage', () => {
       // exact failure, one click further along than #116 caught it.
       await load(cart([line()]));
 
-      TestBed.inject(TranslationService).setLanguage('tr');
+      await TestBed.inject(TranslationService).setLanguage('tr');
       fixture.detectChanges();
 
       expect(text(), '"Concert" survived the switch to Turkish').not.toContain('Concert');
@@ -278,7 +278,7 @@ describe('CartPage', () => {
       // a category somebody typed is data, in whatever language they chose.
       await load(cart([line({ categoryName: 'Sahaf Bulusmasi', categorySlug: null })]));
 
-      TestBed.inject(TranslationService).setLanguage('tr');
+      await TestBed.inject(TranslationService).setLanguage('tr');
       fixture.detectChanges();
 
       expect(text()).toContain('Sahaf Bulusmasi');

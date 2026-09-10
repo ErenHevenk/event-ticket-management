@@ -43,7 +43,10 @@
                reassurance. -->
           <p class="checkout__failure-rest">{{ i18n.t('checkout.error.nothingBought') }}</p>
 
-          @if (problem.fullyBooked && problem.eventId; as eventId) {
+          <!-- Only for a free line: the waitlist refuses a priced event outright, because
+               promotion off it issues a ticket with no checkout in between. See
+               waitlistOfferFor(). -->
+          @if (waitlistOfferFor(); as eventId) {
             @if (waitlistJoined()) {
               <p>{{ i18n.t('checkout.waitlist.joined') }}</p>
             } @else {

@@ -32,7 +32,10 @@ internal static class FavouritesReader
                 favourite.Event.EndDate,
                 favourite.Event.Price,
                 favourite.Event.Status,
-                favourite.Event.ImageUrl,
+                // A favourite is a card, so it gets the cover (ADR-0212). The field keeps the
+                // name it has: the DTO is Intern 3's and renaming their wire contract is
+                // their call, not a side effect of this rename.
+                favourite.Event.CoverImageUrl,
                 favourite.CreatedDate))
             .ToListAsync(cancellationToken);
 }

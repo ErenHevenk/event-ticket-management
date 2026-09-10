@@ -336,6 +336,8 @@ public class GetOrganizerReportQueryHandlerTests
             VenueId = VenueId,
             CategoryId = categoryId ?? CategoryId,
             Title = title,
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = capacity,
             Status = status,
             StartDate = Now.AddDays(10),

@@ -39,4 +39,11 @@ public sealed record EventListItemDto(
     /// </summary>
     string? RejectionReason,
 
-    string? ImageUrl);
+    /// <summary>
+    /// Both photographs, on the list shape as well as the detail one. They are scalar columns
+    /// on events, so they cost no join per row - the reason requiredAttendeeFields is kept off
+    /// the list does not apply to them. A card shows the cover; the poster is here so the page
+    /// it opens has it without a second read (ADR-0212).
+    /// </summary>
+    string CoverImageUrl,
+    string PosterImageUrl);

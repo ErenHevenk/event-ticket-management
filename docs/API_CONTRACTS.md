@@ -296,7 +296,8 @@ mistake instead of reporting it.
       "price": 0,
       "status": "Published",
       "rejectionReason": null,
-      "imageUrl": null
+      "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+      "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg"
     }
   ],
   "page": 1,
@@ -369,11 +370,13 @@ One event in full. **Anonymous**, with one exception.
   "id": "01a05bd7-0000-7000-8000-000000000030",
   "title": "Angular and .NET Meetup",
   "description": "Hands-on sessions on Angular 22 and .NET 10.",
-  "imageUrl": null,
+  "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+  "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg",
   "organizerId": "01a05bd7-0000-7000-8000-000000000002",
   "organizerName": "Olivia Organizer",
   "categoryId": "01a05bd7-0000-7000-8000-000000000020",
   "categoryName": "Software",
+  "categorySlug": "software",
   "venueId": "01a05bd7-0000-7000-8000-000000000010",
   "venueName": "Main Auditorium",
   "venueAddress": "Teknopark Istanbul, Pendik, Istanbul",
@@ -413,7 +416,8 @@ token, so there is no organizer id in the body, and the status is not accepted e
   "categoryId": "01a05bd7-0000-7000-8000-000000000020",
   "title": "Angular and .NET Meetup",
   "description": "Hands-on sessions.",
-  "imageUrl": null,
+  "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+  "posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg",
   "startDate": "2026-10-15T10:00:00+00:00",
   "endDate": "2026-10-15T14:00:00+00:00",
   "registrationStartDate": "2026-09-15T00:00:00+00:00",
@@ -428,7 +432,7 @@ token, so there is no organizer id in the body, and the status is not accepted e
 
 | Status | When |
 | --- | --- |
-| `400` | empty title, title over 250, description over 8000, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
+| `400` | empty title, title over 250, description over 8000, **a missing or blank `coverImageUrl` or `posterImageUrl`, or either over 1000**, capacity below 1, an event that ends before it starts, registration still open after the start, a negative price or one with more than two decimal places, or an attendee detail outside the vocabulary |
 | `403` | the caller is not an Organizer or an Admin |
 | `404` | no such venue, or no such category |
 | `409` | the capacity exceeds the venue, or the venue is already taken for those hours |
@@ -457,6 +461,30 @@ the other is closed.
 The capacity may not drop below the tickets already held. Held means `Active` or
 `CheckedIn` - a cancelled ticket returned its seat and does not keep the capacity up.
 
+
+### The two photographs
+
+**Both are required, on create and on update** (ADR-0212). They are two different pictures,
+not one at two sizes:
+
+- `coverImageUrl` - the wide banner across the top of the event page
+- `posterImageUrl` - the portrait artwork beside the description
+
+```json
+"coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+"posterImageUrl": "https://cdn.example.com/events/meetup-poster.jpg"
+```
+
+Both are on the list shape as well as the detail one - scalar columns, so no join per row,
+unlike `requiredAttendeeFields`. A card shows the cover; the poster is there so the page the
+card opens does not read the row again.
+
+**An update that blanks one is a `400`, not a silent null.** The two rules are separate, so
+the response names the photograph that is missing rather than saying "an image is required" on
+a form that has two of them. A value of nothing but whitespace is refused the same way - it is
+not trimmed into an empty column.
+
+Each is at most 1000 characters. URLs rather than uploads: decided on #194.
 
 ### The ticket price
 
@@ -910,9 +938,11 @@ does not send someone looking up the venue on a second screen while holding this
 anyone rendering `venueAddress` next to `venueCity`: the seeded venues' own address already
 ends in the city, so concatenating them blindly reads "Istanbul, Istanbul" - append the city
 only when the address does not already end with it. `eventImageUrl` is the organizer's own
-photo for the event (`Event.ImageUrl`), null until one is uploaded - the ticket screen falls
-back to a still from the category's own reveal clip only when this is null, so two events in
-the same category still look like two different tickets once each has a photo of its own.
+photo for the event, bound to `Event.CoverImageUrl` since the event grew a second photograph
+(ADR-0212). **It is no longer ever null**, because both photographs are now required, so the
+fallback to a still from the category's own reveal clip no longer has a case that reaches it.
+Which of the two photographs a ticket ought to show is #198 - this field was pointed at the
+cover to keep compiling and nothing more.
 
 `attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
 ticket issued before attendee details existed, or a promoted waitlist entry, still answers
@@ -1121,7 +1151,7 @@ recomputed on every response, including `GET /api/waitlist/mine` below.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open; the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
+| `409` | registration is not open (`REGISTRATION_NOT_OPEN` - #191, the same code and message `POST /api/events/{eventId}/tickets` throws for this); the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
 
 ### `GET /api/waitlist/mine`
 
@@ -1311,7 +1341,7 @@ Every event the caller has favourited, most recently favourited first.
     "endDate": "2026-10-01T13:00:00+00:00",
     "price": 0.00,
     "status": "Published",
-    "imageUrl": null,
+    "imageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
     "createdDate": "2026-09-09T11:00:00+00:00"
   }
 ]
@@ -1319,6 +1349,9 @@ Every event the caller has favourited, most recently favourited first.
 
 Carries the event's own title, category, venue, dates, price, status and image - the same
 reasoning `EventListItemDto` already gives for not making the screen fetch each one separately.
+`imageUrl` is the event's **cover**: a favourite is a card, and a card shows the banner
+(ADR-0212). The field keeps its name; whether it should be renamed to match the events shapes
+is this endpoint's owner's call. It is no longer ever null.
 `categorySlug` is null for an Admin-typed category, the same as everywhere else it appears
 (ADR-0208). No pagination: a participant's own favourites are not expected to reach a size
 where one matters, and this is the same choice `GET /waitlist/mine` already made for the same
@@ -1662,6 +1695,64 @@ Counts and average. **The organizer of that event, or an Admin.**
 Every star from 1 to 5 is present even at zero, so a chart keeps its shape. With no
 feedback at all, `totalCount` is 0 and `averageRating` is 0 - not null.
 
+### `GET /api/events/{eventId}/feedback/public`
+
+The reviews underneath the event page. **Open to anonymous callers** - no token needed, and a
+token changes nothing about what comes back.
+
+Query: `page` (default 1), `pageSize` (default 20, max 100) - they page the comments, not the
+numbers.
+
+`200 OK`:
+
+```json
+{
+  "eventId": "01a05bd7-0000-7000-8000-000000000001",
+  "totalCount": 3,
+  "averageRating": 4.33,
+  "ratingDistribution": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 },
+  "comments": {
+    "items": [
+      {
+        "id": "01a05bdf-feb0-7b9d-bc8f-da03a07e6d9b",
+        "authorName": "Pat Participant",
+        "rating": 5,
+        "comment": "The hands-on part was the best bit.",
+        "createdDate": "2026-09-01T07:30:01.52+00:00"
+      }
+    ],
+    "page": 1,
+    "pageSize": 20,
+    "totalCount": 2,
+    "totalPages": 1,
+    "hasPrevious": false,
+    "hasNext": false
+  }
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | `page` below 1, or `pageSize` outside 1-100 |
+| `404` | no such event, **or** an event nobody has approved and the caller is not its organizer or an Admin |
+
+**This is a narrower shape than the organizer's list above, deliberately.** There is no
+`userId` on a public review and there is not going to be one - see ADR-0509. Adding it here
+would publish a durable handle to a person to callers with no account.
+
+**The two counts answer different questions.** `totalCount` is how many people rated the event,
+and it is what `averageRating` is computed over. `comments.totalCount` is how many of them also
+wrote something, and only those are in `comments.items` - a rating on its own is in the average
+and is not a card on the page. So `totalCount: 3` beside two comments is correct, not a
+paging bug.
+
+Newest first. Every star from 1 to 5 is present even at zero, and with no feedback at all
+`totalCount` is 0 and `averageRating` is 0 - not null.
+
+An unapproved event answers `404` here to everybody who cannot manage it, including a caller
+with no token, who gets that same `404` rather than the `401` a missing token would otherwise
+produce - exactly as `GET /api/events/{id}` does, and for the same reason (Rule 1).
+
 ---
 
 ## Cart - Intern 5
@@ -1758,6 +1849,31 @@ Adds an event, or **increases** the line already there.
 | `400` | a quantity below 1 or above 10 |
 | `404` | no such event |
 | `409` | registration is not open, or the line would exceed 10 |
+
+**Both 409s carry an `errorCode`**, so a translated screen reads the reason rather than printing
+the server's English sentence at a participant (#191). `detail` is unchanged, and a caller that
+ignores `errorCode` reads exactly what it read before.
+
+| `errorCode` | When | Also carries |
+| --- | --- | --- |
+| `REGISTRATION_NOT_OPEN` | the event is not published, or is outside its registration window | `eventId` |
+| `CART_LINE_QUANTITY_EXCEEDED` | the line would go past 10 | `cartLineQuantity`, what the line already holds |
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "A cart line holds at most 10 tickets, and this one already holds 9.",
+  "errorCode": "CART_LINE_QUANTITY_EXCEEDED",
+  "cartLineQuantity": 9
+}
+```
+
+`REGISTRATION_NOT_OPEN` is deliberately the **same code** registration, checkout and the waitlist
+give for the same rule — one refusal with one spelling, whichever door it arrives through. The
+`cartLineQuantity` number travels because the wording needs it: a screen that has to translate
+this sentence cannot say what the line already holds unless it is told.
 
 **The 409 refuses; it does not clamp.** Adding four to a line of eight is refused with a message
 naming what the line already holds, rather than quietly becoming ten - a cart that holds a number

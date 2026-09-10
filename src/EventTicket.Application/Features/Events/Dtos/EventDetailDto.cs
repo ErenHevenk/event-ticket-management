@@ -10,7 +10,11 @@ public sealed record EventDetailDto(
     Guid Id,
     string Title,
     string? Description,
-    string? ImageUrl,
+    /// <summary>The wide banner across the top of the page. Always present (ADR-0212).</summary>
+    string CoverImageUrl,
+
+    /// <summary>The portrait artwork beside the description. Always present (ADR-0212).</summary>
+    string PosterImageUrl,
     Guid OrganizerId,
     string OrganizerName,
     Guid CategoryId,
