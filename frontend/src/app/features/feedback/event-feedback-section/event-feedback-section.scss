@@ -1,0 +1,152 @@
+:host {
+  display: block;
+
+  /* The global `.card + .card` rule cannot see through a component element, so the gap to
+     the event card above is set here rather than left to the page that hosts it. */
+  margin-top: 1rem;
+}
+
+/* --- the numbers ---------------------------------------------------------- */
+
+.overview {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.overview__average {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 8rem;
+}
+
+.overview__number {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.overview__count {
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+.distribution {
+  flex: 1 1 16rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distribution__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.1rem 0;
+}
+
+.distribution__label {
+  width: 2.2rem;
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.distribution__track {
+  flex: 1;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--colour-background);
+  overflow: hidden;
+}
+
+.distribution__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--colour-rating);
+
+  /* A zero-count row still has to read as a row, not as a missing one. */
+  min-width: 2px;
+}
+
+.distribution__count {
+  width: 2rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- the comments --------------------------------------------------------- */
+
+.comments {
+  margin: 1.25rem 0 0;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--colour-border);
+  list-style: none;
+}
+
+.comment + .comment {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--colour-border);
+}
+
+.comment__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.comment__author {
+  font-weight: 600;
+}
+
+.comment__date {
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+/*
+ * A comment is 2000 characters of somebody else's typing. `pre-line` keeps the paragraphs
+ * they wrote, and the two wrapping rules keep one unbroken 2000-character "word" from
+ * pushing the card wider than the page.
+ */
+.comment__body {
+  margin: 0.35rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* --- pager, empty state and the way in ------------------------------------ */
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.pager__status {
+  color: var(--colour-text-muted);
+  font-size: 0.85rem;
+}
+
+.reviews__empty {
+  margin-bottom: 0;
+}
+
+.reviews__invite {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--colour-border);
+}

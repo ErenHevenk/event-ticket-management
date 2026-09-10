@@ -85,6 +85,32 @@ describe('EventDetail', () => {
     });
 
     fixture.detectChanges();
+
+    // The reviews section mounts with the event and reads its own endpoint (#199). Answered
+    // here so every test in this file stays about the card above it - what the section does
+    // with the answer is its own spec's question. `match` rather than `expectOne` because a
+    // load that ends in an error never mounts it at all.
+    http
+      .match((request) => request.url === `${base}/event-1/feedback/public`)
+      .forEach((request) =>
+        request.flush({
+          eventId: 'event-1',
+          totalCount: 0,
+          averageRating: 0,
+          ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+          comments: {
+            items: [],
+            page: 1,
+            pageSize: 5,
+            totalCount: 0,
+            totalPages: 0,
+            hasPrevious: false,
+            hasNext: false,
+          },
+        }),
+      );
+
+    fixture.detectChanges();
   }
 
   function text(): string {

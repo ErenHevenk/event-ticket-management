@@ -706,6 +706,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': 'Choose between 1 and 5 stars.',
     'feedback.form.comment': 'Comment (optional)',
     'feedback.form.commentPlaceholder': 'What worked, and what would you change?',
+    'feedback.form.publicNotice':
+      'Your rating and comment appear on the event page, next to your name, where anybody can read them.',
     'feedback.form.submit': 'Submit feedback',
     'feedback.form.submitting': 'Saving...',
     'feedback.form.errorInvalid':
@@ -753,6 +755,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': 'This event does not exist.',
     'feedback.panel.errorOffline': 'The server could not be reached.',
     'feedback.panel.errorGeneric': 'Feedback could not be loaded.',
+
+    'feedback.section.title': 'Reviews',
+    'feedback.section.empty':
+      'No reviews yet. Anybody who attended can leave one once the event is over.',
+    'feedback.section.ratingsOnly': 'Rated, but nobody has written a comment yet.',
+    'feedback.section.loading': 'Loading reviews...',
+    'feedback.section.averageRating': 'Average rating',
+    'feedback.section.ratingLabel': 'Rating',
+    'feedback.section.ratingOne': '{count} rating',
+    'feedback.section.ratingMany': '{count} ratings',
+    'feedback.section.commentPages': 'Review pages',
+    'feedback.section.previous': 'Previous',
+    'feedback.section.next': 'Next',
+    'feedback.section.pageStatus': 'Page {page} of {total}',
+    'feedback.section.leaveOne': 'Write a review',
+    'feedback.section.leaveOneHint': 'You were at this event, so you can review it.',
+    'feedback.section.errorEventGone': 'This event does not exist.',
+    'feedback.section.errorOffline': 'The server could not be reached.',
+    'feedback.section.errorGeneric': 'Reviews could not be loaded.',
 
     'assistant.failureDisabled': 'The writing assistant is not configured on this server.',
 
@@ -1471,6 +1492,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': '1 ile 5 arasında bir yıldız seçin.',
     'feedback.form.comment': 'Yorum (isteğe bağlı)',
     'feedback.form.commentPlaceholder': 'Ne iyi gitti, neyi değiştirirdiniz?',
+    'feedback.form.publicNotice':
+      'Puanınız ve yorumunuz, adınızla birlikte etkinlik sayfasında herkesin okuyabileceği şekilde görünür.',
     'feedback.form.submit': 'Geri bildirimi gönder',
     'feedback.form.submitting': 'Kaydediliyor...',
     'feedback.form.errorInvalid':
@@ -1518,6 +1541,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': 'Bu etkinlik mevcut değil.',
     'feedback.panel.errorOffline': 'Sunucuya ulaşılamadı.',
     'feedback.panel.errorGeneric': 'Geri bildirimler yüklenemedi.',
+
+    'feedback.section.title': 'Değerlendirmeler',
+    'feedback.section.empty':
+      'Henüz değerlendirme yok. Etkinliğe katılan herkes bittikten sonra bırakabilir.',
+    'feedback.section.ratingsOnly': 'Puan verilmiş ama henüz kimse yorum yazmamış.',
+    'feedback.section.loading': 'Değerlendirmeler yükleniyor...',
+    'feedback.section.averageRating': 'Ortalama puan',
+    'feedback.section.ratingLabel': 'Puan',
+    'feedback.section.ratingOne': '{count} puan',
+    'feedback.section.ratingMany': '{count} puan',
+    'feedback.section.commentPages': 'Değerlendirme sayfaları',
+    'feedback.section.previous': 'Önceki',
+    'feedback.section.next': 'Sonraki',
+    'feedback.section.pageStatus': 'Sayfa {page} / {total}',
+    'feedback.section.leaveOne': 'Değerlendirme yazın',
+    'feedback.section.leaveOneHint': 'Bu etkinliğe katıldınız, değerlendirebilirsiniz.',
+    'feedback.section.errorEventGone': 'Bu etkinlik mevcut değil.',
+    'feedback.section.errorOffline': 'Sunucuya ulaşılamadı.',
+    'feedback.section.errorGeneric': 'Değerlendirmeler yüklenemedi.',
 
     'assistant.failureDisabled': 'Yazma asistanı bu sunucuda yapılandırılmamış.',
 
@@ -2265,6 +2307,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': 'Wählen Sie zwischen 1 und 5 Sternen.',
     'feedback.form.comment': 'Kommentar (optional)',
     'feedback.form.commentPlaceholder': 'Was hat funktioniert, und was würden Sie ändern?',
+    'feedback.form.publicNotice':
+      'Ihre Bewertung und Ihr Kommentar erscheinen mit Ihrem Namen auf der Veranstaltungsseite, wo alle sie lesen können.',
     'feedback.form.submit': 'Feedback senden',
     'feedback.form.submitting': 'Wird gespeichert...',
     'feedback.form.errorInvalid':
@@ -2314,6 +2358,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': 'Diese Veranstaltung existiert nicht.',
     'feedback.panel.errorOffline': 'Der Server war nicht erreichbar.',
     'feedback.panel.errorGeneric': 'Feedback konnte nicht geladen werden.',
+
+    'feedback.section.title': 'Bewertungen',
+    'feedback.section.empty':
+      'Noch keine Bewertungen. Wer dabei war, kann nach der Veranstaltung eine schreiben.',
+    'feedback.section.ratingsOnly': 'Bewertet, aber noch hat niemand einen Kommentar geschrieben.',
+    'feedback.section.loading': 'Bewertungen werden geladen...',
+    'feedback.section.averageRating': 'Durchschnittliche Bewertung',
+    'feedback.section.ratingLabel': 'Bewertung',
+    'feedback.section.ratingOne': '{count} Bewertung',
+    'feedback.section.ratingMany': '{count} Bewertungen',
+    'feedback.section.commentPages': 'Bewertungsseiten',
+    'feedback.section.previous': 'Zurück',
+    'feedback.section.next': 'Weiter',
+    'feedback.section.pageStatus': 'Seite {page} von {total}',
+    'feedback.section.leaveOne': 'Bewertung schreiben',
+    'feedback.section.leaveOneHint': 'Sie waren dabei und können die Veranstaltung bewerten.',
+    'feedback.section.errorEventGone': 'Diese Veranstaltung existiert nicht.',
+    'feedback.section.errorOffline': 'Der Server war nicht erreichbar.',
+    'feedback.section.errorGeneric': 'Bewertungen konnten nicht geladen werden.',
 
     'assistant.failureDisabled': 'Der Schreibassistent ist auf diesem Server nicht konfiguriert.',
 
@@ -3044,6 +3107,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': 'Выберите от 1 до 5 звёзд.',
     'feedback.form.comment': 'Комментарий (необязательно)',
     'feedback.form.commentPlaceholder': 'Что удалось, а что вы бы изменили?',
+    'feedback.form.publicNotice':
+      'Ваша оценка и комментарий появятся на странице мероприятия рядом с вашим именем, и прочитать их сможет любой.',
     'feedback.form.submit': 'Отправить отзыв',
     'feedback.form.submitting': 'Сохранение...',
     'feedback.form.errorInvalid':
@@ -3090,6 +3155,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': 'Это мероприятие не существует.',
     'feedback.panel.errorOffline': 'Не удалось связаться с сервером.',
     'feedback.panel.errorGeneric': 'Не удалось загрузить отзывы.',
+
+    'feedback.section.title': 'Отзывы',
+    'feedback.section.empty':
+      'Отзывов пока нет. Оставить отзыв может любой, кто был на мероприятии, после его окончания.',
+    'feedback.section.ratingsOnly': 'Оценки есть, но комментариев пока никто не написал.',
+    'feedback.section.loading': 'Загрузка отзывов...',
+    'feedback.section.averageRating': 'Средняя оценка',
+    'feedback.section.ratingLabel': 'Оценка',
+    'feedback.section.ratingOne': '{count} оценка',
+    'feedback.section.ratingMany': '{count} оценок',
+    'feedback.section.commentPages': 'Страницы отзывов',
+    'feedback.section.previous': 'Назад',
+    'feedback.section.next': 'Вперёд',
+    'feedback.section.pageStatus': 'Страница {page} из {total}',
+    'feedback.section.leaveOne': 'Написать отзыв',
+    'feedback.section.leaveOneHint': 'Вы были на этом мероприятии и можете его оценить.',
+    'feedback.section.errorEventGone': 'Такого мероприятия не существует.',
+    'feedback.section.errorOffline': 'Не удалось связаться с сервером.',
+    'feedback.section.errorGeneric': 'Не удалось загрузить отзывы.',
 
     'assistant.failureDisabled': 'Помощник по написанию не настроен на этом сервере.',
 
@@ -3819,6 +3903,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': 'Scegli da 1 a 5 stelle.',
     'feedback.form.comment': 'Commento (facoltativo)',
     'feedback.form.commentPlaceholder': 'Cosa ha funzionato e cosa cambieresti?',
+    'feedback.form.publicNotice':
+      'La tua valutazione e il tuo commento compaiono sulla pagina dell’evento, accanto al tuo nome, dove chiunque può leggerli.',
     'feedback.form.submit': 'Invia feedback',
     'feedback.form.submitting': 'Salvataggio...',
     'feedback.form.errorInvalid':
@@ -3867,6 +3953,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': 'Questo evento non esiste.',
     'feedback.panel.errorOffline': 'Impossibile raggiungere il server.',
     'feedback.panel.errorGeneric': 'Impossibile caricare il feedback.',
+
+    'feedback.section.title': 'Recensioni',
+    'feedback.section.empty':
+      'Ancora nessuna recensione. Chi ha partecipato può lasciarne una a evento concluso.',
+    'feedback.section.ratingsOnly': 'Ci sono valutazioni, ma nessuno ha ancora scritto un commento.',
+    'feedback.section.loading': 'Caricamento delle recensioni...',
+    'feedback.section.averageRating': 'Valutazione media',
+    'feedback.section.ratingLabel': 'Valutazione',
+    'feedback.section.ratingOne': '{count} valutazione',
+    'feedback.section.ratingMany': '{count} valutazioni',
+    'feedback.section.commentPages': 'Pagine delle recensioni',
+    'feedback.section.previous': 'Precedente',
+    'feedback.section.next': 'Successiva',
+    'feedback.section.pageStatus': 'Pagina {page} di {total}',
+    'feedback.section.leaveOne': 'Scrivi una recensione',
+    'feedback.section.leaveOneHint': 'Hai partecipato a questo evento, quindi puoi recensirlo.',
+    'feedback.section.errorEventGone': 'Questo evento non esiste.',
+    'feedback.section.errorOffline': 'Impossibile raggiungere il server.',
+    'feedback.section.errorGeneric': 'Impossibile caricare le recensioni.',
 
     'assistant.failureDisabled': "L'assistente di scrittura non è configurato su questo server.",
 
@@ -4610,6 +4715,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.form.ratingRequired': 'Choisissez entre 1 et 5 étoiles.',
     'feedback.form.comment': 'Commentaire (facultatif)',
     'feedback.form.commentPlaceholder': "Qu'est-ce qui a marché, et que changeriez-vous ?",
+    'feedback.form.publicNotice':
+      'Votre note et votre commentaire apparaissent sur la page de l’événement, à côté de votre nom, où tout le monde peut les lire.',
     'feedback.form.submit': "Envoyer l'avis",
     'feedback.form.submitting': 'Enregistrement...',
     'feedback.form.errorInvalid':
@@ -4659,6 +4766,25 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'feedback.panel.errorEventGone': "Cet événement n'existe pas.",
     'feedback.panel.errorOffline': 'Le serveur est injoignable.',
     'feedback.panel.errorGeneric': 'Impossible de charger les avis.',
+
+    'feedback.section.title': 'Avis',
+    'feedback.section.empty':
+      'Aucun avis pour le moment. Toute personne présente peut en laisser un une fois l’événement terminé.',
+    'feedback.section.ratingsOnly': 'Des notes ont été laissées, mais personne n’a encore écrit de commentaire.',
+    'feedback.section.loading': 'Chargement des avis...',
+    'feedback.section.averageRating': 'Note moyenne',
+    'feedback.section.ratingLabel': 'Note',
+    'feedback.section.ratingOne': '{count} note',
+    'feedback.section.ratingMany': '{count} notes',
+    'feedback.section.commentPages': 'Pages des avis',
+    'feedback.section.previous': 'Précédent',
+    'feedback.section.next': 'Suivant',
+    'feedback.section.pageStatus': 'Page {page} sur {total}',
+    'feedback.section.leaveOne': 'Écrire un avis',
+    'feedback.section.leaveOneHint': 'Vous étiez à cet événement, vous pouvez donc l’évaluer.',
+    'feedback.section.errorEventGone': 'Cet événement n’existe pas.',
+    'feedback.section.errorOffline': 'Le serveur est injoignable.',
+    'feedback.section.errorGeneric': 'Impossible de charger les avis.',
 
     'assistant.failureDisabled': "L'assistant de rédaction n'est pas configuré sur ce serveur.",
 
