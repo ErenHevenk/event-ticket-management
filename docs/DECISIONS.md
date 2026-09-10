@@ -3624,3 +3624,82 @@ button there would leave the participant to work out which of five lines is the 
 - **Whether the receipt should be printable or e-mailed.** The confirmation e-mail already goes
   out per event from `CheckoutCommandHandler` (ADR-0308), and the ticket detail screen is the
   thing anybody actually shows at a door.
+
+## ADR-0509 - What a public feedback read carries, and what it deliberately does not
+
+**Status:** accepted
+
+Until now feedback has been an organizer's tool: `GET /api/events/{id}/feedback` is
+`[Authorize(Roles = OrganizerOrAdmin)]`, and a participant could leave a review without ever
+being able to read one. #199 puts the reviews on the event page, where a signed-out visitor
+sees them. That is an authorization change and a privacy decision, not a component, and this
+is the decision.
+
+It was taken while `feedbacks` was empty, which is the whole reason it could be taken cleanly:
+**nothing already written is published by it.**
+
+### 1. A second endpoint with its own shape, not the organizer's list with the role check taken off
+
+`GET /api/events/{eventId}/feedback/public`, `[AllowAnonymous]`, answering
+`PublicEventFeedbackDto`. The organizer's `GET .../feedback` and `.../feedback/summary` are
+untouched.
+
+Relaxing the existing endpoint would have been one line and it would have made the wrong thing
+easy: `FeedbackDto` carries `UserId`, so every future field added for the organizer's screen
+would become public the day it was added, silently. Two endpoints means the public shape is a
+type somebody has to deliberately widen, and `Carries_no_user_id_on_the_public_shape` fails
+when they do.
+
+It answers both halves in one call - the numbers over every rating, and a page of the reviews
+that carry a sentence - because the section renders them together and two calls can disagree
+with each other between them.
+
+### 2. It carries the display name, the rating, the comment and the date. It does not carry the user id
+
+The name is already what the organizer sees, and it is what a review is worth reading with -
+an anonymous wall of stars is not the same page. The **user id is not on it**: nothing on
+screen needs it, and it is a durable handle to a person that would otherwise be readable
+without an account at all. An id in a response is a join key for whoever finds it next.
+
+The alternative considered and rejected was an anonymous public list, with the name kept for
+the organizer only. It protects more, and it costs the thing the section exists for: "Pat
+said this" is a review, "somebody said this" is a rumour. The lead chose the named shape.
+
+### 3. It applies from now on, and the form says so before anybody writes anything
+
+We are not publishing under a rule that did not exist when the text was written. Today that
+costs nothing - there are no rows - so the rule is simply that **the submit form tells the
+participant their comment appears on the event page**, in all six languages, and it says it
+before the box rather than after the button. The wording lands with the section itself (#199);
+this ADR is what obliges it to.
+
+If this is ever revisited with rows in the table, the same reasoning applies to those rows and
+they are not swept in by an endpoint change.
+
+### 4. An event nobody has approved answers 404 here too
+
+The same door `GetEventByIdQueryHandler` leaves by, for the same reason: a draft answers the
+code an unknown id answers, to an anonymous caller as well as to a signed-in one, because a
+403 against a 404 is a confirmation that the draft exists (Rule 1). Its organizer and an admin
+read it normally.
+
+This matters more here than it looks: reviews only exist for a `Completed` event, so the case
+is rare - and "rare" is exactly how a leak survives review.
+
+### 5. A rating with no comment counts, and is not listed
+
+`TotalCount` and `AverageRating` are over every review. `Comments.TotalCount` is how many of
+them also wrote something, and only those are in `Comments.Items`. The two numbers are
+different on purpose and the page shows both: a rating on its own belongs in the average, and
+as a card it would be an empty box with stars on it.
+
+### What this does not decide
+
+- **Sorting or filtering the public list.** Newest first, one page size, no "most helpful" and
+  no filter by star. The section can grow them; nothing here is in the way.
+- **Replies.** An organizer answering a review in public is a feature, not a read, and it needs
+  its own rules about who may edit what.
+- **Moderation.** There is no report button and no hidden flag. A comment is 2000 characters of
+  somebody's text on a public page, escaped by Angular's interpolation and bound nowhere near
+  `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
+  open.
