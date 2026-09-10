@@ -29,6 +29,7 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
     quantity: 2,
     unitPrice: 150,
     lineTotal: 300,
+    requiredAttendeeFields: ['FirstName', 'Surname'],
     updatedDate: '2026-09-07T08:42:33.406907+00:00',
     ...overrides,
   };
@@ -284,11 +285,21 @@ describe('CartPage', () => {
     });
   });
 
-  it('offers checkout as unavailable rather than leaving the step out', async () => {
+  it('sends the cart on to the checkout screen', async () => {
     await load(cart([line()]));
 
-    const checkout: HTMLButtonElement = root().querySelector('.cart__summary .button')!;
-    expect(checkout.disabled).toBe(true);
-    expect(text()).toContain('Checkout is not available yet.');
+    const checkout = root().querySelector('.cart__summary a.button')!;
+    expect(checkout.getAttribute('href')).toBe('/checkout');
+  });
+
+  /**
+   * The line is unbuyable, and the way on is still offered. The checkout screen names that
+   * line and offers to remove it (ADR-0507); a button that will not press here would only
+   * make the participant work out which of five lines is the problem for themselves.
+   */
+  it('still offers checkout when a line is no longer on sale', async () => {
+    await load(cart([line({ eventStatus: 'RegistrationClosed' })]));
+
+    expect(root().querySelector('.cart__summary a.button')).not.toBeNull();
   });
 });

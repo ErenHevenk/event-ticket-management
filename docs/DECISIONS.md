@@ -533,17 +533,17 @@ The symbol and the format belong to the frontend and follow the chosen language.
 
 ### 3. Free is a price of zero, not a separate concept
 
-> An amendment to this section is **proposed in ADR-0507** and not yet accepted: a free event
-> would be checked out like any other, withdrawing the paragraph below about skipping checkout.
-> Until ADR-0507 is accepted, **what follows is still what the repository does.** The
-> `Price >= 0` ruling either side of it is not in question and is what makes that amendment
-> small.
+> **Amended by ADR-0507, accepted.** The paragraph below about a free event skipping checkout
+> is **withdrawn**: every event goes cart -> checkout, and a free one reaches a total of zero
+> that is confirmed rather than paid. It is struck through rather than deleted because the
+> reasoning after it - the migration argument - is still the reason `Price >= 0` is shaped this
+> way, and that ruling is not in question. Read the withdrawn paragraph as history.
 
 `Price >= 0`. Zero means free.
 
-A free event **skips checkout entirely** and registers exactly the way it does today. No cart
+~~A free event **skips checkout entirely** and registers exactly the way it does today. No cart
 line, no payment step, no order reference - the participant presses the button they already
-press and gets the ticket they already get.
+press and gets the ticket they already get.~~
 
 This is what keeps the migration honest. Every existing event gets `0`, so every flow that works
 today keeps working today, and "we added payments" does not mean "we broke registration". A
@@ -2951,14 +2951,14 @@ they carried (the app's `--colour-primary`, not this panel's own ink tone).
 
 ## ADR-0507 - Every event is checked out, free ones included, and attendee details are asked for once
 
-**Status:** proposed
+**Status:** accepted
 
-**Becomes `accepted` in the pull request that lands the screen** (#161/#110). The decision itself
-is the lead's and is not in doubt; recording it as `proposed` until the code exists keeps this
-file honest about what the repository actually does, which is the same reason ADR-0205 was
-withdrawn rather than left standing over a branch that never landed.
+Accepted in the pull request that landed the screen (#110/#161), exactly as this ADR said it
+would be. It was recorded as `proposed` until the code existed to keep this file honest about
+what the repository actually does - the same reason ADR-0205 was withdrawn rather than left
+standing over a branch that never landed.
 
-**Amends ADR-0020 §3** once accepted. That section's ruling that a free event "skips checkout
+**Amends ADR-0020 §3.** That section's ruling that a free event "skips checkout
 entirely" is withdrawn. Its other ruling - that `Price >= 0` and zero is free, with no nullable
 price and no second concept in the schema - stands untouched and is the reason this amendment is
 the smaller change rather than the larger one.
@@ -3050,3 +3050,153 @@ this ADR accepts as temporary and names so that it is fixed rather than found.
   before tickets were sold - no checkout"* - and it becomes wrong the moment the screen lands.
   That ratio is the evidence that this amendment is narrow: if withdrawing §3's flow paragraph
   had meant touching nineteen files, it would have been the wrong shape.
+
+### What the screen actually did with it
+
+**The count held.** The one citation named above is the one that changed;
+`events.models.ts:45` now reads that a free event is checked out like any other. Nothing else
+in those nineteen files needed touching, which is the prediction this ADR made and the reason
+it was worth counting rather than guessing.
+
+**The waitlist offer moved in the same pull request**, so the temporary regression this ADR
+accepted never actually shipped: `checkout-page.ts` offers it on a line the server refuses as
+fully booked, which is the same refusal `RegisterButton` was matching on. The ADR was right
+that it had to move and wrong that it would be gone for a while - it cost about twenty lines
+to bring along, which was cheaper than leaving a known hole to be found later.
+
+**`RegisterButton` itself is untouched and still in the repository.** It stopped being the
+participant's path; it did not stop existing, exactly as this ADR said.
+
+## ADR-0508 - The checkout screen: one route, the cart as its source, and the receipt as its last step
+
+**Status:** accepted
+
+The four decisions #110 said it would write down once the screen existed, plus the one the
+screen turned out to need. ADR-0505 settled where the cart lives and ADR-0507 settled that
+every event goes through this door; this is about the door itself.
+
+### 1. The receipt is this screen's last step, not its own route and not a section of My tickets
+
+#110 left this open, to be decided with @emirkanktk since My tickets is theirs. It is decided
+without touching their screen at all, which is the argument for it.
+
+**A route could not survive being visited.** The receipt is the answer to a `POST` - the list
+of tickets `POST /api/checkout` returned, together with the four digits of the card, which
+exist only in this browser for the length of this screen (ADR-0020 §6). A `/checkout/receipt`
+that somebody bookmarked, refreshed, or reached with the back button would have nothing to
+render and no honest way to get it: re-posting would buy the order twice, and reading it back
+from `GET /api/tickets/mine` would produce a *list of tickets*, which is not the same thing as
+*what this order did*.
+
+**My tickets is every ticket, which is the opposite of a receipt.** It groups by event and
+answers "what am I going to". A receipt answers "what just happened, and what did it cost" -
+one purchase, one total, one card. Putting it there would mean teaching a screen that has no
+concept of an order about `purchaseId`, and it would still be wrong for the card digits, which
+the server has never seen and never will.
+
+So: the third step of the same screen, listing the tickets grouped by event with a link to each,
+the total actually paid (summed from what came back, not from the cart), and the masked card
+when there was one. It ends with a link to My tickets, which is where a ticket lives afterwards.
+
+### 2. Three steps, one route
+
+`/checkout` renders details, then payment, then the receipt, from one component holding one
+`step` signal. No `/checkout/details`, `/checkout/payment`, `/checkout/receipt`.
+
+Same reason as above, generalised: **each step is only reachable as the result of the one
+before it.** A URL for the payment step promises something a browser can type in, and what it
+would find is a card form over an order that was never filled in. The steps are not places;
+they are what this screen is currently doing.
+
+The cost is the back button, which leaves the checkout entirely rather than stepping back one.
+The screen answers that with its own Back, on both branches. It is a real cost and it is
+smaller than three routes that lie about being reachable.
+
+### 3. Attendee forms are built from the cart's own answer
+
+`GET /api/cart` now carries `requiredAttendeeFields` per line (`CartLineDto`), so the screen
+learns which fields each event collects from the same response that told it what the lines are.
+
+The alternative was `GET /api/events/{id}` per line. That is one round trip per line to learn
+one small set, and - the part that actually decided it - **it lets the forms disagree with the
+lines they were drawn for.** Between reading the cart and reading three events, the cart can
+change. One answer cannot be internally inconsistent with itself.
+
+The addition is additive and it is a quote, not a promise, exactly as `unitPrice` already is on
+the same line: what the event asks for now, re-read on every call. A cart line holds no more of
+a claim on a field selection than it does on a seat (ADR-0020 §4), and what a ticket is issued
+against is fixed at checkout by the event, not by the cart.
+
+### 4. The quantity stepper is on the checkout screen as well as on the cart
+
+#161's "done when" asks that changing a quantity **not lose details already typed for the other
+lines**. That requirement decides where the stepper goes.
+
+If quantity is changeable only on the cart, then changing one means leaving this screen, and
+every attendee field typed so far is either lost or has to be kept somewhere. "Kept somewhere"
+means a draft in browser storage - **including, on an event that asks for one, somebody's
+national ID or passport number**. ADR-0019 §5 is that the number is collected only when an
+organizer asked and is never collected-and-kept; writing it into `sessionStorage` so a
+round trip to the cart survives is exactly the shape that rule exists to prevent, and a version
+that excluded that one field would silently lose it on every quantity change instead.
+
+So the change happens here, against these forms. `sync()` reconciles the form to the new cart
+rather than rebuilding it: growing a line appends an empty attendee, shrinking drops the last
+one, and every other line keeps every value it holds. The test that pins this fails on a
+rebuild and passes on a reconcile, which is the whole of the requirement in one assertion.
+
+Two consequences worth stating:
+
+- **The cart is still the one source of the quantity.** The stepper calls the same
+  `PUT /api/cart/{eventId}` the cart screen does and re-syncs from the answer, so the two
+  screens cannot disagree.
+- **The screen keeps its own line order.** `GET /api/cart` sorts by `updatedDate` descending
+  and changing a quantity bumps that date, so the line just stepped up would jump to the top of
+  a form somebody is halfway through. Lines stay in the order they were first drawn; new ones
+  are appended.
+
+### 5. Payment is decided before anything is asked of the server, and a lost answer is not retried
+
+**A declined card never becomes a request.** `PaymentCardForm` decides the outcome in the
+browser from ADR-0020 §6's test numbers and hands back an outcome and four digits; only
+`approved` calls `POST /api/checkout`. This is #110's "a declined payment must not leave a
+ticket" solved by ordering rather than by compensation: there is no window in which the payment
+failed and the seats were already claimed, because there is only one call.
+
+The other half - "a lost response must not leave two" - has no such clean answer, and this ADR
+records what was done instead of pretending it does:
+
+**A request that does not come back is treated as unknown, not as failed.** On a transport
+error or a `5xx`, the screen says it could not confirm whether the order went through and
+offers a link to My tickets. It deliberately does **not** offer to place the order again on
+that path, because a retry is the one action that turns "we do not know" into two orders. Every
+other failure - a `409` naming a line, a `400`, a `404` - is a definite no with nothing saved,
+and those do return to the details step to be fixed.
+
+**This is a mitigation, not a guarantee.** The guarantee would be an idempotency key on
+`POST /api/checkout`, so a repeat of the same order is answered with the first one's tickets
+rather than a second set. That is a change to the endpoint, which is #108's and not this
+screen's to make, and the ten-ticket personal cap bounds the damage in the meantime. Worth
+raising if checkout is ever called by anything that retries automatically; nothing does today.
+
+### 6. A line that cannot be bought stops the order, and says so on the line
+
+A cart can hold a line whose event has since closed or been withdrawn. The order is all or none
+(ADR-0020 §5), so the server refuses the whole thing rather than that one line - and silently
+dropping it here would charge the participant for four events when they asked for five.
+
+The screen blocks instead: the line is marked, the way on is disabled, and **Remove sits on the
+line itself** so the answer is one click rather than a trip back to the cart. The cart screen
+still offers Checkout in that state on purpose - this screen names the line, and a disabled
+button there would leave the participant to work out which of five lines is the problem.
+
+### What this does not decide
+
+- **Whether the two uncoded refusals get error codes.** They do not have them today, so a
+  fully-booked or closed-registration line shows the server's English on a translated screen,
+  and the waitlist offer depends on matching that sentence byte for byte. #186 asks for the
+  codes; this screen keys on the three codes that do exist and falls through for the two that
+  do not, which is what `register-button.ts` already did.
+- **Whether the receipt should be printable or e-mailed.** The confirmation e-mail already goes
+  out per event from `CheckoutCommandHandler` (ADR-0308), and the ticket detail screen is the
+  thing anybody actually shows at a door.

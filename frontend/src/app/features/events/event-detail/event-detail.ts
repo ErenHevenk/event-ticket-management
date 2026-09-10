@@ -11,7 +11,6 @@ import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '..
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
-import { RegisterButton } from '../../tickets/register-button/register-button';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
@@ -28,7 +27,6 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
     LocalisedDatePipe,
     RouterLink,
     EventStatusBadge,
-    RegisterButton,
     AddToCartButton,
     FavouriteButton,
   ],
@@ -81,20 +79,6 @@ export class EventDetail {
   protected readonly canTakePart = computed(() => {
     const current = this.event();
     return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
-  });
-
-  /**
-   * Registration issues the ticket on the spot, so it is offered for a **free** event only
-   * (ADR-0020 section 3). A priced event is bought through the cart.
-   *
-   * Offering it beside the cart on a priced event was #159: the register endpoint has no price
-   * check, so the participant got the paid ticket for nothing, and it went straight to My
-   * tickets without ever passing a payment. The server-side half of that refusal is #125's
-   * `EVENT_NOT_FREE`; this is the half that stops offering what would be refused.
-   */
-  protected readonly canRegister = computed(() => {
-    const current = this.event();
-    return this.canTakePart() && current !== null && current.price === 0;
   });
 
   /**
