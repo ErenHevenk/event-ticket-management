@@ -25,7 +25,7 @@ namespace EventTicket.Tests.Domain;
 /// </summary>
 public class ProvinceListDriftTests
 {
-    private sealed record SourceProvince(int PlateCode, string Name, string Slug);
+    private sealed record SourceProvince(int Ordinal, string Name, string Slug);
 
     private static IReadOnlyList<SourceProvince> ReadSource()
     {
@@ -41,7 +41,7 @@ public class ProvinceListDriftTests
         [
             .. document.RootElement.GetProperty("provinces").EnumerateArray().Select(element =>
                 new SourceProvince(
-                    element.GetProperty("plateCode").GetInt32(),
+                    element.GetProperty("ordinal").GetInt32(),
                     element.GetProperty("name").GetString()!,
                     element.GetProperty("slug").GetString()!))
         ];
@@ -54,18 +54,18 @@ public class ProvinceListDriftTests
 
         var missing = source
             .Where(province => !TurkiyeProvinces.All.Any(generated =>
-                generated.PlateCode == province.PlateCode
+                generated.Ordinal == province.Ordinal
                 && generated.Name == province.Name
                 && generated.Slug == province.Slug))
-            .Select(province => $"{province.PlateCode} {province.Name} ({province.Slug})")
+            .Select(province => $"{province.Ordinal} {province.Name} ({province.Slug})")
             .ToList();
 
         var extra = TurkiyeProvinces.All
             .Where(generated => !source.Any(province =>
-                province.PlateCode == generated.PlateCode
+                province.Ordinal == generated.Ordinal
                 && province.Name == generated.Name
                 && province.Slug == generated.Slug))
-            .Select(generated => $"{generated.PlateCode} {generated.Name} ({generated.Slug})")
+            .Select(generated => $"{generated.Ordinal} {generated.Name} ({generated.Slug})")
             .ToList();
 
         Assert.True(
@@ -82,7 +82,7 @@ public class ProvinceListDriftTests
         var source = ReadSource();
 
         Assert.Equal(81, source.Count);
-        Assert.Equal(Enumerable.Range(1, 81), source.Select(province => province.PlateCode));
+        Assert.Equal(Enumerable.Range(1, 81), source.Select(province => province.Ordinal));
     }
 
     [Fact]
@@ -93,12 +93,12 @@ public class ProvinceListDriftTests
         await SeedCities(context);
 
         var seeded = await context.Cities
-            .OrderBy(city => city.PlateCode)
-            .Select(city => new SourceProvince(city.PlateCode, city.Name, city.Slug))
+            .OrderBy(city => city.Ordinal)
+            .Select(city => new SourceProvince(city.Ordinal, city.Name, city.Slug))
             .ToListAsync();
 
         var expected = TurkiyeProvinces.All
-            .Select(province => new SourceProvince(province.PlateCode, province.Name, province.Slug))
+            .Select(province => new SourceProvince(province.Ordinal, province.Name, province.Slug))
             .ToList();
 
         var missing = expected.Except(seeded).Select(Describe).ToList();
@@ -162,7 +162,7 @@ public class ProvinceListDriftTests
         context.Cities.AddRange(TurkiyeProvinces.All.Select(province => new City
         {
             Name = province.Name,
-            PlateCode = province.PlateCode,
+            Ordinal = province.Ordinal,
             Slug = province.Slug
         }));
 
@@ -171,7 +171,7 @@ public class ProvinceListDriftTests
     }
 
     private static string Describe(SourceProvince province) =>
-        $"{province.PlateCode} {province.Name} ({province.Slug})";
+        $"{province.Ordinal} {province.Name} ({province.Slug})";
 
     private static string Format(IReadOnlyCollection<string> items) =>
         items.Count == 0 ? "none" : string.Join(", ", items);

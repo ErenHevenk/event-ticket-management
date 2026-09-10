@@ -26,7 +26,7 @@ public class TurkiyeProvincesTests
     {
         Assert.Equal(
             Enumerable.Range(1, 81),
-            TurkiyeProvinces.All.Select(province => province.PlateCode));
+            TurkiyeProvinces.All.Select(province => province.Ordinal));
     }
 
     [Fact]

@@ -17,8 +17,14 @@ public class City
     /// <summary>The display form, and the value stored in <c>venues.city</c>.</summary>
     public required string Name { get; set; }
 
-    /// <summary>The official 1-81 numbering. The order the list is offered in.</summary>
-    public int PlateCode { get; set; }
+    /// <summary>
+    /// The row number of the Ministry's alphabetical list, and the order the list is offered in.
+    ///
+    /// <b>Not a vehicle plate code</b>, though it was called one until #179: the two agree for
+    /// the first four provinces and diverge from Aksaray on - İstanbul is 34 on a car and 40
+    /// here. Nothing shows it to anybody, and nothing should until it is the real thing.
+    /// </summary>
+    public int Ordinal { get; set; }
 
     /// <summary>Lower-case ASCII, for matching what somebody typed. Never produced by ToLower.</summary>
     public required string Slug { get; set; }

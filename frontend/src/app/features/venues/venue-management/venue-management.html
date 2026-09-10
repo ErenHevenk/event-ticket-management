@@ -43,14 +43,13 @@
 
           @if (cityListOpen() && cityMatches().length > 0) {
             <ul id="venue-city-list" class="field__options" role="listbox">
-              @for (city of cityMatches(); track city.plateCode) {
+              @for (city of cityMatches(); track city.slug) {
                 <li role="option" [attr.aria-selected]="form.controls.city.value === city.name">
                   <button
                     type="button"
                     class="field__option"
                     [class.field__option--chosen]="form.controls.city.value === city.name"
                     (click)="chooseCity(city)">
-                    <span class="field__option-code">{{ city.plateCode }}</span>
                     {{ city.name }}
                   </button>
                 </li>

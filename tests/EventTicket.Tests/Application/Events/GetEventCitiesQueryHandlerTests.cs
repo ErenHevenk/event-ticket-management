@@ -103,9 +103,9 @@ public class GetEventCitiesQueryHandlerTests
 
         var result = await Handle(context);
 
-        // The ordinals the canonical list carries, not the Ministry plate codes - see the
-        // note on CityDto.PlateCode.
-        Assert.Equal([7, 22, 39], result.Select(city => city.PlateCode));
+        // The ordinals the canonical list carries, not the Ministry ordinals - see the
+        // note on CityDto.Ordinal.
+        Assert.Equal([7, 22, 39], result.Select(city => city.Ordinal));
         Assert.Equal(["Ankara", "Çanakkale", "Isparta"], result.Select(city => city.Name));
     }
 
