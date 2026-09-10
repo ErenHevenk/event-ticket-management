@@ -186,6 +186,9 @@ const en: Dictionary = {
     'cart.addedToCart': 'Added to your cart.',
     'cart.goToCart': 'Go to cart',
     'cart.addFailed': 'That could not be added to your cart.',
+    'cart.error.registrationClosed': 'This event is no longer open for registration.',
+    'cart.error.lineQuantity':
+      'A cart line holds at most {max} tickets, and this one already holds {held}.',
     'cart.decreaseToAdd': 'One fewer ticket to add',
     'cart.increaseToAdd': 'One more ticket to add',
     'cart.quantityToAdd': 'Tickets to add',

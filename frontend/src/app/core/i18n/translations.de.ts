@@ -188,6 +188,10 @@ const de: Dictionary = {
     'cart.addedToCart': 'Zum Warenkorb hinzugefügt.',
     'cart.goToCart': 'Zum Warenkorb',
     'cart.addFailed': 'Das konnte nicht in den Warenkorb gelegt werden.',
+    'cart.error.registrationClosed':
+      'Für diese Veranstaltung ist die Anmeldung nicht mehr offen.',
+    'cart.error.lineQuantity':
+      'Eine Warenkorbzeile fasst höchstens {max} Tickets, und diese enthält bereits {held}.',
     'cart.decreaseToAdd': 'Ein Ticket weniger hinzufügen',
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',

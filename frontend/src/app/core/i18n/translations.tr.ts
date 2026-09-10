@@ -185,6 +185,9 @@ const tr: Dictionary = {
     'cart.addedToCart': 'Sepetinize eklendi.',
     'cart.goToCart': 'Sepete git',
     'cart.addFailed': 'Sepete eklenemedi.',
+    'cart.error.registrationClosed': 'Bu etkinlik artık kayıda açık değil.',
+    'cart.error.lineQuantity':
+      'Bir sepet satırı en fazla {max} bilet tutar; bu satırda hâlihazırda {held} bilet var.',
     'cart.decreaseToAdd': 'Eklenecek bilet sayısını azalt',
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',

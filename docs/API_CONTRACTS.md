@@ -1792,6 +1792,31 @@ Adds an event, or **increases** the line already there.
 | `404` | no such event |
 | `409` | registration is not open, or the line would exceed 10 |
 
+**Both 409s carry an `errorCode`**, so a translated screen reads the reason rather than printing
+the server's English sentence at a participant (#191). `detail` is unchanged, and a caller that
+ignores `errorCode` reads exactly what it read before.
+
+| `errorCode` | When | Also carries |
+| --- | --- | --- |
+| `REGISTRATION_NOT_OPEN` | the event is not published, or is outside its registration window | `eventId` |
+| `CART_LINE_QUANTITY_EXCEEDED` | the line would go past 10 | `cartLineQuantity`, what the line already holds |
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "A cart line holds at most 10 tickets, and this one already holds 9.",
+  "errorCode": "CART_LINE_QUANTITY_EXCEEDED",
+  "cartLineQuantity": 9
+}
+```
+
+`REGISTRATION_NOT_OPEN` is deliberately the **same code** registration, checkout and the waitlist
+give for the same rule — one refusal with one spelling, whichever door it arrives through. The
+`cartLineQuantity` number travels because the wording needs it: a screen that has to translate
+this sentence cannot say what the line already holds unless it is told.
+
 **The 409 refuses; it does not clamp.** Adding four to a line of eight is refused with a message
 naming what the line already holds, rather than quietly becoming ten - a cart that holds a number
 you did not ask for has lied to you about your own order.
