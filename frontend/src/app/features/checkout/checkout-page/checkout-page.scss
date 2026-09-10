@@ -1,0 +1,294 @@
+.checkout {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.checkout__note {
+  color: var(--colour-text-muted);
+}
+
+/*
+ * Where the participant is, as three words rather than a progress bar. The middle one changes
+ * between "Payment" and "Confirm" because on a zero total there is genuinely nothing to pay
+ * (ADR-0507 section 4), and a step labelled Payment that collects nothing is a worse lie than
+ * no label at all.
+ */
+.checkout__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: checkout-step;
+  font-size: 0.9rem;
+  color: var(--colour-text-muted);
+}
+
+.checkout__steps li::before {
+  counter-increment: checkout-step;
+  content: counter(checkout-step) '. ';
+}
+
+.checkout__step--current {
+  color: var(--colour-text);
+  font-weight: 600;
+}
+
+.checkout__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.checkout__failure p {
+  margin: 0;
+}
+
+.checkout__failure-rest {
+  font-size: 0.9rem;
+}
+
+.checkout__details {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.checkout-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+/* Same reasoning as the cart's own unbuyable row: muted, not alarming, and still readable
+   enough to decide whether to remove it. There is no warning colour in the palette. */
+.checkout-line--blocked {
+  background: var(--colour-neutral-surface);
+  border-color: var(--colour-border-strong);
+}
+
+.checkout-line__about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.checkout-line__title {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.checkout-line__title:hover,
+.checkout-line__title:focus-visible {
+  text-decoration: underline;
+}
+
+.checkout-line__where,
+.checkout-line__when {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--colour-text-muted);
+}
+
+.checkout-line__money {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-line__quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stepper {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+}
+
+.stepper:hover:not(:disabled) {
+  border-color: var(--colour-primary);
+  color: var(--colour-primary);
+}
+
+.stepper:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stepper__value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-line__remove {
+  margin-left: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--colour-danger);
+  background: none;
+  border: 1px solid var(--colour-border-strong);
+  border-radius: var(--radius);
+}
+
+.checkout-line__remove:hover:not(:disabled) {
+  border-color: var(--colour-danger);
+  background: var(--colour-danger-surface);
+}
+
+.checkout-line__remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The blocked note and the attendee forms both span the whole row: they are about the line,
+   not about the column they happen to start in. */
+.checkout-line__blocked,
+.checkout-line__attendees {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.checkout-line__attendees {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.checkout-attendee {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+}
+
+.checkout-attendee legend {
+  padding: 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--colour-text-muted);
+}
+
+.checkout-attendee__me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* Two names side by side on a wide screen, stacked on a narrow one - they are one idea and
+   reading them as two rows makes a five-seat line twice as long as it needs to be. */
+.checkout-attendee__names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.checkout__summary {
+  margin-top: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.checkout__total,
+.checkout__pay-total,
+.checkout__receipt-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout__actions,
+.checkout__receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.checkout__pay {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 26rem;
+}
+
+.checkout__free-note,
+.checkout__declined {
+  margin: 0;
+}
+
+.checkout__receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.checkout__receipt-summary {
+  margin: 0;
+  color: var(--colour-text-muted);
+}
+
+.checkout__receipt-card {
+  font-size: 0.9rem;
+  color: var(--colour-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout__receipt-group {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+}
+
+.checkout__receipt-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.checkout__receipt-group ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+@media (max-width: 40rem) {
+  .checkout-line {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-attendee__names {
+    grid-template-columns: 1fr;
+  }
+}

@@ -367,6 +367,32 @@ public class CartCommandHandlerTests
         context.ChangeTracker.Clear();
     }
 
+    /// <summary>
+    /// The set is on the line because checkout builds a form per entry from the cart it just
+    /// read, rather than fetching each event again (ADR-0508).
+    ///
+    /// Two lines, two different selections, in one assertion: a reader that answered with the
+    /// caller's first event's fields for every line, or with the whole vocabulary, passes a
+    /// one-line version of this test.
+    /// </summary>
+    [Fact]
+    public async Task Each_line_carries_its_own_events_attendee_fields()
+    {
+        await using var context = Arrange();
+        await Add(context, EventId, 1);
+        await Add(context, SecondEventId, 1);
+
+        var cart = await Read(context);
+
+        Assert.Equal(
+            [AttendeeField.FirstName, AttendeeField.Surname, AttendeeField.DateOfBirth, AttendeeField.IdNumber],
+            cart.Lines.Single(line => line.EventId == EventId).RequiredAttendeeFields);
+
+        Assert.Equal(
+            [AttendeeField.FirstName, AttendeeField.Surname],
+            cart.Lines.Single(line => line.EventId == SecondEventId).RequiredAttendeeFields);
+    }
+
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus = EventStatus.Published,
         DateTimeOffset? registrationEndDate = null)
@@ -409,7 +435,15 @@ public class CartCommandHandlerTests
                 EndDate = now.AddDays(10).AddHours(4),
                 RegistrationStartDate = now.AddDays(-10),
                 RegistrationEndDate = registrationEndDate ?? now.AddDays(5),
-                CreatedDate = now.AddDays(-20)
+                CreatedDate = now.AddDays(-20),
+                // Two different selections on purpose. The checkout screen draws one field per
+                // entry (#110), so a projection that answered with the wrong event's set - or
+                // with every event's - would still look right against one seeded event.
+                RequiredFields = [.. AttendeeFieldRules
+                    .Normalize(id == EventId
+                        ? [AttendeeField.DateOfBirth, AttendeeField.IdNumber]
+                        : [])
+                    .Select(field => new EventRequiredField { EventId = id, Field = field })]
             });
         }
 

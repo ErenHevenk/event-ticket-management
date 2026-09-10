@@ -281,15 +281,22 @@ describe('EventDetail', () => {
       expect(favouriteButton()).not.toBeNull();
     });
 
-    it('still offers registration on a free event, where it is the whole transaction', () => {
+    /**
+     * ADR-0507: a free event goes through the same one door as a priced one. Register used to
+     * sit beside the cart here, which is how #159 happened - two calls to action, only one of
+     * which claimed a seat on the spot.
+     *
+     * `cartButton` is the control. Without something that is still rendered, "no register
+     * button" would pass just as well on a screen that had stopped drawing any participant
+     * action at all.
+     */
+    it('offers a free event through the cart too, never registration', () => {
       signInAsParticipant();
       load({ price: 0 });
       flushFavourites();
 
-      // The control for the test above: without this, "no register button" would also pass on
-      // a screen that had stopped rendering it for everybody.
-      expect(registerButton()).not.toBeNull();
       expect(cartButton()).not.toBeNull();
+      expect(registerButton()).toBeNull();
     });
 
     it('offers neither to somebody who is not a signed-in participant', () => {

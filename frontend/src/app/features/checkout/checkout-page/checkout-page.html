@@ -1,0 +1,390 @@
+<section class="checkout">
+  <h1>{{ i18n.t('checkout.title') }}</h1>
+
+  @if (loadFailed()) {
+    <p class="note note--error">{{ i18n.t('checkout.loadFailed') }}</p>
+  } @else if (cart() === null) {
+    <p class="checkout__note">{{ i18n.t('checkout.loading') }}</p>
+  } @else if (isEmpty()) {
+    <p class="checkout__note">{{ i18n.t('checkout.empty') }}</p>
+    <p>
+      <a class="button" routerLink="/events">{{ i18n.t('cart.browseEvents') }}</a>
+    </p>
+  } @else {
+    <!-- Three steps on one route, never three routes: the second and third exist only as the
+         result of what the previous one did, and a URL that promises them can be typed in
+         (ADR-0508). -->
+    <ol class="checkout__steps">
+      <li [class.checkout__step--current]="step() === 'details'">{{ i18n.t('checkout.step.details') }}</li>
+      <li [class.checkout__step--current]="step() === 'payment'">
+        {{ nothingToPay() ? i18n.t('checkout.step.confirm') : i18n.t('checkout.step.payment') }}
+      </li>
+      <li [class.checkout__step--current]="step() === 'done'">{{ i18n.t('checkout.step.done') }}</li>
+    </ol>
+
+    @if (failure(); as problem) {
+      <div class="note note--error checkout__failure" role="alert">
+        @if (problem.kind === 'unconfirmed') {
+          <p>{{ problem.message }}</p>
+          <p>
+            <a class="button" routerLink="/tickets/mine">{{ i18n.t('checkout.error.checkMyTickets') }}</a>
+          </p>
+        } @else {
+          @if (failedLine(); as line) {
+            <p class="checkout__failure-line">
+              <strong>{{ line.cart.eventTitle }}</strong>
+            </p>
+          }
+
+          <p>{{ problem.message }}</p>
+
+          <!-- Nothing was bought and nothing was taken off the cart: the whole order rolls
+               back together (docs/API_CONTRACTS.md), so saying so is a fact rather than
+               reassurance. -->
+          <p class="checkout__failure-rest">{{ i18n.t('checkout.error.nothingBought') }}</p>
+
+          @if (problem.fullyBooked && problem.eventId; as eventId) {
+            @if (waitlistJoined()) {
+              <p>{{ i18n.t('checkout.waitlist.joined') }}</p>
+            } @else {
+              <button
+                class="button"
+                type="button"
+                [disabled]="joiningWaitlist()"
+                (click)="joinWaitlist(eventId)"
+              >
+                {{ joiningWaitlist() ? i18n.t('checkout.waitlist.joining') : i18n.t('checkout.waitlist.join') }}
+              </button>
+            }
+
+            @if (waitlistFailed()) {
+              <p>{{ i18n.t('checkout.waitlist.failed') }}</p>
+            }
+          }
+        }
+      </div>
+    }
+
+    @if (step() === 'done') {
+      <!-- The receipt is this screen's last step rather than its own route or a corner of My
+           tickets (ADR-0508): it is the answer to a POST, so a route could not survive a
+           refresh, and My tickets is every ticket ever rather than this order. -->
+      <div class="checkout__receipt">
+        <h2>{{ i18n.t('checkout.done.title') }}</h2>
+
+        <p class="checkout__receipt-summary">
+          {{ issuedCount((tickets() ?? []).length) }}
+        </p>
+
+        <p class="checkout__receipt-total">
+          <span>{{ i18n.t('checkout.done.paid') }}</span>
+          <strong>{{ priceLabel(totalPaid()) }}</strong>
+          @if (paidWith(); as card) {
+            <span class="checkout__receipt-card">{{ card }}</span>
+          }
+        </p>
+
+        @for (group of ticketGroups(); track group.eventTitle) {
+          <section class="checkout__receipt-group">
+            <h3>{{ group.eventTitle }}</h3>
+            <ul>
+              @for (ticket of group.tickets; track ticket.id) {
+                <li>
+                  <a [routerLink]="['/tickets', ticket.id]">
+                    {{ ticket.ticketNumber }} · {{ ticket.attendeeName }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <p class="checkout__receipt-actions">
+          <a class="button button--primary" routerLink="/tickets/mine">
+            {{ i18n.t('checkout.done.myTickets') }}
+          </a>
+          <a class="button" routerLink="/events">{{ i18n.t('cart.browseEvents') }}</a>
+        </p>
+      </div>
+    } @else if (step() === 'payment') {
+      <div class="checkout__pay">
+        <p class="checkout__pay-total">
+          <span>{{ i18n.t('checkout.total') }}</span>
+          <strong>{{ priceLabel(total()) }}</strong>
+        </p>
+
+        @if (declined(); as result) {
+          <!-- A refused card never became a request, so there is nothing to undo and nothing
+               to warn about beyond trying another one (ADR-0020 section 6). -->
+          <p class="note note--error checkout__declined" role="alert">
+            {{ i18n.t('checkout.payment.outcome.' + result.outcome) }} ·
+            {{ i18n.t('checkout.declined') }}
+          </p>
+        }
+
+        @if (nothingToPay()) {
+          <!-- A total of zero confirms rather than collecting a card (ADR-0507 section 4).
+               There is no card form on this branch at all: an empty one asking for nothing
+               would be a form that means nothing. -->
+          <p class="checkout__free-note">{{ i18n.t('checkout.freeNote') }}</p>
+
+          <div class="checkout__actions">
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="placing()"
+              (click)="confirmFreeOrder()"
+            >
+              {{ placing() ? i18n.t('checkout.placing') : i18n.t('checkout.confirmFree') }}
+            </button>
+
+            <button class="button" type="button" [disabled]="placing()" (click)="backToDetails()">
+              {{ i18n.t('checkout.back') }}
+            </button>
+          </div>
+        } @else {
+          <app-payment-card-form
+            [formattedTotal]="formattedTotal()"
+            [busy]="placing()"
+            (paid)="onPaid($event)"
+            (cancelled)="backToDetails()"
+          />
+        }
+      </div>
+    } @else {
+      <form class="checkout__details" [formGroup]="form" (ngSubmit)="toPayment()" novalidate>
+        @for (line of lines(); track line.cart.eventId; let lineIndex = $index) {
+          <section
+            class="checkout-line"
+            [class.checkout-line--blocked]="line.cart.eventStatus !== 'Published'"
+          >
+            <header class="checkout-line__about">
+              <a class="checkout-line__title" [routerLink]="['/events', line.cart.eventId]">
+                {{ line.cart.eventTitle }}
+              </a>
+
+              <p class="checkout-line__where">
+                {{ categoryLabel(line.cart) }} · {{ line.cart.venueName }}, {{ line.cart.venueCity }}
+              </p>
+
+              <p class="checkout-line__when">{{ line.cart.eventStartDate | date: 'medium' }}</p>
+
+              <p class="checkout-line__money">
+                {{ i18n.t('cart.perTicket', { price: priceLabel(line.cart.unitPrice) }) }} ·
+                <strong>{{ priceLabel(line.cart.lineTotal) }}</strong>
+              </p>
+            </header>
+
+            <div class="checkout-line__quantity">
+              <button
+                class="stepper"
+                type="button"
+                [disabled]="line.cart.quantity <= 1 || busyEventId() === line.cart.eventId"
+                [attr.aria-label]="i18n.t('cart.decrease', { title: line.cart.eventTitle })"
+                (click)="decrease(line)"
+              >
+                −
+              </button>
+
+              <span
+                class="stepper__value"
+                [attr.aria-label]="
+                  i18n.t('cart.quantityOf', {
+                    quantity: line.cart.quantity,
+                    title: line.cart.eventTitle
+                  })
+                "
+              >
+                {{ line.cart.quantity }}
+              </span>
+
+              <button
+                class="stepper"
+                type="button"
+                [disabled]="line.cart.quantity >= maxQuantity || busyEventId() === line.cart.eventId"
+                [attr.aria-label]="i18n.t('cart.increase', { title: line.cart.eventTitle })"
+                (click)="increase(line)"
+              >
+                +
+              </button>
+
+              <button
+                class="checkout-line__remove"
+                type="button"
+                [disabled]="busyEventId() === line.cart.eventId"
+                [attr.aria-label]="i18n.t('cart.remove', { title: line.cart.eventTitle })"
+                (click)="removeLine(line)"
+              >
+                {{ i18n.t('cart.removeShort') }}
+              </button>
+            </div>
+
+            @if (line.cart.eventStatus !== 'Published') {
+              <!-- The whole order is refused together, so one line that cannot be bought stops
+                   the other four rather than quietly dropping out of them (ADR-0020 section 5). -->
+              <p class="note note--error checkout-line__blocked" role="alert">
+                {{ i18n.t('checkout.lineBlocked') }}
+              </p>
+            } @else {
+              <div class="checkout-line__attendees" [formGroup]="line.group">
+                @for (attendee of attendeesOf(line); track attendee; let i = $index) {
+                  <fieldset class="checkout-attendee" [formGroup]="attendee">
+                    <legend>{{ i18n.t('checkout.attendee', { number: i + 1 }) }}</legend>
+
+                    @if (i === 0 && canFillFromProfile(line)) {
+                      <p class="checkout-attendee__me">
+                        <button class="button" type="button" (click)="fillFromProfile(line)">
+                          {{ i18n.t('checkout.useMyDetails') }}
+                        </button>
+
+                        @if (collects(line, 'IdNumber')) {
+                          <!-- The profile answers with a mask and nothing else (ADR-0104), so
+                               there is no full number here to copy. Said out loud rather than
+                               leaving one empty box among filled ones. -->
+                          <span class="field__hint">{{ i18n.t('checkout.idNotFilled') }}</span>
+                        }
+                      </p>
+                    }
+
+                    <div class="checkout-attendee__names">
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'firstName-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.FirstName') }}
+                        </label>
+                        <input
+                          class="field__control"
+                          [id]="'firstName-' + lineIndex + '-' + i"
+                          type="text"
+                          formControlName="firstName"
+                          autocomplete="off"
+                        />
+                        @if (attendee.controls.firstName.touched && attendee.controls.firstName.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.firstNameRequired') }}</span>
+                        }
+                      </div>
+
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'surname-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.Surname') }}
+                        </label>
+                        <input
+                          class="field__control"
+                          [id]="'surname-' + lineIndex + '-' + i"
+                          type="text"
+                          formControlName="surname"
+                          autocomplete="off"
+                        />
+                        @if (attendee.controls.surname.touched && attendee.controls.surname.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.surnameRequired') }}</span>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Only what this event's own selection asks for, never all six
+                         (ADR-0019 section 5). -->
+                    @if (collects(line, 'DateOfBirth')) {
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'dateOfBirth-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.DateOfBirth') }}
+                        </label>
+                        <input
+                          class="field__control"
+                          [id]="'dateOfBirth-' + lineIndex + '-' + i"
+                          type="date"
+                          formControlName="dateOfBirth"
+                        />
+                        @if (attendee.controls.dateOfBirth.touched && attendee.controls.dateOfBirth.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.dateOfBirthRequired') }}</span>
+                        }
+                      </div>
+                    }
+
+                    @if (collects(line, 'Gender')) {
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'gender-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.Gender') }}
+                        </label>
+                        <select
+                          class="field__control"
+                          [id]="'gender-' + lineIndex + '-' + i"
+                          formControlName="gender"
+                        >
+                          <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
+                          @for (value of genderValues; track value) {
+                            <option [value]="value">{{ i18n.t('profile.gender.' + value) }}</option>
+                          }
+                        </select>
+                        @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.genderRequired') }}</span>
+                        }
+                      </div>
+                    }
+
+                    @if (collects(line, 'Nationality')) {
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'nationality-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.Nationality') }}
+                        </label>
+                        <select
+                          class="field__control"
+                          [id]="'nationality-' + lineIndex + '-' + i"
+                          formControlName="nationality"
+                        >
+                          <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
+                          @for (value of nationalityValues; track value) {
+                            <option [value]="value">{{ i18n.t('profile.nationality.' + value) }}</option>
+                          }
+                        </select>
+                        @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.nationalityRequired') }}</span>
+                        }
+                      </div>
+                    }
+
+                    @if (collects(line, 'IdNumber')) {
+                      <div class="field">
+                        <label class="field__label" [attr.for]="'idNumber-' + lineIndex + '-' + i">
+                          {{ i18n.t('attendeeField.IdNumber') }}
+                        </label>
+                        <input
+                          class="field__control"
+                          [id]="'idNumber-' + lineIndex + '-' + i"
+                          type="text"
+                          formControlName="idNumber"
+                          autocomplete="off"
+                        />
+                        @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
+                          <span class="field__error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
+                        }
+                        <p class="field__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
+                      </div>
+                    }
+                  </fieldset>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        <div class="checkout__summary">
+          <p class="checkout__total">
+            <span>{{ i18n.t('checkout.total') }}</span>
+            <strong>{{ priceLabel(total()) }}</strong>
+          </p>
+
+          <div class="checkout__actions">
+            <button class="button button--primary" type="submit" [disabled]="!canContinue()">
+              {{ nothingToPay() ? i18n.t('checkout.continueFree') : i18n.t('checkout.continue') }}
+            </button>
+
+            <a class="button" routerLink="/cart">{{ i18n.t('checkout.backToCart') }}</a>
+          </div>
+
+          @if (!canContinue()) {
+            <p class="checkout__note">{{ i18n.t('checkout.blockedNote') }}</p>
+          }
+        </div>
+      </form>
+    }
+  }
+</section>

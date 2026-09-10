@@ -475,17 +475,16 @@ the list shape as well as the detail one — a scalar column, so no join per row
 | Nullable | **No.** "We do not know the price" is not true of any event |
 | Currency | Turkish lira, always. There is no currency field (ADR-0020 §2) |
 
-**Zero is free, and free is not a special case.** A free event skips checkout entirely and
-registers exactly the way it did before tickets were sold — no cart line, no payment step, no
-order reference (ADR-0020 §3). Every event that existed before this field was added has
-`price: 0`, which is what keeps every flow that works today working.
+**Zero is free, and free is not a special case — including in the flow.** A free event is put
+in the cart and checked out like any other; its total simply comes to zero, and the payment step
+confirms the order rather than collecting a card (ADR-0507, which withdrew ADR-0020 §3's
+separate free-event path). Every event that existed before this field was added has `price: 0`,
+which is what keeps every flow that works today working.
 
-> **A change to the paragraph above is proposed in ADR-0507**, not yet accepted: a free event
-> would be checked out like any other, with the zero total making the payment step confirm rather
-> than collect a card. **No endpoint changes either way** — `POST /api/checkout` already issues a
-> zero-priced line, and `POST /api/events/{id}/tickets` stays for waitlist promotion. What would
-> change is which one the participant's screen calls, and that lands with #161/#110. Until then
-> the paragraph above is current.
+**No endpoint changed for that.** `POST /api/checkout` already issued a zero-priced line, and
+`POST /api/events/{id}/tickets` stays — it is how waitlist promotion issues a ticket, a
+server-side caller with no screen. What changed is which one the participant's screen calls
+(#110/#161).
 
 **Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
 add up exactly becomes a total nobody can reconcile — and the reconciling happens on the live
@@ -1700,6 +1699,7 @@ The cart body, shared by every response:
       "quantity": 2,
       "unitPrice": 150.00,
       "lineTotal": 300.00,
+      "requiredAttendeeFields": ["FirstName", "Surname", "DateOfBirth"],
       "updatedDate": "2026-09-07T08:42:33.406907+00:00"
     }
   ],
@@ -1727,6 +1727,16 @@ the line shows the category, and a category the product ships reads in the chose
 one an Admin typed is shown as typed (ADR-0208). Without the slug the basket printed the stored
 name, so the same event read *"Sinema"* on the tile that led to it and *"Cinema"* once it was in
 the cart (#169).
+
+Each line also carries `requiredAttendeeFields`: what **that line's own event** collects for
+every attendee, the same set and the same order `GET /api/events/{id}` answers with, never
+empty (the two names are always in it). It is here because **checkout draws its attendee forms
+from the cart it just read** (ADR-0508) - the alternative was one `GET /api/events/{id}` per
+line to learn one small set, which is a round trip per line and lets the forms disagree with
+the lines they were drawn for when the cart changes between the two calls. Like `unitPrice`, it
+is what the event asks for *now*: a cart line holds no more of a claim on a field selection
+than it does on a seat, and the set an event's tickets are actually issued against is fixed at
+checkout, by the event, not by this.
 
 ### `POST /api/cart`
 
