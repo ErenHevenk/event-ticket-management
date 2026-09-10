@@ -11,6 +11,7 @@ import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '..
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
+import { EventFeedbackSection } from '../../feedback/event-feedback-section/event-feedback-section';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
@@ -29,6 +30,7 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
     EventStatusBadge,
     AddToCartButton,
     FavouriteButton,
+    EventFeedbackSection,
   ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',

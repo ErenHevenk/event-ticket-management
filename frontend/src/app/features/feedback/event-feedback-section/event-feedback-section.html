@@ -1,0 +1,111 @@
+<section class="card reviews">
+  <h2 class="card__title">{{ i18n.t('feedback.section.title') }}</h2>
+
+  @if (error(); as message) {
+    <p class="note note--error" role="alert">{{ i18n.t(message) }}</p>
+  } @else if (data(); as reviews) {
+    @if (reviews.totalCount === 0) {
+      <!-- The common case, and it has to look deliberate rather than like a heading over
+           nothing: most events have no reviews, and every event has none on its first day. -->
+      <p class="note reviews__empty">{{ i18n.t('feedback.section.empty') }}</p>
+    } @else {
+      <div class="overview">
+        <div class="overview__average">
+          <span class="overview__number">{{ reviews.averageRating | number: '1.1-2' }}</span>
+          <app-star-rating
+            readonly
+            [value]="reviews.averageRating"
+            [label]="i18n.t('feedback.section.averageRating')"
+          />
+          <span class="overview__count">
+            {{
+              reviews.totalCount === 1
+                ? i18n.t('feedback.section.ratingOne', { count: reviews.totalCount })
+                : i18n.t('feedback.section.ratingMany', { count: reviews.totalCount })
+            }}
+          </span>
+        </div>
+
+        <ul class="distribution">
+          @for (star of stars; track star) {
+            <li class="distribution__row">
+              <span class="distribution__label">{{ star }}&#9733;</span>
+              <span class="distribution__track">
+                <span class="distribution__bar" [style.width.%]="barWidth(star)"></span>
+              </span>
+              <span class="distribution__count">{{ countFor(star) }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+
+      @if (reviews.comments.totalCount === 0) {
+        <!-- Rated, but nobody wrote anything. Saying so is what stops the average above
+             reading as a list that failed to load. -->
+        <p class="note reviews__empty">{{ i18n.t('feedback.section.ratingsOnly') }}</p>
+      } @else {
+        <ul class="comments">
+          @for (review of reviews.comments.items; track review.id) {
+            <li class="comment">
+              <div class="comment__head">
+                <app-star-rating
+                  readonly
+                  [value]="review.rating"
+                  [label]="i18n.t('feedback.section.ratingLabel')"
+                />
+                <span class="comment__author">{{ review.authorName }}</span>
+                <time class="comment__date" [attr.datetime]="review.createdDate">
+                  {{ review.createdDate | date: 'd MMM y' }}
+                </time>
+              </div>
+
+              <p class="comment__body">{{ review.comment }}</p>
+            </li>
+          }
+        </ul>
+
+        @if (reviews.comments.totalPages > 1) {
+          <nav class="pager" [attr.aria-label]="i18n.t('feedback.section.commentPages')">
+            <button
+              type="button"
+              class="button"
+              [disabled]="!reviews.comments.hasPrevious || loading()"
+              (click)="goToPage(reviews.comments.page - 1)"
+            >
+              {{ i18n.t('feedback.section.previous') }}
+            </button>
+
+            <span class="pager__status">
+              {{
+                i18n.t('feedback.section.pageStatus', {
+                  page: reviews.comments.page,
+                  total: reviews.comments.totalPages,
+                })
+              }}
+            </span>
+
+            <button
+              type="button"
+              class="button"
+              [disabled]="!reviews.comments.hasNext || loading()"
+              (click)="goToPage(reviews.comments.page + 1)"
+            >
+              {{ i18n.t('feedback.section.next') }}
+            </button>
+          </nav>
+        }
+      }
+    }
+
+    @if (canLeaveOne()) {
+      <p class="reviews__invite">
+        <a class="button button--primary" [routerLink]="['/events', eventId(), 'feedback']">
+          {{ i18n.t('feedback.section.leaveOne') }}
+        </a>
+        <span class="field__hint">{{ i18n.t('feedback.section.leaveOneHint') }}</span>
+      </p>
+    }
+  } @else {
+    <p class="note" role="status">{{ i18n.t('feedback.section.loading') }}</p>
+  }
+</section>

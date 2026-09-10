@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
+import { By } from '@angular/platform-browser';
+import { EventFeedbackSection } from '../../feedback/event-feedback-section/event-feedback-section';
 import { EventDetail } from './event-detail';
 
 /**
@@ -83,6 +85,32 @@ describe('EventDetail', () => {
       createdDate: '2026-09-01T00:00:00Z',
       ...overrides,
     });
+
+    fixture.detectChanges();
+
+    // The reviews section mounts with the event and reads its own endpoint (#199). Answered
+    // here so every test in this file stays about the card above it - what the section does
+    // with the answer is its own spec's question. `match` rather than `expectOne` because a
+    // load that ends in an error never mounts it at all.
+    http
+      .match((request) => request.url === `${base}/event-1/feedback/public`)
+      .forEach((request) =>
+        request.flush({
+          eventId: 'event-1',
+          totalCount: 0,
+          averageRating: 0,
+          ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+          comments: {
+            items: [],
+            page: 1,
+            pageSize: 5,
+            totalCount: 0,
+            totalPages: 0,
+            hasPrevious: false,
+            hasNext: false,
+          },
+        }),
+      );
 
     fixture.detectChanges();
   }
@@ -387,5 +415,36 @@ describe('EventDetail', () => {
       expect(registerButton()).toBeNull();
       expect(cartButton()).toBeNull();
     });
+  });
+
+  /**
+   * The page ends with what people said about the event (#199), and this page is being rebuilt
+   * around its two photographs at the same time (#205). A rebuild that drops the element - or
+   * keeps it and drops `[eventStatus]` - is **invisible**: the section still renders for
+   * everybody, and the only thing that disappears is the way in to the feedback form for a
+   * participant who was actually there.
+   *
+   * So the binding is asserted, not just the presence. The event id is checked twice over,
+   * because `load()` above also answers a request for `event-1`'s reviews specifically.
+   */
+  it('ends with the reviews section, bound to this event and its status', () => {
+    load();
+
+    const section = fixture.debugElement.query(By.directive(EventFeedbackSection));
+
+    expect(section).not.toBeNull();
+    expect(section.componentInstance.eventId()).toBe('event-1');
+    expect(section.componentInstance.eventStatus()).toBe('Published');
+  });
+
+  it('does not draw the reviews section for an event that failed to load', () => {
+    fixture.componentRef.setInput('id', 'event-1');
+    fixture.detectChanges();
+    http.expectOne(`${base}/event-1`).flush(null, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    // The control for the test above, and the reason `load()` flushes the section's request
+    // with `match` rather than `expectOne`: on this path it is never made at all.
+    expect(fixture.debugElement.query(By.directive(EventFeedbackSection))).toBeNull();
   });
 });

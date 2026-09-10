@@ -85,5 +85,9 @@
         <app-add-to-cart-button [eventId]="item.id" />
       }
     </article>
+
+    <!-- What people said about it, underneath the event itself (#199). Its own endpoint and
+         its own state, so nothing on this screen waits for it or fails with it. -->
+    <app-event-feedback-section [eventId]="item.id" [eventStatus]="item.status" />
   }
 </section>

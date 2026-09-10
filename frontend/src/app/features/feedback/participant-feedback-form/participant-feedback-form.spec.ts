@@ -18,7 +18,11 @@ describe('ParticipantFeedbackForm', () => {
 
   const text = () => fixture.nativeElement.textContent ?? '';
   const form = () => fixture.nativeElement.querySelector('form');
-  const note = () => fixture.nativeElement.querySelector('.note');
+  // Every note except the one that says the review will be public - that one appears
+  // *with* the form (ADR-0509 §3), so a bare '.note' would now find it and read as the
+  // unavailable message these assertions are about.
+  const note = () => fixture.nativeElement.querySelector('.note:not(.note--public)');
+  const publicNotice = () => fixture.nativeElement.querySelector('.note--public');
 
   async function choose(star: number): Promise<void> {
     const buttons: HTMLButtonElement[] =
@@ -55,6 +59,16 @@ describe('ParticipantFeedbackForm', () => {
   it('offers the form by default', () => {
     expect(form()).not.toBeNull();
     expect(note()).toBeNull();
+  });
+
+  it('says the review will be public, before the box rather than after the button', () => {
+    const notice = publicNotice();
+
+    expect(notice).not.toBeNull();
+    expect(notice.textContent).toContain('appear on the event page');
+
+    // Before, not after: a warning underneath the button is read once the writing is done.
+    expect(notice.compareDocumentPosition(form()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('posts the rating and the trimmed comment', async () => {
