@@ -191,6 +191,7 @@ const tr: Dictionary = {
     'cart.decreaseToAdd': 'Eklenecek bilet sayısını azalt',
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',
+    'cart.signInToBuy': 'Satın almak için giriş yapın',
     'nav.myEvents.label': 'Etkinliklerim',
     'nav.myEvents.description':
       'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',

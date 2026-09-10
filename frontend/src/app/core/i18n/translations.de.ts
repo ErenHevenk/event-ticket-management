@@ -195,6 +195,7 @@ const de: Dictionary = {
     'cart.decreaseToAdd': 'Ein Ticket weniger hinzufügen',
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',
+    'cart.signInToBuy': 'Zum Kaufen anmelden',
     'nav.myEvents.label': 'Meine Veranstaltungen',
     'nav.myEvents.description':
       'Die Veranstaltungen, die Sie leiten: Entwürfe, veröffentlichte und alles dazwischen.',

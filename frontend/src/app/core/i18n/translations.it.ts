@@ -192,6 +192,7 @@ const it: Dictionary = {
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
+    'cart.signInToBuy': 'Accedi per acquistare',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',

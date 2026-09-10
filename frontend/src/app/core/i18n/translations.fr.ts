@@ -193,6 +193,7 @@ const fr: Dictionary = {
     'cart.decreaseToAdd': 'Un billet de moins à ajouter',
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',
+    'cart.signInToBuy': 'Connectez-vous pour acheter',
     'nav.myEvents.label': 'Mes événements',
     'nav.myEvents.description':
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',

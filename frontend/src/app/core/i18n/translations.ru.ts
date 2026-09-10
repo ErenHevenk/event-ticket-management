@@ -191,6 +191,7 @@ const ru: Dictionary = {
     'cart.decreaseToAdd': 'На один билет меньше',
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
+    'cart.signInToBuy': 'Войдите, чтобы купить',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',
