@@ -27,7 +27,9 @@ public sealed class JoinWaitlistCommandHandler(
 
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.",
+                TicketErrorCodes.RegistrationNotOpen);
         }
 
         // ADR-0020 §3 / ADR-0307: promotion off this list is automatic and free (Cancel
