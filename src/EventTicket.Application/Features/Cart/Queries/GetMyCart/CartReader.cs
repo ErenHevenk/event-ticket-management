@@ -36,6 +36,7 @@ internal static class CartReader
                 item.EventId,
                 item.Event!.Title,
                 item.Event.Category!.Name,
+                item.Event.Category.Slug,
                 item.Event.Venue!.Name,
                 item.Event.Venue.City,
                 item.Event.StartDate,
@@ -44,6 +45,14 @@ internal static class CartReader
                 item.Quantity,
                 item.Event.Price,
                 item.Event.Price * item.Quantity,
+                // Ordered in the subquery for the same reason EventProjections orders its own
+                // copy: the same line should answer with the same list every time. Checkout
+                // draws one field per entry, so an order that wandered between two calls would
+                // reshuffle a form somebody was halfway through filling in.
+                item.Event.RequiredFields
+                    .OrderBy(required => required.Field)
+                    .Select(required => required.Field)
+                    .ToList(),
                 item.UpdatedDate))
             .ToListAsync(cancellationToken);
 

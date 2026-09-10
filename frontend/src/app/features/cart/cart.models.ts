@@ -1,3 +1,5 @@
+import { AttendeeField } from '../events/events.models';
+
 /**
  * One line of the participant's cart.
  *
@@ -14,6 +16,9 @@ export interface CartLine {
   eventId: string;
   eventTitle: string;
   categoryName: string;
+
+  /** The machine key, or null for an Admin-added category (ADR-0208). */
+  categorySlug: string | null;
   venueName: string;
   venueCity: string;
   eventStartDate: string;
@@ -22,6 +27,18 @@ export interface CartLine {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+
+  /**
+   * What this line's event collects for every attendee - the same set
+   * `EventDetail.requiredAttendeeFields` carries, never empty (the two names are always in it).
+   *
+   * The checkout screen draws its forms from this rather than fetching each event again, so
+   * the forms and the lines they belong to come from one answer and cannot disagree
+   * (ADR-0508). Like `unitPrice`, it is what the event asks for *now* - a cart line holds no
+   * more of a claim on a field selection than it does on a seat.
+   */
+  requiredAttendeeFields: AttendeeField[];
+
   updatedDate: string;
 }
 

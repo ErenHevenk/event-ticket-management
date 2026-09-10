@@ -1,7 +1,10 @@
-import { Injectable, signal } from '@angular/core';
+import { InjectionToken, Injectable, inject, signal } from '@angular/core';
 import type { Dictionary } from './dictionary';
 import { Language, readStoredLanguage, writeStoredLanguage } from './languages';
 import en from './translations.en';
+
+/** One loader per non-English language - see {@link I18N_LOADERS} for why this is a token rather than a plain constant. */
+export type LanguageLoaders = Record<Exclude<Language, 'en'>, () => Promise<{ default: Dictionary }>>;
 
 /**
  * One loader per non-English language, each a dynamic `import()` so its chunk ships only to a
@@ -9,14 +12,23 @@ import en from './translations.en';
  * them dead weight for any one visitor, crossed the 500 kB warning on a single unrelated form.
  * English stays a static import above instead of a seventh entry here: it is the fallback
  * `t()` needs before anything else has loaded, so it was never a candidate for lazy loading.
+ *
+ * An injection token rather than a plain module-level constant: this project's Vitest/Angular
+ * harness refuses `vi.mock` on a relative import ("Please use Angular TestBed for mocking
+ * dependencies"), and a chunk that fails to load - the retry behaviour `ensureLoaded` below
+ * exists for - is otherwise untestable. A test overrides this token with a loader that fails
+ * on purpose; production takes the default factory below, unchanged.
  */
-const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<{ default: Dictionary }>> = {
-  tr: () => import('./translations.tr'),
-  de: () => import('./translations.de'),
-  ru: () => import('./translations.ru'),
-  it: () => import('./translations.it'),
-  fr: () => import('./translations.fr'),
-};
+export const I18N_LOADERS = new InjectionToken<LanguageLoaders>('I18N_LOADERS', {
+  providedIn: 'root',
+  factory: () => ({
+    tr: () => import('./translations.tr'),
+    de: () => import('./translations.de'),
+    ru: () => import('./translations.ru'),
+    it: () => import('./translations.it'),
+    fr: () => import('./translations.fr'),
+  }),
+});
 
 /**
  * The active language, and the lookup every translated screen reads from. A screen stores
@@ -34,6 +46,8 @@ const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<{ default: Dictiona
  */
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
+  private readonly loaders = inject(I18N_LOADERS);
+
   readonly language = signal<Language>(readStoredLanguage());
 
   private readonly dictionaries = signal<Partial<Record<Language, Dictionary>>>({ en });
@@ -65,9 +79,20 @@ export class TranslationService {
     let inFlight = this.loading.get(language);
 
     if (!inFlight) {
-      inFlight = LOADERS[language]().then((module) => {
-        this.dictionaries.update((current) => ({ ...current, [language]: module.default }));
-      });
+      inFlight = this.loaders[language]()
+        .then((module) => {
+          this.dictionaries.update((current) => ({ ...current, [language]: module.default }));
+        })
+        .catch((error: unknown) => {
+          // A chunk that failed once - a flaky connection, or a deploy that replaced the
+          // hashed filename under an open tab - must not be a permanent English screen with
+          // the switcher still reading the language that failed. Dropping the map entry lets
+          // the next `ensureLoaded`/`setLanguage` for this language try the import again
+          // instead of returning the same rejection forever; `t()` keeps answering from the
+          // English fallback in the meantime, same as while the first attempt was in flight.
+          this.loading.delete(language);
+          throw error;
+        });
       this.loading.set(language, inFlight);
     }
 

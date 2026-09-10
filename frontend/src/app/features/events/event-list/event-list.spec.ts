@@ -25,10 +25,10 @@ import { EventList } from './event-list';
  * screen is what applies Turkish collation, so a fixture already sorted would prove nothing.
  */
 const CITIES = [
-  { plateCode: 7, name: 'Ankara', slug: 'ankara' },
-  { plateCode: 17, name: 'Çanakkale', slug: 'canakkale' },
-  { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
-  { plateCode: 81, name: 'Zonguldak', slug: 'zonguldak' },
+  { ordinal: 7, name: 'Ankara', slug: 'ankara' },
+  { ordinal: 17, name: 'Çanakkale', slug: 'canakkale' },
+  { ordinal: 40, name: 'İstanbul', slug: 'istanbul' },
+  { ordinal: 81, name: 'Zonguldak', slug: 'zonguldak' },
 ];
 
 describe('EventList', () => {

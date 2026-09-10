@@ -1,3 +1,5 @@
+using EventTicket.Domain.Enums;
+
 namespace EventTicket.Application.Features.Cart.Dtos;
 
 /// <summary>
@@ -23,6 +25,15 @@ public sealed record CartLineDto(
     Guid EventId,
     string EventTitle,
     string CategoryName,
+
+    /// <summary>
+    /// The category's machine key, or null for one an Admin added (ADR-0208).
+    ///
+    /// On the wire because a cart line shows the category, and a shipped category reads in the
+    /// chosen language. Without it the line printed the stored name, so the same event read
+    /// "Sinema" on the tile that led to it and "Cinema" once it was in the basket (#169).
+    /// </summary>
+    string? CategorySlug,
     string VenueName,
     string VenueCity,
     DateTimeOffset EventStartDate,
@@ -35,6 +46,23 @@ public sealed record CartLineDto(
 
     /// <summary><see cref="UnitPrice"/> times <see cref="Quantity"/>.</summary>
     decimal LineTotal,
+
+    /// <summary>
+    /// What this line's event collects for every attendee - the same set
+    /// <c>EventDetailDto.RequiredAttendeeFields</c> carries, in the same stored-name order,
+    /// and never empty (the two names are always in it, <c>AttendeeFieldRules.AlwaysCollected</c>).
+    ///
+    /// <para>
+    /// On the wire because <b>checkout builds its attendee forms from the cart it just read</b>
+    /// (ADR-0508). The alternative was a <c>GET /api/events/{id}</c> per line, which is one
+    /// round trip per line to learn one small set, and - worse - lets the forms disagree with
+    /// the cart they were drawn for when a line is added between the two calls. A cart line
+    /// still holds no seat and no price (ADR-0020 §4): this is what the event <i>asks for</i>,
+    /// re-read on every call exactly as <see cref="UnitPrice"/> is, not a promise about what
+    /// will be asked at checkout.
+    /// </para>
+    /// </summary>
+    IReadOnlyList<AttendeeField> RequiredAttendeeFields,
 
     DateTimeOffset UpdatedDate);
 

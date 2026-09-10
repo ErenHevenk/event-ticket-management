@@ -533,17 +533,17 @@ The symbol and the format belong to the frontend and follow the chosen language.
 
 ### 3. Free is a price of zero, not a separate concept
 
-> An amendment to this section is **proposed in ADR-0507** and not yet accepted: a free event
-> would be checked out like any other, withdrawing the paragraph below about skipping checkout.
-> Until ADR-0507 is accepted, **what follows is still what the repository does.** The
-> `Price >= 0` ruling either side of it is not in question and is what makes that amendment
-> small.
+> **Amended by ADR-0507, accepted.** The paragraph below about a free event skipping checkout
+> is **withdrawn**: every event goes cart -> checkout, and a free one reaches a total of zero
+> that is confirmed rather than paid. It is struck through rather than deleted because the
+> reasoning after it - the migration argument - is still the reason `Price >= 0` is shaped this
+> way, and that ruling is not in question. Read the withdrawn paragraph as history.
 
 `Price >= 0`. Zero means free.
 
-A free event **skips checkout entirely** and registers exactly the way it does today. No cart
+~~A free event **skips checkout entirely** and registers exactly the way it does today. No cart
 line, no payment step, no order reference - the participant presses the button they already
-press and gets the ticket they already get.
+press and gets the ticket they already get.~~
 
 This is what keeps the migration honest. Every existing event gets `0`, so every flow that works
 today keeps working today, and "we added payments" does not mean "we broke registration". A
@@ -710,6 +710,133 @@ Decided in #73, with @ziyaberkalas and @emirkanktk both arriving at the same opt
 own merge cycles. The sentence keeps the stack and the split, which is what it was actually
 good for - @ziyaberkalas's refinement.
 
+## ADR-0022 - Two accepted decisions disagree about the identity number, and one of them has to move
+
+**Status:** accepted - 2026-09-08, ruled by the lead on #134. **Option (a):** `IsComplete`
+narrows to `DateOfBirth` and `Gender`; nationality and the identity number are asked for at
+registration, and only when that event's own `AttendeeField` selection asks for them.
+
+(a) is the only one of the three that leaves both original intents standing. ADR-0019 §5's
+promise is kept exactly as written, and ADR-0104's argument is kept too - completeness stays
+one flag on the account rather than a predicate that changes meaning depending on which event
+is being looked at. ADR-0104 weighed *per-event versus once* and never weighed whether the
+*set* could be smaller; it can, and shrinking it costs that ADR nothing it argued for.
+
+**What moved, and what did not.** ADR-0104 is **amended, not superseded** - its principle
+survives intact and only the enumeration goes from four fields to two; that edit is Intern 1's
+and landed with the implementation in #151. **ADR-0019 §5 and #75 item 2 do not change.** They
+were right; the gate was what had drifted.
+
+**One condition the lead set on the implementation, and it is met.** Once the identity number
+is required per event, a refusal for a missing one is a refusal *about that event*, so it must
+carry `eventId` the way #139 requires of every event-scoped 409 - otherwise a multi-line cart
+can only say that something, somewhere, needs more information. The profile-gate refusal
+correctly carries none, because it refuses the whole basket and is about the caller. Verified
+against the running API rather than read: the profile-gate 409 carries no `eventId`, and
+`MISSING_REQUIRED_ATTENDEE_FIELD` carries the id of the event that asked.
+
+The contradiction it was raised about is recorded below rather than deleted, so a reader who
+finds the gate counting two fields and not four can see why.
+
+**One path does not enforce this, and that is deliberate.** Making the identity number a
+per-event requirement makes it something a *registration* asks for, and waitlist promotion is
+not a registration: `CancelTicketCommandHandler` issues the promoted ticket through
+`TicketIssuer.IssueAsync` directly, under the same lock that freed the seat, without going near
+`RegisterForEventCommandHandler` or the field check. So somebody promoted into an event that
+asks for a nationality and an identity number takes their seat without being asked for either.
+
+Not a regression - promotion never collected attendee details, and there is nobody to ask: the
+promotion happens inside somebody else's cancellation, with no request from the person being
+promoted and no screen in front of them. What is new is that the two paths now *disagree* about
+what the same event requires, where before they agreed by requiring nothing extra. Recorded
+rather than fixed, because the fix is a conversation about what a promoted ticket is worth
+without the details the event asked for, and that is a bigger question than this ADR
+(raised as item 3 of #155).
+
+### The contradiction
+
+Both of these are `accepted`, both are in this file, and they cannot both be true.
+
+**ADR-0019 §5**, on the identity number:
+
+> **It is not collected unless the event asked for it.** Not collected and hidden, not
+> collected and ignored - never sent and never stored. The organizer's field selection is the
+> only thing that causes any participant to be asked for one.
+
+**ADR-0104**, on the profile gate:
+
+> **`IsComplete` reads all four together, and there is no partial credit.** A profile with
+> three of four set registers for nothing, the same as one with none set.
+
+The four are `DateOfBirth`, `Gender`, `Nationality` and `NationalIdNumber`.
+
+So today **every account gives its passport or TC kimlik number before it can register for
+anything at all** - including a free event whose organizer selected no identity field, which
+is precisely the case §5 says must never ask for one. The organizer's field selection is no
+longer "the only thing that causes any participant to be asked".
+
+There is also #75, item 2, which the vocabulary was built from:
+
+> **Nationality and the ID number may be deferred**; the rest may not.
+
+That is a third statement of the same intent, and the gate contradicts it too.
+
+Neither ADR is careless. ADR-0104 weighed a per-event gate and rejected it for a good reason:
+completeness that depends on which event you are looking at is harder to explain than "finish
+your profile once". That reasoning stands. What it did not weigh is that the *set* could be
+smaller.
+
+### Three ways out
+
+**(a) Narrow `IsComplete` to what may not be deferred.** Completeness becomes `DateOfBirth`
+and `Gender`. `Nationality` and `NationalIdNumber` are asked for at registration, and only
+when the event's `AttendeeField` selection asks for them. "Finish your profile once" is not
+broken by this - it gets shorter, and it stays one flag on the account rather than a per-event
+predicate, so ADR-0104's own reasoning survives intact.
+
+*Cost, measured rather than guessed:* narrowing the predicate turns **3 tests** red, and all
+three are restatements of the rule itself -
+`A_national_id_number_that_is_only_whitespace_does_not_count`, plus two of the four cases of
+`Missing_any_one_of_the_four_leaves_it_incomplete`. **`Refuses_registration_when_the_profile_is_incomplete`
+still passes**, so the gate itself keeps working; what changes is only what it counts. For
+comparison, disabling the rule outright (`IsComplete => true`) turns **7** red, which is the
+measure of how much of the suite is about the gate rather than about the four fields.
+
+*What it touches:* `ProfileRules.IsComplete` and its test; the profile screen's copy, which
+currently presents four fields as equally required; and the registration path, which gains the
+ask it does not have. The columns, the migration, the masking and
+`UpdateCurrentUserCommand` are all unaffected - the number is still stored, still nullable,
+still masked on the way out. Nothing about §5's *other* rulings changes.
+
+**(b) Revise ADR-0019 §5.** Decide that the identity number is collected from everybody as
+part of the account, and rewrite the privacy reasoning to match. This is the smallest change
+to the code - none - and the largest to what the product promises. §5's own justification is
+"both about holding less of it rather than holding it more carefully", so this option has to
+replace that justification rather than trim it.
+
+**(c) Model deferral per field.** A profile is complete with a field explicitly deferred, and
+the registration flow asks for a deferred field when an event needs it. This is the most
+faithful reading of #75's "may be deferred" and the most machinery: a third state per field,
+and a completeness answer that is no longer one predicate over four nulls.
+
+### Why it was not settled here
+
+This ADR was raised as `proposed`, deliberately without a recommendation between the three.
+§5 was the lead's ruling and ADR-0104 is Intern 1's; a decision by Intern 2 in the 0200 block
+would have been a fourth opinion rather than a resolution. What was asked for was which of the
+three became `accepted` - answered above, on #134.
+
+**The point was that the file should stop saying both**, whichever way it went: the
+contradiction was cheap to fix at this size and expensive later, once a third decision had been
+built on whichever half somebody happened to read first.
+
+One note for the next time this shape appears. What made it rulable in a single read was
+**measuring option (a) rather than estimating it** - narrowing the predicate turned three tests
+red, all three restatements of the rule itself, with
+`Refuses_registration_when_the_profile_is_incomplete` still passing. That last one is what said
+the gate kept working and only its enumeration changed, which is the fact the ruling turned on.
+
+
 ## ADR-0023 - Translations lazy-load per language; `t()` stays synchronous
 
 **Status:** accepted
@@ -721,11 +848,11 @@ whoever picked one language and never saw the rest (#133).
 ### The number that forced this
 
 Filed against #132 (19 keys for the payment form) crossing the 500 kB initial-bundle warning
-by 4.84 kB. By the time this landed, re-measured on `develop`: **573.74 kB, 73.74 kB over the
-line**, `translations.ts` itself 234.7 kB of source across roughly 3,648 keys. `#103`'s
-postmortem is the reason this did not wait for the error budget instead of the warning one: a
-warning nobody looks at is exactly how a shared file crosses into breaking the build for five
-people at once, and `ticket-intro.scss` had already repeated the pattern once.
+by 4.84 kB. By the time this landed, re-measured on `develop` at `92238a3`: **573.74 kB, 73.74
+kB over the line**, `translations.ts` itself 234.7 kB of source across roughly 3,648 keys.
+`#103`'s postmortem is the reason this did not wait for the error budget instead of the warning
+one: a warning nobody looks at is exactly how a shared file crosses into breaking the build for
+five people at once, and `ticket-intro.scss` had already repeated the pattern once.
 
 ### `translations.ts` splits into one module per language
 
@@ -770,6 +897,22 @@ touched every screen this landed in the middle of.
 
 Each language its own lazy chunk (34-48 kB depending on the language), fetched once, on the one
 occasion it is ever needed for a given visitor.
+
+**The obvious worry is a visitor whose stored language is not English seeing English first.**
+@ErenHevenk measured it in review against the production build over CDP, cold cache,
+`eventticket.language=tr`:
+
+| | first paint | Turkish on screen |
+| --- | --- | --- |
+| no throttling, `develop` | 56 ms | 56 ms |
+| no throttling, this branch | 61 ms | 61 ms (no flash at all) |
+| slow 3G, `develop` | 12,314 ms | 12,314 ms |
+| slow 3G, this branch | **8,637 ms** | **10,019 ms** |
+
+There is an English flash on a slow connection - about 1.4 s. It does not cost the visitor
+anything: the page it is flashing on arrives 3.7 s sooner, so a Turkish reader on a bad
+connection reads Turkish 2.3 s **earlier** than they do today. The one measurement that looks
+like a regression is a net win on exactly the connection where it would matter most.
 
 ### The two options not taken
 
@@ -1370,7 +1513,7 @@ column rather than row by row.
 
 ### One source, and what derives from it
 
-`data/turkiye-provinces.json` carries all 81 rows - plate code, display name, slug - taken
+`data/turkiye-provinces.json` carries all 81 rows - ordinal, display name, slug - taken
 from the Ministry of the Interior's *Mevcut İller Listesi*. Everything else derives:
 
 - `TurkiyeProvinces.Generated.cs` is produced by `tools/provinces.mjs`, and is what the
@@ -1391,7 +1534,7 @@ key to `cities(name)`.
 
 Two alternatives were weighed:
 
-**A surrogate `city_id`, plate code or UUID.** Rejected on cost that lands on other people.
+**A surrogate `city_id`, or a UUID.** Rejected on cost that lands on other people.
 `venue.City` is projected directly in `VenueDto`, `GetTicketDetailsQueryHandler`,
 `RegisterForEventCommandHandler` and both event list shapes; an id would put a join in each of
 them, two of which are Intern 3's. It would also change `GET /api/events?city=` from a name to
@@ -1447,6 +1590,148 @@ that is free text again for everywhere the list does not cover. Adding that late
 migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
 and a constraint that does not constrain.
 
+## ADR-0211 - A map fills the venue address in, and is never the thing that fills it
+
+**Status:** rejected - 2026-09-08, ruled by the lead on #141. **The map is not being built**,
+and nothing in this ADR is implemented.
+
+The reasoning is scope, not merit. Every minimum delivery criterion is done; the map is in
+neither the brief nor the bonus list; and week four is tests, error scenarios, polish and the
+demo. A map is the one feature whose failure modes are all demo-visible and none of them ours -
+a CSP line nobody added, a tile host having a bad afternoon, Nominatim rate-limiting the room's
+shared IP on the third pin drop. Each of those is a grey rectangle on a screen somebody is
+presenting, and that is not a risk worth taking in the last week to replace a field that works.
+
+**Kept rather than deleted**, because the defect it was aimed at is still there: `Address` is
+free text with nothing checking it, and the next person to notice that should find this answer
+rather than start the question again. Two parts survive the rejection on their own merits, and
+both are rulings here rather than open questions - **the province rule** below, which is the
+right answer for any future source of a city value and not only for a map, and **the proxy
+condition**, which is what a revisit inherits rather than something for it to re-decide.
+
+### The problem, which is not prettiness
+
+`Venue` is `Name`, `Address`, `City`, `Capacity`. Since ADR-0210 the city is one of the 81 and
+has a foreign key; **`Address` is still free text with nothing checking it**, so a venue can be
+created at "asdf, asdf" and nothing notices until somebody tries to drive there. A map is what
+turns the last unverified field into one that came from a place that exists.
+
+### Leaflet and OpenStreetMap, because nobody has to hold a key
+
+Google Maps Platform needs an API key and a card on file even inside the free tier. This team
+already knows what a per-person key does to a five-person project: `Ai:ApiKey` is personal, so
+the assist buttons report themselves unavailable to whoever has not configured one (ADR-0010).
+That is a sane answer for an optional assist and a bad one for the only way to enter an address.
+Leaflet needs no key, and Nominatim's geocoding needs no key either - it asks for a real
+User-Agent and rate limiting instead, which are things this codebase can honour.
+
+### The province the geocoder returns is a suggestion, not an answer
+
+This is the ruling the rest of the feature hung off, and it is the part that **outlives the
+rejection**: it is about what may be written into `venues.city`, not about maps. Any future
+source of a city value - an import, a bulk upload, a different geocoder - inherits it.
+
+Reverse geocoding answers with whatever the data has: `İstanbul`, `Istanbul Province`,
+`İstanbul İli`, or a region rather than a province. Only some of those are values
+`venues.city` will accept, and it now has a foreign key that will refuse the rest.
+
+**The geocoder's province is matched against the 81 by slug** (`TurkiyeProvinces.ToSlug`, the
+same fold everything else uses). If it matches, the city field is filled in with the canonical
+name. **If it does not match, the field is left empty and the person picks it.**
+
+Never the nearest guess. A wrong province is invisible in a way an empty one is not: an empty
+field is a question on the screen, and a wrong province is a venue that files itself under a
+city nobody chose, in a column other screens now trust. The same reasoning as ADR-0210's
+migration, which aborts on a value it cannot resolve rather than assigning the closest match.
+
+The address text is treated the same way: it arrives **in** the box as a draft, and stays
+editable. A geocoder's idea of an address is often not the one a person would write on an
+invitation.
+
+### The map is an assist, never the input
+
+Tiles come from somebody else's server, Nominatim rate-limits, and an admin may be offline. In
+every one of those cases the address field stays typeable and the form still saves.
+
+This is rule 12's shape - "the assist failing does not stop the main flow" - and the same
+decision ADR-0007 and ADR-0008 made for the description assist: a helper that can be down is
+never allowed to become a precondition.
+
+### Requests happen when the pin moves, not when a key is pressed
+
+One geocode when the pin is dropped or dragged, and none while somebody types. Nominatim's
+usage policy asks for it, and a keystroke-driven geocoder sends a request per character to a
+free service somebody else pays for. It also means a person editing an address by hand is never
+fighting a map that keeps overwriting them.
+
+### What this needs that is not code
+
+- **CSP.** Tiles are images loaded from a third-party host and have to be allowed explicitly; a
+  map that renders grey because nobody added the line is the failure to expect. Geocoding does
+  not appear here, because of the ruling below - proxied through our own backend, it is a
+  same-origin XHR and needs no third-party allowance.
+- **Nominatim is called from the backend, not from the browser.** Recorded as the ruling, so a
+  revisit does not inherit browser-direct by default merely because the first draft leaned that
+  way.
+
+  **Not because of ADR-0009**, and the first draft of this ADR got that wrong. ADR-0009 is
+  narrower than "third-party calls go through the backend" - it is *the prompt is built
+  server-side and never accepted from the browser*, and its reasoning is our key and our bill.
+  Neither carries here: Nominatim needs no key and charges nobody. Two reasons carry on their
+  own merits instead, and they are the ones to keep:
+
+  - **Nominatim's usage policy** asks for an identifying User-Agent and no more than one
+    request per second. A browser can honestly promise neither - the User-Agent is the
+    browser's own, and a limit spread across however many tabs are open is not a limit anyone
+    is keeping. One server can keep both.
+  - **A browser-direct call sends every admin's IP address to a third party** as a side effect
+    of typing an address. Proxying makes that one server's address instead of one per person.
+    That is a thing to decide deliberately rather than to acquire by default.
+
+### Deliberately not decided here
+
+**Whether the pin is stored.** Latitude and longitude on `venues` would be a migration and
+would let a later screen show a map; storing only the resolved text keeps the schema as it is
+and throws the precision away. Nothing in this ADR needs coordinates, so it does not ask for
+them - and a nullable pair of columns nobody reads is worse than adding them when something
+does. If they are wanted, that is its own issue and its own migration.
+
+**Anything beyond the venue form.** No map on the event page, the ticket, or any
+participant-facing screen; no "near me" search. Those are separate features that would each
+have their own reasons.
+
+
+### Amended 2026-09-09: the number is an ordinal, not a plate code (#179)
+
+The first column of this list was called `plateCode` and documented as *"the official 1-81
+numbering"*. **It is not.** The *Mevcut İller Listesi* is published alphabetically and numbered
+as an index, and that index was read as a plate code when the data was transcribed.
+
+They agree for the first four rows and diverge from Aksaray on, because the fourteen provinces
+created after 1989 are appended at 68-81 on a car and interleaved alphabetically here:
+
+| | this list | on a car |
+| --- | --- | --- |
+| Aksaray | 5 | 68 |
+| Ankara | 7 | 06 |
+| İstanbul | 40 | 34 |
+
+Nothing was broken by it - the value is only ever used for a stable order - but it was
+**rendered**, beside each province in the venue city picker, and a plate code is not an
+internal identifier in Türkiye. *"40 İstanbul"* is a factual claim to anybody who reads it.
+
+**The field is now `ordinal` everywhere** - the JSON key, `Province`, `City`, `CityDto`, the
+`cities.ordinal` column and its check constraint - and the picker no longer shows it. A number
+that means nothing to a reader is not worth the space, and the one that would mean something is
+not in this repository.
+
+**Giving it the real plate codes was the other option and was not taken.** It is the smaller
+change and the more useful outcome, and it needs a source: the Ministry's alphabetical list is
+what this repository has, and it does not carry plate codes. Transcribing eighty-one of them
+from memory to fix a field whose fault is that it was transcribed carelessly would be the same
+mistake with better intentions. Worth doing the moment somebody has the list; the shape is
+ready for it, and `tools/provinces.mjs --check` would need its ordering assertion split in two
+(names alphabetical, codes unique) rather than rewritten.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
@@ -2992,14 +3277,14 @@ they carried (the app's `--colour-primary`, not this panel's own ink tone).
 
 ## ADR-0507 - Every event is checked out, free ones included, and attendee details are asked for once
 
-**Status:** proposed
+**Status:** accepted
 
-**Becomes `accepted` in the pull request that lands the screen** (#161/#110). The decision itself
-is the lead's and is not in doubt; recording it as `proposed` until the code exists keeps this
-file honest about what the repository actually does, which is the same reason ADR-0205 was
-withdrawn rather than left standing over a branch that never landed.
+Accepted in the pull request that landed the screen (#110/#161), exactly as this ADR said it
+would be. It was recorded as `proposed` until the code existed to keep this file honest about
+what the repository actually does - the same reason ADR-0205 was withdrawn rather than left
+standing over a branch that never landed.
 
-**Amends ADR-0020 §3** once accepted. That section's ruling that a free event "skips checkout
+**Amends ADR-0020 §3.** That section's ruling that a free event "skips checkout
 entirely" is withdrawn. Its other ruling - that `Price >= 0` and zero is free, with no nullable
 price and no second concept in the schema - stands untouched and is the reason this amendment is
 the smaller change rather than the larger one.
@@ -3091,3 +3376,153 @@ this ADR accepts as temporary and names so that it is fixed rather than found.
   before tickets were sold - no checkout"* - and it becomes wrong the moment the screen lands.
   That ratio is the evidence that this amendment is narrow: if withdrawing §3's flow paragraph
   had meant touching nineteen files, it would have been the wrong shape.
+
+### What the screen actually did with it
+
+**The count held.** The one citation named above is the one that changed;
+`events.models.ts:45` now reads that a free event is checked out like any other. Nothing else
+in those nineteen files needed touching, which is the prediction this ADR made and the reason
+it was worth counting rather than guessing.
+
+**The waitlist offer moved in the same pull request**, so the temporary regression this ADR
+accepted never actually shipped: `checkout-page.ts` offers it on a line the server refuses as
+fully booked, which is the same refusal `RegisterButton` was matching on. The ADR was right
+that it had to move and wrong that it would be gone for a while - it cost about twenty lines
+to bring along, which was cheaper than leaving a known hole to be found later.
+
+**`RegisterButton` itself is untouched and still in the repository.** It stopped being the
+participant's path; it did not stop existing, exactly as this ADR said.
+
+## ADR-0508 - The checkout screen: one route, the cart as its source, and the receipt as its last step
+
+**Status:** accepted
+
+The four decisions #110 said it would write down once the screen existed, plus the one the
+screen turned out to need. ADR-0505 settled where the cart lives and ADR-0507 settled that
+every event goes through this door; this is about the door itself.
+
+### 1. The receipt is this screen's last step, not its own route and not a section of My tickets
+
+#110 left this open, to be decided with @emirkanktk since My tickets is theirs. It is decided
+without touching their screen at all, which is the argument for it.
+
+**A route could not survive being visited.** The receipt is the answer to a `POST` - the list
+of tickets `POST /api/checkout` returned, together with the four digits of the card, which
+exist only in this browser for the length of this screen (ADR-0020 §6). A `/checkout/receipt`
+that somebody bookmarked, refreshed, or reached with the back button would have nothing to
+render and no honest way to get it: re-posting would buy the order twice, and reading it back
+from `GET /api/tickets/mine` would produce a *list of tickets*, which is not the same thing as
+*what this order did*.
+
+**My tickets is every ticket, which is the opposite of a receipt.** It groups by event and
+answers "what am I going to". A receipt answers "what just happened, and what did it cost" -
+one purchase, one total, one card. Putting it there would mean teaching a screen that has no
+concept of an order about `purchaseId`, and it would still be wrong for the card digits, which
+the server has never seen and never will.
+
+So: the third step of the same screen, listing the tickets grouped by event with a link to each,
+the total actually paid (summed from what came back, not from the cart), and the masked card
+when there was one. It ends with a link to My tickets, which is where a ticket lives afterwards.
+
+### 2. Three steps, one route
+
+`/checkout` renders details, then payment, then the receipt, from one component holding one
+`step` signal. No `/checkout/details`, `/checkout/payment`, `/checkout/receipt`.
+
+Same reason as above, generalised: **each step is only reachable as the result of the one
+before it.** A URL for the payment step promises something a browser can type in, and what it
+would find is a card form over an order that was never filled in. The steps are not places;
+they are what this screen is currently doing.
+
+The cost is the back button, which leaves the checkout entirely rather than stepping back one.
+The screen answers that with its own Back, on both branches. It is a real cost and it is
+smaller than three routes that lie about being reachable.
+
+### 3. Attendee forms are built from the cart's own answer
+
+`GET /api/cart` now carries `requiredAttendeeFields` per line (`CartLineDto`), so the screen
+learns which fields each event collects from the same response that told it what the lines are.
+
+The alternative was `GET /api/events/{id}` per line. That is one round trip per line to learn
+one small set, and - the part that actually decided it - **it lets the forms disagree with the
+lines they were drawn for.** Between reading the cart and reading three events, the cart can
+change. One answer cannot be internally inconsistent with itself.
+
+The addition is additive and it is a quote, not a promise, exactly as `unitPrice` already is on
+the same line: what the event asks for now, re-read on every call. A cart line holds no more of
+a claim on a field selection than it does on a seat (ADR-0020 §4), and what a ticket is issued
+against is fixed at checkout by the event, not by the cart.
+
+### 4. The quantity stepper is on the checkout screen as well as on the cart
+
+#161's "done when" asks that changing a quantity **not lose details already typed for the other
+lines**. That requirement decides where the stepper goes.
+
+If quantity is changeable only on the cart, then changing one means leaving this screen, and
+every attendee field typed so far is either lost or has to be kept somewhere. "Kept somewhere"
+means a draft in browser storage - **including, on an event that asks for one, somebody's
+national ID or passport number**. ADR-0019 §5 is that the number is collected only when an
+organizer asked and is never collected-and-kept; writing it into `sessionStorage` so a
+round trip to the cart survives is exactly the shape that rule exists to prevent, and a version
+that excluded that one field would silently lose it on every quantity change instead.
+
+So the change happens here, against these forms. `sync()` reconciles the form to the new cart
+rather than rebuilding it: growing a line appends an empty attendee, shrinking drops the last
+one, and every other line keeps every value it holds. The test that pins this fails on a
+rebuild and passes on a reconcile, which is the whole of the requirement in one assertion.
+
+Two consequences worth stating:
+
+- **The cart is still the one source of the quantity.** The stepper calls the same
+  `PUT /api/cart/{eventId}` the cart screen does and re-syncs from the answer, so the two
+  screens cannot disagree.
+- **The screen keeps its own line order.** `GET /api/cart` sorts by `updatedDate` descending
+  and changing a quantity bumps that date, so the line just stepped up would jump to the top of
+  a form somebody is halfway through. Lines stay in the order they were first drawn; new ones
+  are appended.
+
+### 5. Payment is decided before anything is asked of the server, and a lost answer is not retried
+
+**A declined card never becomes a request.** `PaymentCardForm` decides the outcome in the
+browser from ADR-0020 §6's test numbers and hands back an outcome and four digits; only
+`approved` calls `POST /api/checkout`. This is #110's "a declined payment must not leave a
+ticket" solved by ordering rather than by compensation: there is no window in which the payment
+failed and the seats were already claimed, because there is only one call.
+
+The other half - "a lost response must not leave two" - has no such clean answer, and this ADR
+records what was done instead of pretending it does:
+
+**A request that does not come back is treated as unknown, not as failed.** On a transport
+error or a `5xx`, the screen says it could not confirm whether the order went through and
+offers a link to My tickets. It deliberately does **not** offer to place the order again on
+that path, because a retry is the one action that turns "we do not know" into two orders. Every
+other failure - a `409` naming a line, a `400`, a `404` - is a definite no with nothing saved,
+and those do return to the details step to be fixed.
+
+**This is a mitigation, not a guarantee.** The guarantee would be an idempotency key on
+`POST /api/checkout`, so a repeat of the same order is answered with the first one's tickets
+rather than a second set. That is a change to the endpoint, which is #108's and not this
+screen's to make, and the ten-ticket personal cap bounds the damage in the meantime. Worth
+raising if checkout is ever called by anything that retries automatically; nothing does today.
+
+### 6. A line that cannot be bought stops the order, and says so on the line
+
+A cart can hold a line whose event has since closed or been withdrawn. The order is all or none
+(ADR-0020 §5), so the server refuses the whole thing rather than that one line - and silently
+dropping it here would charge the participant for four events when they asked for five.
+
+The screen blocks instead: the line is marked, the way on is disabled, and **Remove sits on the
+line itself** so the answer is one click rather than a trip back to the cart. The cart screen
+still offers Checkout in that state on purpose - this screen names the line, and a disabled
+button there would leave the participant to work out which of five lines is the problem.
+
+### What this does not decide
+
+- **Whether the two uncoded refusals get error codes.** They do not have them today, so a
+  fully-booked or closed-registration line shows the server's English on a translated screen,
+  and the waitlist offer depends on matching that sentence byte for byte. #186 asks for the
+  codes; this screen keys on the three codes that do exist and falls through for the two that
+  do not, which is what `register-button.ts` already did.
+- **Whether the receipt should be printable or e-mailed.** The confirmation e-mail already goes
+  out per event from `CheckoutCommandHandler` (ADR-0308), and the ticket detail screen is the
+  thing anybody actually shows at a door.

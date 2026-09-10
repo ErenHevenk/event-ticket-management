@@ -20,7 +20,7 @@
             </a>
 
             <p class="cart-line__where">
-              {{ line.categoryName }} · {{ line.venueName }}, {{ line.venueCity }}
+              {{ categoryLabel(line) }} · {{ line.venueName }}, {{ line.venueCity }}
             </p>
 
             <p class="cart-line__when">
@@ -100,13 +100,12 @@
       </p>
 
       <!--
-        Checkout is not built. The screen exists (#132) but the server-side paid path does
-        not, so the button is shown and disabled rather than linking somewhere that would
-        answer with an error - and rather than being left out, which reads as a screen that
-        forgot to offer the next step.
+        Every event goes through here now, whatever it costs (ADR-0507) - a free line simply
+        reaches a total of zero and the checkout confirms instead of collecting a card. The
+        link is offered even with an unbuyable line in the cart: that screen names the line
+        and offers to remove it, which is more use than a button that will not press.
       -->
-      <button type="button" class="button" disabled>{{ i18n.t('cart.checkout') }}</button>
-      <p class="cart__note">{{ i18n.t('cart.checkoutNotReady') }}</p>
+      <a class="button button--primary" routerLink="/checkout">{{ i18n.t('cart.checkout') }}</a>
     </div>
   }
 </section>

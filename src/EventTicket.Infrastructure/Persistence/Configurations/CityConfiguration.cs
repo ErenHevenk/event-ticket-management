@@ -22,10 +22,10 @@ public sealed class CityConfiguration : IEntityTypeConfiguration<City>
             .IsRequired()
             .HasMaxLength(VenueRules.MaxCityLength);
 
-        builder.HasIndex(city => city.PlateCode).IsUnique();
+        builder.HasIndex(city => city.Ordinal).IsUnique();
         builder.HasIndex(city => city.Slug).IsUnique();
 
         builder.ToTable(table =>
-            table.HasCheckConstraint("ck_cities_plate_code", "plate_code BETWEEN 1 AND 81"));
+            table.HasCheckConstraint("ck_cities_ordinal", "ordinal BETWEEN 1 AND 81"));
     }
 }

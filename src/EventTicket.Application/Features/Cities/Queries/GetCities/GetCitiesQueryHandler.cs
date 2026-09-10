@@ -17,7 +17,7 @@ public sealed class GetCitiesQueryHandler : IRequestHandler<GetCitiesQuery, IRea
     private static readonly IReadOnlyList<CityDto> Cities =
     [
         .. TurkiyeProvinces.All.Select(province =>
-            new CityDto(province.PlateCode, province.Name, province.Slug))
+            new CityDto(province.Ordinal, province.Name, province.Slug))
     ];
 
     public Task<IReadOnlyList<CityDto>> Handle(
