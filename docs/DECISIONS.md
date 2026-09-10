@@ -1424,7 +1424,7 @@ column rather than row by row.
 
 ### One source, and what derives from it
 
-`data/turkiye-provinces.json` carries all 81 rows - plate code, display name, slug - taken
+`data/turkiye-provinces.json` carries all 81 rows - ordinal, display name, slug - taken
 from the Ministry of the Interior's *Mevcut İller Listesi*. Everything else derives:
 
 - `TurkiyeProvinces.Generated.cs` is produced by `tools/provinces.mjs`, and is what the
@@ -1445,7 +1445,7 @@ key to `cities(name)`.
 
 Two alternatives were weighed:
 
-**A surrogate `city_id`, plate code or UUID.** Rejected on cost that lands on other people.
+**A surrogate `city_id`, or a UUID.** Rejected on cost that lands on other people.
 `venue.City` is projected directly in `VenueDto`, `GetTicketDetailsQueryHandler`,
 `RegisterForEventCommandHandler` and both event list shapes; an id would put a join in each of
 them, two of which are Intern 3's. It would also change `GET /api/events?city=` from a name to
@@ -1501,6 +1501,38 @@ that is free text again for everywhere the list does not cover. Adding that late
 migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
 and a constraint that does not constrain.
 
+
+### Amended 2026-09-09: the number is an ordinal, not a plate code (#179)
+
+The first column of this list was called `plateCode` and documented as *"the official 1-81
+numbering"*. **It is not.** The *Mevcut İller Listesi* is published alphabetically and numbered
+as an index, and that index was read as a plate code when the data was transcribed.
+
+They agree for the first four rows and diverge from Aksaray on, because the fourteen provinces
+created after 1989 are appended at 68-81 on a car and interleaved alphabetically here:
+
+| | this list | on a car |
+| --- | --- | --- |
+| Aksaray | 5 | 68 |
+| Ankara | 7 | 06 |
+| İstanbul | 40 | 34 |
+
+Nothing was broken by it - the value is only ever used for a stable order - but it was
+**rendered**, beside each province in the venue city picker, and a plate code is not an
+internal identifier in Türkiye. *"40 İstanbul"* is a factual claim to anybody who reads it.
+
+**The field is now `ordinal` everywhere** - the JSON key, `Province`, `City`, `CityDto`, the
+`cities.ordinal` column and its check constraint - and the picker no longer shows it. A number
+that means nothing to a reader is not worth the space, and the one that would mean something is
+not in this repository.
+
+**Giving it the real plate codes was the other option and was not taken.** It is the smaller
+change and the more useful outcome, and it needs a source: the Ministry's alphabetical list is
+what this repository has, and it does not carry plate codes. Transcribing eighty-one of them
+from memory to fix a field whose fault is that it was transcribed carelessly would be the same
+mistake with better intentions. Worth doing the moment somebody has the list; the shape is
+ready for it, and `tools/provinces.mjs --check` would need its ordering assertion split in two
+(names alphabetical, codes unique) rather than rewritten.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 

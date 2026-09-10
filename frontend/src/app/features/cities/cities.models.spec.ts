@@ -68,11 +68,11 @@ describe('the province list on this side', () => {
   // --- the fold, which is the only province knowledge this side has ------------------------
 
   const CITIES: City[] = [
-    { plateCode: 4, name: 'Ağrı', slug: 'agri' },
-    { plateCode: 7, name: 'Ankara', slug: 'ankara' },
-    { plateCode: 35, name: 'Antalya', slug: 'antalya' },
-    { plateCode: 39, name: 'Isparta', slug: 'isparta' },
-    { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
+    { ordinal: 4, name: 'Ağrı', slug: 'agri' },
+    { ordinal: 7, name: 'Ankara', slug: 'ankara' },
+    { ordinal: 35, name: 'Antalya', slug: 'antalya' },
+    { ordinal: 39, name: 'Isparta', slug: 'isparta' },
+    { ordinal: 40, name: 'İstanbul', slug: 'istanbul' },
   ];
 
   it.each([

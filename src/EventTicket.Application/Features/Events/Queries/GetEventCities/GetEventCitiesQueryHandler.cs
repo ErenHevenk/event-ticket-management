@@ -56,7 +56,7 @@ public sealed class GetEventCitiesQueryHandler(IApplicationDbContext context)
         [
             .. TurkiyeProvinces.All
                 .Where(province => wanted.Contains(province.Name))
-                .Select(province => new CityDto(province.PlateCode, province.Name, province.Slug))
+                .Select(province => new CityDto(province.Ordinal, province.Name, province.Slug))
         ];
     }
 }

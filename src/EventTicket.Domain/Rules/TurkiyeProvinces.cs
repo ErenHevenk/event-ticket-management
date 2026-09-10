@@ -3,10 +3,14 @@ using System.Text;
 namespace EventTicket.Domain.Rules;
 
 /// <summary>One of the 81 provinces, as the Ministry of the Interior lists them.</summary>
-/// <param name="PlateCode">The official 1-81 numbering.</param>
+/// <param name="Ordinal">
+/// This list's own 1-81 row number, which is what the Ministry's alphabetical list is numbered
+/// by. <b>Not a vehicle plate code</b> - that is a different assignment and no source here
+/// carries it (#179). Used for a stable order, and for nothing a person reads as a fact.
+/// </param>
 /// <param name="Name">The display form, and the value stored in <c>venues.city</c>.</param>
 /// <param name="Slug">Lower-case ASCII, for matching a typed or URL-supplied value.</param>
-public readonly record struct Province(int PlateCode, string Name, string Slug);
+public readonly record struct Province(int Ordinal, string Name, string Slug);
 
 /// <summary>
 /// The province list, and the only way a city name is compared.
