@@ -19,13 +19,16 @@ import { CheckoutLineRequest } from '../checkout.models';
 import { PaymentCardForm, PaymentResult } from '../payment/payment-card-form';
 
 /**
- * Byte-identical to the message `TicketRegistrar` throws when no seats are left, and matched
- * as a string for the same reason `register-button.ts` matches it: that refusal is one of the
- * two that carry no `errorCode` (docs/API_CONTRACTS.md), and it is the one that decides
- * whether a waitlist is worth offering. Reword it on the server and the offer silently stops
- * appearing here too - which is why #186 asks for a code instead.
+ * `TicketErrorCodes.FullyBooked` on the backend - the refusal that decides whether a waitlist
+ * is worth offering.
+ *
+ * A stable identifier rather than the sentence itself (#186, #188). This used to string-match
+ * "This event is fully booked." byte for byte, which meant rewording that message on the
+ * server would have silently stopped the offer appearing - and #188 removed the comment on
+ * `TicketRegistrar` warning about exactly that, on the correct grounds that the register
+ * button no longer depended on it. This screen did, until now.
  */
-const FULLY_BOOKED_DETAIL = 'This event is fully booked.';
+const FULLY_BOOKED_CODE = 'FULLY_BOOKED';
 
 /** Where the participant is. There is no route per step: see ADR-0508 on why. */
 export type CheckoutStep = 'details' | 'payment' | 'done';
@@ -327,6 +330,33 @@ export class CheckoutPage {
     return eventId ? (this.lines().find((line) => line.cart.eventId === eventId) ?? null) : null;
   }
 
+  /**
+   * The event to offer a waitlist for, or null for no offer.
+   *
+   * <b>Only a free line, and that is the server's rule rather than a preference.</b>
+   * Promotion off the waitlist issues a ticket directly, with no checkout step in between, so
+   * `JoinWaitlistCommandHandler` refuses a priced event outright with `EVENT_NOT_FREE`
+   * (ADR-0020 §3 / ADR-0307) - queueing for one would hand out a paid ticket carrying a
+   * `PricePaid` nobody paid.
+   *
+   * ADR-0507 moved this offer here on the grounds that checkout is where a full line is now
+   * refused, which is true, and missed that checkout is also the *paid* door: most full lines
+   * a participant meets here are priced. Offering the button on those was offering a `409` -
+   * found by clicking it against the running API, not by reading the handler. The unit tests
+   * could not have caught it: they stub the API, so the button "worked".
+   */
+  protected waitlistOfferFor(): string | null {
+    const problem = this.failure();
+
+    if (!problem?.fullyBooked || !problem.eventId) {
+      return null;
+    }
+
+    const line = this.failedLine();
+
+    return line && line.cart.unitPrice === 0 ? problem.eventId : null;
+  }
+
   /** The tickets of one event, for the receipt - one group per event, in order of issue. */
   protected ticketGroups(): { eventTitle: string; tickets: TicketDetails[] }[] {
     const groups = new Map<string, { eventTitle: string; tickets: TicketDetails[] }>();
@@ -524,19 +554,23 @@ export class CheckoutPage {
 }
 
 /**
- * The `errorCode`s a checkout `409` can carry that this screen can say something better about
- * than the server's own English.
+ * The `errorCode`s a checkout `409` can carry, and what this screen says about each instead of
+ * the server's own English.
  *
- * The two refusals with no code - "fully booked" and "registration is not open" - fall through
- * to the server's `detail`, exactly as `register-button.ts` passes a 409 through today.
- * docs/API_CONTRACTS.md says adding codes to those two is a separate decision; #186 asks for
- * it, and this map is where they land when it is made.
+ * **Every event-scoped refusal is in here now** (#186, #188 added the last two). The fallback
+ * below still exists for a refusal that arrives with no code, or a code added on the server
+ * before this map hears about it - it is a fallback rather than the ordinary path, which is the
+ * difference #186 was filed about: a cart line holds no seat (ADR-0020 §4), so an event filling
+ * up or closing between adding it and paying for it is the expected case on this screen, and
+ * every one of those was reaching a translated screen in English.
  */
 const MESSAGE_KEY_BY_ERROR_CODE: Readonly<Record<string, string>> = {
   MISSING_REQUIRED_ATTENDEE_FIELD: 'checkout.error.missingAttendeeField',
   NOT_ENOUGH_SEATS_FOR_PARTY: 'checkout.error.notEnoughSeats',
   PERSONAL_CAP_EXCEEDED: 'checkout.error.personalCap',
   EVENT_NOT_FREE: 'checkout.error.generic',
+  FULLY_BOOKED: 'checkout.error.fullyBooked',
+  REGISTRATION_NOT_OPEN: 'checkout.error.registrationClosed',
 };
 
 function describeCheckoutError(error: unknown, i18n: TranslationService): CheckoutFailure {
@@ -566,7 +600,7 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
       kind: eventId ? 'line' : 'order',
       message: key ? i18n.t(key) : detail || i18n.t('checkout.error.generic'),
       eventId,
-      fullyBooked: detail === FULLY_BOOKED_DETAIL,
+      fullyBooked: body?.errorCode === FULLY_BOOKED_CODE,
     };
   }
 
@@ -581,4 +615,4 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
   return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId, fullyBooked: false };
 }
 
-export { FULLY_BOOKED_DETAIL };
+export { FULLY_BOOKED_CODE };
