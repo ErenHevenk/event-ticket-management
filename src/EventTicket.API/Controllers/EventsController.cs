@@ -166,7 +166,8 @@ public sealed class EventsController : ApiControllerBase
                 request.CategoryId,
                 request.Title,
                 request.Description,
-                request.ImageUrl,
+                request.CoverImageUrl,
+                request.PosterImageUrl,
                 request.StartDate,
                 request.EndDate,
                 request.RegistrationStartDate,
@@ -202,7 +203,8 @@ public sealed class EventsController : ApiControllerBase
                 request.CategoryId,
                 request.Title,
                 request.Description,
-                request.ImageUrl,
+                request.CoverImageUrl,
+                request.PosterImageUrl,
                 request.StartDate,
                 request.EndDate,
                 request.RegistrationStartDate,
@@ -309,7 +311,11 @@ public sealed record CreateEventRequest(
     Guid CategoryId,
     string Title,
     string? Description,
-    string? ImageUrl,
+    /// <summary>The wide banner across the top of the event page. Required (ADR-0212).</summary>
+    string CoverImageUrl,
+
+    /// <summary>The portrait artwork beside the description. Required (ADR-0212).</summary>
+    string PosterImageUrl,
     DateTimeOffset StartDate,
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,
@@ -331,7 +337,11 @@ public sealed record UpdateEventRequest(
     Guid CategoryId,
     string Title,
     string? Description,
-    string? ImageUrl,
+    /// <summary>The wide banner across the top of the event page. Required (ADR-0212).</summary>
+    string CoverImageUrl,
+
+    /// <summary>The portrait artwork beside the description. Required (ADR-0212).</summary>
+    string PosterImageUrl,
     DateTimeOffset StartDate,
     DateTimeOffset EndDate,
     DateTimeOffset RegistrationStartDate,

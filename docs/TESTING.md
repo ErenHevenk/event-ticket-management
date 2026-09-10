@@ -533,6 +533,24 @@ Assert against the rendered DOM rather than against component internals. A signa
 the right value is not the same claim as a participant being able to see it, and the bug
 below sat entirely in the gap between those two.
 
+### `TranslationService.setLanguage` has to be awaited
+
+Since ADR-0023, a non-English language is a lazy chunk: `setLanguage` returns the load's
+promise, and `t()` answers in English until it resolves. A test that switches language and
+then asserts a translation in the same tick - the pattern every "leaves no English label
+behind" test used before ADR-0023 - now reads English regardless of which language was asked
+for, because the chunk has not arrived yet.
+
+```ts
+await TestBed.inject(TranslationService).setLanguage('tr');
+fixture.detectChanges();
+```
+
+English itself never lazy-loads, so a cleanup call back to `'en'` (the common `afterEach`) and
+anything that only reads `i18n.language()` rather than `t()` (`LocalisedDatePipe`, for
+instance) need no `await` - only a test that calls `t()` (or renders a template that does)
+right after switching to a non-English language does.
+
 ### Route tests are not ceremony
 
 `withComponentInputBinding()` sets **every** input the route has no matching param for to

@@ -46,6 +46,8 @@ public sealed class EventFixture : IDisposable
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = 100,
             Status = eventStatus,
             StartDate = Now.AddDays(-2),

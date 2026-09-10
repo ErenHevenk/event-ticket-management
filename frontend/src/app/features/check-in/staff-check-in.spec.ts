@@ -92,7 +92,7 @@ describe('StaffCheckIn', () => {
   });
 
   it('renders the door copy in the chosen language', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Giriş kontrolü');

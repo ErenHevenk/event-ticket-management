@@ -162,7 +162,7 @@ describe('ParticipantFeedbackForm', () => {
   });
 
   it('reads in the chosen language, not the language it was built in', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -174,7 +174,7 @@ describe('ParticipantFeedbackForm', () => {
   });
 
   it('translates an error the API only gave it a status for', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await choose(3);
     await submit();
 
@@ -189,7 +189,7 @@ describe('ParticipantFeedbackForm', () => {
     // The 409 is the one case where the API sends the reason rather than a status to look
     // up, so it arrives already worded and there is no key to resolve. Resolving it anyway
     // has to leave it alone rather than blank it or print a key.
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await choose(3);
     await submit();
 

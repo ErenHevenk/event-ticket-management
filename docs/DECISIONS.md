@@ -837,6 +837,95 @@ red, all three restatements of the rule itself, with
 the gate kept working and only its enumeration changed, which is the fact the ruling turned on.
 
 
+## ADR-0023 - Translations lazy-load per language; `t()` stays synchronous
+
+**Status:** accepted
+
+`translations.ts` held all six languages in one eagerly-imported module. Every translated
+screen shipped six copies of its strings to every visitor, five of them dead weight for
+whoever picked one language and never saw the rest (#133).
+
+### The number that forced this
+
+Filed against #132 (19 keys for the payment form) crossing the 500 kB initial-bundle warning
+by 4.84 kB. By the time this landed, re-measured on `develop` at `92238a3`: **573.74 kB, 73.74
+kB over the line**, `translations.ts` itself 234.7 kB of source across roughly 3,648 keys.
+`#103`'s postmortem is the reason this did not wait for the error budget instead of the warning
+one: a warning nobody looks at is exactly how a shared file crosses into breaking the build for
+five people at once, and `ticket-intro.scss` had already repeated the pattern once.
+
+### `translations.ts` splits into one module per language
+
+`translations.en.ts` … `translations.fr.ts`, each a plain `Dictionary` (`Record<string,
+string>`), `export default`. English stays a static import in `TranslationService` - it is the
+fallback `t()` needs before anything else has loaded, so it was never a candidate for lazy
+loading. Each of the other five is loaded through its own `() => import('./translations.xx')`
+entry in a `LOADERS` map, requested only once a visitor's language - stored, or chosen from the
+switcher - is actually one of them.
+
+`translations.ts` itself stays, repurposed: it eagerly assembles all six into the `TRANSLATIONS`
+constant three tests already import (`computed-label-keys.spec.ts` and its siblings, which check
+every language answers a given key). Nothing under `app/` reaches it - only those tests do -
+which is what keeps re-assembling all six there from undoing the split for the running app.
+
+### `t()` had to stay synchronous, because every call site already was
+
+Every translated template calls `i18n.t('some.key')` directly, with no `async` pipe anywhere -
+hundreds of call sites across the app. Making `t()` itself return a promise would have meant
+rewriting every one of them, which is a different and much larger change than this issue asked
+for. Instead, `t()` reads a `dictionaries` signal (`Partial<Record<Language, Dictionary>>`,
+seeded with English). A language whose chunk has not arrived yet takes the same English-fallback
+branch an ordinarily-untranslated key already took - the two look identical from `t()`'s side,
+and because the call site is a template reading a signal, an OnPush screen re-renders on its own
+the moment the real dictionary lands, self-correcting with no call site needing to know loading
+ever happened.
+
+`setLanguage` returns the load's promise; a production caller (the header's language switcher)
+leaves it unawaited, since the screen corrects itself regardless. `ensureLoaded(language)` is
+the same promise by another name, public for a test that asserts a translation immediately after
+switching - which every existing "leaves no English label behind" test across fifteen spec files
+already did synchronously. Updating those to `await` the switch was the actual size of this
+change: `TranslationService` and the six-way split are a few hundred lines; the spec updates
+touched every screen this landed in the middle of.
+
+### The result
+
+| | before | after |
+| --- | --- | --- |
+| initial bundle | 573.74 kB | **391.66 kB** |
+| over the 500 kB warning | 73.74 kB | none - 108 kB of headroom |
+
+Each language its own lazy chunk (34-48 kB depending on the language), fetched once, on the one
+occasion it is ever needed for a given visitor.
+
+**The obvious worry is a visitor whose stored language is not English seeing English first.**
+@ErenHevenk measured it in review against the production build over CDP, cold cache,
+`eventticket.language=tr`:
+
+| | first paint | Turkish on screen |
+| --- | --- | --- |
+| no throttling, `develop` | 56 ms | 56 ms |
+| no throttling, this branch | 61 ms | 61 ms (no flash at all) |
+| slow 3G, `develop` | 12,314 ms | 12,314 ms |
+| slow 3G, this branch | **8,637 ms** | **10,019 ms** |
+
+There is an English flash on a slow connection - about 1.4 s. It does not cost the visitor
+anything: the page it is flashing on arrives 3.7 s sooner, so a Turkish reader on a bad
+connection reads Turkish 2.3 s **earlier** than they do today. The one measurement that looks
+like a regression is a net win on exactly the connection where it would matter most.
+
+### The two options not taken
+
+**Move the strings out of TypeScript into JSON, fetched on demand.** Same lazy effect, more
+conventional. Rejected because it gives up the `Record<Union, ...>` compile-time checks
+`computed-label-keys.spec.ts` and the other vocabulary guards rely on - a JSON asset cannot
+fail a build the way a missing object key can.
+
+**Raise the warning budget.** One line, and the reflex `app.scss` (#103) and
+`ticket-intro.scss` both already used once each. Buys time and nothing else; the underlying
+cost of translating each remaining #83 screen is unchanged, and by #133's own account this
+would have been the third repeat of that reflex.
+
 ## ADR-0100 - Refresh tokens are opaque random values, rotated on every use
 
 **Status:** accepted
@@ -1643,6 +1732,104 @@ from memory to fix a field whose fault is that it was transcribed carelessly wou
 mistake with better intentions. Worth doing the moment somebody has the list; the shape is
 ready for it, and `tools/provinces.mjs --check` would need its ordering assertion split in two
 (names alphabetical, codes unique) rather than rewritten.
+
+## ADR-0212 - An event carries two photographs, a cover and a poster, and both are required
+
+**Status:** accepted
+
+`Event.CoverImageUrl` and `Event.PosterImageUrl`, both `NOT NULL`, both `varchar(1000)`, both
+on the list shape and the detail shape. `Event.ImageUrl` is renamed to `CoverImageUrl`.
+
+Part of #194, where the photographs feature was decided. **That URLs are used rather than
+uploads was settled there and is not re-opened here** - this is about what the two photographs
+*are*.
+
+### They are two photographs, not one photograph at two sizes
+
+The cover is a wide banner across the top of the event page. The poster is portrait artwork
+beside the description. A ticketing site uses both because they do different jobs: the banner
+is the room the event is in, the poster is the thing you would put on a wall. One is not a
+crop of the other, and an organizer who has both has two different files.
+
+That is the whole reason there are two columns. If the poster were the cover at another size,
+this would be one column and a rendering decision.
+
+### Both are required
+
+An event with no photograph is a hole in the catalogue: a card with an empty rectangle, next
+to cards that have one. There is nothing to fall back to that is not either a placeholder
+nobody chose or a layout that changes shape per row.
+
+**The cost of deciding this now is zero, and it will never be zero again.** The events table
+holds four rows on the machine this was written on and none in a fresh setup, so `NOT NULL`
+here is a constraint on data that does not exist yet. The same decision next month is a
+backfill, and a backfill for a required photograph is either a person visiting every event or
+a placeholder written into a column that says it is the event's own picture.
+
+The migration refuses rather than guesses, and that shape is load-bearing - see below.
+
+### Rejected: one column plus a `type` discriminator
+
+`event_images (event_id, type, url)` generalizes to a third photograph, a gallery, an ordering.
+It also turns two scalar reads into a join on every list row and every card, makes "both are
+required" a rule no constraint can state (a row is present or it is not; a *pair* is not
+something `NOT NULL` can express), and buys flexibility for a feature nobody has asked for.
+`event_required_fields` is the one table in this model with that shape, and it is that shape
+because the set is genuinely open-ended. Two named photographs are not.
+
+### Rejected: a nullable poster falling back to the cover
+
+The smaller change, and the one that quietly loses the decision. A poster that falls back to
+the cover means the two-column layout renders the same wide image twice, once squeezed into a
+portrait slot - which looks like a bug, is reported as one, and is actually the design. It also
+makes "both are required" untestable: every request is valid, so nothing tells an organizer
+they have not finished.
+
+Fallbacks are right where the missing thing is genuinely optional. This one is not.
+
+### What follows from "required" that is not obvious
+
+- **An update that blanks one is a `400`, not a silent null.** `NotEmpty` on both fields, on
+  `CreateEventCommandValidator` and `UpdateEventCommandValidator`. The rules are separate, so a
+  refusal names the photograph that is missing - "an image is required" on a form with two of
+  them makes the organizer guess.
+- **A whitespace-only URL is refused, not cleaned.** The handlers' `Cleaned()` turns a blank
+  into `null`, which is right for an optional field and impossible for a required one.
+  Measured, not assumed: FluentValidation's `NotEmpty` treats a whitespace-only string as
+  empty, so a blank is refused at the validator and the handler's `Trimmed()` is never handed
+  one.
+- **Both are on the list shape as well as the detail shape.** They are scalar columns, so they
+  cost no join per row - the reason `requiredAttendeeFields` is kept off the list does not
+  apply. A card needs the cover; the poster rides along so the page the card opens does not
+  read the row a second time.
+- **A favourite is a card, so it gets the cover.** `FavouriteDto` keeps the field name it has;
+  renaming another intern's wire contract is their call, not a side effect of this rename.
+- **What a ticket shows is not decided here.** `TicketDetailsDto.EventImageUrl` is bound to the
+  cover so it keeps compiling, and nothing more - that is #198.
+
+### The migration refuses rather than guesses, and it is two migrations for that reason
+
+`dotnet ef migrations add` scaffolded this as `DROP image_url` + `ADD cover_image_url`, and
+filled `NOT NULL` with `defaultValue: ""`. Both are wrong in the way that only shows up on
+somebody else's database:
+
+- The drop-and-add is invisible where the column is empty and throws away every URL an
+  organizer typed where it is not. `RenameColumn` keeps the data.
+- `defaultValue: ""` is worse than failing. It satisfies the constraint while breaking the rule
+  the constraint exists to state, and what reaches the page is an `img` with an empty `src` -
+  a broken picture, on a database that reports itself healthy, with nothing to say who emptied
+  it.
+
+So `AddEventPhotographs` renames the cover and adds the poster nullable, and
+`RequireEventPhotographs` refuses if any row lacks either, naming the events, then sets
+`NOT NULL`. Same shape as ADR-0210's guard.
+
+**They are two migrations because one could never be satisfied.** A single migration that adds
+the poster column *and* demands a value in it asks for a value to be put somewhere that does
+not exist until the migration runs, inside a transaction its own failure rolls back - a
+refusal nobody can act on. Split, the refusal is actionable: the column is there, an `UPDATE`
+fills it, migrating again succeeds. On an empty events table both run straight through, which
+is the case #195 was written for.
 
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
