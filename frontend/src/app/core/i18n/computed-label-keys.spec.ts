@@ -4,6 +4,11 @@ import { AttendeeField } from '../../features/events/events.models';
 import { CATEGORY_SLUGS } from '../../features/categories/categories.models';
 import { TicketStatus } from '../../features/tickets/ticket.models';
 import { LANGUAGES } from './languages';
+// The eager, all-six-languages assembly - deliberately not what TranslationService itself
+// reads (ADR-0023 splits that into one lazy chunk per language), kept here *because* this file
+// needs all six synchronously to check every one of them at once. This is the only reason
+// translations.ts still exists - if it ever looks unused from the app's own side, this import
+// is why deleting it would silently turn every assertion below into a no-op.
 import { TRANSLATIONS } from './translations';
 
 /**
