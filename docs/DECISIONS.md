@@ -1501,6 +1501,116 @@ that is free text again for everywhere the list does not cover. Adding that late
 migration and an ADR; guessing at it now would mean shipping a nullable country nobody sets
 and a constraint that does not constrain.
 
+## ADR-0211 - A map fills the venue address in, and is never the thing that fills it
+
+**Status:** rejected - 2026-09-08, ruled by the lead on #141. **The map is not being built**,
+and nothing in this ADR is implemented.
+
+The reasoning is scope, not merit. Every minimum delivery criterion is done; the map is in
+neither the brief nor the bonus list; and week four is tests, error scenarios, polish and the
+demo. A map is the one feature whose failure modes are all demo-visible and none of them ours -
+a CSP line nobody added, a tile host having a bad afternoon, Nominatim rate-limiting the room's
+shared IP on the third pin drop. Each of those is a grey rectangle on a screen somebody is
+presenting, and that is not a risk worth taking in the last week to replace a field that works.
+
+**Kept rather than deleted**, because the defect it was aimed at is still there: `Address` is
+free text with nothing checking it, and the next person to notice that should find this answer
+rather than start the question again. Two parts survive the rejection on their own merits, and
+both are rulings here rather than open questions - **the province rule** below, which is the
+right answer for any future source of a city value and not only for a map, and **the proxy
+condition**, which is what a revisit inherits rather than something for it to re-decide.
+
+### The problem, which is not prettiness
+
+`Venue` is `Name`, `Address`, `City`, `Capacity`. Since ADR-0210 the city is one of the 81 and
+has a foreign key; **`Address` is still free text with nothing checking it**, so a venue can be
+created at "asdf, asdf" and nothing notices until somebody tries to drive there. A map is what
+turns the last unverified field into one that came from a place that exists.
+
+### Leaflet and OpenStreetMap, because nobody has to hold a key
+
+Google Maps Platform needs an API key and a card on file even inside the free tier. This team
+already knows what a per-person key does to a five-person project: `Ai:ApiKey` is personal, so
+the assist buttons report themselves unavailable to whoever has not configured one (ADR-0010).
+That is a sane answer for an optional assist and a bad one for the only way to enter an address.
+Leaflet needs no key, and Nominatim's geocoding needs no key either - it asks for a real
+User-Agent and rate limiting instead, which are things this codebase can honour.
+
+### The province the geocoder returns is a suggestion, not an answer
+
+This is the ruling the rest of the feature hung off, and it is the part that **outlives the
+rejection**: it is about what may be written into `venues.city`, not about maps. Any future
+source of a city value - an import, a bulk upload, a different geocoder - inherits it.
+
+Reverse geocoding answers with whatever the data has: `İstanbul`, `Istanbul Province`,
+`İstanbul İli`, or a region rather than a province. Only some of those are values
+`venues.city` will accept, and it now has a foreign key that will refuse the rest.
+
+**The geocoder's province is matched against the 81 by slug** (`TurkiyeProvinces.ToSlug`, the
+same fold everything else uses). If it matches, the city field is filled in with the canonical
+name. **If it does not match, the field is left empty and the person picks it.**
+
+Never the nearest guess. A wrong province is invisible in a way an empty one is not: an empty
+field is a question on the screen, and a wrong province is a venue that files itself under a
+city nobody chose, in a column other screens now trust. The same reasoning as ADR-0210's
+migration, which aborts on a value it cannot resolve rather than assigning the closest match.
+
+The address text is treated the same way: it arrives **in** the box as a draft, and stays
+editable. A geocoder's idea of an address is often not the one a person would write on an
+invitation.
+
+### The map is an assist, never the input
+
+Tiles come from somebody else's server, Nominatim rate-limits, and an admin may be offline. In
+every one of those cases the address field stays typeable and the form still saves.
+
+This is rule 12's shape - "the assist failing does not stop the main flow" - and the same
+decision ADR-0007 and ADR-0008 made for the description assist: a helper that can be down is
+never allowed to become a precondition.
+
+### Requests happen when the pin moves, not when a key is pressed
+
+One geocode when the pin is dropped or dragged, and none while somebody types. Nominatim's
+usage policy asks for it, and a keystroke-driven geocoder sends a request per character to a
+free service somebody else pays for. It also means a person editing an address by hand is never
+fighting a map that keeps overwriting them.
+
+### What this needs that is not code
+
+- **CSP.** Tiles are images loaded from a third-party host and have to be allowed explicitly; a
+  map that renders grey because nobody added the line is the failure to expect. Geocoding does
+  not appear here, because of the ruling below - proxied through our own backend, it is a
+  same-origin XHR and needs no third-party allowance.
+- **Nominatim is called from the backend, not from the browser.** Recorded as the ruling, so a
+  revisit does not inherit browser-direct by default merely because the first draft leaned that
+  way.
+
+  **Not because of ADR-0009**, and the first draft of this ADR got that wrong. ADR-0009 is
+  narrower than "third-party calls go through the backend" - it is *the prompt is built
+  server-side and never accepted from the browser*, and its reasoning is our key and our bill.
+  Neither carries here: Nominatim needs no key and charges nobody. Two reasons carry on their
+  own merits instead, and they are the ones to keep:
+
+  - **Nominatim's usage policy** asks for an identifying User-Agent and no more than one
+    request per second. A browser can honestly promise neither - the User-Agent is the
+    browser's own, and a limit spread across however many tabs are open is not a limit anyone
+    is keeping. One server can keep both.
+  - **A browser-direct call sends every admin's IP address to a third party** as a side effect
+    of typing an address. Proxying makes that one server's address instead of one per person.
+    That is a thing to decide deliberately rather than to acquire by default.
+
+### Deliberately not decided here
+
+**Whether the pin is stored.** Latitude and longitude on `venues` would be a migration and
+would let a later screen show a map; storing only the resolved text keeps the schema as it is
+and throws the precision away. Nothing in this ADR needs coordinates, so it does not ask for
+them - and a nullable pair of columns nobody reads is worse than adding them when something
+does. If they are wanted, that is its own issue and its own migration.
+
+**Anything beyond the venue form.** No map on the event page, the ticket, or any
+participant-facing screen; no "near me" search. Those are separate features that would each
+have their own reasons.
+
 
 ### Amended 2026-09-09: the number is an ordinal, not a plate code (#179)
 
