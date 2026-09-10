@@ -77,11 +77,14 @@ export class RegisterButton {
   protected readonly waitlistError = signal<string | null>(null);
 
   /**
-   * First card only. Checked fills that attendee from GET /api/auth/me; unchecked leaves the
-   * fields empty so they can be typed for yourself or a friend. The national ID is never
-   * copied - the profile only returns a mask (ADR-0104).
+   * Which card, if any, is filled from GET /api/auth/me. Offered on every card until it is
+   * used once in this party; never offered again for this event once a held ticket already
+   * carries the caller's own name. The national ID is never copied - the profile only returns
+   * a mask (ADR-0104).
    */
-  protected readonly registeringForMyself = signal(false);
+  protected readonly myselfIndex = signal<number | null>(null);
+  protected readonly alreadyRegisteredMyself = signal(false);
+  protected readonly selfOfferReady = signal(true);
   protected readonly profileLoading = signal(false);
 
   /** Which custom listbox is open, if any - native <select> menus cannot match the inputs. */
@@ -129,16 +132,19 @@ export class RegisterButton {
     // event's own requiredAttendeeFields rather than from the input's default - see the
     // comment on `form`. Same rebuild `cancelForm()` already does.
     this.form.setControl('attendees', this.fb.array([this.newAttendeeGroup()]));
-    this.registeringForMyself.set(false);
+    this.myselfIndex.set(null);
     this.profileLoading.set(false);
     this.closeSelect();
+    this.rememberWhetherTheyAlreadyRegisteredThemselves();
     this.formOpen.set(true);
   }
 
   protected cancelForm(): void {
     this.formOpen.set(false);
     this.errorMessage.set(null);
-    this.registeringForMyself.set(false);
+    this.myselfIndex.set(null);
+    this.alreadyRegisteredMyself.set(false);
+    this.selfOfferReady.set(true);
     this.profileLoading.set(false);
     this.closeSelect();
     this.form.setControl('attendees', this.fb.array([this.newAttendeeGroup()]));
@@ -156,34 +162,49 @@ export class RegisterButton {
   protected removeAttendee(index: number): void {
     this.closeSelect();
     this.attendeesArray.removeAt(index);
-    if (index === 0) {
-      this.registeringForMyself.set(false);
+    const mine = this.myselfIndex();
+    if (mine === index) {
+      this.myselfIndex.set(null);
+    } else if (mine !== null && mine > index) {
+      this.myselfIndex.set(mine - 1);
     }
   }
 
-  protected toggleRegisteringForMyself(checked: boolean): void {
-    this.registeringForMyself.set(checked);
+  protected canOfferMyself(index: number): boolean {
+    if (!this.selfOfferReady() || this.alreadyRegisteredMyself()) {
+      return false;
+    }
+
+    const mine = this.myselfIndex();
+    return mine === null || mine === index;
+  }
+
+  protected toggleRegisteringForMyself(index: number, checked: boolean): void {
     this.errorMessage.set(null);
 
     if (!checked) {
       this.profileLoading.set(false);
-      this.clearFirstAttendee();
+      if (this.myselfIndex() === index) {
+        this.myselfIndex.set(null);
+        this.clearAttendee(index);
+      }
       return;
     }
 
+    this.myselfIndex.set(index);
     this.profileLoading.set(true);
     this.auth.getCurrentUser().subscribe({
       next: (profile) => {
         this.profileLoading.set(false);
-        if (!this.formOpen() || !this.registeringForMyself()) {
+        if (!this.formOpen() || this.myselfIndex() !== index) {
           return;
         }
 
-        this.applyProfileToFirstAttendee(profile);
+        this.applyProfileToAttendee(index, profile);
       },
       error: () => {
         this.profileLoading.set(false);
-        this.registeringForMyself.set(false);
+        this.myselfIndex.set(null);
         this.errorMessage.set(this.i18n.t('registerButton.profileLoadFailed'));
       },
     });
@@ -279,7 +300,7 @@ export class RegisterButton {
         // (fully booked, personal cap, closed registration...) is answered there, the same
         // place a plain "Register" click always showed its errors and its waitlist offer.
         this.formOpen.set(false);
-        this.registeringForMyself.set(false);
+        this.myselfIndex.set(null);
         this.closeSelect();
       },
     });
@@ -317,8 +338,36 @@ export class RegisterButton {
     });
   }
 
-  private clearFirstAttendee(): void {
-    this.attendeesArray.at(0).reset({
+  private rememberWhetherTheyAlreadyRegisteredThemselves(): void {
+    const accountName = this.auth.currentUser()?.name?.trim() ?? '';
+    if (!accountName) {
+      this.alreadyRegisteredMyself.set(false);
+      this.selfOfferReady.set(true);
+      return;
+    }
+
+    this.selfOfferReady.set(false);
+    this.ticketApi.mine().subscribe({
+      next: (tickets) => {
+        this.alreadyRegisteredMyself.set(
+          tickets.some(
+            (ticket) =>
+              ticket.eventId === this.eventId() &&
+              ticket.status !== 'Cancelled' &&
+              sameAttendeeName(ticket.attendeeName, accountName),
+          ),
+        );
+        this.selfOfferReady.set(true);
+      },
+      error: () => {
+        this.alreadyRegisteredMyself.set(false);
+        this.selfOfferReady.set(true);
+      },
+    });
+  }
+
+  private clearAttendee(index: number): void {
+    this.attendeesArray.at(index).reset({
       firstName: '',
       surname: '',
       dateOfBirth: '',
@@ -328,12 +377,11 @@ export class RegisterButton {
     });
   }
 
-  private applyProfileToFirstAttendee(profile: CurrentUserProfile): void {
+  private applyProfileToAttendee(index: number, profile: CurrentUserProfile): void {
     const collected = this.requiredAttendeeFields();
     const { firstName, surname } = splitProfileName(profile.name);
-    const first = this.attendeesArray.at(0);
 
-    first.patchValue({
+    this.attendeesArray.at(index).patchValue({
       firstName,
       surname,
       dateOfBirth: collected.includes('DateOfBirth') ? profileDateInputValue(profile.dateOfBirth) : '',
@@ -345,6 +393,10 @@ export class RegisterButton {
   }
 }
 
+function sameAttendeeName(ticketName: string, accountName: string): boolean {
+  return ticketName.trim().toLocaleLowerCase() === accountName.trim().toLocaleLowerCase();
+}
+
 /**
  * The 409 reasons ("fully booked", "already registered", "registration is not open", the
  * personal cap) are written by the backend to already be shown to a participant as-is - see
@@ -354,10 +406,14 @@ export class RegisterButton {
  */
 function describeRegistrationError(error: unknown, i18n: TranslationService): string {
   if (error instanceof HttpErrorResponse) {
+    const body = error.error as { detail?: string; errorCode?: string } | null;
     if (error.status === 409) {
-      const detail = (error.error as { detail?: string } | null)?.detail;
-      if (detail) {
-        return detail;
+      if (body?.errorCode === 'DUPLICATE_ATTENDEE') {
+        return i18n.t('registerButton.duplicateAttendee');
+      }
+
+      if (body?.detail) {
+        return body.detail;
       }
     }
 

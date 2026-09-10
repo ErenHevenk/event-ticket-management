@@ -32,24 +32,25 @@
       }
     </div>
   } @else {
-    <!-- One card per seat wanted - yourself, and anybody you're registering along with you.
-         Every field beyond the name is only asked for when this event's own
-         requiredAttendeeFields collects it (docs/API_CONTRACTS.md), never all six. -->
+    <!-- One card per seat wanted. The first is not assumed to be the caller - they may be
+         registering a friend, and "I'm registering for myself" is offered until it is used
+         once for this event. Every field beyond the name is only asked for when this event's
+         own requiredAttendeeFields collects it (docs/API_CONTRACTS.md), never all six. -->
     <form class="register-button__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @for (attendee of attendeesArray.controls; track attendee; let i = $index) {
         <fieldset class="register-button__attendee" [formGroup]="attendee">
           <legend>
-            {{ i === 0 ? i18n.t('registerButton.attendeeYou') : i18n.t('registerButton.attendeeOther', { number: i + 1 }) }}
+            {{ i18n.t('registerButton.attendeeOther', { number: i + 1 }) }}
           </legend>
 
-          @if (i === 0) {
+          @if (canOfferMyself(i)) {
             <label class="register-button__myself">
               <input
                 class="register-button__myself-check"
                 type="checkbox"
-                [checked]="registeringForMyself()"
+                [checked]="myselfIndex() === i"
                 [disabled]="profileLoading()"
-                (change)="toggleRegisteringForMyself($any($event.target).checked)" />
+                (change)="toggleRegisteringForMyself(i, $any($event.target).checked)" />
               {{ i18n.t('registerButton.useMyDetails') }}
             </label>
           }
@@ -181,7 +182,7 @@
               @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
                 <span class="field__error register-button__field-error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
               }
-              @if (i === 0 && registeringForMyself()) {
+              @if (myselfIndex() === i) {
                 <p class="field__hint register-button__hint">{{ i18n.t('registerButton.idNumberEnterAgain') }}</p>
               }
               <p class="field__hint register-button__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>

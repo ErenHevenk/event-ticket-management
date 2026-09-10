@@ -3,9 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
+import { AuthService } from '../../../core/auth/auth.service';
 import { RegisterButton, profileDateInputValue, splitProfileName } from './register-button';
 
 const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
@@ -14,6 +15,7 @@ const TICKET_ID_2 = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d';
 const REGISTER_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/tickets`;
 const WAITLIST_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/waitlist`;
 const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
+const MINE_URL = `${environment.apiBaseUrl}/api/tickets/mine`;
 
 const PROFILE: CurrentUserProfile = {
   id: 'user-1',
@@ -94,11 +96,17 @@ describe('RegisterButton', () => {
     await fixture.whenStable();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('opens a form for one attendee, collecting only the name by default', async () => {
     buttonNamed('Register')!.click();
     await fixture.whenStable();
 
     expect(attendeeCards().length).toBe(1);
+    expect(attendeeCards()[0].querySelector('legend')?.textContent).toContain('Attendee 1');
+    expect(attendeeCards()[0].querySelector('legend')?.textContent).not.toContain('(you)');
     expect(buttonNamed('Confirm registration')).toBeDefined();
   });
 
@@ -352,6 +360,91 @@ describe('RegisterButton', () => {
     expect(card.querySelector('#gender-0')!.textContent).toContain('Prefer not to say');
     expect(card.querySelector('#nationality-0')!.textContent).toContain('Türkiye');
     expect(card.querySelector<HTMLInputElement>('input[formControlName="idNumber"]')!.value).toBe('');
+  });
+
+  it('offers "I\'m registering for myself" on a later card when the first is somebody else', async () => {
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+    buttonNamed('Add another person')!.click();
+    await fixture.whenStable();
+
+    expect(attendeeCards()[0].querySelector('.register-button__myself-check')).not.toBeNull();
+    expect(attendeeCards()[1].querySelector('.register-button__myself-check')).not.toBeNull();
+  });
+
+  it('hides the myself checkbox on the other cards once it is used', async () => {
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+    buttonNamed('Add another person')!.click();
+    await fixture.whenStable();
+
+    const first = attendeeCards()[0].querySelector<HTMLInputElement>('.register-button__myself-check')!;
+    first.checked = true;
+    first.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne(ME_URL).flush(PROFILE);
+    await fixture.whenStable();
+
+    expect(attendeeCards()[1].querySelector('.register-button__myself-check')).toBeNull();
+  });
+
+  it('does not offer the myself checkbox again when they already hold a ticket in their own name', async () => {
+    const store: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store[key] ?? null,
+      setItem: (key: string, value: string) => {
+        store[key] = value;
+      },
+      removeItem: (key: string) => {
+        delete store[key];
+      },
+    });
+
+    const payload = {
+      sub: 'user-1',
+      name: 'Pat Participant',
+      email: 'pat@eventticket.local',
+      role: 'Participant',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+    TestBed.inject(AuthService).setAccessToken(
+      'header.' + btoa(JSON.stringify(payload)) + '.signature',
+    );
+
+    buttonNamed('Register')!.click();
+    await fixture.whenStable();
+    http.expectOne(MINE_URL).flush([
+      {
+        id: TICKET_ID,
+        eventId: EVENT_ID,
+        eventTitle: 'Summit',
+        eventStartDate: '2026-10-01',
+        ticketNumber: 'EVT-1',
+        attendeeName: 'Pat Participant',
+        status: 'Active',
+        createdDate: '2026-09-01',
+      },
+    ]);
+    await fixture.whenStable();
+
+    expect(attendeeCards()[0].querySelector('.register-button__myself-check')).toBeNull();
+  });
+
+  it('shows that the same attendee cannot be registered twice', async () => {
+    await openFormAndFillFirstAttendee();
+    buttonNamed('Confirm registration')!.click();
+    await fixture.whenStable();
+
+    http.expectOne(REGISTER_URL).flush(
+      {
+        detail: 'You already hold a ticket for this event with these attendee details.',
+        errorCode: 'DUPLICATE_ATTENDEE',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(errorText()).toContain('The same person cannot be registered twice');
   });
 
   it('does not prefill a field this event did not ask for', async () => {

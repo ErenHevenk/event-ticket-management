@@ -597,6 +597,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Cancel',
     'registerButton.errorSignIn': 'Sign in to register for this event.',
     'registerButton.errorGeneric': 'Registration failed. Please try again.',
+    'registerButton.duplicateAttendee':
+      'You already have a ticket for this event with these details. The same person cannot be registered twice.',
     'registerButton.waitlistJoinFailed': 'Could not join the waitlist. Please try again.',
     'registerButton.waitlistLeaveFailed': 'Could not leave the waitlist. Please try again.',
 
@@ -1325,6 +1327,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Vazgeç',
     'registerButton.errorSignIn': 'Bu etkinliğe kayıt olmak için giriş yapın.',
     'registerButton.errorGeneric': 'Kayıt başarısız oldu. Lütfen tekrar deneyin.',
+    'registerButton.duplicateAttendee':
+      'Bu etkinlikte bu bilgilerle zaten bir biletin var. Aynı kişiyi bir daha kaydedemezsin.',
     'registerButton.waitlistJoinFailed': 'Bekleme listesine katılınamadı. Lütfen tekrar deneyin.',
     'registerButton.waitlistLeaveFailed': 'Bekleme listesinden ayrılınamadı. Lütfen tekrar deneyin.',
 
@@ -2079,6 +2083,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Abbrechen',
     'registerButton.errorSignIn': 'Melden Sie sich an, um sich für diese Veranstaltung anzumelden.',
     'registerButton.errorGeneric': 'Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    'registerButton.duplicateAttendee':
+      'Für diese Angaben gibt es bei dieser Veranstaltung bereits ein Ticket. Dieselbe Person kann nicht zweimal angemeldet werden.',
     'registerButton.waitlistJoinFailed':
       'Der Warteliste konnte nicht beigetreten werden. Bitte versuchen Sie es erneut.',
     'registerButton.waitlistLeaveFailed':
@@ -2824,6 +2830,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Отмена',
     'registerButton.errorSignIn': 'Войдите, чтобы зарегистрироваться на это мероприятие.',
     'registerButton.errorGeneric': 'Регистрация не удалась. Попробуйте ещё раз.',
+    'registerButton.duplicateAttendee':
+      'На это мероприятие уже есть билет с этими данными. Одного человека нельзя зарегистрировать дважды.',
     'registerButton.waitlistJoinFailed':
       'Не удалось встать в список ожидания. Попробуйте ещё раз.',
     'registerButton.waitlistLeaveFailed':
@@ -3563,6 +3571,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Annulla',
     'registerButton.errorSignIn': 'Accedi per registrarti a questo evento.',
     'registerButton.errorGeneric': 'Registrazione non riuscita. Riprova.',
+    'registerButton.duplicateAttendee':
+      'Hai già un biglietto per questo evento con questi dati. La stessa persona non può essere registrata due volte.',
     'registerButton.waitlistJoinFailed': 'Impossibile iscriversi alla lista d\'attesa. Riprova.',
     'registerButton.waitlistLeaveFailed':
       'Impossibile lasciare la lista d\'attesa. Riprova.',
@@ -4315,6 +4325,8 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'registerButton.cancel': 'Annuler',
     'registerButton.errorSignIn': 'Connectez-vous pour vous inscrire à cet événement.',
     'registerButton.errorGeneric': "L'inscription a échoué. Veuillez réessayer.",
+    'registerButton.duplicateAttendee':
+      'Vous avez déjà un billet pour cet événement avec ces informations. La même personne ne peut pas être inscrite deux fois.',
     'registerButton.waitlistJoinFailed':
       "Impossible de rejoindre la liste d'attente. Veuillez réessayer.",
     'registerButton.waitlistLeaveFailed':

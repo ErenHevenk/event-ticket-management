@@ -42,10 +42,10 @@ internal static class TicketRegistrar
             ?? throw new NotFoundException(nameof(Event), eventId);
 
     /// <summary>
-    /// Checks the window, ADR-0022's deferred fields, the ten-ticket personal cap and the
-    /// event's remaining capacity for this one party, in that order - matching the order
-    /// registration always checked them in - and only once every one of those passes, stages
-    /// a ticket per attendee via <see cref="TicketIssuer.IssueAsync"/>. Throws
+    /// Checks the window, ADR-0022's deferred fields, duplicate attendee identity, the
+    /// ten-ticket personal cap and the event's remaining capacity for this one party, in that
+    /// order - matching the order registration always checked them in - and only once every
+    /// one of those passes, stages a ticket per attendee via <see cref="TicketIssuer.IssueAsync"/>. Throws
     /// <see cref="ConflictException"/> (via <c>RegistrationConflicts.ForEvent</c>) naming
     /// <paramref name="event"/>'s id on the first problem found, rather than collecting every
     /// one - the same "report the first, not all of them" choice a single-event registration
@@ -87,6 +87,8 @@ internal static class TicketRegistrar
                 }
             }
         }
+
+        await RefuseDuplicateAttendeesAsync(context, @event.Id, attendees, cancellationToken);
 
         var existingActiveForUser = await context.Tickets
             .CountAsync(
@@ -168,4 +170,58 @@ internal static class TicketRegistrar
         return $"This event also asks for {string.Join(" and ", names)} for {who}. " +
             "Add it before registering.";
     }
+
+    /// <summary>
+    /// One seat per person: the same attendee details cannot occupy two held tickets at the
+    /// same event, whether they arrive in one party or across two registrations. Cancelled
+    /// tickets have given the seat back and do not keep the name.
+    /// </summary>
+    private static async Task RefuseDuplicateAttendeesAsync(
+        IApplicationDbContext context,
+        Guid eventId,
+        IReadOnlyList<AttendeeDetails> attendees,
+        CancellationToken cancellationToken)
+    {
+        for (var index = 0; index < attendees.Count; index++)
+        {
+            for (var earlier = 0; earlier < index; earlier++)
+            {
+                if (Matches(attendees[index], attendees[earlier]))
+                {
+                    throw DuplicateAttendeeConflict(eventId);
+                }
+            }
+        }
+
+        var occupying = await context.Tickets
+            .AsNoTracking()
+            .Where(ticket => ticket.EventId == eventId && ticket.Status != TicketStatus.Cancelled)
+            .Select(ticket => new AttendeeDetails(
+                ticket.AttendeeFirstName,
+                ticket.AttendeeSurname,
+                ticket.AttendeeDateOfBirth,
+                ticket.AttendeeGender,
+                ticket.AttendeeNationality,
+                ticket.AttendeeIdNumber))
+            .ToListAsync(cancellationToken);
+
+        foreach (var attendee in attendees)
+        {
+            if (occupying.Any(held => Matches(attendee, held)))
+            {
+                throw DuplicateAttendeeConflict(eventId);
+            }
+        }
+    }
+
+    private static bool Matches(AttendeeDetails left, AttendeeDetails right) =>
+        TicketRules.AreTheSameAttendee(
+            left.FirstName, left.Surname, left.DateOfBirth, left.Gender, left.Nationality, left.IdNumber,
+            right.FirstName, right.Surname, right.DateOfBirth, right.Gender, right.Nationality, right.IdNumber);
+
+    private static ConflictException DuplicateAttendeeConflict(Guid eventId) =>
+        RegistrationConflicts.ForEvent(
+            eventId,
+            "You already hold a ticket for this event with these attendee details.",
+            TicketErrorCodes.DuplicateAttendee);
 }
