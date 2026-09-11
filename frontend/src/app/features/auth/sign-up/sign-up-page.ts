@@ -65,11 +65,18 @@ export class SignUpPage {
       next: () => this.router.navigateByUrl('/profile'),
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'signUp.errorDuplicate'
-            : 'signUp.errorGeneric',
-        );
+
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.errorMessage.set('signUp.errorDuplicate');
+          return;
+        }
+
+        if (error instanceof HttpErrorResponse && error.status === 429) {
+          this.errorMessage.set('signUp.errorRateLimited');
+          return;
+        }
+
+        this.errorMessage.set('signUp.errorGeneric');
       },
     });
   }

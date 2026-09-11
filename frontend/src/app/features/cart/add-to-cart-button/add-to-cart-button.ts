@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -112,6 +113,10 @@ const MESSAGE_KEY_BY_ERROR_CODE: Readonly<Record<string, string>> = {
 };
 
 function describeAddFailure(error: unknown, i18n: TranslationService): string {
+  if (error instanceof HttpErrorResponse && error.status === 429) {
+    return i18n.t('cart.error.rateLimited');
+  }
+
   const body = (error as { error?: { detail?: string; errorCode?: string; cartLineQuantity?: number } })
     ?.error;
 

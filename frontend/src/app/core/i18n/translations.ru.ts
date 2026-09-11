@@ -68,6 +68,7 @@ const ru: Dictionary = {
     'signIn.switchLink': 'Зарегистрироваться',
     'signIn.errorInvalidCredentials': 'Неверный адрес электронной почты или пароль.',
     'signIn.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
+    'signIn.errorRateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
 
     'signUp.title': 'Регистрация',
     'signUp.fullName': 'Полное имя',
@@ -84,6 +85,7 @@ const ru: Dictionary = {
     'signUp.switchLink': 'Войти',
     'signUp.errorDuplicate': 'Аккаунт с таким адресом электронной почты уже существует.',
     'signUp.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
+    'signUp.errorRateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
 
     'accessDenied.title': 'Доступ запрещён',
     'accessDenied.message': 'У вас нет разрешения на просмотр этой страницы.',
@@ -186,6 +188,7 @@ const ru: Dictionary = {
     'cart.goToCart': 'Перейти в корзину',
     'cart.addFailed': 'Не удалось добавить в корзину.',
     'cart.error.registrationClosed': 'Регистрация на это событие больше не открыта.',
+    'cart.error.rateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
     'cart.error.lineQuantity':
       'В одной строке корзины не больше {max} билетов, а в этой уже {held}.',
     'cart.decreaseToAdd': 'На один билет меньше',
@@ -783,6 +786,7 @@ const ru: Dictionary = {
     'checkout.done.paid': 'Оплачено',
     'checkout.done.myTickets': 'Перейти к моим билетам',
     'checkout.error.generic': 'Не удалось завершить заказ. Попробуйте через минуту.',
+    'checkout.error.rateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
     'checkout.error.signIn': 'Войдите снова, чтобы завершить заказ.',
     'checkout.error.unconfirmed': 'Мы не смогли подтвердить, прошёл ли заказ. Загляните в «Мои билеты», прежде чем пробовать снова.',
     'checkout.error.checkMyTickets': 'Посмотреть мои билеты',

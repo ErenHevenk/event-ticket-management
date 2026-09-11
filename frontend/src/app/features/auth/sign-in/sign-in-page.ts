@@ -65,6 +65,11 @@ export class SignInPage {
           return;
         }
 
+        if (error instanceof HttpErrorResponse && error.status === 429) {
+          this.errorMessage.set('signIn.errorRateLimited');
+          return;
+        }
+
         this.errorMessage.set('signIn.errorGeneric');
       },
     });

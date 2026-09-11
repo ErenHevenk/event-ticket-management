@@ -68,6 +68,7 @@ const it: Dictionary = {
     'signIn.switchLink': 'Registrati',
     'signIn.errorInvalidCredentials': 'Email o password errati.',
     'signIn.errorGeneric': 'Qualcosa è andato storto. Riprova tra poco.',
+    'signIn.errorRateLimited': 'Troppi tentativi. Attendi qualche minuto e riprova.',
 
     'signUp.title': 'Registrati',
     'signUp.fullName': 'Nome completo',
@@ -85,6 +86,7 @@ const it: Dictionary = {
     'signUp.switchLink': 'Accedi',
     'signUp.errorDuplicate': 'Esiste già un account con questa email.',
     'signUp.errorGeneric': 'Qualcosa è andato storto. Riprova tra poco.',
+    'signUp.errorRateLimited': 'Troppi tentativi. Attendi qualche minuto e riprova.',
 
     'accessDenied.title': 'Accesso negato',
     'accessDenied.message': 'Non hai i permessi per visualizzare questa pagina.',
@@ -187,6 +189,7 @@ const it: Dictionary = {
     'cart.goToCart': 'Vai al carrello',
     'cart.addFailed': 'Non è stato possibile aggiungerlo al carrello.',
     'cart.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni.',
+    'cart.error.rateLimited': 'Troppi tentativi. Attendi qualche minuto e riprova.',
     'cart.error.lineQuantity':
       'Una riga del carrello contiene al massimo {max} biglietti e questa ne contiene già {held}.',
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
@@ -787,6 +790,7 @@ const it: Dictionary = {
     'checkout.done.paid': 'Pagato',
     'checkout.done.myTickets': 'Vai ai miei biglietti',
     'checkout.error.generic': 'Non è stato possibile completare il tuo ordine. Riprova tra poco.',
+    'checkout.error.rateLimited': 'Troppi tentativi. Attendi qualche minuto e riprova.',
     'checkout.error.signIn': 'Accedi di nuovo per completare l\'ordine.',
     'checkout.error.unconfirmed': 'Non siamo riusciti a confermare se il tuo ordine è andato a buon fine. Controlla I miei biglietti prima di riprovare.',
     'checkout.error.checkMyTickets': 'Controlla i miei biglietti',

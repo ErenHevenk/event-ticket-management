@@ -153,6 +153,19 @@ describe('AddToCartButton', () => {
     expect(text()).toContain('Something we have no key for.');
   });
 
+  /** ADR-0511's rate limiter, read the same way a coded 409 is - a translated message, not the
+   * server's own body (a 429 carries none here regardless). */
+  it('shows a rate-limited message on a 429, not the generic failure', async () => {
+    await press(addButton());
+    http
+      .expectOne({ method: 'POST', url: CART_URL })
+      .flush('Too Many Requests', { status: 429, statusText: 'Too Many Requests' });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Too many attempts. Please wait a few minutes and try again.');
+    expect(text()).not.toContain('That could not be added to your cart.');
+  });
+
   it('reads a coded refusal in the reader\'s language instead of printing the English', async () => {
     await press(addButton());
     http.expectOne({ method: 'POST', url: CART_URL }).flush(
