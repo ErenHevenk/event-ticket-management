@@ -8,6 +8,7 @@ using EventTicket.Application.Features.Tickets.Queries.GetUserTickets;
 using EventTicket.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventTicket.API.Controllers;
 
@@ -25,9 +26,11 @@ public sealed class TicketsController : ApiControllerBase
     /// details existed.
     /// </summary>
     [HttpPost("events/{eventId:guid}/tickets")]
+    [EnableRateLimiting(RateLimiterPolicies.EventRegistration)]
     [ProducesResponseType(typeof(IReadOnlyList<TicketDetailsDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<IReadOnlyList<TicketDetailsDto>>> Register(
         Guid eventId,
         RegisterForEventRequest? request,

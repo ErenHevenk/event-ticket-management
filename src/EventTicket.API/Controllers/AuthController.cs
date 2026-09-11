@@ -23,9 +23,11 @@ namespace EventTicket.API.Controllers;
 public sealed class AuthController : ApiControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimiterPolicies.AuthRegister)]
     [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<AuthResultDto>> Register(
         [FromBody] RegisterCommand command, CancellationToken cancellationToken)
     {
@@ -34,9 +36,11 @@ public sealed class AuthController : ApiControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimiterPolicies.AuthLogin)]
     [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<AuthResultDto>> Login(
         [FromBody] LoginCommand command, CancellationToken cancellationToken)
     {

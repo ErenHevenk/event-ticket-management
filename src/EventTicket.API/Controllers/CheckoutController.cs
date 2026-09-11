@@ -5,6 +5,7 @@ using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventTicket.API.Controllers;
 
@@ -23,10 +24,12 @@ public sealed class CheckoutController : ApiControllerBase
     /// registration's 409 already carries) - see <c>RegistrationConflicts</c>.
     /// </summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimiterPolicies.Checkout)]
     [ProducesResponseType(typeof(IReadOnlyList<TicketDetailsDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<IReadOnlyList<TicketDetailsDto>>> Checkout(
         [FromBody] CheckoutRequest request,
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,

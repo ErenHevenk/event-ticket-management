@@ -240,6 +240,48 @@ The stored row itself was inspected too: `ticket_ids` holds `["<the one ticket i
 nothing else - no attendee name, no QR image, confirming the redesign actually stopped storing
 them rather than only saying so.
 
+## Rate limits are checked by hand, against a running server
+
+`Microsoft.AspNetCore.RateLimiting`'s fixed window keeps its counters in memory, keyed by
+wall-clock time - there is no fake clock wired through it, and a test that waits out a real
+window is either slow or flaky depending on how the wait is written. This repository has never
+had an automated test for one: `RateLimiterPolicies.ForgotPassword` (ADR-0103) has none either.
+ADR-0312's six new policies keep that same discipline rather than inventing a new one, and are
+checked by hand instead, against a running instance.
+
+**A window trips at the right count and the right endpoint.** `AuthLogin` (10 requests / 5
+minutes, partitioned per IP): 10 requests against `POST /api/auth/login` with a wrong password
+each answered `401`, the 11th and 12th `429`. `AuthRegister` (5 / 15 minutes, per IP): the same
+shape, 5 `400`s (an intentionally-too-short password so nothing is actually created), then `429`
+from the 6th.
+
+```
+AuthLogin, 12 requests                    AuthRegister, 7 requests
+  1-10  -> 401                              1-5 -> 400
+  11-12 -> 429                              6-7 -> 429
+```
+
+**The authenticated policies partition per caller, not per IP - checked with two real
+accounts from the same connection.** Two JWTs minted for `participant1@eventticket.local` and
+`participant2@eventticket.local` (see `tools/race-checkin.py` for the same minting pattern),
+both requests sent from `localhost`. Ten `POST /api/checkout` calls as participant2 (an empty
+`lines` array, so each answers `400` rather than actually buying anything) trip the `Checkout`
+policy's 429 on the 11th; participant1's very next `checkout` call from the same machine still
+answers `400`, not `429`, and participant2's next call is still `429`. If the partition key had
+silently fallen back to the IP, participant1 would have inherited participant2's exhausted
+window - it does not, which is what `PartitionByCaller` reading the JWT `sub` claim is for.
+
+```
+participant2, 11 requests           after exhausting participant2
+  1-10 -> 400                         participant1 checkout -> 400 (untouched)
+  11   -> 429                         participant2 checkout -> 429 (still exhausted)
+```
+
+**When you touch a policy's window or limit, re-run its curl loop and paste the before/after
+into the pull request**, the same expectation the race scripts carry for a lock. A number
+changed in `Program.cs` with nothing watched against a real 429 is a guess about what the
+policy now does, not a measurement of it.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -

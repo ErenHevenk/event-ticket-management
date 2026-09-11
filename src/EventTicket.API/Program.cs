@@ -125,7 +125,26 @@ builder.Services.AddSignalR();
 // sends mail for any address typed at it. Partitioned per client IP rather than one global
 // bucket, so one abusive caller cannot exhaust everybody else's requests along with their
 // own. See ADR-0103.
+//
+// The purchase-adjacent endpoints below extend the same pattern - see ADR-0312. Login and
+// register have no token yet, so they are partitioned per IP like forgot-password. Cart,
+// checkout, event registration and waitlist run behind [Authorize] and UseRateLimiter()
+// below runs after UseAuthentication()/UseAuthorization(), so the caller's JWT "sub" claim
+// is already on HttpContext.User by the time the partition key is read - each signed-in
+// caller gets their own bucket instead of sharing one keyed by IP, which would over-throttle
+// everyone behind the same NAT or office network.
 // ---------------------------------------------------------------------------------------
+static string PartitionByCaller(HttpContext context) =>
+    context.User.FindFirst(JwtClaimNames.Subject)?.Value
+        ?? context.Connection.RemoteIpAddress?.ToString()
+        ?? "unknown";
+
+// Bound from configuration, not fixed here, so appsettings.Development.json can turn a
+// window up for a machine where several seeded accounts sign in from the same IP in quick
+// succession - see RateLimiterLimits's own doc comment.
+var rateLimits = builder.Configuration.GetSection(RateLimiterLimits.SectionName).Get<RateLimiterLimits>()
+    ?? new RateLimiterLimits();
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -137,6 +156,66 @@ builder.Services.AddRateLimiter(options =>
             {
                 Window = TimeSpan.FromMinutes(15),
                 PermitLimit = 3,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.AuthLogin, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.AuthLogin.WindowMinutes),
+                PermitLimit = rateLimits.AuthLogin.PermitLimit,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.AuthRegister, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.AuthRegister.WindowMinutes),
+                PermitLimit = rateLimits.AuthRegister.PermitLimit,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.Cart, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: PartitionByCaller(context),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.Cart.WindowMinutes),
+                PermitLimit = rateLimits.Cart.PermitLimit,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.Checkout, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: PartitionByCaller(context),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.Checkout.WindowMinutes),
+                PermitLimit = rateLimits.Checkout.PermitLimit,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.EventRegistration, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: PartitionByCaller(context),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.EventRegistration.WindowMinutes),
+                PermitLimit = rateLimits.EventRegistration.PermitLimit,
+                QueueLimit = 0,
+            }));
+
+    options.AddPolicy(RateLimiterPolicies.Waitlist, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: PartitionByCaller(context),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(rateLimits.Waitlist.WindowMinutes),
+                PermitLimit = rateLimits.Waitlist.PermitLimit,
                 QueueLimit = 0,
             }));
 });

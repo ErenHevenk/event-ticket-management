@@ -5,6 +5,7 @@ using EventTicket.Application.Features.Waitlist.Dtos;
 using EventTicket.Application.Features.Waitlist.Queries.GetMyWaitlistEntries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventTicket.API.Controllers;
 
@@ -17,9 +18,11 @@ public sealed class WaitlistController : ApiControllerBase
 {
     /// <summary>Joins the waitlist for a full event.</summary>
     [HttpPost("events/{eventId:guid}/waitlist")]
+    [EnableRateLimiting(RateLimiterPolicies.Waitlist)]
     [ProducesResponseType(typeof(WaitlistEntryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<WaitlistEntryDto>> Join(Guid eventId, CancellationToken cancellationToken)
     {
         var entry = await Sender.Send(new JoinWaitlistCommand(eventId), cancellationToken);
