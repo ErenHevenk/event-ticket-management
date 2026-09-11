@@ -223,6 +223,11 @@ const fr: Dictionary = {
     'home.welcomeAnonymous': 'Ce qui arrive',
     'home.browseOrSignIn': 'Découvrez les prochains événements. Pour acheter un billet ou voir les vôtres,',
 
+    'coverShowcase.region': 'Événements à venir',
+    'coverShowcase.previous': 'Précédent',
+    'coverShowcase.next': 'Suivant',
+    'coverShowcase.goTo': 'Afficher {title}',
+
     'eventForm.backToMyEvents': '← Mes événements',
     'eventForm.newEventTitle': 'Nouvel événement',
     'eventForm.editEventTitle': "Modifier l'événement",

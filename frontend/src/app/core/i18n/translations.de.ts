@@ -225,6 +225,11 @@ const de: Dictionary = {
     'home.welcomeAnonymous': 'Was ansteht',
     'home.browseOrSignIn': 'Sehen Sie sich an, was kommt. Zum Kaufen oder für Ihre eigenen Tickets',
 
+    'coverShowcase.region': 'Kommende Veranstaltungen',
+    'coverShowcase.previous': 'Zurück',
+    'coverShowcase.next': 'Weiter',
+    'coverShowcase.goTo': '{title} zeigen',
+
     'eventForm.backToMyEvents': '← Meine Veranstaltungen',
     'eventForm.newEventTitle': 'Neue Veranstaltung',
     'eventForm.editEventTitle': 'Veranstaltung bearbeiten',
