@@ -41,7 +41,7 @@ public class CheckoutCommandHandlerTests
         var result = await handler.Handle(
             new CheckoutCommand([
                 new CheckoutLine(EventLowId, [OneAttendee()]),
-                new CheckoutLine(EventHighId, [OneAttendee(), OneAttendee()]),
+                new CheckoutLine(EventHighId, [OneAttendee(), AnotherAttendee()]),
             ]),
             CancellationToken.None);
 
@@ -92,7 +92,7 @@ public class CheckoutCommandHandlerTests
         var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CheckoutCommand([
                 new CheckoutLine(EventLowId, [OneAttendee()]),
-                new CheckoutLine(EventHighId, [OneAttendee(), OneAttendee()]),
+                new CheckoutLine(EventHighId, [OneAttendee(), AnotherAttendee()]),
             ]),
             CancellationToken.None));
 
@@ -163,7 +163,7 @@ public class CheckoutCommandHandlerTests
         await handler.Handle(
             new CheckoutCommand([
                 new CheckoutLine(EventLowId, [OneAttendee()]),
-                new CheckoutLine(EventHighId, [OneAttendee(), OneAttendee()]),
+                new CheckoutLine(EventHighId, [OneAttendee(), AnotherAttendee()]),
             ]),
             CancellationToken.None);
 
@@ -265,7 +265,7 @@ public class CheckoutCommandHandlerTests
 
         var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CheckoutCommand([
-                new CheckoutLine(EventLowId, [OneAttendee(), OneAttendee()], SelfIndex: 1),
+                new CheckoutLine(EventLowId, [FriendAttendee(), OneAttendee()], SelfIndex: 1),
             ]),
             CancellationToken.None));
 
@@ -357,6 +357,12 @@ public class CheckoutCommandHandlerTests
 
     private static AttendeeDetails OneAttendee() =>
         new("Robin", "Attendee", null, null, null, null);
+
+    private static AttendeeDetails AnotherAttendee() =>
+        new("Jamie", "Attendee", null, null, null, null);
+
+    private static AttendeeDetails FriendAttendee() =>
+        new("Alex", "Friend", null, null, null, null);
 
     private static CheckoutCommandHandler HandlerFor(
         ApplicationDbContext context, FakeRowLock? rowLock = null)
