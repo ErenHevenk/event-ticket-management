@@ -32,7 +32,8 @@ function event(overrides: Partial<EventListItem> = {}): EventListItem {
     price: 0,
     status: 'Published',
     rejectionReason: null,
-    imageUrl: 'https://images.example/jazz.jpg',
+    coverImageUrl: 'https://images.example/jazz.jpg',
+    posterImageUrl: 'https://images.example/jazz-poster.jpg',
     ...overrides,
   };
 }
@@ -63,12 +64,14 @@ function stubMatchMedia(reduced: boolean): void {
 }
 
 describe('coverUrlFor', () => {
-  it('prefers coverImageUrl once Intern 2 puts it on the wire', () => {
+  // The two URLs differ, so painting the poster in the banner shows up as a wrong value
+  // rather than passing on an equal one - the same pin #210 put on the ticket.
+  it('paints the cover, never the poster', () => {
     expect(
       coverUrlFor(
         event({
-          imageUrl: 'https://images.example/old.jpg',
           coverImageUrl: 'https://images.example/cover.jpg',
+          posterImageUrl: 'https://images.example/poster.jpg',
         }),
       ),
     ).toBe('https://images.example/cover.jpg');
@@ -130,7 +133,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('First');
@@ -146,7 +149,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     fixture.nativeElement.querySelector('.cover-showcase')!.dispatchEvent(new Event('mouseenter'));
@@ -170,7 +173,7 @@ describe('CoverShowcase', () => {
 
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__nav')).not.toBeNull();
@@ -187,7 +190,7 @@ describe('CoverShowcase', () => {
 
   it('skips an event with no photograph rather than painting an empty slide', () => {
     flush([
-      event({ id: 'bare', title: 'No photo', imageUrl: null }),
+      event({ id: 'bare', title: 'No photo', coverImageUrl: '   ' }),
       event({ id: 'shown', title: 'Has photo' }),
     ]);
 
@@ -199,7 +202,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     fixture.destroy();
