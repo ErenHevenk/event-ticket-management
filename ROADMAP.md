@@ -191,7 +191,7 @@ Every item is one branch and one pull request. Tick them as they merge.
       rejection with no reason is a dead end for whoever has to act on it. Both decisions
       get an `AuditLog` row. The admin queue screen: what is waiting, who submitted it, and
       approve or reject without leaving it
-- [ ] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
+- [x] **Tell the organizer what was decided**, once Intern 1's `IEmailSender` exists
       (ADR-0017). You are a caller, not a builder — send the decision and its reason through
       the interface and let the transport be somebody else's problem. Blocked until that
       lands, so do the endpoints and the queue screen first

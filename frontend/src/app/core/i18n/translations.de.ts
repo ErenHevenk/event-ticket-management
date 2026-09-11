@@ -225,6 +225,11 @@ const de: Dictionary = {
     'home.welcomeAnonymous': 'Was ansteht',
     'home.browseOrSignIn': 'Sehen Sie sich an, was kommt. Zum Kaufen oder für Ihre eigenen Tickets',
 
+    'coverShowcase.region': 'Kommende Veranstaltungen',
+    'coverShowcase.previous': 'Zurück',
+    'coverShowcase.next': 'Weiter',
+    'coverShowcase.goTo': '{title} zeigen',
+
     'eventForm.backToMyEvents': '← Meine Veranstaltungen',
     'eventForm.newEventTitle': 'Neue Veranstaltung',
     'eventForm.editEventTitle': 'Veranstaltung bearbeiten',
@@ -267,7 +272,15 @@ const de: Dictionary = {
     'eventForm.priceFree': 'Kostenlos — Teilnehmende melden sich ohne Zahlung an.',
     'eventForm.formInvalid':
       'Nichts gespeichert: Einige Angaben fehlen oder sind ungültig. Sie sind unten markiert.',
-    'eventForm.imageUrl': 'Bild-URL',
+    'eventForm.coverImageUrl': 'URL des Titelbilds',
+    'eventForm.coverImageUrlHint': 'Das breite Banner oben auf der Veranstaltungsseite.',
+    'eventForm.coverImageUrlError': 'Eine URL für das Titelbild ist erforderlich.',
+    'eventForm.posterImageUrl': 'URL des Plakats',
+    'eventForm.posterImageUrlHint':
+      'Das hochformatige Bild neben der Beschreibung. Ein anderes Bild als das Titelbild, keine verkleinerte Kopie davon.',
+    'eventForm.posterImageUrlError': 'Eine URL für das Plakat ist erforderlich.',
+    'eventForm.imagePreviewFailed': 'Unter dieser Adresse wurde kein Bild geladen.',
+    'eventForm.imageUrlNotAWebAddress': 'Geben Sie eine Webadresse ein, die mit http:// oder https:// beginnt.',
 
     'eventForm.attendeeDetails': 'Bei der Anmeldung zu erfassende Angaben',
     'eventForm.attendeeDetailsIntro':
@@ -792,7 +805,10 @@ const de: Dictionary = {
     'checkout.total': 'Gesamt',
     'checkout.attendee': 'Teilnehmer/in {number}',
     'checkout.useMyDetails': 'Meine Daten übernehmen',
-    'checkout.idNotFilled': 'Ihre Ausweisnummer wird nie an diesen Bildschirm zurückgesendet - geben Sie sie vollständig ein.',
+    'checkout.me.marked': 'Das sind Ihre Daten.',
+    'checkout.me.notMe': 'Das bin nicht ich',
+    'checkout.me.idFromProfile': 'Leer lassen, um die Nummer aus Ihrem Profil ({masked}) zu verwenden.',
+    'checkout.me.noIdOnProfile': 'In Ihrem Profil ist keine Ausweisnummer hinterlegt - geben Sie sie hier ein.',
     'checkout.lineBlocked': 'Diese Veranstaltung wird nicht mehr verkauft, und solange sie in der Bestellung steht, wird die ganze Bestellung abgelehnt. Entfernen Sie sie, um fortzufahren.',
     'checkout.blockedNote': 'Entfernen Sie die Veranstaltungen, die nicht mehr verkauft werden, um fortzufahren.',
     'checkout.continue': 'Weiter zur Zahlung',

@@ -59,7 +59,14 @@ export interface EventListItem {
    */
   rejectionReason: string | null;
 
-  imageUrl: string | null;
+  /**
+   * The wide banner across the top of the event page. Never null: both photographs are
+   * required (ADR-0212).
+   */
+  coverImageUrl: string;
+
+  /** The portrait artwork beside the description. Never null, for the same reason. */
+  posterImageUrl: string;
 }
 
 /** Mirrors EventDetailDto. */
@@ -85,7 +92,8 @@ export interface EventWriteRequest {
   categoryId: string;
   title: string;
   description: string | null;
-  imageUrl: string | null;
+  coverImageUrl: string;
+  posterImageUrl: string;
   startDate: string;
   endDate: string;
   registrationStartDate: string;
@@ -126,6 +134,8 @@ export interface PublicEventFilters {
 
 export const MAX_TITLE_LENGTH = 250;
 export const MAX_DESCRIPTION_LENGTH = 8000;
+/** Mirrors EventRules.MaxImageUrlLength - the cap on each photograph URL. */
+export const MAX_IMAGE_URL_LENGTH = 1000;
 /** Mirrors EventRules.MaxRejectionReasonLength. */
 export const MAX_REJECTION_REASON_LENGTH = 500;
 

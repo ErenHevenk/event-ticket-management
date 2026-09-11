@@ -209,7 +209,8 @@ describe('OrganizerEvents', () => {
       price: 0,
       status,
       rejectionReason: null,
-      imageUrl: null,
+      coverImageUrl: 'https://cdn.example.com/events/cover.jpg',
+      posterImageUrl: 'https://cdn.example.com/events/poster.jpg',
     };
   }
 

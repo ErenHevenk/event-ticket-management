@@ -168,6 +168,30 @@ Never four tickets (one party's three plus a stray from the loser), never zero -
 whole party rolls back together, which is what "all or none" has to mean for a party racing a
 stranger's, not just a party racing itself the way the cap-exceeded column above does.
 
+**A duplicate waitlist join is raced too (#191's follow-up) - but this one is a confirmation,
+not a proof of a newly-added lock.** `ux_waitlist_entries_event_user` already made a second
+row impossible; what needed measuring was what the *loser* of that race is told.
+`tools/race-waitlist-join.py`, same shape as the scripts above, one participant joining the
+same event's waitlist twice at once:
+
+```
+with WaitlistPersistenceConflicts           without it
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=ALREADY_ON_WAITLIST
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  ... 8 of 8 clean                                 ... 2 of 8 clean
+```
+
+The "without it" column is the handler with the `catch` removed, not the unique index removed
+- the index stays either way, and the database never let a second row through in either
+column. What moved is only whether the loser's `409` carries the code the sequential check
+already gives, or falls through to `GlobalExceptionHandler`'s generic, uncoded "This record
+already exists." The two clean rows in the "without" column are not a flaw in the script - a
+race decided by thread scheduling sometimes resolves at the sequential check instead of the
+database constraint, and that path was always coded. The other six are the ones the fix is
+for.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -

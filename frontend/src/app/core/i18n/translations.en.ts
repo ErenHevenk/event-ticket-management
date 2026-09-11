@@ -217,6 +217,11 @@ const en: Dictionary = {
     'home.welcomeAnonymous': 'What is on',
     'home.browseOrSignIn': 'Browse what is coming up. To buy a ticket or see your own,',
 
+    'coverShowcase.region': 'Upcoming events',
+    'coverShowcase.previous': 'Previous',
+    'coverShowcase.next': 'Next',
+    'coverShowcase.goTo': 'Show {title}',
+
     'eventForm.backToMyEvents': '← My events',
     'eventForm.newEventTitle': 'New event',
     'eventForm.editEventTitle': 'Edit event',
@@ -257,7 +262,15 @@ const en: Dictionary = {
     'eventForm.priceFree': 'Free — participants register without paying.',
     'eventForm.formInvalid':
       'Nothing was saved: some details are missing or invalid. They are marked below.',
-    'eventForm.imageUrl': 'Image URL',
+    'eventForm.coverImageUrl': 'Cover photograph URL',
+    'eventForm.coverImageUrlHint': 'The wide banner across the top of the event page.',
+    'eventForm.coverImageUrlError': 'A cover photograph URL is required.',
+    'eventForm.posterImageUrl': 'Poster photograph URL',
+    'eventForm.posterImageUrlHint':
+      'The upright artwork shown beside the description. A different picture from the cover, not a smaller copy of it.',
+    'eventForm.posterImageUrlError': 'A poster photograph URL is required.',
+    'eventForm.imagePreviewFailed': 'This address did not load a picture.',
+    'eventForm.imageUrlNotAWebAddress': 'Enter a web address that starts with http:// or https://.',
 
     'eventForm.attendeeDetails': 'Details to collect at registration',
     'eventForm.attendeeDetailsIntro':
@@ -755,7 +768,10 @@ const en: Dictionary = {
     'checkout.total': 'Total',
     'checkout.attendee': 'Attendee {number}',
     'checkout.useMyDetails': 'Use my details',
-    'checkout.idNotFilled': 'Your ID number is never sent back to this screen, so type it in full.',
+    'checkout.me.marked': 'These are your details.',
+    'checkout.me.notMe': 'Not me',
+    'checkout.me.idFromProfile': 'Leave this empty to use the number on your profile ({masked}).',
+    'checkout.me.noIdOnProfile': 'Your profile holds no ID number, so type it here.',
     'checkout.lineBlocked': 'This event is no longer on sale, and the whole order is refused while it is in it. Remove it to continue.',
     'checkout.blockedNote': 'Remove the events that are no longer on sale to continue.',
     'checkout.continue': 'Continue to payment',

@@ -57,6 +57,17 @@ export class EventDetail {
   protected readonly failed = signal(false);
 
   /**
+   * A photograph whose address does not resolve. Both are required, so neither is ever
+   * missing - but a URL that was right when it was typed can stop answering, and an img whose
+   * source fails leaves the browser's broken-picture glyph in a slot sized for a banner.
+   * Hidden rather than replaced: on the page itself there is nothing useful to say to a
+   * participant about somebody else's dead link, and the event reads perfectly well without
+   * it. The organizer is told, on the form, where they can do something about it.
+   */
+  protected readonly coverFailed = signal(false);
+  protected readonly posterFailed = signal(false);
+
+  /**
    * Whether to offer the edit link. The API decides for real; this only decides whether a
    * button is worth drawing, so a viewer is not sent to a screen that will refuse them.
    */
@@ -105,6 +116,14 @@ export class EventDetail {
           this.loading.set(true);
           this.notFound.set(false);
           this.failed.set(false);
+
+          // The component outlives the event: the router reuses it across /events/:id, which
+          // is what the stream below is shaped for. A photograph that failed on the last one
+          // says nothing about this one, and remembering it would hide a perfectly good
+          // banner behind the class the stylesheet keys on - indistinguishable, to the
+          // reader, from an event that has no picture at all.
+          this.coverFailed.set(false);
+          this.posterFailed.set(false);
         }),
         // The failure is caught inside the switchMap rather than in the subscriber: an
         // error reaching the outer stream would end it, and navigating from a missing event

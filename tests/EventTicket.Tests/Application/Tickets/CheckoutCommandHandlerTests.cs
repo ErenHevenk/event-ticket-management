@@ -193,6 +193,150 @@ public class CheckoutCommandHandlerTests
         Assert.Empty(context.Tickets);
     }
 
+    /// <summary>
+    /// #155. The entry the order marks as the caller's own takes the ID number its event asks
+    /// for from their profile when they left it empty. It is the one field a checkout form
+    /// cannot prefill at all: <c>GET /api/auth/me</c> only ever answers with a mask (ADR-0104).
+    /// </summary>
+    [Fact]
+    public async Task The_entry_the_order_marks_as_the_caller_takes_the_id_number_from_their_profile()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee()], SelfIndex: 0)]),
+            CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets, t => t.UserId == ParticipantId);
+        Assert.Equal("12345678901", ticket.AttendeeIdNumber);
+    }
+
+    /// <summary>
+    /// The control for the test above, and the boundary #78 exists for: the same order without
+    /// the mark is refused exactly as it always was, never quietly filled from the caller's
+    /// profile on the guess that the entry might be them.
+    /// </summary>
+    [Fact]
+    public async Task An_entry_the_order_did_not_mark_is_never_filled_from_the_profile()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee()])]),
+            CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.MissingRequiredAttendeeField, ex.ErrorCode);
+        Assert.DoesNotContain(context.Tickets, t => t.UserId == ParticipantId);
+    }
+
+    /// <summary>
+    /// The mark reaches one entry, not the party. The friend is listed first and left the
+    /// number empty; the caller is second. Filling the friend's ticket from the caller's
+    /// profile would be the #78 mistake made deliberately, so the refusal names the friend.
+    /// </summary>
+    [Fact]
+    public async Task The_mark_fills_the_callers_entry_and_never_the_friend_beside_it()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new CheckoutCommand([
+                new CheckoutLine(EventLowId, [OneAttendee(), OneAttendee()], SelfIndex: 1),
+            ]),
+            CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.MissingRequiredAttendeeField, ex.ErrorCode);
+        Assert.Contains("attendee 1", ex.Message);
+    }
+
+    /// <summary>
+    /// The positive half of the test above: a friend who typed their own number keeps it, and
+    /// only the caller's entry, beside it, takes the one on the caller's profile.
+    /// </summary>
+    [Fact]
+    public async Task A_friend_who_typed_their_own_number_keeps_it_beside_the_callers_filled_one()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([
+                new CheckoutLine(
+                    EventLowId,
+                    [new AttendeeDetails("Alex", "Friend", null, null, null, "P1234567"), OneAttendee()],
+                    SelfIndex: 1),
+            ]),
+            CancellationToken.None);
+
+        var mine = context.Tickets.Where(t => t.UserId == ParticipantId).ToList();
+        Assert.Equal("P1234567", mine.Single(t => t.AttendeeFirstName == "Alex").AttendeeIdNumber);
+        Assert.Equal("12345678901", mine.Single(t => t.AttendeeFirstName == "Robin").AttendeeIdNumber);
+    }
+
+    /// <summary>
+    /// What the entry carries wins. A participant may travel on a passport rather than the
+    /// number on their profile, and the mark is not a reason to overrule what they typed.
+    /// </summary>
+    [Fact]
+    public async Task A_number_typed_on_the_callers_own_entry_wins_over_the_profile()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([
+                new CheckoutLine(EventLowId, [OneAttendee() with { IdNumber = "U98765432" }], SelfIndex: 0),
+            ]),
+            CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets, t => t.UserId == ParticipantId);
+        Assert.Equal("U98765432", ticket.AttendeeIdNumber);
+    }
+
+    /// <summary>
+    /// ADR-0019 §5 through the new door. The profile holds a nationality too (see Arrange);
+    /// this event asks only for the ID number, so the ticket must not carry one - not collected,
+    /// never stored, whatever the mark says about whose entry it is.
+    /// </summary>
+    [Fact]
+    public async Task Only_what_the_event_asked_for_is_taken_from_the_profile()
+    {
+        await using var context = Arrange();
+        AskFor(context, EventLowId, AttendeeField.IdNumber);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee()], SelfIndex: 0)]),
+            CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets, t => t.UserId == ParticipantId);
+        Assert.Null(ticket.AttendeeNationality);
+    }
+
+    /// <summary>
+    /// Makes <paramref name="eventId"/> ask for <paramref name="fields"/> after Arrange has
+    /// saved it. A step of its own rather than another Arrange parameter: only the #155 tests
+    /// care, and it reads as what they are about.
+    /// </summary>
+    private static void AskFor(ApplicationDbContext context, Guid eventId, params AttendeeField[] fields)
+    {
+        foreach (var field in fields)
+        {
+            context.EventRequiredFields.Add(new EventRequiredField { EventId = eventId, Field = field });
+        }
+
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+    }
+
     private static AttendeeDetails OneAttendee() =>
         new("Robin", "Attendee", null, null, null, null);
 

@@ -218,6 +218,11 @@ const ru: Dictionary = {
     'home.welcomeAnonymous': 'Что предстоит',
     'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
 
+    'coverShowcase.region': 'Предстоящие события',
+    'coverShowcase.previous': 'Назад',
+    'coverShowcase.next': 'Далее',
+    'coverShowcase.goTo': 'Показать {title}',
+
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
     'eventForm.editEventTitle': 'Редактировать мероприятие',
@@ -260,7 +265,15 @@ const ru: Dictionary = {
     'eventForm.priceFree': 'Бесплатно — участники регистрируются без оплаты.',
     'eventForm.formInvalid':
       'Ничего не сохранено: некоторые данные отсутствуют или неверны. Они отмечены ниже.',
-    'eventForm.imageUrl': 'URL изображения',
+    'eventForm.coverImageUrl': 'URL обложки',
+    'eventForm.coverImageUrlHint': 'Широкий баннер в верхней части страницы события.',
+    'eventForm.coverImageUrlError': 'URL обложки обязателен.',
+    'eventForm.posterImageUrl': 'URL постера',
+    'eventForm.posterImageUrlHint':
+      'Вертикальное изображение рядом с описанием. Другая фотография, а не уменьшенная копия обложки.',
+    'eventForm.posterImageUrlError': 'URL постера обязателен.',
+    'eventForm.imagePreviewFailed': 'По этому адресу изображение не загрузилось.',
+    'eventForm.imageUrlNotAWebAddress': 'Введите веб-адрес, начинающийся с http:// или https://.',
 
     'eventForm.attendeeDetails': 'Данные, собираемые при регистрации',
     'eventForm.attendeeDetailsIntro':
@@ -766,7 +779,10 @@ const ru: Dictionary = {
     'checkout.total': 'Итого',
     'checkout.attendee': 'Участник {number}',
     'checkout.useMyDetails': 'Подставить мои данные',
-    'checkout.idNotFilled': 'Номер вашего документа никогда не возвращается на этот экран — введите его полностью.',
+    'checkout.me.marked': 'Это ваши данные.',
+    'checkout.me.notMe': 'Это не я',
+    'checkout.me.idFromProfile': 'Оставьте поле пустым, чтобы использовать номер из вашего профиля ({masked}).',
+    'checkout.me.noIdOnProfile': 'В вашем профиле нет номера документа — введите его здесь.',
     'checkout.lineBlocked': 'Это событие больше не продаётся, и пока оно в заказе, весь заказ отклоняется. Уберите его, чтобы продолжить.',
     'checkout.blockedNote': 'Уберите события, которые больше не продаются, чтобы продолжить.',
     'checkout.continue': 'Перейти к оплате',

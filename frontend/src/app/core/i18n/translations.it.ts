@@ -221,6 +221,11 @@ const it: Dictionary = {
     'home.welcomeAnonymous': 'Cosa c’è in programma',
     'home.browseOrSignIn': 'Guarda i prossimi eventi. Per comprare un biglietto o vedere i tuoi,',
 
+    'coverShowcase.region': 'Prossimi eventi',
+    'coverShowcase.previous': 'Precedente',
+    'coverShowcase.next': 'Successivo',
+    'coverShowcase.goTo': 'Mostra {title}',
+
     'eventForm.backToMyEvents': '← I miei eventi',
     'eventForm.newEventTitle': 'Nuovo evento',
     'eventForm.editEventTitle': 'Modifica evento',
@@ -264,7 +269,15 @@ const it: Dictionary = {
     'eventForm.priceFree': 'Gratuito — i partecipanti si iscrivono senza pagare.',
     'eventForm.formInvalid':
       'Nulla è stato salvato: alcuni dati mancano o non sono validi. Sono segnalati sotto.',
-    'eventForm.imageUrl': 'URL immagine',
+    'eventForm.coverImageUrl': 'URL della copertina',
+    'eventForm.coverImageUrlHint': "Il banner largo in cima alla pagina dell'evento.",
+    'eventForm.coverImageUrlError': "L'URL della copertina è obbligatorio.",
+    'eventForm.posterImageUrl': 'URL della locandina',
+    'eventForm.posterImageUrlHint':
+      "L'immagine verticale accanto alla descrizione. Una fotografia diversa dalla copertina, non una sua copia ridotta.",
+    'eventForm.posterImageUrlError': "L'URL della locandina è obbligatorio.",
+    'eventForm.imagePreviewFailed': 'Questo indirizzo non ha caricato alcuna immagine.',
+    'eventForm.imageUrlNotAWebAddress': 'Inserisci un indirizzo web che inizi con http:// o https://.',
 
     'eventForm.attendeeDetails': 'Dati da raccogliere in fase di iscrizione',
     'eventForm.attendeeDetailsIntro':
@@ -770,7 +783,10 @@ const it: Dictionary = {
     'checkout.total': 'Totale',
     'checkout.attendee': 'Partecipante {number}',
     'checkout.useMyDetails': 'Usa i miei dati',
-    'checkout.idNotFilled': 'Il tuo numero di documento non viene mai rimandato a questa schermata: scrivilo per intero.',
+    'checkout.me.marked': 'Questi sono i tuoi dati.',
+    'checkout.me.notMe': 'Non sono io',
+    'checkout.me.idFromProfile': 'Lascialo vuoto per usare il numero del tuo profilo ({masked}).',
+    'checkout.me.noIdOnProfile': 'Il tuo profilo non contiene un numero di documento: scrivilo qui.',
     'checkout.lineBlocked': 'Questo evento non è più in vendita e finché resta nell\'ordine l\'intero ordine viene rifiutato. Rimuovilo per continuare.',
     'checkout.blockedNote': 'Rimuovi gli eventi che non sono più in vendita per continuare.',
     'checkout.continue': 'Vai al pagamento',

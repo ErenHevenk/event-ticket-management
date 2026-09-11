@@ -220,6 +220,11 @@ const tr: Dictionary = {
     'home.welcomeAnonymous': 'Neler var',
     'home.browseOrSignIn': 'Yaklaşan etkinliklere göz at. Bilet almak ya da kendi biletlerini görmek için',
 
+    'coverShowcase.region': 'Yaklaşan etkinlikler',
+    'coverShowcase.previous': 'Önceki',
+    'coverShowcase.next': 'Sonraki',
+    'coverShowcase.goTo': '{title} etkinliğini göster',
+
     'eventForm.backToMyEvents': '← Etkinliklerim',
     'eventForm.newEventTitle': 'Yeni etkinlik',
     'eventForm.editEventTitle': 'Etkinliği düzenle',
@@ -261,7 +266,15 @@ const tr: Dictionary = {
     'eventForm.priceFree': 'Ücretsiz — katılımcılar ödeme yapmadan kaydolur.',
     'eventForm.formInvalid':
       'Hiçbir şey kaydedilmedi: bazı alanlar eksik veya geçersiz. Aşağıda işaretlendiler.',
-    'eventForm.imageUrl': "Görsel URL'si",
+    'eventForm.coverImageUrl': "Kapak fotoğrafı URL'si",
+    'eventForm.coverImageUrlHint': 'Etkinlik sayfasının en üstündeki geniş afiş.',
+    'eventForm.coverImageUrlError': "Kapak fotoğrafı URL'si zorunludur.",
+    'eventForm.posterImageUrl': "Afiş fotoğrafı URL'si",
+    'eventForm.posterImageUrlHint':
+      'Açıklamanın yanında gösterilen dikey görsel. Kapağın küçültülmüş hâli değil, ondan farklı bir fotoğraf.',
+    'eventForm.posterImageUrlError': "Afiş fotoğrafı URL'si zorunludur.",
+    'eventForm.imagePreviewFailed': 'Bu adresten bir görsel yüklenemedi.',
+    'eventForm.imageUrlNotAWebAddress': "http:// veya https:// ile başlayan bir web adresi girin.",
 
     'eventForm.attendeeDetails': 'Kayıtta toplanacak bilgiler',
     'eventForm.attendeeDetailsIntro':
@@ -756,7 +769,10 @@ const tr: Dictionary = {
     'checkout.total': 'Toplam',
     'checkout.attendee': '{number}. katılımcı',
     'checkout.useMyDetails': 'Kendi bilgilerimi kullan',
-    'checkout.idNotFilled': 'Kimlik numaranız bu ekrana hiçbir zaman geri gönderilmez; tamamını yazın.',
+    'checkout.me.marked': 'Bunlar sizin bilgileriniz.',
+    'checkout.me.notMe': 'Ben değilim',
+    'checkout.me.idFromProfile': 'Profilinizdeki numarayı ({masked}) kullanmak için boş bırakın.',
+    'checkout.me.noIdOnProfile': 'Profilinizde kimlik numarası yok; buraya yazın.',
     'checkout.lineBlocked': 'Bu etkinlik artık satışta değil ve siparişte durduğu sürece siparişin tamamı reddedilir. Devam etmek için çıkarın.',
     'checkout.blockedNote': 'Devam etmek için artık satışta olmayan etkinlikleri çıkarın.',
     'checkout.continue': 'Ödemeye geç',

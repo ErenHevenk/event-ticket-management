@@ -9,8 +9,17 @@ namespace EventTicket.Application.Features.Tickets.Commands.Checkout;
 /// this line buys. Unlike <c>RegisterForEventCommand</c>, an empty <see cref="Attendees"/> is
 /// not "one unattributed ticket" - checkout has no caller old enough to need that fallback, so
 /// an empty line is simply an empty order for that event and the validator rejects it.
+///
+/// <para>
+/// <see cref="SelfIndex"/> says which of <see cref="Attendees"/> is the caller themselves, when
+/// one is (#155). That entry, and only that one, has the deferred fields its event asks for
+/// taken from the caller's profile where it left them empty - see <c>SelfAttendee</c>. An index
+/// rather than a flag on each attendee, so "at most one per line" is the shape of the request
+/// rather than a rule somebody has to remember to check.
+/// </para>
 /// </summary>
-public sealed record CheckoutLine(Guid EventId, IReadOnlyList<AttendeeDetails> Attendees);
+public sealed record CheckoutLine(
+    Guid EventId, IReadOnlyList<AttendeeDetails> Attendees, int? SelfIndex = null);
 
 /// <summary>
 /// Buys every line at once, all or none, under one lock spanning every event in the order
