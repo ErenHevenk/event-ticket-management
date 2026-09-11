@@ -210,11 +210,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Assist summary card on the organizer feedback screen
 - [x] Component tests once the screens settle
 - [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
-- [ ] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
+- [x] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
       them is a way the demo can go wrong in front of people: publishing an event that was
       never approved, an organizer calling the admin-only approve endpoint, approving an
       event that is not pending, and a rejection with no reason. `tools/rehearse.ps1` and
-      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves
+      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves. Done as
+      scenario 9 of the script
 - [ ] **The seeder shows the gate.** A fresh clone seeds 4 categories, 2 venues and 5 users
       and no events, so nothing on screen says an approval step exists. Seed one event
       waiting for approval so the admin queue is not empty on a first run, and keep the

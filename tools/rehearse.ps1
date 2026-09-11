@@ -356,6 +356,52 @@ Check "an event with no comments never calls out" "NothingToProcess" $nothing.fa
 
 Check "a participant asks for the summary" 403 (Req POST "/api/ai/events/$reviewedId/feedback-summary" $participant1 @{}).Status "reading feedback is the organizer's"
 
+# --- 9. the approval gate -------------------------------------------------------
+
+Section "9. The approval gate refuses what it should"
+
+# A day of its own, for the same reason as section 8: a submission claims its room (ADR-0206),
+# and a clash with an hour the sections above already hold would fail as a venue conflict that
+# reads like a gate problem.
+$gateDay = $eventDay.AddDays(4)
+
+# Nothing reaches the public without an Admin saying so (ADR-0016), and there is no publish
+# endpoint at all - an event gets there only through approve. So "publishing an event that was
+# never approved" has two ways to be tried: act on a submission still waiting for its decision,
+# or skip the submission altogether.
+$waiting = Req POST "/api/events" $organizer (EventBody $gateDay "Waiting for approval" 10 10 12)
+$waitingId = ($waiting.Body | ConvertFrom-Json).id
+Req POST "/api/events/$waitingId/submit-for-approval" $organizer $null | Out-Null
+
+$notYet = Req POST "/api/events/$waitingId/tickets" $participant2 @{}
+Check "nobody registers before it is approved" 409 $notYet.Status (Detail $notYet)
+Check "  ...with the not-open code" "REGISTRATION_NOT_OPEN" (ErrorCode $notYet) ""
+
+$unsubmitted = Req POST "/api/events" $organizer (EventBody $gateDay "Never submitted" 10 13 15)
+$unsubmittedId = ($unsubmitted.Body | ConvertFrom-Json).id
+$skipped = Req POST "/api/events/$unsubmittedId/approve" $admin $null
+Check "an Admin cannot approve a draft nobody submitted" 409 $skipped.Status (Detail $skipped)
+
+# The organizer who submitted it is exactly who must not be able to approve it.
+Check "the organizer approves their own event" 403 (Req POST "/api/events/$waitingId/approve" $organizer $null).Status "approving is the Admin's"
+
+Check "an Admin approves it" 200 (Req POST "/api/events/$waitingId/approve" $admin $null).Status ""
+$reapproved = Req POST "/api/events/$waitingId/approve" $admin $null
+Check "and cannot approve it a second time" 409 $reapproved.Status (Detail $reapproved)
+
+# A rejection has to say why - the reason is what the organizer acts on, and it reaches them by
+# email (ADR-0017). An empty one is refused before any rule is consulted; the same call with a
+# reason is the control.
+$sentBack = Req POST "/api/events" $organizer (EventBody $gateDay "Sent back" 10 16 18)
+$sentBackId = ($sentBack.Body | ConvertFrom-Json).id
+Req POST "/api/events/$sentBackId/submit-for-approval" $organizer $null | Out-Null
+
+$noReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "" }
+Check "a rejection with no reason is refused" 400 $noReason.Status "validation, before any rule"
+$withReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "The room is too small for this." }
+Check "the same rejection with a reason goes through" 200 $withReason.Status ""
+Check "  ...and the event is a draft again" "Draft" (($withReason.Body | ConvertFrom-Json).status) ""
+
 # --- back to seed state ---------------------------------------------------------
 
 Section "Cleaning up"

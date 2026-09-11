@@ -26,7 +26,7 @@ immediately before the demo.
 It exits non-zero if anything did not behave as documented. If a line is red, read it before
 the demo rather than after.
 
-**Scenario 7 can pause for the better part of a minute** and has not hung: with a provider
+**Scenario 8 can pause for the better part of a minute** and has not hung: with a provider
 that never answers, the assist call waits out `Ai:TotalTimeoutSeconds` before the API reports
 the timeout. That wait is the thing being demonstrated.
 
@@ -144,6 +144,33 @@ Two more things go past on the same screen: an event **nobody** reviewed answers
 `NothingToProcess` without calling the provider at all - no key and no quota are spent on an
 empty event - and a participant asking for the summary gets **403**, because reading feedback
 in bulk is the organizer's.
+
+### 9. The approval gate refuses what it should
+
+Nothing reaches the public without an Admin saying so (ADR-0016), and there is **no publish
+endpoint at all** - an event gets to `Published` only through `approve`. So "publishing an event
+that was never approved" is shown as the two ways it could be tried:
+
+- a participant registering for an event still waiting for its decision - **409 "Registration
+  is not open for this event."**, code `REGISTRATION_NOT_OPEN`;
+- an Admin approving a draft nobody submitted - **409 "A Draft event cannot be approved."**
+  Skipping the submission is refused for an Admin too: an Admin who wrote an event submits it
+  and then approves it.
+
+Then who decides, and when:
+
+- the organizer who submitted it calling approve - **403**. The person with the most reason to
+  approve their own event is exactly who must not be able to;
+- an Admin approving the same event a second time - **409 "A Published event cannot be
+  approved."**
+
+Last, a rejection with an empty reason is **400**, before any rule is consulted - the reason is
+what the organizer acts on, and it reaches them by email (ADR-0017). The same call with a reason
+goes through and the event is a `Draft` again. That is the control: it was the missing reason
+that was refused, not the rejection.
+
+Worth saying: this is the one scenario about *who* and *when* rather than *how many*. A demo that
+only shows capacity and duplicates never shows the gate working.
 
 ## One thing to decide together
 
