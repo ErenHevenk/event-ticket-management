@@ -76,7 +76,9 @@ describe('the feedback and assist routes', () => {
       // form was suppressed and the reason for suppressing it was empty too.
       const harness = await navigateAs('Participant', `/events/${EVENT_ID}/feedback`);
 
-      expect(harness.routeNativeElement!.querySelector('.note')).toBeNull();
+      // The public-review notice is not an unavailable note: it appears with the form, not
+      // instead of it (ADR-0509 §3), so it is excluded rather than allowed to pass for one.
+      expect(harness.routeNativeElement!.querySelector('.note:not(.note--public)')).toBeNull();
     });
 
     it('sends a signed-out visitor to the sign-in screen', async () => {
@@ -140,15 +142,20 @@ describe('the feedback and assist routes', () => {
   });
 
   describe('the shared routes', () => {
-    it('keeps a signed-out visitor at the root, and offers them the events list', async () => {
+    it('keeps a signed-out visitor at the root, and shows the events themselves', async () => {
       // This asserted the opposite until #160: the root carried authGuard, so the front door
       // was the sign-in screen. The lead's ask was that browsing comes first and signing in is
       // required at the point somebody wants a ticket.
+      //
+      // #196 went a step further: the root does not merely link to the events list, it
+      // composes it - app-event-list, the same component /events mounts. #107's own default
+      // (no explicit timeframe reads as Upcoming, and says so in the URL) applies here for the
+      // same reason it applies at /events: it is the same component asking the same question.
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/');
 
-      expect(TestBed.inject(Router).url).toBe('/');
-      expect(harness.routeNativeElement!.querySelector('a[href="/events"]')).not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/?timeframe=Upcoming');
+      expect(harness.routeNativeElement!.querySelector('.events__hero')).not.toBeNull();
     });
 
     it('offers a signed-out visitor only what they can actually reach', async () => {
@@ -165,17 +172,19 @@ describe('the feedback and assist routes', () => {
       expect(element.querySelector('a[href="/admin/approvals"]')).toBeNull();
     });
 
-    it('tells a signed-out visitor how to get the rest, rather than greeting them by name', async () => {
+    it('shows a signed-out visitor the events, not a greeting for a session they do not have', async () => {
+      // #196 dropped the bespoke greeting this used to check for ("What is on" / a page-body
+      // sign-in link): the root is the events page now, and reads the same for everyone who
+      // opens it. What still matters, and is still worth a regression guard, is that nothing
+      // here claims a session that does not exist - "sign in" itself is one tap away, in the
+      // header this harness does not mount.
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/');
       const text = harness.routeNativeElement!.textContent ?? '';
 
-      expect(text).toContain('What is on');
-      // The signed-in header interpolates a name and a role it does not have; rendering it
-      // anyway produces "Welcome back, " and a claim that is not true.
       expect(text).not.toContain('Welcome back');
       expect(text).not.toContain('Signed in as');
-      expect(harness.routeNativeElement!.querySelector('a[href="/sign-in"]')).not.toBeNull();
+      expect(harness.routeNativeElement!.querySelector('.events__hero')).not.toBeNull();
     });
 
     it('sends a signed-in visitor at the root somewhere they can actually use', async () => {
@@ -197,12 +206,16 @@ describe('the feedback and assist routes', () => {
       expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
     });
 
-    it('and offers a participant theirs instead', async () => {
+    it('gives a participant the events too, with no shortcut strip of their own', async () => {
+      // The strip is for the three roles that land at a door rather than a screen (#196) - a
+      // Participant's own destinations (tickets, favourites, cart) are one tap from the header
+      // already, and the events list below is the reason they are here at all.
       const harness = await navigateAs('Participant', '/');
       const element = harness.routeNativeElement!;
 
-      expect(element.querySelector('a[href="/tickets/mine"]')).not.toBeNull();
+      expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
       expect(element.querySelector('a[href="/check-in"]')).toBeNull();
+      expect(element.querySelector('.events__hero')).not.toBeNull();
     });
 
     it('offers an admin the approval queue', async () => {
@@ -315,6 +328,24 @@ describe('the event routes', () => {
     // A signed-in participant also gets the heart (#106), which fetches the caller's
     // favourites the moment it mounts - a request this route has no other reason to expect.
     http.expectOne((r) => r.url === `${api}/api/favourites/mine`).flush([]);
+    harness.detectChanges();
+
+    // And the page now ends with the reviews (#199), which read their own public endpoint.
+    http.expectOne((r) => r.url === `${api}/api/events/event-42/feedback/public`).flush({
+      eventId: 'event-42',
+      totalCount: 0,
+      averageRating: 0,
+      ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+      comments: {
+        items: [],
+        page: 1,
+        pageSize: 5,
+        totalCount: 0,
+        totalPages: 0,
+        hasPrevious: false,
+        hasNext: false,
+      },
+    });
     harness.detectChanges();
 
     expect(text()).toContain('Istanbul Angular Summit');
@@ -434,7 +465,8 @@ function eventDetail() {
     id: 'event-42',
     title: 'Istanbul Angular Summit',
     description: 'A day of talks.',
-    imageUrl: null,
+    coverImageUrl: 'https://cdn.example.com/events/cover.jpg',
+    posterImageUrl: 'https://cdn.example.com/events/poster.jpg',
     organizerId: 'user-1',
     organizerName: 'Olivia Organizer',
     categoryId: 'category-1',

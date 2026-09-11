@@ -27,7 +27,9 @@ public sealed class JoinWaitlistCommandHandler(
 
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            throw new ConflictException("Registration is not open for this event.");
+            throw RegistrationConflicts.ForEvent(
+                @event.Id, "Registration is not open for this event.",
+                TicketErrorCodes.RegistrationNotOpen);
         }
 
         // ADR-0020 §3 / ADR-0307: promotion off this list is automatic and free (Cancel
@@ -62,7 +64,9 @@ public sealed class JoinWaitlistCommandHandler(
 
         if (alreadyWaiting)
         {
-            throw new ConflictException("You are already on the waitlist for this event.");
+            throw new ConflictException(
+                "You are already on the waitlist for this event.",
+                WaitlistErrorCodes.AlreadyWaiting);
         }
 
         var occupiedSeats = await context.Tickets
@@ -85,7 +89,19 @@ public sealed class JoinWaitlistCommandHandler(
         };
 
         context.WaitlistEntries.Add(entry);
-        await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (WaitlistPersistenceConflicts.MapDuplicateJoinRace(ex) is { } conflict)
+        {
+            // The sequential check above already tried to catch this - it just lost a race to
+            // a second join for the same event and user. ux_waitlist_entries_event_user is
+            // what actually makes a second row impossible; this only makes sure the loser
+            // hears the same sentence the sequential path would have given them.
+            throw conflict;
+        }
 
         return new WaitlistEntryDto(
             @event.Id,

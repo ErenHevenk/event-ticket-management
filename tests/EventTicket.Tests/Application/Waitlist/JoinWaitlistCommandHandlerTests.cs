@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Tickets;
+using EventTicket.Application.Features.Waitlist;
 using EventTicket.Application.Features.Waitlist.Commands.JoinWaitlist;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -52,9 +53,15 @@ public class JoinWaitlistCommandHandlerTests
 
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new JoinWaitlistCommand(EventId), CancellationToken.None));
 
+        // The sequential half of #191's follow-up: this refusal used to carry no errorCode at
+        // all. The concurrent loser of the same race gets the same message and code from
+        // WaitlistPersistenceConflicts - see tools/race-waitlist-join.py for that half, which
+        // the in-memory provider here cannot produce.
+        Assert.Equal("You are already on the waitlist for this event.", exception.Message);
+        Assert.Equal(WaitlistErrorCodes.AlreadyWaiting, exception.ErrorCode);
         Assert.Single(context.WaitlistEntries);
     }
 
@@ -135,8 +142,14 @@ public class JoinWaitlistCommandHandlerTests
             registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new JoinWaitlistCommand(EventId), CancellationToken.None));
+
+        // #191: this used to carry neither a code nor an eventId, the one inconsistency #188
+        // left behind - the same refusal from registration and checkout has carried both since.
+        Assert.Equal("Registration is not open for this event.", exception.Message);
+        Assert.Equal(TicketErrorCodes.RegistrationNotOpen, exception.ErrorCode);
+        Assert.Equal(EventId, exception.Extensions["eventId"]);
     }
 
     // -----------------------------------------------------------------------------------
@@ -172,6 +185,8 @@ public class JoinWaitlistCommandHandlerTests
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = capacity,
             Price = price,
             Status = eventStatus,

@@ -38,12 +38,22 @@ public class CreateEventCommandHandlerTests
         var handler = HandlerFor(context);
 
         var result = await handler.Handle(
-            Command() with { Title = "  Angular Meetup  ", Description = "   ", ImageUrl = "   " },
+            Command() with
+            {
+                Title = "  Angular Meetup  ",
+                Description = "   ",
+                CoverImageUrl = "  https://cdn.example.com/events/cover.jpg  ",
+                PosterImageUrl = "  https://cdn.example.com/events/poster.jpg  "
+            },
             CancellationToken.None);
 
         Assert.Equal("Angular Meetup", result.Title);
         Assert.Null(result.Description);
-        Assert.Null(result.ImageUrl);
+
+        // Trimmed, not Cleaned: a required photograph is trimmed and stored, never turned into
+        // null. A blank one never reaches here - the validator refuses it (ADR-0212).
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", result.CoverImageUrl);
+        Assert.Equal("https://cdn.example.com/events/poster.jpg", result.PosterImageUrl);
     }
 
     [Fact]
@@ -302,7 +312,8 @@ public class CreateEventCommandHandlerTests
             CategoryId: EventWorld.SoftwareId,
             Title: "Angular and .NET Meetup",
             Description: "Hands-on sessions.",
-            ImageUrl: null,
+            CoverImageUrl: "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl: "https://cdn.example.com/events/poster.jpg",
             StartDate: EventWorld.At(startHour),
             EndDate: EventWorld.At(endHour),
             RegistrationStartDate: EventWorld.Now,

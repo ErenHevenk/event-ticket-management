@@ -14,7 +14,20 @@
   }
 
   @if (event(); as item) {
-    <article class="card">
+    <article class="card detail__card">
+      <!-- The cover runs the full width above everything, the way a ticketing site opens an
+           event. The title sits under it rather than over it: over a photograph nobody chose
+           for legibility, a long title in six languages is a contrast bet this page does not
+           need to take. -->
+      <figure class="detail__cover">
+        <img
+          class="detail__cover-image"
+          [src]="item.coverImageUrl"
+          alt=""
+          (error)="coverFailed.set(true)"
+          [class.detail__cover-image--gone]="coverFailed()" />
+      </figure>
+
       <header class="detail__head">
         <h1 class="detail__title">{{ item.title }}</h1>
         <div class="detail__head-actions">
@@ -34,39 +47,55 @@
         }}
       </p>
 
-      @if (item.description) {
-        <p class="detail__description">{{ item.description }}</p>
-      }
+      <!-- Two columns on a wide screen, stacked on a narrow one. The poster is a column of
+           its own rather than floated into the text: a float leaves the facts list wrapping
+           around it at some widths and not others, and the facts are a grid. -->
+      <div class="detail__body">
+        <div class="detail__story">
+          @if (item.description) {
+            <p class="detail__description">{{ item.description }}</p>
+          }
 
-      <dl class="detail__facts">
-        <dt>{{ i18n.t('eventDetail.starts') }}</dt>
-        <dd>{{ item.startDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
+          <dl class="detail__facts">
+            <dt>{{ i18n.t('eventDetail.starts') }}</dt>
+            <dd>{{ item.startDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
 
-        <dt>{{ i18n.t('eventDetail.ends') }}</dt>
-        <dd>{{ item.endDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
+            <dt>{{ i18n.t('eventDetail.ends') }}</dt>
+            <dd>{{ item.endDate | date: 'EEEE d MMMM y, HH:mm' }}</dd>
 
-        <dt>{{ i18n.t('eventDetail.registration') }}</dt>
-        <dd>
-          {{ item.registrationStartDate | date: 'd MMM y, HH:mm' }} –
-          {{ item.registrationEndDate | date: 'd MMM y, HH:mm' }}
-        </dd>
+            <dt>{{ i18n.t('eventDetail.registration') }}</dt>
+            <dd>
+              {{ item.registrationStartDate | date: 'd MMM y, HH:mm' }} –
+              {{ item.registrationEndDate | date: 'd MMM y, HH:mm' }}
+            </dd>
 
-        <dt>{{ i18n.t('eventDetail.price') }}</dt>
-        <dd>{{ priceLabel(item) }}</dd>
+            <dt>{{ i18n.t('eventDetail.price') }}</dt>
+            <dd>{{ priceLabel(item) }}</dd>
 
-        <dt>{{ i18n.t('eventDetail.venue') }}</dt>
-        <dd>{{ item.venueName }} — {{ item.venueAddress }}</dd>
+            <dt>{{ i18n.t('eventDetail.venue') }}</dt>
+            <dd>{{ item.venueName }} — {{ item.venueAddress }}</dd>
 
-        <dt>{{ i18n.t('eventDetail.capacity') }}</dt>
-        <dd>
-          {{
-            i18n.t('eventDetail.capacityValue', {
-              capacity: item.capacity,
-              venueCapacity: item.venueCapacity
-            })
-          }}
-        </dd>
-      </dl>
+            <dt>{{ i18n.t('eventDetail.capacity') }}</dt>
+            <dd>
+              {{
+                i18n.t('eventDetail.capacityValue', {
+                  capacity: item.capacity,
+                  venueCapacity: item.venueCapacity
+                })
+              }}
+            </dd>
+          </dl>
+        </div>
+
+        <figure class="detail__poster">
+          <img
+            class="detail__poster-image"
+            [src]="item.posterImageUrl"
+            alt=""
+            (error)="posterFailed.set(true)"
+            [class.detail__poster-image--gone]="posterFailed()" />
+        </figure>
+      </div>
 
       @if (canManage()) {
         <p>
@@ -76,16 +105,19 @@
         </p>
       }
 
-      <!-- Registration is the free event's whole transaction, so it appears only there
-           (ADR-0020 section 3). A priced event offers the cart alone: registering it directly
-           handed out the ticket for nothing (#159). -->
-      @if (canRegister()) {
-        <app-register-button [eventId]="item.id" [requiredAttendeeFields]="item.requiredAttendeeFields" />
-      }
-
+      <!-- One call to action, whatever the event costs (ADR-0507). Register used to sit here
+           beside the cart for a free event, which is how #159 happened: two buttons, one of
+           which claimed a seat on the spot and the other of which did not, told apart only by
+           reading them carefully. A free event now reaches checkout with a total of zero and
+           is confirmed there rather than paid for. -->
       @if (canTakePart()) {
         <app-add-to-cart-button [eventId]="item.id" />
       }
     </article>
+
+    <!-- What people said about it, underneath the event itself (#199). Its own endpoint and
+         its own state, so nothing on this screen waits for it or fails with it. It stands where
+         the rebuilt page (#205) left it a slot: after the card, last on the page. -->
+    <app-event-feedback-section [eventId]="item.id" [eventStatus]="item.status" />
   }
 </section>

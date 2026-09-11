@@ -24,7 +24,7 @@ const ACTIVE_TICKET: TicketDetails = {
   // it carries no slug. The scene tests below therefore exercise the name-matching path, which
   // is the one an Admin-typed category still takes.
   eventCategorySlug: null,
-  eventImageUrl: null,
+  eventCoverImageUrl: 'https://cdn.example.com/events/software-meetup-cover.jpg',
   venueName: 'Main Auditorium',
   venueAddress: 'Teknopark Istanbul, Pendik',
   venueCity: 'Istanbul',
@@ -130,7 +130,7 @@ describe('TicketDetailPage', () => {
     // the label around it started reading i18n.t(...), so a Turkish reader saw an English
     // thousands separator next to a translated word. Setting the language before the ticket
     // loads is what would have failed before formatTry(amount, this.i18n.language()).
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await createFor(TICKET_ID);
 
     http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, pricePaid: 1250.5 });
@@ -337,37 +337,22 @@ describe('TicketDetailPage', () => {
   });
 
   describe('the stub photo', () => {
-    it("uses the event's own uploaded photo when there is one", async () => {
+    /**
+     * #198: the event's cover, always - `eventCoverImageUrl` is never null (ADR-0212 requires
+     * both of an event's photographs), so there is no longer a category-still fallback or a
+     * plain-surface state to pin. This one test replaces the three that used to cover the
+     * fallback and the no-image cases; `ticket-detail-page.poster.ts`, which supplied both, was
+     * deleted along with them.
+     */
+    it("uses the event's own cover photo", async () => {
       await createFor(TICKET_ID);
       http
         .expectOne(TICKET_URL)
-        .flush({ ...ACTIVE_TICKET, eventImageUrl: 'https://cdn.example.com/events/athena.jpg' });
+        .flush({ ...ACTIVE_TICKET, eventCoverImageUrl: 'https://cdn.example.com/events/athena-cover.jpg' });
       await fixture.whenStable();
 
-      expect(photo()?.style.backgroundImage).toContain('https://cdn.example.com/events/athena.jpg');
+      expect(photo()?.style.backgroundImage).toContain('https://cdn.example.com/events/athena-cover.jpg');
       expect(photo()?.className).toContain('stub__photo--photo');
-    });
-
-    it("falls back to the category's own still when the event has no photo of its own", async () => {
-      await createFor(TICKET_ID);
-      http.expectOne(TICKET_URL).flush({ ...ACTIVE_TICKET, eventImageUrl: null });
-      await fixture.whenStable();
-
-      // ACTIVE_TICKET is Software with no slug, matched by name the same way the reveal
-      // scene's own legacy path is.
-      expect(photo()?.style.backgroundImage).toContain('ticket-poster-software.jpg');
-      expect(photo()?.className).toContain('stub__photo--photo');
-    });
-
-    it('stays plain when neither the event nor the category has an image', async () => {
-      await createFor(TICKET_ID);
-      http
-        .expectOne(TICKET_URL)
-        .flush({ ...ACTIVE_TICKET, eventImageUrl: null, eventCategory: 'Cooking' });
-      await fixture.whenStable();
-
-      expect(photo()?.style.backgroundImage).toBeFalsy();
-      expect(photo()?.className).not.toContain('stub__photo--photo');
     });
   });
 });

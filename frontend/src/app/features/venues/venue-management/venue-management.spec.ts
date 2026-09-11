@@ -18,14 +18,14 @@ describe('VenueManagement', () => {
 
   /** Enough of the 81 to exercise the fold; the real list comes from the API (ADR-0210). */
   const CITIES = [
-    { plateCode: 1, name: 'Adana', slug: 'adana' },
-    { plateCode: 4, name: 'Ağrı', slug: 'agri' },
-    { plateCode: 7, name: 'Ankara', slug: 'ankara' },
-    { plateCode: 35, name: 'Antalya', slug: 'antalya' },
-    { plateCode: 39, name: 'Isparta', slug: 'isparta' },
-    { plateCode: 40, name: 'İstanbul', slug: 'istanbul' },
-    { plateCode: 41, name: 'İzmir', slug: 'izmir' },
-    { plateCode: 59, name: 'Muğla', slug: 'mugla' },
+    { ordinal: 1, name: 'Adana', slug: 'adana' },
+    { ordinal: 4, name: 'Ağrı', slug: 'agri' },
+    { ordinal: 7, name: 'Ankara', slug: 'ankara' },
+    { ordinal: 35, name: 'Antalya', slug: 'antalya' },
+    { ordinal: 39, name: 'Isparta', slug: 'isparta' },
+    { ordinal: 40, name: 'İstanbul', slug: 'istanbul' },
+    { ordinal: 41, name: 'İzmir', slug: 'izmir' },
+    { ordinal: 59, name: 'Muğla', slug: 'mugla' },
   ];
 
   const MAIN: Venue = {
@@ -188,14 +188,14 @@ describe('VenueManagement', () => {
     expect(text()).toContain('40 seats an event already holds');
   });
 
-  it('offers every province, in plate-code order, from the API', async () => {
+  it('offers every province, in the order the API answers in', async () => {
     // The list is not built from the venues that already exist any more, and there is no copy
     // of it on this side: it comes from GET /api/cities (ADR-0210).
     await load();
 
     openCityList();
 
-    expect(cityOptions().slice(0, 3)).toEqual(['1 Adana', '4 Ağrı', '7 Ankara']);
+    expect(cityOptions().slice(0, 3)).toEqual(['Adana', 'Ağrı', 'Ankara']);
     expect(cityOptions()).toHaveLength(CITIES.length);
   });
 
@@ -205,7 +205,7 @@ describe('VenueManagement', () => {
     type('venue-city', 'an');
     await fixture.whenStable();
 
-    expect(cityOptions()).toEqual(['7 Ankara', '35 Antalya']);
+    expect(cityOptions()).toEqual(['Ankara', 'Antalya']);
   });
 
   it('finds a province typed without its Turkish letters', async () => {
@@ -216,7 +216,7 @@ describe('VenueManagement', () => {
     type('venue-city', 'agri');
     await fixture.whenStable();
 
-    expect(cityOptions()).toEqual(['4 Ağrı']);
+    expect(cityOptions()).toEqual(['Ağrı']);
   });
 
   it.each(['istanbul', 'ISTANBUL', 'İstanbul', 'ıstanbul'])(
@@ -227,7 +227,7 @@ describe('VenueManagement', () => {
       type('venue-city', typed);
       await fixture.whenStable();
 
-      expect(cityOptions()).toEqual(['40 İstanbul']);
+      expect(cityOptions()).toEqual(['İstanbul']);
     },
   );
 

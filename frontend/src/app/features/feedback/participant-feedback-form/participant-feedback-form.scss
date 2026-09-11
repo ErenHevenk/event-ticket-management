@@ -6,3 +6,14 @@
   // element needs it just as much.
   margin: 0 auto;
 }
+
+/*
+ * What the reader is agreeing to by typing, so it is marked out from the muted `.note` an
+ * unavailable form uses - the two say very different things and should not look the same.
+ * Its own modifier class also keeps "is the unavailable note absent?" answerable in a test.
+ */
+.note--public {
+  border-left: 3px solid var(--colour-info);
+  background: var(--colour-info-surface);
+  color: var(--colour-text);
+}

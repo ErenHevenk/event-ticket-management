@@ -8,7 +8,7 @@ namespace EventTicket.Domain.Rules;
 
 public static partial class TurkiyeProvinces
 {
-    /// <summary>The 81 provinces, in plate-code order, as the Ministry of the Interior lists them.</summary>
+    /// <summary>The 81 provinces, in the order the Ministry of the Interior lists them: alphabetical.</summary>
     public static readonly IReadOnlyList<Province> All =
     [
         new(1, "Adana", "adana"),

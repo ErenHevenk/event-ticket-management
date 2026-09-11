@@ -11,7 +11,7 @@ import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '..
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
-import { RegisterButton } from '../../tickets/register-button/register-button';
+import { EventFeedbackSection } from '../../feedback/event-feedback-section/event-feedback-section';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
@@ -28,9 +28,9 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
     LocalisedDatePipe,
     RouterLink,
     EventStatusBadge,
-    RegisterButton,
     AddToCartButton,
     FavouriteButton,
+    EventFeedbackSection,
   ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
@@ -57,6 +57,17 @@ export class EventDetail {
   protected readonly failed = signal(false);
 
   /**
+   * A photograph whose address does not resolve. Both are required, so neither is ever
+   * missing - but a URL that was right when it was typed can stop answering, and an img whose
+   * source fails leaves the browser's broken-picture glyph in a slot sized for a banner.
+   * Hidden rather than replaced: on the page itself there is nothing useful to say to a
+   * participant about somebody else's dead link, and the event reads perfectly well without
+   * it. The organizer is told, on the form, where they can do something about it.
+   */
+  protected readonly coverFailed = signal(false);
+  protected readonly posterFailed = signal(false);
+
+  /**
    * Whether to offer the edit link. The API decides for real; this only decides whether a
    * button is worth drawing, so a viewer is not sent to a screen that will refuse them.
    */
@@ -73,28 +84,21 @@ export class EventDetail {
   });
 
   /**
-   * Whether this screen offers a participant anything to do with the event at all. The buttons
-   * themselves refuse cleanly - a closed window, a full event, an existing ticket - so this
-   * only needs to keep them off a screen where they could never make sense: not signed in as a
-   * Participant, or not Published.
+   * Whether this screen offers a way to buy the event at all. The buttons themselves refuse
+   * cleanly - a closed window, a full event, an existing ticket - so this only needs to keep
+   * them off a screen where they could never make sense: signed in as the wrong role, or not
+   * Published.
+   *
+   * A signed-out visitor passes this (#160): `AddToCartButton` renders a "sign in to buy" link
+   * in that case rather than its usual controls, which is what gives a signed-out visitor
+   * something to press at all. A signed-in Organizer, Admin or Staff member is still excluded,
+   * because `CartController` is `[Authorize(Roles = Roles.Participant)]` - offering the button
+   * to a role the endpoint refuses would be offering a guaranteed 403, not a way to buy.
    */
   protected readonly canTakePart = computed(() => {
     const current = this.event();
-    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
-  });
-
-  /**
-   * Registration issues the ticket on the spot, so it is offered for a **free** event only
-   * (ADR-0020 section 3). A priced event is bought through the cart.
-   *
-   * Offering it beside the cart on a priced event was #159: the register endpoint has no price
-   * check, so the participant got the paid ticket for nothing, and it went straight to My
-   * tickets without ever passing a payment. The server-side half of that refusal is #125's
-   * `EVENT_NOT_FREE`; this is the half that stops offering what would be refused.
-   */
-  protected readonly canRegister = computed(() => {
-    const current = this.event();
-    return this.canTakePart() && current !== null && current.price === 0;
+    const role = this.auth.role();
+    return current !== null && (role === null || role === 'Participant') && current.status === 'Published';
   });
 
   /**
@@ -112,6 +116,14 @@ export class EventDetail {
           this.loading.set(true);
           this.notFound.set(false);
           this.failed.set(false);
+
+          // The component outlives the event: the router reuses it across /events/:id, which
+          // is what the stream below is shaped for. A photograph that failed on the last one
+          // says nothing about this one, and remembering it would hide a perfectly good
+          // banner behind the class the stylesheet keys on - indistinguishable, to the
+          // reader, from an event that has no picture at all.
+          this.coverFailed.set(false);
+          this.posterFailed.set(false);
         }),
         // The failure is caught inside the switchMap rather than in the subscriber: an
         // error reaching the outer stream would end it, and navigating from a missing event

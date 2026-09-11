@@ -96,13 +96,12 @@
   color: var(--stub-ink-text);
 }
 
-/* The event's own poster still (`ticket-detail-page.poster.ts`, a frame from the same clip
-   `TicketIntro` loops full-viewport, ADR-0305) fills the whole pane the way a real ticket's
-   photo does - flush to its edges, not inset, so it reads as the ticket's own artwork rather
-   than a thumbnail dropped onto it. `justify-content: space-between` keeps the venue/location
-   tags pinned to the top and the title pinned to the bottom regardless of how much either one
-   wraps to. A category with no still - Admin-typed, or one the vocabulary doesn't cover - keeps
-   a plain surface and ordinary text colour instead of guessing at an image. */
+/* The event's own cover photo (#198) fills the whole pane the way a real ticket's photo does -
+   flush to its edges, not inset, so it reads as the ticket's own artwork rather than a
+   thumbnail dropped onto it. `justify-content: space-between` keeps the venue/location tags
+   pinned to the top and the title pinned to the bottom regardless of how much either one wraps
+   to. There is no longer a photo-less state to design for: both of an event's photographs are
+   required (ADR-0212), so this pane always has one. */
 .stub__photo {
   grid-area: body;
   position: relative;

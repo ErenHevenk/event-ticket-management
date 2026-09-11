@@ -29,7 +29,8 @@ public sealed class GetTicketDetailsQueryHandler(
                 EventStartDate = ticket.Event!.StartDate,
                 EventCategory = ticket.Event!.Category!.Name,
                 EventCategorySlug = ticket.Event!.Category!.Slug,
-                EventImageUrl = ticket.Event!.ImageUrl,
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
+                EventCoverImageUrl = ticket.Event!.CoverImageUrl,
                 VenueName = ticket.Event!.Venue!.Name,
                 VenueAddress = ticket.Event!.Venue!.Address,
                 VenueCity = ticket.Event!.Venue!.City,
@@ -67,7 +68,7 @@ public sealed class GetTicketDetailsQueryHandler(
             ticket.EventStartDate,
             ticket.EventCategory,
             ticket.EventCategorySlug,
-            ticket.EventImageUrl,
+            ticket.EventCoverImageUrl,
             ticket.VenueName,
             ticket.VenueAddress,
             ticket.VenueCity,

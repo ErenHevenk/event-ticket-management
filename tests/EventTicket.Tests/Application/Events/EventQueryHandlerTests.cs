@@ -401,6 +401,61 @@ public class EventQueryHandlerTests
 
     // -----------------------------------------------------------------------------------
 
+    // --- the photographs on both shapes ------------------------------------------------
+
+    // The two URLs the seed hands every event. Deliberately different from each other: a
+    // projection that reads the cover where the poster belongs then answers with the wrong
+    // value rather than an equal one, and a test can see it.
+    private const string SeededCover = "https://cdn.example.com/events/cover.jpg";
+    private const string SeededPoster = "https://cdn.example.com/events/poster.jpg";
+
+    [Fact]
+    public async Task The_detail_shape_carries_both_photographs()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.ParticipantId, UserRole.Participant)
+            .Handle(new GetEventByIdQuery(PublishedId), CancellationToken.None);
+
+        Assert.Equal(SeededCover, result.CoverImageUrl);
+        Assert.Equal(SeededPoster, result.PosterImageUrl);
+    }
+
+    [Fact]
+    public async Task The_list_shape_carries_both_photographs()
+    {
+        await using var context = Arrange();
+
+        var page = await new GetPublicEventsQueryHandler(context, new FakeClock())
+            .Handle(new GetPublicEventsQuery(), CancellationToken.None);
+
+        var listed = Assert.Single(page.Items, item => item.Id == PublishedId);
+        Assert.Equal(SeededCover, listed.CoverImageUrl);
+        Assert.Equal(SeededPoster, listed.PosterImageUrl);
+    }
+
+    /// <summary>
+    /// A card needs the cover; the poster rides along because it is a scalar column and the
+    /// page the card opens would otherwise read the row twice (ADR-0212). Pinned separately
+    /// from the detail shape: #116 landed a decision on every surface that chose a category
+    /// and none that read one, and this is the same pair of lists.
+    /// </summary>
+    [Fact]
+    public async Task The_two_shapes_agree_on_which_photograph_is_which()
+    {
+        await using var context = Arrange();
+
+        var detail = await ById(context, EventWorld.ParticipantId, UserRole.Participant)
+            .Handle(new GetEventByIdQuery(PublishedId), CancellationToken.None);
+        var page = await new GetPublicEventsQueryHandler(context, new FakeClock())
+            .Handle(new GetPublicEventsQuery(), CancellationToken.None);
+        var listed = Assert.Single(page.Items, item => item.Id == PublishedId);
+
+        Assert.Equal(detail.CoverImageUrl, listed.CoverImageUrl);
+        Assert.Equal(detail.PosterImageUrl, listed.PosterImageUrl);
+        Assert.NotEqual(listed.CoverImageUrl, listed.PosterImageUrl);
+    }
+
     private static GetEventByIdQueryHandler ById(
         ApplicationDbContext context, Guid userId, UserRole role) =>
         new(context, new FakeCurrentUser(userId, role));

@@ -6,6 +6,7 @@ import {
   Feedback,
   FeedbackSummaryStats,
   PagedResult,
+  PublicEventFeedback,
   SubmitFeedbackRequest,
 } from './feedback.models';
 
@@ -27,6 +28,18 @@ export class FeedbackApiService {
       .set('pageSize', pageSize);
 
     return this.http.get<PagedResult<Feedback>>(this.url(eventId), { params });
+  }
+
+  /**
+   * The reviews underneath the event page. Open to anybody - this one is called without a
+   * token as often as with one, so nothing here may assume a signed-in caller.
+   */
+  publicList(eventId: string, page = 1, pageSize = 10): Observable<PublicEventFeedback> {
+    const params = new HttpParams()
+      .set('page', page)
+      .set('pageSize', pageSize);
+
+    return this.http.get<PublicEventFeedback>(this.url(eventId, '/public'), { params });
   }
 
   summary(eventId: string): Observable<FeedbackSummaryStats> {

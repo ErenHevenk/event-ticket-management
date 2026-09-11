@@ -56,6 +56,12 @@ public class GetMyFavouritesQueryHandlerTests
         Assert.Equal("Main Auditorium", favourite.VenueName);
         Assert.Equal(25m, favourite.Price);
         Assert.Equal(EventStatus.Published, favourite.Status);
+
+        // A favourite is a card, so the photograph on it is the cover, not the poster
+        // (ADR-0212). The two seeded URLs differ, so reading the wrong column shows up here
+        // rather than passing on an equal value.
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", favourite.ImageUrl);
+        Assert.NotEqual("https://cdn.example.com/events/poster.jpg", favourite.ImageUrl);
     }
 
     [Fact]
@@ -95,6 +101,8 @@ public class GetMyFavouritesQueryHandlerTests
                 VenueId = venueId,
                 CategoryId = categoryId,
                 Title = "Angular and .NET Meetup",
+                CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+                PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
                 Capacity = 100,
                 Price = 25m,
                 Status = EventStatus.Published,
@@ -111,6 +119,8 @@ public class GetMyFavouritesQueryHandlerTests
                 VenueId = venueId,
                 CategoryId = categoryId,
                 Title = "A Newer Event",
+                CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+                PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
                 Capacity = 100,
                 Status = EventStatus.Published,
                 StartDate = now.AddDays(20),

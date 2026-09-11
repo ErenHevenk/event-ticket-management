@@ -1,10 +1,11 @@
 # Data model
 
-PostgreSQL 18. Fourteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Seventeen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
-`AddCities`, `AddFavourites`.
+`AddCities`, `AddFavourites`, `RenameCityPlateCodeToOrdinal`, `AddEventPhotographs`,
+`RequireEventPhotographs`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -72,7 +73,7 @@ with no create or update path (ADR-0210).
 | column | type | notes |
 | --- | --- | --- |
 | `name` | `varchar(100)` | **primary key.** The display form, and the value `venues.city` holds |
-| `plate_code` | `int` | the official 1-81 numbering, unique, `CHECK (1..81)` |
+| `ordinal` | `int` | the Ministry list's own 1-81 row number, unique, `CHECK (1..81)` - **not** a vehicle plate code (#179) |
 | `slug` | `varchar(100)` | lower-case ASCII, unique. What a typed value is matched on |
 
 The name is the key rather than a surrogate id, the second such table after
@@ -106,7 +107,8 @@ readable in `psql` without quoting every identifier. .NET keeps PascalCase.
 | `category_id` | uuid | FK categories, `Restrict` |
 | `title` | varchar(250) | |
 | `description` | varchar(8000) | nullable |
-| `image_url` | varchar(1000) | nullable |
+| `cover_image_url` | varchar(1000) | the wide banner across the top of the page; required (ADR-0212) |
+| `poster_image_url` | varchar(1000) | the portrait artwork beside the description; required (ADR-0212) |
 | `start_date` `end_date` | timestamptz | |
 | `registration_start_date` `registration_end_date` | timestamptz | |
 | `capacity` | int | |

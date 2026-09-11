@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
 import { EventForm } from './event-form';
+import { LANGUAGES } from '../../../core/i18n/languages';
+import { TRANSLATIONS } from '../../../core/i18n/translations';
 
 /**
  * The form: what it hands the description assistant, and what it does when it is asked to
@@ -164,6 +166,8 @@ describe('EventForm', () => {
     type('input#registrationStartDate', '2026-09-15T00:00');
     type('input#registrationEndDate', '2026-10-15T10:00');
     type('input#capacity', '100');
+    type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+    type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
     type('input#targetAudience', 'Junior developers');
     type('input#notes', 'Hands-on, bring a laptop');
 
@@ -196,6 +200,8 @@ describe('EventForm', () => {
       type('input#registrationStartDate', '2026-09-15T00:00');
       type('input#registrationEndDate', '2026-10-15T10:00');
       type('input#capacity', '100');
+      type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+      type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
     }
 
     function save(): void {
@@ -310,6 +316,8 @@ describe('EventForm', () => {
       type('input#registrationStartDate', '2026-09-15T00:00');
       type('input#registrationEndDate', '2026-10-15T10:00');
       type('input#capacity', '100');
+      type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+      type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
     }
 
     function button(label: RegExp): HTMLButtonElement {
@@ -381,6 +389,8 @@ describe('EventForm', () => {
       choose('select#categoryId', 'category-1');
       choose('select#venueId', 'venue-1');
       type('input#capacity', '100');
+      type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+      type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
       for (const [control, value] of Object.entries(values)) {
         type(`input#${control}`, value);
       }
@@ -510,6 +520,8 @@ describe('EventForm', () => {
       type('input#registrationStartDate', '2026-09-15T00:00');
       type('input#registrationEndDate', '2026-10-15T10:00');
       type('input#capacity', '100');
+      type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+      type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
     }
 
     function saveAsDraft(): void {
@@ -624,7 +636,8 @@ describe('EventForm', () => {
         id: 'event-1',
         title: 'Istanbul Angular Summit',
         description: 'A day of talks.',
-        imageUrl: null,
+        coverImageUrl: 'https://cdn.example.com/events/cover.jpg',
+        posterImageUrl: 'https://cdn.example.com/events/poster.jpg',
         organizerId: 'user-1',
         organizerName: 'Olivia Organizer',
         categoryId: 'category-1',
@@ -730,6 +743,8 @@ describe('EventForm', () => {
       type('input#registrationStartDate', '2026-09-15T00:00');
       type('input#registrationEndDate', '2026-10-15T10:00');
       type('input#capacity', '100');
+      type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
+      type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
     }
 
     function saveAsDraft(): void {
@@ -798,6 +813,288 @@ describe('EventForm', () => {
 
       expect(text).toContain('pay this before they get a ticket');
       expect(text).not.toMatch(/register without paying/i);
+    });
+  });
+  /**
+   * The two photographs (ADR-0212). Both required, and separately: an organizer told "an image
+   * is required" on a form with two of them has to guess which one is missing.
+   */
+  describe('the two photographs', () => {
+    const COVER = 'https://cdn.example.com/events/cover.jpg';
+    const POSTER = 'https://cdn.example.com/events/poster.jpg';
+
+    function fillTheForm(): void {
+      type('input#title', 'Istanbul Angular Summit');
+      choose('select#categoryId', 'category-1');
+      choose('select#venueId', 'venue-1');
+      type('input#startDate', '2026-10-15T10:00');
+      type('input#endDate', '2026-10-15T14:00');
+      type('input#registrationStartDate', '2026-09-15T00:00');
+      type('input#registrationEndDate', '2026-10-15T10:00');
+      type('input#capacity', '100');
+      type('input#coverImageUrl', COVER);
+      type('input#posterImageUrl', POSTER);
+    }
+
+    function saveAsDraft(): void {
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .find((candidate) => /save as draft/i.test(candidate.textContent ?? ''))!
+        .click();
+
+      fixture.detectChanges();
+    }
+
+    function errors(): string[] {
+      return Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.field__error'),
+      ).map((error) => error.textContent?.trim() ?? '');
+    }
+
+    it('offers a field for each, not one for both', () => {
+      expect(element('input#coverImageUrl')).not.toBeNull();
+      expect(element('input#posterImageUrl')).not.toBeNull();
+      expect(element('input#imageUrl')).toBeNull();
+    });
+
+    it('sends both URLs, trimmed', () => {
+      fillTheForm();
+      type('input#coverImageUrl', `  ${COVER}  `);
+
+      saveAsDraft();
+
+      const request = http.expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      const body = request.request.body as Record<string, unknown>;
+
+      expect(body['coverImageUrl']).toBe(COVER);
+      expect(body['posterImageUrl']).toBe(POSTER);
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    it('will not save without a cover, and says which one is missing', () => {
+      fillTheForm();
+      type('input#coverImageUrl', '');
+
+      saveAsDraft();
+
+      http.expectNone((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect(element('#coverImageUrl')?.getAttribute('aria-invalid')).toBe('true');
+      expect(element('#posterImageUrl')?.getAttribute('aria-invalid')).toBeNull();
+      expect(errors()).toContain('A cover photograph URL is required.');
+      expect(errors()).not.toContain('A poster photograph URL is required.');
+    });
+
+    it('will not save without a poster either, and names that one instead', () => {
+      fillTheForm();
+      type('input#posterImageUrl', '');
+
+      saveAsDraft();
+
+      http.expectNone((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect(element('#posterImageUrl')?.getAttribute('aria-invalid')).toBe('true');
+      expect(element('#coverImageUrl')?.getAttribute('aria-invalid')).toBeNull();
+      expect(errors()).toContain('A poster photograph URL is required.');
+      expect(errors()).not.toContain('A cover photograph URL is required.');
+    });
+
+    /**
+     * #88's ruling, which this form follows everywhere: the save buttons stay live on an
+     * invalid form. Pressing one is how an organizer asks what is missing, and a dead button
+     * answers nothing. The refusal is the marks and the messages, not a disabled control.
+     */
+    it('leaves the save buttons pressable while a photograph is missing', () => {
+      fillTheForm();
+      type('input#coverImageUrl', '');
+
+      const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .filter((candidate) => /save|submit/i.test(candidate.textContent ?? ''));
+
+      expect(buttons.length).toBeGreaterThan(0);
+      expect(buttons.every((candidate) => !candidate.disabled)).toBe(true);
+    });
+
+    it('previews each photograph beside its own field once there is a URL', () => {
+      expect(element('.photo-preview')).toBeNull();
+
+      fillTheForm();
+
+      expect(element<HTMLImageElement>('.photo-preview--cover .photo-preview__image').src).toBe(
+        COVER,
+      );
+      expect(element<HTMLImageElement>('.photo-preview--poster .photo-preview__image').src).toBe(
+        POSTER,
+      );
+    });
+
+    it('says so when an address loads nothing, instead of a broken picture', () => {
+      fillTheForm();
+
+      element<HTMLImageElement>('.photo-preview--cover .photo-preview__image').dispatchEvent(
+        new Event('error'),
+      );
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('This address did not load a picture.');
+
+      // Only the one that failed: the other preview is untouched.
+      expect(
+        element<HTMLImageElement>('.photo-preview--poster .photo-preview__image'),
+      ).not.toBeNull();
+    });
+
+    it('clears the failure when a different URL is typed', () => {
+      fillTheForm();
+
+      element<HTMLImageElement>('.photo-preview--cover .photo-preview__image').dispatchEvent(
+        new Event('error'),
+      );
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'This address did not load a picture.',
+      );
+
+      // Keyed on the URL rather than a flag, so a new address is not still called broken.
+      type('input#coverImageUrl', 'https://cdn.example.com/events/another-cover.jpg');
+
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'This address did not load a picture.',
+      );
+    });
+
+    /**
+     * The trap #195 names: the browser's own validation and ours both speaking, in different
+     * languages, about one mistake.
+     *
+     * `type="url"` is what puts the browser in the conversation - it gives the field a
+     * `validity.typeMismatch` and a `validationMessage` written in the **browser's**
+     * interface language, which this application neither wrote nor can translate. Measured in
+     * a real browser: a Turkish-language page reported "Lütfen bir URL girin." from the
+     * browser and nothing from us, because our validators only knew about empty and too long.
+     *
+     * So the input is plain text with `inputmode="url"`, and the rule is ours.
+     */
+    it('does not let the browser have an opinion about the value', () => {
+      const cover = element<HTMLInputElement>('input#coverImageUrl');
+      const poster = element<HTMLInputElement>('input#posterImageUrl');
+
+      expect(cover.getAttribute('type')).toBe('text');
+      expect(poster.getAttribute('type')).toBe('text');
+      expect(cover.getAttribute('inputmode')).toBe('url');
+      expect(poster.getAttribute('inputmode')).toBe('url');
+    });
+
+    it('refuses something that is not a web address, in our own words', () => {
+      fillTheForm();
+      type('input#coverImageUrl', 'not a url at all');
+
+      saveAsDraft();
+
+      http.expectNone((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect(errors()).toContain(
+        'Enter a web address that starts with http:// or https://.',
+      );
+    });
+
+    it('refuses an address that is not http or https', () => {
+      fillTheForm();
+      type('input#posterImageUrl', 'javascript:alert(1)');
+
+      saveAsDraft();
+
+      http.expectNone((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect(errors()).toContain(
+        'Enter a web address that starts with http:// or https://.',
+      );
+    });
+
+    /**
+     * One message per mistake. An empty field is `required`'s to talk about; the shape rule
+     * stays quiet, or the organizer gets told two things about one empty box.
+     */
+    it('shows one message for an empty field, not two', () => {
+      fillTheForm();
+      type('input#coverImageUrl', '');
+
+      saveAsDraft();
+
+      const shown = errors().filter((message) => /cover|web address/i.test(message));
+      expect(shown).toEqual(['A cover photograph URL is required.']);
+    });
+
+    /**
+     * One mistake, one message. Before this the pair said two things about a malformed value:
+     * the shape rule's, and the preview's "did not load a picture" underneath it - true, and
+     * useless, because of course it did not load. Found by looking at it, not by a spec.
+     */
+    it('does not also complain that a refused address failed to load', () => {
+      fillTheForm();
+      type('input#coverImageUrl', 'not a url at all');
+
+      saveAsDraft();
+
+      expect(element('.photo-preview--cover')).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'This address did not load a picture.',
+      );
+      expect(errors()).toContain('Enter a web address that starts with http:// or https://.');
+    });
+
+    it('accepts a plain http address as well as https', () => {
+      fillTheForm();
+      type('input#coverImageUrl', 'http://cdn.example.com/events/cover.jpg');
+
+      saveAsDraft();
+
+      const request = http.expectOne((r) => r.method === 'POST' && r.url === `${api}/api/events`);
+      expect((request.request.body as Record<string, unknown>)['coverImageUrl']).toBe(
+        'http://cdn.example.com/events/cover.jpg',
+      );
+
+      request.flush({ id: 'event-1', status: 'Draft' });
+    });
+
+    /**
+     * Not covered by `computed-label-keys.spec.ts`: that guard exists for vocabularies whose
+     * keys are built by an expression, and keeps itself honest with `Record<Union, true>` -
+     * there is no union here, just seven literal keys. `TRANSLATIONS` is typed
+     * `Record<Language, Record<string, string>>`, so a language missing one of them compiles
+     * and falls back to English, which is exactly how the picker's thirteen keys reached
+     * develop without French.
+     */
+    it('has all seven keys in all six languages', () => {
+      const keys = [
+        'eventForm.coverImageUrl',
+        'eventForm.coverImageUrlHint',
+        'eventForm.coverImageUrlError',
+        'eventForm.posterImageUrl',
+        'eventForm.posterImageUrlHint',
+        'eventForm.posterImageUrlError',
+        'eventForm.imagePreviewFailed',
+      ];
+
+      for (const { code } of LANGUAGES) {
+        for (const key of keys) {
+          expect(TRANSLATIONS[code][key], `${code} is missing ${key}`).toBeTruthy();
+        }
+      }
+    });
+
+    it('leaves no language reading English for these fields', () => {
+      const english = TRANSLATIONS.en;
+
+      for (const { code } of LANGUAGES) {
+        if (code === 'en') continue;
+
+        expect(
+          TRANSLATIONS[code]['eventForm.coverImageUrl'],
+          `${code} repeats the English cover label`,
+        ).not.toBe(english['eventForm.coverImageUrl']);
+        expect(
+          TRANSLATIONS[code]['eventForm.posterImageUrl'],
+          `${code} repeats the English poster label`,
+        ).not.toBe(english['eventForm.posterImageUrl']);
+      }
     });
   });
 });

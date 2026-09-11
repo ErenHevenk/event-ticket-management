@@ -72,7 +72,19 @@ public class CartCommandHandlerTests
         await using var context = Arrange();
         await Add(context, EventId, CartRules.MaxQuantityPerLine - 1);
 
-        await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 2));
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 2));
+
+        // The screen prints this one at a participant, so the reason has to be machine-readable
+        // rather than an English sentence to match on (#191), and it carries what the line
+        // already holds so the translated wording can say as much as the English one.
+        //
+        // Asserted as literals rather than through the constants, the way the waitlist and
+        // checkout tests assert theirs: the value is the published contract, and a test written
+        // against the constant passes whatever the constant is later changed to.
+        Assert.Equal("CART_LINE_QUANTITY_EXCEEDED", refusal.ErrorCode);
+        Assert.Equal(
+            CartRules.MaxQuantityPerLine - 1,
+            refusal.Extensions["cartLineQuantity"]);
 
         var cart = await Read(context);
         Assert.Equal(CartRules.MaxQuantityPerLine - 1, Assert.Single(cart.Lines).Quantity);
@@ -94,8 +106,12 @@ public class CartCommandHandlerTests
     {
         await using var context = Arrange(registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
 
-        await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 1));
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 1));
 
+        // One refusal, one code, whichever door it comes through: registration, checkout, the
+        // waitlist and now the cart all answer REGISTRATION_NOT_OPEN for this rule (#191).
+        Assert.Equal("REGISTRATION_NOT_OPEN", refusal.ErrorCode);
+        Assert.Equal(EventId, refusal.Extensions["eventId"]);
         Assert.Empty(context.CartItems);
     }
 
@@ -104,8 +120,13 @@ public class CartCommandHandlerTests
     {
         await using var context = Arrange(eventStatus: EventStatus.Draft);
 
-        await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 1));
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 1));
 
+        // Same code, and deliberately so: EventRules.IsRegistrationOpen refuses "not published"
+        // and "outside the window" as one rule, and the message has always been one sentence
+        // for both.
+        Assert.Equal("REGISTRATION_NOT_OPEN", refusal.ErrorCode);
+        Assert.Equal(EventId, refusal.Extensions["eventId"]);
         Assert.Empty(context.CartItems);
     }
 
@@ -367,6 +388,50 @@ public class CartCommandHandlerTests
         context.ChangeTracker.Clear();
     }
 
+    /// <summary>
+    /// The set is on the line because checkout builds a form per entry from the cart it just
+    /// read, rather than fetching each event again (ADR-0508).
+    ///
+    /// Two lines, two different selections, in one assertion: a reader that answered with the
+    /// caller's first event's fields for every line, or with the whole vocabulary, passes a
+    /// one-line version of this test.
+    ///
+    /// <para>
+    /// <b>The set, not the order, and that is not laziness.</b> The projection orders by
+    /// <c>required.Field</c>, and the two providers do not agree on what that means: the
+    /// in-memory provider compares the enum's numeric value, so it answers in vocabulary order,
+    /// while Npgsql orders the <c>varchar(30)</c> the member is stored as, so it answers
+    /// alphabetically. Verified against the running API rather than reasoned about -
+    /// <c>GET /api/cart</c> returns <c>[DateOfBirth, FirstName, Gender, IdNumber, Nationality,
+    /// Surname]</c> where this provider would return <c>[FirstName, Surname, DateOfBirth,
+    /// Gender, Nationality, IdNumber]</c>. An ordered assertion here would pin the one the
+    /// application never sees. <c>EventProjections</c> orders identically and so answers
+    /// identically, which is what makes the contract's "same order as the event" true; and
+    /// nothing reads this positionally - the screen asks whether a field is in the set.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Each_line_carries_its_own_events_attendee_fields()
+    {
+        await using var context = Arrange();
+        await Add(context, EventId, 1);
+        await Add(context, SecondEventId, 1);
+
+        var cart = await Read(context);
+
+        Assert.Equal(
+            new HashSet<AttendeeField>
+            {
+                AttendeeField.FirstName, AttendeeField.Surname,
+                AttendeeField.DateOfBirth, AttendeeField.IdNumber
+            },
+            cart.Lines.Single(line => line.EventId == EventId).RequiredAttendeeFields.ToHashSet());
+
+        Assert.Equal(
+            new HashSet<AttendeeField> { AttendeeField.FirstName, AttendeeField.Surname },
+            cart.Lines.Single(line => line.EventId == SecondEventId).RequiredAttendeeFields.ToHashSet());
+    }
+
     private static ApplicationDbContext Arrange(
         EventStatus eventStatus = EventStatus.Published,
         DateTimeOffset? registrationEndDate = null)
@@ -402,6 +467,8 @@ public class CartCommandHandlerTests
                 VenueId = venueId,
                 CategoryId = categoryId,
                 Title = title,
+                CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+                PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
                 Price = price,
                 Capacity = 100,
                 Status = eventStatus,
@@ -409,7 +476,15 @@ public class CartCommandHandlerTests
                 EndDate = now.AddDays(10).AddHours(4),
                 RegistrationStartDate = now.AddDays(-10),
                 RegistrationEndDate = registrationEndDate ?? now.AddDays(5),
-                CreatedDate = now.AddDays(-20)
+                CreatedDate = now.AddDays(-20),
+                // Two different selections on purpose. The checkout screen draws one field per
+                // entry (#110), so a projection that answered with the wrong event's set - or
+                // with every event's - would still look right against one seeded event.
+                RequiredFields = [.. AttendeeFieldRules
+                    .Normalize(id == EventId
+                        ? [AttendeeField.DateOfBirth, AttendeeField.IdNumber]
+                        : [])
+                    .Select(field => new EventRequiredField { EventId = id, Field = field })]
             });
         }
 

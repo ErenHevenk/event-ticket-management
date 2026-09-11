@@ -41,8 +41,10 @@ export interface EventListItem {
   capacity: number;
 
   /**
-   * What one ticket costs, in lira. Zero means free, and a free event registers exactly the
-   * way it did before tickets were sold - no checkout (ADR-0020 section 3).
+   * What one ticket costs, in lira. Zero means free - and a free event is checked out like
+   * any other, reaching a total of zero that is confirmed rather than paid (ADR-0507, which
+   * withdraws ADR-0020 section 3's separate free-event flow and leaves its price ruling
+   * standing).
    *
    * The symbol and the grouping are this side's job and follow the chosen language; there is
    * no currency on the wire, deliberately (ADR-0020 section 2).
@@ -57,7 +59,14 @@ export interface EventListItem {
    */
   rejectionReason: string | null;
 
-  imageUrl: string | null;
+  /**
+   * The wide banner across the top of the event page. Never null: both photographs are
+   * required (ADR-0212).
+   */
+  coverImageUrl: string;
+
+  /** The portrait artwork beside the description. Never null, for the same reason. */
+  posterImageUrl: string;
 }
 
 /** Mirrors EventDetailDto. */
@@ -83,7 +92,8 @@ export interface EventWriteRequest {
   categoryId: string;
   title: string;
   description: string | null;
-  imageUrl: string | null;
+  coverImageUrl: string;
+  posterImageUrl: string;
   startDate: string;
   endDate: string;
   registrationStartDate: string;
@@ -124,6 +134,8 @@ export interface PublicEventFilters {
 
 export const MAX_TITLE_LENGTH = 250;
 export const MAX_DESCRIPTION_LENGTH = 8000;
+/** Mirrors EventRules.MaxImageUrlLength - the cap on each photograph URL. */
+export const MAX_IMAGE_URL_LENGTH = 1000;
 /** Mirrors EventRules.MaxRejectionReasonLength. */
 export const MAX_REJECTION_REASON_LENGTH = 500;
 

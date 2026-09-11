@@ -185,9 +185,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
-                    b.Property<int>("PlateCode")
+                    b.Property<int>("Ordinal")
                         .HasColumnType("integer")
-                        .HasColumnName("plate_code");
+                        .HasColumnName("ordinal");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -198,9 +198,9 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.HasKey("Name")
                         .HasName("pk_cities");
 
-                    b.HasIndex("PlateCode")
+                    b.HasIndex("Ordinal")
                         .IsUnique()
-                        .HasDatabaseName("ix_cities_plate_code");
+                        .HasDatabaseName("ix_cities_ordinal");
 
                     b.HasIndex("Slug")
                         .IsUnique()
@@ -208,7 +208,7 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
 
                     b.ToTable("cities", null, t =>
                         {
-                            t.HasCheckConstraint("ck_cities_plate_code", "plate_code BETWEEN 1 AND 81");
+                            t.HasCheckConstraint("ck_cities_ordinal", "ordinal BETWEEN 1 AND 81");
                         });
                 });
 
@@ -227,6 +227,12 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<string>("CoverImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("cover_image_url");
+
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
@@ -240,14 +246,15 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("end_date");
 
-                    b.Property<string>("ImageUrl")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("image_url");
-
                     b.Property<Guid>("OrganizerId")
                         .HasColumnType("uuid")
                         .HasColumnName("organizer_id");
+
+                    b.Property<string>("PosterImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("poster_image_url");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(10, 2)

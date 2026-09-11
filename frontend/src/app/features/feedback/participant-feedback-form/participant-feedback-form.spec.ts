@@ -18,7 +18,11 @@ describe('ParticipantFeedbackForm', () => {
 
   const text = () => fixture.nativeElement.textContent ?? '';
   const form = () => fixture.nativeElement.querySelector('form');
-  const note = () => fixture.nativeElement.querySelector('.note');
+  // Every note except the one that says the review will be public - that one appears
+  // *with* the form (ADR-0509 §3), so a bare '.note' would now find it and read as the
+  // unavailable message these assertions are about.
+  const note = () => fixture.nativeElement.querySelector('.note:not(.note--public)');
+  const publicNotice = () => fixture.nativeElement.querySelector('.note--public');
 
   async function choose(star: number): Promise<void> {
     const buttons: HTMLButtonElement[] =
@@ -55,6 +59,16 @@ describe('ParticipantFeedbackForm', () => {
   it('offers the form by default', () => {
     expect(form()).not.toBeNull();
     expect(note()).toBeNull();
+  });
+
+  it('says the review will be public, before the box rather than after the button', () => {
+    const notice = publicNotice();
+
+    expect(notice).not.toBeNull();
+    expect(notice.textContent).toContain('appear on the event page');
+
+    // Before, not after: a warning underneath the button is read once the writing is done.
+    expect(notice.compareDocumentPosition(form()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('posts the rating and the trimmed comment', async () => {
@@ -148,7 +162,7 @@ describe('ParticipantFeedbackForm', () => {
   });
 
   it('reads in the chosen language, not the language it was built in', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -160,7 +174,7 @@ describe('ParticipantFeedbackForm', () => {
   });
 
   it('translates an error the API only gave it a status for', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await choose(3);
     await submit();
 
@@ -175,7 +189,7 @@ describe('ParticipantFeedbackForm', () => {
     // The 409 is the one case where the API sends the reason rather than a status to look
     // up, so it arrives already worded and there is no key to resolve. Resolving it anyway
     // has to leave it alone rather than blank it or print a key.
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await choose(3);
     await submit();
 

@@ -69,7 +69,7 @@ public static class DatabaseSeeder
             .Select(province => new City
             {
                 Name = province.Name,
-                PlateCode = province.PlateCode,
+                Ordinal = province.Ordinal,
                 Slug = province.Slug
             })
             .ToArray();

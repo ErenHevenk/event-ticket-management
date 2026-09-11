@@ -35,6 +35,13 @@ public sealed class CheckoutCommandValidator : AbstractValidator<CheckoutCommand
                 .WithMessage(
                     $"A line must have between {CartRules.MinQuantityPerLine} and " +
                     $"{CartRules.MaxQuantityPerLine} attendees.");
+
+            // #155: which entry is the caller's own, so its deferred fields can come from their
+            // profile. At most one per line by construction - it is an index, not a flag on each
+            // attendee - so all that is left to check is that it points at one of them.
+            line.RuleFor(l => l.SelfIndex)
+                .Must((l, selfIndex) => selfIndex is null || (selfIndex >= 0 && selfIndex < l.Attendees.Count))
+                .WithMessage("selfIndex must point at one of this line's attendees.");
         });
     }
 }
