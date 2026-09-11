@@ -2855,6 +2855,35 @@ ways cannot be up simultaneously on the same port, which is a feature: a request
 unexpected process is a confusing half hour. Loopback binding matches the reasoning already
 applied to PostgreSQL.
 
+## ADR-0402 - Which events the front-door cover showcase shows, and in what order
+
+**Status:** accepted
+
+Issue #197. The rotating cover at the top of `/` is `app-cover-showcase` in
+`frontend/src/app/features/home/cover-showcase`. It loads its own list rather than receiving
+one from the home page, so Emir's front-door layout (#196) and this carousel can land in
+either order.
+
+**The query.** `GET /api/events` with `status=Published`, `timeframe=Upcoming`, and
+`pageSize=8`. The API already orders by `StartDate` ascending, so the showcase shows the
+eight soonest published events that have not ended yet. No client-side filter over a larger
+page: if the public list cannot express "worth showing on the door", that is an API change,
+not a hundred rows trimmed in the browser.
+
+**The photograph.** The wide **cover** only (`coverImageUrl`), never the portrait poster
+(ADR-0212). An event whose cover URL is blank after trim is omitted from the slide list rather
+than painted as an empty frame.
+
+**Zero, one, and many.** Zero published upcoming events with a paintable cover: the component
+renders nothing — the seed database's normal state. One slide: no automatic rotation and no
+previous/next controls; the single cover is still a link. Two or more: advance every five
+seconds (the lead's number from #197), wrap at the end, pause on hover and focus, and honour
+`prefers-reduced-motion` with manual controls only.
+
+**Why soonest first rather than newest or random.** The door is a shop window for what is
+coming next, not a recency feed. An organizer whose event starts tomorrow should appear before
+one three months away when both fit the cap.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted
