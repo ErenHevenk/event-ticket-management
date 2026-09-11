@@ -1,4 +1,3 @@
-using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using FluentValidation;
 
@@ -25,11 +24,12 @@ public sealed class GetPublicEventsQueryValidator : AbstractValidator<GetPublicE
             .When(query => !string.IsNullOrWhiteSpace(query.City))
             .WithMessage("'{PropertyValue}' is not one of the 81 provinces.");
 
-        // Asking this endpoint for drafts is refused rather than quietly answered with an
-        // empty page, so a caller is told the filter means nothing here.
+        // Asking this endpoint for drafts, submissions or cancelled events is refused rather
+        // than quietly answered with an empty page, so a caller is told the filter means
+        // nothing here.
         RuleFor(query => query.Status)
             .Must(status => status is null || EventRules.IsVisibleToParticipants(status.Value))
-            .WithMessage($"{nameof(EventStatus.Draft)} events are not listed here.");
+            .WithMessage("Draft, pending and cancelled events are not listed here.");
 
         RuleFor(query => query.StartingBefore)
             .GreaterThan(query => query.StartingFrom!.Value)

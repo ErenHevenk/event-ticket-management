@@ -16,9 +16,9 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context, I
         GetPublicEventsQuery request,
         CancellationToken cancellationToken)
     {
-        // Rule 1, guaranteed here rather than trusted to every caller. This line is the
-        // reason an event nobody has approved cannot leak into a participant's list, so it is
-        // the first one.
+        // Rule 1, and the cancelled-event hide, guaranteed here rather than trusted to every
+        // caller. This line is the reason an event nobody has approved, or one that has been
+        // called off, cannot leak into a participant's list, so it is the first one.
         //
         // It says what EventRules.IsVisibleToParticipants says, spelled out because a predicate
         // cannot be translated to SQL - the same shape, and the same drift risk, as
@@ -26,7 +26,9 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context, I
         // together: it walks every status and fails if this list and that rule disagree.
         var query = context.Events
             .AsNoTracking()
-            .Where(e => e.Status != EventStatus.Draft && e.Status != EventStatus.PendingApproval);
+            .Where(e => e.Status != EventStatus.Draft
+                && e.Status != EventStatus.PendingApproval
+                && e.Status != EventStatus.Cancelled);
 
         if (request.Status is { } status)
         {
@@ -72,11 +74,10 @@ public sealed class GetPublicEventsQueryHandler(IApplicationDbContext context, I
         }
 
         // Past and upcoming, split by the end date rather than by the status (ADR-0020 §7).
-        // Status is a different question: Completed is set by a transition that can lag and
-        // Cancelled says something else entirely, so an event that ended an hour ago belongs
-        // in the past whatever its row currently reads. Both filters may be given at once and
-        // they simply AND, which is how "cancelled events I might still want to see" and
-        // "only what is still to come" stay separable.
+        // Status is a different question: Completed is set by a transition that can lag, so
+        // an event that ended an hour ago belongs in the past whatever its row currently
+        // reads. Both filters may be given at once and they simply AND. Cancelled is already
+        // gone from this query, so it is not a third axis here.
         //
         // The boundary is half-open, the same convention as venue occupancy (ADR-0202): an
         // event runs over [StartDate, EndDate), so at exactly EndDate it is already past.

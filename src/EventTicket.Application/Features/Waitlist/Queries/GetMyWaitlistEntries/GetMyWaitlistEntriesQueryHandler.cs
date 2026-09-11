@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Waitlist.Dtos;
+using EventTicket.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,9 @@ public sealed class GetMyWaitlistEntriesQueryHandler(IApplicationDbContext conte
 
         return await context.WaitlistEntries
             .AsNoTracking()
-            .Where(entry => entry.UserId == userId)
+            // Same hide as the catalogue: a cancelled event is not a queue the caller can
+            // still stand in.
+            .Where(entry => entry.UserId == userId && entry.Event!.Status != EventStatus.Cancelled)
             .OrderByDescending(entry => entry.CreatedDate)
             .Select(entry => new WaitlistEntryDto(
                 entry.EventId,

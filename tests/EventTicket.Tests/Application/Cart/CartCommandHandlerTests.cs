@@ -180,6 +180,24 @@ public class CartCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_cancelled_event_drops_out_of_the_cart()
+    {
+        // The line sat there while the organizer called the event off. Keeping it with a
+        // Cancelled badge is the same tombstone the event list used to keep.
+        await using var context = Arrange();
+        await Add(context, EventId, 2);
+        await Add(context, SecondEventId, 1);
+        CancelEvent(context, EventId);
+
+        var cart = await Read(context);
+
+        var remaining = Assert.Single(cart.Lines);
+        Assert.Equal(SecondEventId, remaining.EventId);
+        Assert.Equal(1, cart.TotalQuantity);
+        Assert.Equal(SecondEventPrice, cart.TotalPrice);
+    }
+
+    [Fact]
     public async Task Setting_a_quantity_on_a_line_that_is_not_there_is_not_found()
     {
         await using var context = Arrange();
@@ -384,6 +402,14 @@ public class CartCommandHandlerTests
     {
         var @event = context.Events.Single(e => e.Id == EventId);
         @event.RegistrationEndDate = FakeClock.DefaultNow.AddDays(-1);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+    }
+
+    private static void CancelEvent(ApplicationDbContext context, Guid eventId)
+    {
+        var @event = context.Events.Single(e => e.Id == eventId);
+        @event.Status = EventStatus.Cancelled;
         context.SaveChanges();
         context.ChangeTracker.Clear();
     }
