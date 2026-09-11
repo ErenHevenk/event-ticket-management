@@ -3478,9 +3478,13 @@ this ADR accepts as temporary and names so that it is fixed rather than found.
 
 ### What does not change
 
-- **`POST /api/events/{id}/tickets` stays.** Waitlist promotion issues tickets through it, and
-  that is a server-side caller with no screen. It stops being the participant's path; it does not
-  stop existing.
+- **`POST /api/events/{id}/tickets` stays.** It stops being the participant's path; it does not
+  stop existing. *Corrected in #155's pull request: the reason first given here - "waitlist
+  promotion issues tickets through it" - was wrong. Promotion issues through
+  `TicketIssuer.IssueAsync` inside `CancelTicketCommandHandler`, under the lock that frees the
+  seat, and never reaches this endpoint (@ziyaberkalas, on #161). It stays because it is the
+  unattributed-seat path #156's profile fill was written for, and because the race harnesses in
+  `tools/` drive the shared `TicketRegistrar` through it.*
 - **`Price >= 0`, zero means free, no nullable price** - ADR-0020 §3's first paragraph.
 - **Nothing in the backend needs adding.** `AddToCartCommandHandler` has no price gate, and
   `CheckoutCommandHandler` issues a line at `pricePaid: @event.Price` with no gate either, so a
@@ -3520,6 +3524,36 @@ to bring along, which was cheaper than leaving a known hole to be found later.
 
 **`RegisterButton` itself is untouched and still in the repository.** It stopped being the
 participant's path; it did not stop existing, exactly as this ADR said.
+
+### Item 3, finished: the order says which entry is the caller (#155)
+
+**"The caller's own entry prefilled from their profile" was only ever half true.** The screen
+could prefill the name, the date of birth, the gender and the nationality from
+`GET /api/auth/me`, but never the ID number: that endpoint answers with a mask and nothing else
+(ADR-0104), and it is the only read of the number anywhere in the API. So a participant whose
+profile already held one, buying for an event that asks for it, was refused with
+`409 MISSING_REQUIRED_ATTENDEE_FIELD` for something they had already given - #155's complaint,
+arriving through the door this ADR made the only one. @ziyaberkalas measured it on `develop`
+and set out the options on the issue.
+
+**Ruled by the lead on 2026-09-11: the order says which entry is the caller's own, and the
+server fills that one from the profile.**
+
+- **`CheckoutLine.SelfIndex`**, at most one per line by shape: an index rather than a flag on
+  each attendee, so two "me" entries on one line cannot be expressed at all.
+- **The rule registration already had, now shared.** `SelfAttendee` fills only ADR-0022's two
+  deferred fields, only the ones the line's event asks for (ADR-0019 §5), and only where the
+  entry left them empty - a typed passport number wins over the profile's. Registration's
+  unattributed entry (#156) and checkout's marked entry go through the same method, so the two
+  doors cannot drift into two answers.
+- **Never inferred.** An entry the order does not mark is taken exactly as sent, however much it
+  looks like the caller. The screen sets the mark only from "use my details", says so on the
+  card with a "Not me" beside it, and gives it back the moment a different name is typed over
+  the one it wrote - #78's boundary, kept at both ends.
+
+**This is the one place "nothing in the backend needs adding" did not hold.** Items 1, 2 and 4
+were a screen change. Item 3 needed one optional field on the checkout request, because the
+server cannot tell which sent entry is the caller unless the order says so.
 
 ## ADR-0508 - The checkout screen: one route, the cart as its source, and the receipt as its last step
 

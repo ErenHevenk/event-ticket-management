@@ -887,7 +887,9 @@ server also refusing a gap in them the way it does for the two ADR-0019 §5 cove
 before attendee details existed, so a caller that has not been updated keeps working exactly
 as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
 
-That single default entry is the **only** one filled in from the caller's own profile. If the
+On this endpoint, that single default entry is the **only** one filled in from the caller's own
+profile - checkout reaches the same fill through the entry its order marks with `selfIndex`
+(see `POST /api/checkout` below), by the same rule (`SelfAttendee`). If the
 event asks for `nationality` or an `idNumber` and the caller's profile already holds it, it is
 taken from there and snapshotted onto the ticket, rather than the caller being asked again for
 something they have already given (#155). Two limits on that, both deliberate:
@@ -1017,6 +1019,7 @@ passed leaves nothing from either one saved.
     },
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000002",
+      "selfIndex": 0,
       "attendees": [
         { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": null, "idNumber": null },
         { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
@@ -1037,7 +1040,17 @@ and clears the matching cart lines afterward (below), not before.
 
 `nationality`/`idNumber` are still refused per-attendee with `409 MISSING_REQUIRED_ATTENDEE_FIELD`
 when that line's event asks for them and an attendee did not send one, exactly as registration
-does.
+does - with one exception, the entry `selfIndex` marks.
+
+**`selfIndex` (optional) says which of a line's `attendees` is the caller themselves** (#155,
+ADR-0507). For that entry only, a `nationality` or `idNumber` the line's event asks for and the
+entry left empty is taken from the caller's own profile and snapshotted onto the ticket - the
+only way the ID number reaches it without being typed, since `GET /api/auth/me` answers with a
+mask (ADR-0104). What the entry sent wins; a field the event did not ask for is never taken
+(ADR-0019 §5); and every entry `selfIndex` does not point at is taken exactly as sent, however
+much it looks like the caller - a friend may share a name. Omitted or `null` means nobody on the
+line is the caller. It is an index rather than a flag on each attendee, so a line has at most
+one by the shape of the request.
 
 `201 Created`, every ticket from every line, same shape as registration's response, sharing one
 `purchaseId`:
@@ -1055,7 +1068,7 @@ line of the order.
 
 | Status | When |
 | --- | --- |
-| `400` | a line's `attendees` is empty or over ten; the same event appears on two lines |
+| `400` | a line's `attendees` is empty or over ten; the same event appears on two lines; a line's `selfIndex` does not point at one of its own `attendees` |
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | a line's event does not exist |
