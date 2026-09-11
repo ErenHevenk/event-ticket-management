@@ -193,7 +193,7 @@ describe('PaymentCardForm', () => {
   });
 
   it('translates, rather than hard-coding English', async () => {
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     await fixture.whenStable();
 
     expect(root().querySelector('.payment-card__heading')?.textContent).toContain('Ödeme');
@@ -202,7 +202,7 @@ describe('PaymentCardForm', () => {
 
   it('translates the field errors too, not only the labels', async () => {
     // A visually complete translation still ships English in the places only shown on failure.
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     type('cc-number', '4242424242424243');
     await fixture.whenStable();
 

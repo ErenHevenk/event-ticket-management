@@ -76,7 +76,9 @@ describe('the feedback and assist routes', () => {
       // form was suppressed and the reason for suppressing it was empty too.
       const harness = await navigateAs('Participant', `/events/${EVENT_ID}/feedback`);
 
-      expect(harness.routeNativeElement!.querySelector('.note')).toBeNull();
+      // The public-review notice is not an unavailable note: it appears with the form, not
+      // instead of it (ADR-0509 §3), so it is excluded rather than allowed to pass for one.
+      expect(harness.routeNativeElement!.querySelector('.note:not(.note--public)')).toBeNull();
     });
 
     it('sends a signed-out visitor to the sign-in screen', async () => {
@@ -326,6 +328,24 @@ describe('the event routes', () => {
     // A signed-in participant also gets the heart (#106), which fetches the caller's
     // favourites the moment it mounts - a request this route has no other reason to expect.
     http.expectOne((r) => r.url === `${api}/api/favourites/mine`).flush([]);
+    harness.detectChanges();
+
+    // And the page now ends with the reviews (#199), which read their own public endpoint.
+    http.expectOne((r) => r.url === `${api}/api/events/event-42/feedback/public`).flush({
+      eventId: 'event-42',
+      totalCount: 0,
+      averageRating: 0,
+      ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+      comments: {
+        items: [],
+        page: 1,
+        pageSize: 5,
+        totalCount: 0,
+        totalPages: 0,
+        hasPrevious: false,
+        hasNext: false,
+      },
+    });
     harness.detectChanges();
 
     expect(text()).toContain('Istanbul Angular Summit');

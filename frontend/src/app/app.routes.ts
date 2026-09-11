@@ -165,6 +165,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/cart/cart-page/cart-page').then((m) => m.CartPage),
   },
   {
+    // One route for all three steps. The card step and the receipt are the result of what the
+    // step before them did, so a URL that promised either could be typed into an empty
+    // browser and would have nothing to show (ADR-0508).
+    path: 'checkout',
+    title: 'Checkout',
+    canActivate: [requireRole('Participant')],
+    loadComponent: () =>
+      import('./features/checkout/checkout-page/checkout-page').then((m) => m.CheckoutPage),
+  },
+  {
     path: 'events/:eventId/feedback',
     title: 'Leave feedback',
     canActivate: [requireRole('Participant')],

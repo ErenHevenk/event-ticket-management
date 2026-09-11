@@ -186,21 +186,21 @@ describe('EventList', () => {
     expect(text()).toContain('Main Auditorium');
   });
 
-  it('translates the category on the card, so it agrees with the tile that led here', () => {
+  it('translates the category on the card, so it agrees with the tile that led here', async () => {
     // ADR-0208. The discovery panel says Sinema; the card it opens said Cinema until this.
     load();
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Sinema');
     expect(text()).not.toContain('Cinema');
   });
 
-  it('shows an Admin-added category exactly as it was typed', () => {
+  it('shows an Admin-added category exactly as it was typed', async () => {
     load({ categoryName: 'Yoga on the roof', categorySlug: null });
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('Yoga on the roof');
@@ -221,22 +221,22 @@ describe('EventList', () => {
     expect(text()).not.toContain('₺');
   });
 
-  it('gives the card the same price the detail will', () => {
+  it('gives the card the same price the detail will', async () => {
     // The card and the detail are one click apart and read the same helper, so this pins the
     // agreement rather than the format: two implementations would drift, as the category
     // label did between the tile and the card.
     load({ price: 1234.5 });
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text()).toContain('1.234,50 ₺');
   });
 
-  it('translates free on the card too', () => {
+  it('translates free on the card too', async () => {
     load({ price: 0 });
 
-    TestBed.inject(TranslationService).setLanguage('tr');
+    await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
     expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');

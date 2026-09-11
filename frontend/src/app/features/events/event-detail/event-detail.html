@@ -76,16 +76,18 @@
         </p>
       }
 
-      <!-- Registration is the free event's whole transaction, so it appears only there
-           (ADR-0020 section 3). A priced event offers the cart alone: registering it directly
-           handed out the ticket for nothing (#159). -->
-      @if (canRegister()) {
-        <app-register-button [eventId]="item.id" [requiredAttendeeFields]="item.requiredAttendeeFields" />
-      }
-
+      <!-- One call to action, whatever the event costs (ADR-0507). Register used to sit here
+           beside the cart for a free event, which is how #159 happened: two buttons, one of
+           which claimed a seat on the spot and the other of which did not, told apart only by
+           reading them carefully. A free event now reaches checkout with a total of zero and
+           is confirmed there rather than paid for. -->
       @if (canTakePart()) {
         <app-add-to-cart-button [eventId]="item.id" />
       }
     </article>
+
+    <!-- What people said about it, underneath the event itself (#199). Its own endpoint and
+         its own state, so nothing on this screen waits for it or fails with it. -->
+    <app-event-feedback-section [eventId]="item.id" [eventStatus]="item.status" />
   }
 </section>

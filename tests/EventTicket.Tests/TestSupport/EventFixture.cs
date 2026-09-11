@@ -46,6 +46,8 @@ public sealed class EventFixture : IDisposable
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = 100,
             Status = eventStatus,
             StartDate = Now.AddDays(-2),
@@ -73,6 +75,9 @@ public sealed class EventFixture : IDisposable
     public Guid AdminId { get; } = Guid.CreateVersion7();
 
     public static EventFixture Completed() => new(TestDatabase.Create(), EventStatus.Completed);
+
+    /// <summary>The same fixture with the event in some other state - a draft, say.</summary>
+    public static EventFixture WithStatus(EventStatus status) => new(TestDatabase.Create(), status);
 
     /// <summary>Adds a participant who held a seat, and returns their id.</summary>
     public Guid AddParticipant(string name, TicketStatus ticketStatus = TicketStatus.CheckedIn)

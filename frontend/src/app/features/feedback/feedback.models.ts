@@ -36,3 +36,32 @@ export interface SubmitFeedbackRequest {
 export const RATING_RANGE = { min: 1, max: 5 } as const;
 
 export const MAX_COMMENT_LENGTH = 2000;
+
+/**
+ * Mirrors PublicFeedbackDto - one review as the event page shows it to anybody at all.
+ *
+ * Narrower than `Feedback` on purpose: there is no `userId` on a review a signed-out
+ * visitor can read, and there is not going to be one (ADR-0509).
+ */
+export interface PublicFeedback {
+  id: string;
+  authorName: string;
+  rating: number;
+  comment: string | null;
+  createdDate: string;
+}
+
+/**
+ * Mirrors PublicEventFeedbackDto.
+ *
+ * `totalCount` is how many people rated the event and is what `averageRating` is over.
+ * `comments.totalCount` is how many of them also wrote something - only those are listed,
+ * because a rating on its own would be an empty card. The two differing is correct.
+ */
+export interface PublicEventFeedback {
+  eventId: string;
+  totalCount: number;
+  averageRating: number;
+  ratingDistribution: Record<string, number>;
+  comments: PagedResult<PublicFeedback>;
+}

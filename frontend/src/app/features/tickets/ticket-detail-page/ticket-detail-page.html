@@ -10,7 +10,7 @@
          cut from the next by a perforation. -->
     <div class="ticket-detail__stage">
       <article class="stub">
-        @let posterUrl = poster(ticket);
+        @let coverUrl = coverImage(ticket);
 
         <div class="stub__datestub">
           <span class="stub__datestub-num">{{ ticket.eventStartDate | date: 'dd' }}</span>
@@ -20,11 +20,9 @@
 
         <div class="stub__perforation stub__perforation--left" aria-hidden="true"></div>
 
-        <div
-          class="stub__photo"
-          [class.stub__photo--photo]="posterUrl"
-          [style.background-image]="posterUrl ? 'url(' + posterUrl + ')' : null"
-        >
+        <!-- Both classed and backed by an image unconditionally: eventCoverImageUrl is never
+             null (#198, ADR-0212), so there is no longer a plain-surface state to render. -->
+        <div class="stub__photo stub__photo--photo" [style.background-image]="'url(' + coverUrl + ')'">
           <div class="stub__photo-top">
             <span class="stub__photo-tag">{{ ticket.venueName }}</span>
             <span class="stub__photo-tag">{{ venueLocation(ticket) }}</span>

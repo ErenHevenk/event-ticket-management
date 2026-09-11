@@ -38,6 +38,10 @@ public class RegisterForEventCommandHandlerTests
         Assert.Equal(EventId, result.EventId);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.Equal("Software", result.EventCategory);
+        // #198, caught by Eren's review of #206: this DTO is built in three places and only
+        // one had a test pinning cover-not-poster. The fixture gives the event two different
+        // URLs specifically so this can't pass on the wrong one by coincidence.
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", result.EventCoverImageUrl);
         Assert.StartsWith("EVT-", result.TicketNumber);
         Assert.Equal("Pat Participant", result.AttendeeName);
         Assert.Null(result.AttendeeIdNumberMasked);
@@ -337,11 +341,26 @@ public class RegisterForEventCommandHandlerTests
             () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
 
         Assert.Single(context.Tickets);
-
-        // register-button.ts reads this exact string to decide whether to offer the waitlist
-        // instead of a generic refusal - see FULLY_BOOKED_DETAIL. Nothing else ties the two
-        // together, so reword the message here and the Angular offer silently stops appearing.
         Assert.Equal("This event is fully booked.", exception.Message);
+
+        // register-button.ts reads this code (#186) to decide whether to offer the waitlist
+        // instead of a generic refusal - the message is free to reword without disturbing it.
+        Assert.Equal(TicketErrorCodes.FullyBooked, exception.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Refuses_registration_outside_the_window_with_its_own_code()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            registrationEndDate: FakeClock.DefaultNow.AddDays(-1));
+        var handler = HandlerFor(context);
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.Handle(new RegisterForEventCommand(EventId, []), CancellationToken.None));
+
+        Assert.Equal("Registration is not open for this event.", exception.Message);
+        Assert.Equal(TicketErrorCodes.RegistrationNotOpen, exception.ErrorCode);
     }
 
     [Fact]
@@ -987,6 +1006,8 @@ public class RegisterForEventCommandHandlerTests
             VenueId = venueId,
             CategoryId = categoryId,
             Title = "Angular and .NET Meetup",
+            CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+            PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = capacity,
             Price = price,
             Status = eventStatus,

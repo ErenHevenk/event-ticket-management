@@ -41,8 +41,10 @@ export interface EventListItem {
   capacity: number;
 
   /**
-   * What one ticket costs, in lira. Zero means free, and a free event registers exactly the
-   * way it did before tickets were sold - no checkout (ADR-0020 section 3).
+   * What one ticket costs, in lira. Zero means free - and a free event is checked out like
+   * any other, reaching a total of zero that is confirmed rather than paid (ADR-0507, which
+   * withdraws ADR-0020 section 3's separate free-event flow and leaves its price ruling
+   * standing).
    *
    * The symbol and the grouping are this side's job and follow the chosen language; there is
    * no currency on the wire, deliberately (ADR-0020 section 2).

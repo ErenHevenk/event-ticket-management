@@ -160,7 +160,8 @@ public sealed class CheckoutCommandHandler(
                 line.Event.StartDate,
                 line.Event.Category!.Name,
                 line.Event.Category!.Slug,
-                line.Event.ImageUrl,
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
+                line.Event.CoverImageUrl,
                 line.Event.Venue!.Name,
                 line.Event.Venue!.Address,
                 line.Event.Venue!.City,

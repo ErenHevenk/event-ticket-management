@@ -160,7 +160,8 @@ public sealed class RegisterForEventCommandHandler(
                 @event.StartDate,
                 @event.Category!.Name,
                 @event.Category!.Slug,
-                @event.ImageUrl,
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
+                @event.CoverImageUrl,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
                 @event.Venue!.City,

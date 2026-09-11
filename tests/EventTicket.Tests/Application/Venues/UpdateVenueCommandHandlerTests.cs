@@ -147,6 +147,8 @@ public class UpdateVenueCommandHandlerTests
                 VenueId = VenueId,
                 CategoryId = CategoryId,
                 Title = "Angular and .NET Meetup",
+                CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
+                PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
                 Capacity = capacity,
                 Status = eventStatus,
                 StartDate = now.AddDays(10),

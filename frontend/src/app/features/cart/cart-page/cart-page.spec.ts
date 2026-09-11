@@ -29,6 +29,7 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
     quantity: 2,
     unitPrice: 150,
     lineTotal: 300,
+    requiredAttendeeFields: ['FirstName', 'Surname'],
     updatedDate: '2026-09-07T08:42:33.406907+00:00',
     ...overrides,
   };
@@ -265,7 +266,7 @@ describe('CartPage', () => {
       // exact failure, one click further along than #116 caught it.
       await load(cart([line()]));
 
-      TestBed.inject(TranslationService).setLanguage('tr');
+      await TestBed.inject(TranslationService).setLanguage('tr');
       fixture.detectChanges();
 
       expect(text(), '"Concert" survived the switch to Turkish').not.toContain('Concert');
@@ -277,18 +278,28 @@ describe('CartPage', () => {
       // a category somebody typed is data, in whatever language they chose.
       await load(cart([line({ categoryName: 'Sahaf Bulusmasi', categorySlug: null })]));
 
-      TestBed.inject(TranslationService).setLanguage('tr');
+      await TestBed.inject(TranslationService).setLanguage('tr');
       fixture.detectChanges();
 
       expect(text()).toContain('Sahaf Bulusmasi');
     });
   });
 
-  it('offers checkout as unavailable rather than leaving the step out', async () => {
+  it('sends the cart on to the checkout screen', async () => {
     await load(cart([line()]));
 
-    const checkout: HTMLButtonElement = root().querySelector('.cart__summary .button')!;
-    expect(checkout.disabled).toBe(true);
-    expect(text()).toContain('Checkout is not available yet.');
+    const checkout = root().querySelector('.cart__summary a.button')!;
+    expect(checkout.getAttribute('href')).toBe('/checkout');
+  });
+
+  /**
+   * The line is unbuyable, and the way on is still offered. The checkout screen names that
+   * line and offers to remove it (ADR-0507); a button that will not press here would only
+   * make the participant work out which of five lines is the problem for themselves.
+   */
+  it('still offers checkout when a line is no longer on sale', async () => {
+    await load(cart([line({ eventStatus: 'RegistrationClosed' })]));
+
+    expect(root().querySelector('.cart__summary a.button')).not.toBeNull();
   });
 });
