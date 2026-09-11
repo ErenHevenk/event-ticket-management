@@ -107,9 +107,9 @@ Every item is one branch and one pull request. Tick them as they merge.
       **Intern 4 builds the admin half on the statuses and endpoints you define, so agree
       the shape with them before either of you starts**
 
-- [ ] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
+- [x] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
       stored as `event_required_fields`. **On the critical path** — #78 and #79 both build
-      against its contract entry, so that lands before the form does
+      against its contract entry, so that lands before the form does. Landed in #94
 
 ### Intern 3 - Tickets and capacity
 
@@ -232,7 +232,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Shared
 
-- [ ] **Selling tickets — the whole feature (#105).** Events carry a price, participants
+- [x] **Selling tickets — the whole feature (#105).** Events carry a price, participants
       filter by it, favourite what they like, fill a cart, buy for several people at once and
       pay on a checkout screen; past events get their own view; the category vocabulary is
       replaced. **Split five ways, one item in each owner's section above** — #106 to #110.
@@ -241,14 +241,17 @@ Every item is one branch and one pull request. Tick them as they merge.
       first and small — one field, one migration, the contract entry, nothing else.
       Three things the brief asked for that were already done or already assigned, checked
       before the split rather than after: category and city filtering exist end to end, buying
-      for several people is #78, and the discovery panel's date row is wired, not built
+      for several people is #78, and the discovery panel's date row is wired, not built.
+      **All five parts are closed** — #106 (favourites in #176; the date row gave way to
+      #107's Upcoming/Past filter), #107, #108 (#164), #109 (#114) and #110 (#187)
 
-- [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
+- [x] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may
       register friends; the live dashboard charts the distributions. **Split four ways, one item
       in each owner's section above** — #76, #77, #78 and #79. The five cross-cutting rulings
       the lead made are **ADR-0019**; #77 is the critical path, since two of the others build
-      against its contract entry
+      against its contract entry. **All four landed** — #76 (#173), #77 (#94), #78 (#119) and
+      #79 (#149)
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
@@ -293,7 +296,7 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 | --- | --- | --- | --- |
 | US-01 | Organizer creates an event | `POST /api/events`, saved as `Draft`; required fields refused with `400` | **done** |
 | US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | **done**, answering from the real provider |
-| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; capacity and duplicate registration both refuse with `409` | **done** |
+| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; a full event refuses with `409`, and so does an eleventh ticket for the same person - since #78 one person may hold up to ten (Rule 5, ADR-0306) | **done** |
 | US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
 | US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | **done** |
 | US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | **done** |
@@ -313,7 +316,8 @@ state.
 3. Submits the event for approval, which is where it claims its room (ADR-0206).
 4. An Admin approves it, and only now is it public (ADR-0016).
 5. Several participants register and receive QR tickets.
-6. The capacity limit and a duplicate registration are both shown being refused.
+6. The capacity limit and the personal cap - an eleventh ticket for one person - are both shown
+   being refused.
 7. Staff checks a participant in by QR.
 8. The organizer's dashboard count moves live over SignalR.
 9. The same QR is scanned again and the system refuses it.
@@ -325,7 +329,8 @@ state.
 The brief is explicit that a happy path is not enough. Rehearse these too:
 
 1. Capacity full, and the next registration refused.
-2. The same participant registering twice.
+2. The same participant past the personal cap. Since #78 a second registration succeeds on
+   purpose (Rule 5, ADR-0306); the eleventh is what is refused.
 3. The same QR scanned twice.
 4. A participant reaching an organizer-only screen.
 5. The assist provider not answering - and the form still working.
@@ -341,10 +346,10 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | Working Angular 22 application | **done** |
 | Working .NET 10 Web API | **done** |
 | Database creatable from scratch through migrations | **done** |
-| Login and role-based authorization | authorization done; login is Intern 1 |
+| Login and role-based authorization | **done** - login shipped in #12 (Intern 1) |
 | Event create and publish flow | **done** |
 | Ticket and QR generation | **done** |
-| Capacity and duplicate ticket checks | **done** |
+| Capacity and duplicate ticket checks | **done** - capacity is Rule 4; since #78 the duplicate check is Rule 5's ten-per-person cap (ADR-0306) |
 | QR check-in and the duplicate check-in block | **done** |
 | SignalR live dashboard | **done** |
 | Feedback and rating | **done** |
