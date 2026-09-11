@@ -3767,3 +3767,81 @@ as a card it would be an empty box with stars on it.
   somebody's text on a public page, escaped by Angular's interpolation and bound nowhere near
   `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
   open.
+
+## ADR-0312 - Rate limiting on the purchase path extends ADR-0103's shape, not a new one
+
+**Status:** accepted
+
+ADR-0103 put `Microsoft.AspNetCore.RateLimiting` on one endpoint: forgot-password, fixed
+window, partitioned per client IP. Everything else that can be hammered by script - login,
+register, add-to-cart, checkout, event registration, waitlist join - had no ceiling at all.
+This closes that gap by adding six more named policies to the same `AddRateLimiter` call and
+the same `RateLimiterPolicies` class, not by introducing a second mechanism.
+
+**Still a fixed window, for the same reason ADR-0103 gave.** None of these six endpoints need
+smoothing, only a ceiling a reviewer can check by reading two numbers next to the policy name.
+A token bucket or sliding window would be a second kind of limiter to reason about for no
+behavioural gain here.
+
+**Two partition strategies, chosen by whether the caller has a token yet.** `AuthLogin` and
+`AuthRegister` run before authentication, so they are partitioned per client IP exactly like
+`ForgotPassword`. The other four - `Cart`, `Checkout`, `EventRegistration`, `Waitlist` - sit
+behind `[Authorize(Roles = Roles.Participant)]`, and `app.UseRateLimiter()` in `Program.cs`
+already runs after `app.UseAuthentication()`/`app.UseAuthorization()`, so `HttpContext.User`
+carries the caller's claims by the time the partition key is read. Partitioning those four by
+the JWT `sub` claim (`PartitionByCaller`, falling back to the connection's IP only if the
+claim is somehow absent) rather than by IP means two participants behind the same NAT or
+office network do not share one bucket, and one participant cannot exhaust another's window by
+sharing a network. This was checked against a running instance, not just reasoned about: two
+different participants' tokens from the same `localhost` connection were used to exhaust one
+account's `Checkout` window and confirm the other account's was untouched.
+
+**Why `TicketsController.Register` gets a policy called `EventRegistration` instead of
+`Register`.** `AuthController.Register` and `TicketsController.Register` are two different
+actions on two different controllers that happen to share a method name. A policy named
+`Register` would compile against either without a hint that it was wired to the wrong one;
+naming it for what it actually guards removes that ambiguity at the call site.
+
+**The starting numbers are deliberately generous, not tuned, and read from configuration
+rather than fixed in `Program.cs`.** Ten logins per five minutes, five registrations per
+fifteen, thirty cart writes and twenty waitlist joins per minute, ten checkouts and ten event
+registrations per minute - each partitioned per caller or per IP as above, and each its own
+`RateLimiterOptions` property (`EventTicket.API.Common`) so a number can be revisited on its
+own later without touching the others. These are a ceiling against scripted abuse, not a
+throttle a real participant should ever feel during normal use of the app - except on a
+development machine, where several seeded accounts commonly sign in from the same `localhost`
+IP in quick succession and would otherwise share `AuthLogin`'s one bucket.
+`appsettings.Development.json` raises `AuthLogin` and `AuthRegister` for exactly that reason,
+the same way a developer would turn any other setting up for their own machine rather than the
+limiter needing to detect "is this a development machine" itself.
+
+**`Cart` guards all three cart-editing actions, not only the add.** `POST /api/cart`,
+`PUT /api/cart/{eventId}` (the steppers) and `DELETE /api/cart/{eventId}` share the one
+policy and its one bucket - a participant editing a line by hand exercises the same endpoint
+family a scripted add would, and splitting them into three separate ceilings would only make
+three numbers to keep in sync instead of one.
+
+**No automated test covers this, matching `ForgotPassword`'s own precedent.** This repository
+has never had an automated test for a rate-limit window - `RateLimiterPolicies.ForgotPassword`
+has none either - because asserting a fixed window without a fake clock means either a slow
+test or a brittle one. `docs/TESTING.md` gains a manual verification recipe (a short curl
+loop against each policy) instead, matching the discipline already applied to the endpoint
+this one extends.
+
+### What this does not decide
+
+- **Per-endpoint tuning from production traffic.** The numbers above are a starting ceiling;
+  nothing here commits to them being final.
+- **A distributed limiter.** `AddRateLimiter`'s in-memory partitions reset if the process
+  restarts and do not share state across instances. Fine for this deployment today; the first
+  time the API runs as more than one instance, this needs revisiting the same way any
+  in-memory state would.
+- **CAPTCHA or any other secondary signal.** This is a request-count ceiling only. ADR-0311
+  covers the separate, still-inert CAPTCHA seam.
+- **A reverse proxy in front of the API.** Nothing here calls `UseForwardedHeaders`, so the
+  two IP-partitioned policies (`AuthLogin`, `AuthRegister`, and `ForgotPassword` before them)
+  key on `HttpContext.Connection.RemoteIpAddress` directly. That is correct today - nothing
+  puts a proxy in front of this API - and would become wrong the day something does: every
+  caller behind the proxy would then share its one IP and its one bucket. Whoever adds a proxy
+  needs to add `UseForwardedHeaders` (and trust only that proxy's `X-Forwarded-For`) in the
+  same change, not discover this note afterward.

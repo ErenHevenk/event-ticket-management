@@ -6,6 +6,7 @@ using EventTicket.Application.Features.Cart.Dtos;
 using EventTicket.Application.Features.Cart.Queries.GetMyCart;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventTicket.API.Controllers;
 
@@ -30,10 +31,12 @@ public sealed class CartController : ApiControllerBase
 
     /// <summary>Adds an event, or increases the line already there.</summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimiterPolicies.Cart)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CartDto>> Add(
         [FromBody] AddToCartRequest request,
         CancellationToken cancellationToken) =>
@@ -41,9 +44,11 @@ public sealed class CartController : ApiControllerBase
 
     /// <summary>Sets a line's quantity to exactly this number.</summary>
     [HttpPut("{eventId:guid}")]
+    [EnableRateLimiting(RateLimiterPolicies.Cart)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CartDto>> SetQuantity(
         Guid eventId,
         [FromBody] SetQuantityRequest request,
@@ -52,8 +57,10 @@ public sealed class CartController : ApiControllerBase
 
     /// <summary>Takes one event out of the cart.</summary>
     [HttpDelete("{eventId:guid}")]
+    [EnableRateLimiting(RateLimiterPolicies.Cart)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CartDto>> Remove(Guid eventId, CancellationToken cancellationToken) =>
         Ok(await Sender.Send(new RemoveFromCartCommand(eventId), cancellationToken));
 

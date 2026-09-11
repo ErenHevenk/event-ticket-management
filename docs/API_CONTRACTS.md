@@ -63,6 +63,7 @@ digit.
 | --- | --- |
 | `400` | a field fails validation |
 | `409` | the email is already registered |
+| `429` | more than 5 requests from this IP in 15 minutes - see ADR-0312 |
 
 ### `POST /api/auth/login`
 
@@ -85,6 +86,7 @@ digit.
 | --- | --- |
 | `400` | a field fails validation |
 | `401` | the email or password is wrong - the same message either way, so a caller cannot use this endpoint to discover which emails are registered |
+| `429` | more than 10 requests from this IP in 5 minutes - see ADR-0312 |
 
 ### `POST /api/auth/refresh`
 
@@ -965,6 +967,7 @@ in it.
 | `403` | the caller is not a Participant |
 | `404` | no such event |
 | `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `429` | more than 10 requests from this caller in 1 minute - see ADR-0312 |
 
 #### Every 409 about the event says which event
 
@@ -1074,6 +1077,7 @@ line of the order.
 | `403` | the caller is not a Participant |
 | `404` | a line's event does not exist |
 | `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+| `429` | more than 10 requests from this caller in 1 minute - see ADR-0312 |
 
 **The first line that fails is the one the `409` names**, via the same `eventId` +
 `errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,
@@ -1166,6 +1170,7 @@ recomputed on every response, including `GET /api/waitlist/mine` below.
 | `403` | the caller is not a Participant |
 | `404` | no such event |
 | `409` | registration is not open (`REGISTRATION_NOT_OPEN` - #191, the same code and message `POST /api/events/{eventId}/tickets` throws for this); the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event; the caller is already on the waitlist (`ALREADY_ON_WAITLIST` - carried whether the check catches it sequentially or two joins raced and the database's own unique constraint caught it, same message either way); or the event is not actually full (register instead) |
+| `429` | more than 20 requests from this caller in 1 minute - see ADR-0312 |
 
 ### `GET /api/waitlist/mine`
 
@@ -1866,6 +1871,7 @@ Adds an event, or **increases** the line already there.
 | `400` | a quantity below 1 or above 10 |
 | `404` | no such event |
 | `409` | registration is not open, or the line would exceed 10 |
+| `429` | more than 30 requests from this caller in 1 minute - see ADR-0312 |
 
 **Both 409s carry an `errorCode`**, so a translated screen reads the reason rather than printing
 the server's English sentence at a participant (#191). `detail` is unchanged, and a caller that
@@ -1914,6 +1920,7 @@ the lock (#108).
 | --- | --- |
 | `400` | a quantity below 1 or above 10 |
 | `404` | that event is not in the caller's cart |
+| `429` | more than 30 requests from this caller in 1 minute - see ADR-0312, the same `Cart` policy `POST /api/cart` shares |
 
 Zero is not "remove the line" - `DELETE` is its own verb, so a stepper that reaches zero calls
 it rather than relying on a quantity meaning something else.
@@ -1925,7 +1932,8 @@ as well.
 
 ### `DELETE /api/cart/{eventId}`
 
-Takes one event out of the cart. `200 OK` with the whole cart, `404` if that event is not in it.
+Takes one event out of the cart. `200 OK` with the whole cart, `404` if that event is not in it,
+`429` past the same `Cart` policy's 30-per-minute (ADR-0312).
 
 There is no empty-the-whole-cart endpoint yet: checkout will clear what it bought, and until
 there is a checkout nothing needs one.
