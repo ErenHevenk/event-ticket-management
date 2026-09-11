@@ -1151,7 +1151,7 @@ recomputed on every response, including `GET /api/waitlist/mine` below.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | registration is not open (`REGISTRATION_NOT_OPEN` - #191, the same code and message `POST /api/events/{eventId}/tickets` throws for this); the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event, the caller is already on the waitlist, or the event is not actually full (register instead) |
+| `409` | registration is not open (`REGISTRATION_NOT_OPEN` - #191, the same code and message `POST /api/events/{eventId}/tickets` throws for this); the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event; the caller is already on the waitlist (`ALREADY_ON_WAITLIST` - carried whether the check catches it sequentially or two joins raced and the database's own unique constraint caught it, same message either way); or the event is not actually full (register instead) |
 
 ### `GET /api/waitlist/mine`
 
