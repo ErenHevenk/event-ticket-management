@@ -13,18 +13,12 @@ public sealed class RegisterForEventCommandValidator : AbstractValidator<Registe
         // An empty list stays legal - it means one unattributed ticket, exactly as the
         // command's own doc comment says. Only an upper bound is needed here: the real
         // personal-cap and capacity checks still happen under the event row lock in
-        // TicketRegistrar.ValidateAndIssueAsync, same as CheckoutCommandValidator already
-        // bounds a checkout line - this closes the one door that was still unbounded, so an
-        // arbitrarily large Attendees array can't reach the handler at all.
+        // TicketRegistrar.ValidateAndIssueAsync. Bounded by the personal cap itself, not
+        // CartRules.MaxQuantityPerLine (the same number today, but the wrong reason to cite
+        // here): a party above it can never succeed regardless of what a cart line allows, so
+        // refusing it before the handler loses nothing.
         RuleFor(command => command.Attendees.Count)
-            .LessThanOrEqualTo(CartRules.MaxQuantityPerLine)
-            .WithMessage($"A registration may not claim more than {CartRules.MaxQuantityPerLine} seats.");
-
-        // An empty list stays legal - it means one unattributed ticket, exactly as the
-        // command's own doc comment says. Only an upper bound is needed here: the real
-        // personal-cap and capacity checks still happen under the event row lock in
-        // TicketRegistrar.ValidateAndIssueAsync, same as CheckoutCommandValidator already
-        // bounds a checkout line - this closes the one door that was still unbounded, so an
-        // arbitrarily large Attendees array can't reach the handler at all.
+            .LessThanOrEqualTo(TicketRules.MaxTicketsPerPersonPerEvent)
+            .WithMessage($"A registration may not claim more than {TicketRules.MaxTicketsPerPersonPerEvent} seats.");
     }
 }

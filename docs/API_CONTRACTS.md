@@ -958,7 +958,7 @@ in it.
 
 | Status | When |
 | --- | --- |
-| `400` | `attendees` carries more entries than a line is ever allowed to hold (`CartRules.MaxQuantityPerLine`, 10) - the same bound a checkout line is held to, closing the one door that used to accept an unbounded array; the real personal-cap and capacity checks still happen below, under the event row lock, and count what the caller already holds elsewhere too |
+| `400` | `attendees` carries more entries than the personal cap allows (`TicketRules.MaxTicketsPerPersonPerEvent`, 10) - a party above it can never succeed regardless, closing the one door that used to accept an unbounded array; the real personal-cap and capacity checks still happen below, under the event row lock, and count what the caller already holds elsewhere too |
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |

@@ -32,7 +32,7 @@ public class RegisterForEventCommandValidatorTests
     public void Exactly_the_maximum_is_accepted()
     {
         var result = new RegisterForEventCommandValidator()
-            .Validate(CommandWith(CartRules.MaxQuantityPerLine));
+            .Validate(CommandWith(TicketRules.MaxTicketsPerPersonPerEvent));
 
         Assert.True(result.IsValid);
     }
@@ -41,7 +41,7 @@ public class RegisterForEventCommandValidatorTests
     public void One_past_the_maximum_is_refused()
     {
         var result = new RegisterForEventCommandValidator()
-            .Validate(CommandWith(CartRules.MaxQuantityPerLine + 1));
+            .Validate(CommandWith(TicketRules.MaxTicketsPerPersonPerEvent + 1));
 
         Assert.False(result.IsValid);
         Assert.Equal(
