@@ -89,8 +89,23 @@ public sealed class CheckoutCommandHandler(
             var line = request.Lines.Single(l => l.EventId == eventId);
             var @event = await TicketRegistrar.LoadEventAsync(context, eventId, cancellationToken);
 
+            // #155: the entry the order marks as the caller's own - and only that one - has the
+            // deferred fields this event asks for taken from their profile where it left them
+            // empty. The same rule registration applies to its unattributed entry (SelfAttendee);
+            // checkout needs the mark because every entry here is a sent one, and a sent entry
+            // nobody marked may be a friend. Done before TicketRegistrar, which checks what it is
+            // given and has no reason to know whose profile any of it came from.
+            var attendees = line.Attendees;
+            if (line.SelfIndex is { } selfIndex)
+            {
+                var withOwnEntryFilled = line.Attendees.ToArray();
+                withOwnEntryFilled[selfIndex] = SelfAttendee.FillFromProfile(
+                    withOwnEntryFilled[selfIndex], registrant, SelfAttendee.DeferredFieldsAskedFor(@event));
+                attendees = withOwnEntryFilled;
+            }
+
             var tickets = await TicketRegistrar.ValidateAndIssueAsync(
-                context, ticketNumberGenerator, @event, userId, line.Attendees, clock.UtcNow,
+                context, ticketNumberGenerator, @event, userId, attendees, clock.UtcNow,
                 pricePaid: @event.Price, purchaseId, cancellationToken);
 
             issued.Add((@event, tickets));
@@ -160,9 +175,7 @@ public sealed class CheckoutCommandHandler(
                 line.Event.StartDate,
                 line.Event.Category!.Name,
                 line.Event.Category!.Slug,
-                // Smallest change that keeps this compiling after the rename. Which of the two
-                // photographs belongs on a ticket is Intern 3's call (#198), not this pull
-                // request's - so it stays bound to what it read before, now called the cover.
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
                 line.Event.CoverImageUrl,
                 line.Event.Venue!.Name,
                 line.Event.Venue!.Address,

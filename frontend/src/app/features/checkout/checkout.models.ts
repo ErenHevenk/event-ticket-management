@@ -11,6 +11,14 @@ import { AttendeeInput, TicketDetails } from '../tickets/ticket.models';
 export interface CheckoutLineRequest {
   eventId: string;
   attendees: AttendeeInput[];
+
+  /**
+   * Which of `attendees` is the participant themselves, when one is (#155). The server fills
+   * that entry's nationality and ID number from their profile where the event asks for them and
+   * the entry left them empty - the only way the ID number gets there without being typed, since
+   * `GET /api/auth/me` only ever answers with a mask. Null for a line nobody claimed.
+   */
+  selfIndex: number | null;
 }
 
 /** The whole order. One line per event, at most once each - a repeat is a `400`, not a merge. */

@@ -96,25 +96,24 @@ public sealed class RegisterForEventCommandHandler(
         // who has no profile to read - which is why #78 exists - and borrowing the caller's
         // identity number for somebody else's ticket is the mistake this boundary makes
         // impossible. A caller who sends themselves explicitly is sending, and is treated as
-        // such; nothing here can tell which member of a sent party is the account holder.
+        // such; nothing on this endpoint's request says which member of a sent party is the
+        // account holder.
         //
         // Only the fields this event actually asked for. Copying the profile wholesale would
         // put an identity number on a ticket for an event that never asked, which is precisely
         // what ADR-0019 §5 forbids - not collected, never stored, the organizer's selection the
         // only thing that causes anyone to be asked.
         //
-        // ForSelf stays here rather than inside TicketRegistrar: checkout's own line validator
-        // guarantees a quantity of at least one, so a checkout line can never reach that shared
-        // code with an empty attendee list - the branch is unreachable there, not merely
-        // unreached today, and TicketRegistrar has no reason to know about a registrant at all.
-        var deferredFields = @event.RequiredFields
-            .Select(required => required.Field)
-            .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
-            .ToList();
+        // Both boundaries live in SelfAttendee, shared with checkout (#155): there the order
+        // itself says which entry is the caller's (CheckoutLine.SelfIndex), so the two doors
+        // fill the same fields by the same rule instead of each deciding it. Still not inside
+        // TicketRegistrar, which checks what it is given and has no reason to know about a
+        // registrant at all.
+        var deferredFields = SelfAttendee.DeferredFieldsAskedFor(@event);
 
         if (callerIsRegisteringThemselvesUnattributed && deferredFields.Count > 0)
         {
-            attendees = [ForSelf(registrant, deferredFields)];
+            attendees = [SelfAttendee.FillFromProfile(attendees[0], registrant, deferredFields)];
         }
 
         // The window, ADR-0022's deferred fields, the personal cap and remaining capacity -
@@ -160,9 +159,7 @@ public sealed class RegisterForEventCommandHandler(
                 @event.StartDate,
                 @event.Category!.Name,
                 @event.Category!.Slug,
-                // Smallest change that keeps this compiling after the rename. Which of the two
-                // photographs belongs on a ticket is Intern 3's call (#198), not this pull
-                // request's - so it stays bound to what it read before, now called the cover.
+                // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
                 @event.CoverImageUrl,
                 @event.Venue!.Name,
                 @event.Venue!.Address,
@@ -180,27 +177,4 @@ public sealed class RegisterForEventCommandHandler(
                 ticket.PurchaseId))
             .ToList();
     }
-
-    /// <summary>
-    /// The caller's own unattributed entry, carrying the deferred fields
-    /// <paramref name="requiredFields"/> names and nothing else (#155/#156).
-    ///
-    /// Built rather than merged: the entry this replaces is the synthesized all-null one, so
-    /// there is nothing to preserve, and a "fill the gaps" version would carry two branches
-    /// that no caller can reach. Only ever called for an entry the caller did not send, and
-    /// only ever with the fields this event asked for - the call site says why both of those
-    /// are load-bearing.
-    ///
-    /// Name, date of birth and gender stay null exactly as before: the name already falls back
-    /// at read time through <see cref="AttendeeNaming.Resolve"/>, and nothing on this path asks
-    /// for the other two.
-    /// </summary>
-    private static AttendeeDetails ForSelf(
-        User registrant, IReadOnlyList<AttendeeField> requiredFields) =>
-        new(null,
-            null,
-            null,
-            null,
-            requiredFields.Contains(AttendeeField.Nationality) ? registrant.Nationality : null,
-            requiredFields.Contains(AttendeeField.IdNumber) ? registrant.NationalIdNumber : null);
 }

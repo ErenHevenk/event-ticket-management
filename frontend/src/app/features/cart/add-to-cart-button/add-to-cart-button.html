@@ -1,44 +1,50 @@
 <div class="add-to-cart">
-  <div class="add-to-cart__row">
-    <div class="add-to-cart__quantity">
-      <button
-        type="button"
-        class="stepper"
-        [disabled]="quantity() <= 1 || busy()"
-        [attr.aria-label]="i18n.t('cart.decreaseToAdd')"
-        (click)="decrease()"
-      >
-        −
-      </button>
+  @if (signedIn()) {
+    <div class="add-to-cart__row">
+      <div class="add-to-cart__quantity">
+        <button
+          type="button"
+          class="stepper"
+          [disabled]="quantity() <= 1 || busy()"
+          [attr.aria-label]="i18n.t('cart.decreaseToAdd')"
+          (click)="decrease()"
+        >
+          −
+        </button>
 
-      <span class="stepper__value" [attr.aria-label]="i18n.t('cart.quantityToAdd')">
-        {{ quantity() }}
-      </span>
+        <span class="stepper__value" [attr.aria-label]="i18n.t('cart.quantityToAdd')">
+          {{ quantity() }}
+        </span>
 
-      <button
-        type="button"
-        class="stepper"
-        [disabled]="quantity() >= maxQuantity || busy()"
-        [attr.aria-label]="i18n.t('cart.increaseToAdd')"
-        (click)="increase()"
-      >
-        +
+        <button
+          type="button"
+          class="stepper"
+          [disabled]="quantity() >= maxQuantity || busy()"
+          [attr.aria-label]="i18n.t('cart.increaseToAdd')"
+          (click)="increase()"
+        >
+          +
+        </button>
+      </div>
+
+      <button type="button" class="button" [disabled]="busy()" (click)="add()">
+        {{ busy() ? i18n.t('cart.adding') : i18n.t('cart.addToCart') }}
       </button>
     </div>
 
-    <button type="button" class="button" [disabled]="busy()" (click)="add()">
-      {{ busy() ? i18n.t('cart.adding') : i18n.t('cart.addToCart') }}
-    </button>
-  </div>
+    @if (added()) {
+      <p class="note note--success add-to-cart__note">
+        {{ i18n.t('cart.addedToCart') }}
+        <a routerLink="/cart">{{ i18n.t('cart.goToCart') }}</a>
+      </p>
+    }
 
-  @if (added()) {
-    <p class="note note--success add-to-cart__note">
-      {{ i18n.t('cart.addedToCart') }}
-      <a routerLink="/cart">{{ i18n.t('cart.goToCart') }}</a>
-    </p>
-  }
-
-  @if (errorMessage(); as message) {
-    <p class="note note--error add-to-cart__note">{{ message }}</p>
+    @if (errorMessage(); as message) {
+      <p class="note note--error add-to-cart__note">{{ message }}</p>
+    }
+  } @else {
+    <a class="button" routerLink="/sign-in" [queryParams]="{ returnUrl: returnUrl() }">
+      {{ i18n.t('cart.signInToBuy') }}
+    </a>
   }
 </div>

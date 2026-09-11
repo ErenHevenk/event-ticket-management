@@ -185,9 +185,13 @@ const ru: Dictionary = {
     'cart.addedToCart': 'Добавлено в корзину.',
     'cart.goToCart': 'Перейти в корзину',
     'cart.addFailed': 'Не удалось добавить в корзину.',
+    'cart.error.registrationClosed': 'Регистрация на это событие больше не открыта.',
+    'cart.error.lineQuantity':
+      'В одной строке корзины не больше {max} билетов, а в этой уже {held}.',
     'cart.decreaseToAdd': 'На один билет меньше',
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
+    'cart.signInToBuy': 'Войдите, чтобы купить',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',
@@ -213,6 +217,11 @@ const ru: Dictionary = {
     'home.signedInAs': 'Вы вошли как {role}',
     'home.welcomeAnonymous': 'Что предстоит',
     'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
+
+    'coverShowcase.region': 'Предстоящие события',
+    'coverShowcase.previous': 'Назад',
+    'coverShowcase.next': 'Далее',
+    'coverShowcase.goTo': 'Показать {title}',
 
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
@@ -669,6 +678,8 @@ const ru: Dictionary = {
     'feedback.form.ratingRequired': 'Выберите от 1 до 5 звёзд.',
     'feedback.form.comment': 'Комментарий (необязательно)',
     'feedback.form.commentPlaceholder': 'Что удалось, а что вы бы изменили?',
+    'feedback.form.publicNotice':
+      'Ваша оценка и комментарий появятся на странице мероприятия рядом с вашим именем, и прочитать их сможет любой.',
     'feedback.form.submit': 'Отправить отзыв',
     'feedback.form.submitting': 'Сохранение...',
     'feedback.form.errorInvalid':
@@ -716,6 +727,25 @@ const ru: Dictionary = {
     'feedback.panel.errorOffline': 'Не удалось связаться с сервером.',
     'feedback.panel.errorGeneric': 'Не удалось загрузить отзывы.',
 
+    'feedback.section.title': 'Отзывы',
+    'feedback.section.empty':
+      'Отзывов пока нет. Оставить отзыв может любой, кто был на мероприятии, после его окончания.',
+    'feedback.section.ratingsOnly': 'Оценки есть, но комментариев пока никто не написал.',
+    'feedback.section.loading': 'Загрузка отзывов...',
+    'feedback.section.averageRating': 'Средняя оценка',
+    'feedback.section.ratingLabel': 'Оценка',
+    'feedback.section.ratingOne': '{count} оценка',
+    'feedback.section.ratingMany': '{count} оценок',
+    'feedback.section.commentPages': 'Страницы отзывов',
+    'feedback.section.previous': 'Назад',
+    'feedback.section.next': 'Вперёд',
+    'feedback.section.pageStatus': 'Страница {page} из {total}',
+    'feedback.section.leaveOne': 'Написать отзыв',
+    'feedback.section.leaveOneHint': 'Вы были на этом мероприятии и можете его оценить.',
+    'feedback.section.errorEventGone': 'Такого мероприятия не существует.',
+    'feedback.section.errorOffline': 'Не удалось связаться с сервером.',
+    'feedback.section.errorGeneric': 'Не удалось загрузить отзывы.',
+
     'assistant.failureDisabled': 'Помощник по написанию не настроен на этом сервере.',
 
     'assistant.failureTimeout':
@@ -749,7 +779,10 @@ const ru: Dictionary = {
     'checkout.total': 'Итого',
     'checkout.attendee': 'Участник {number}',
     'checkout.useMyDetails': 'Подставить мои данные',
-    'checkout.idNotFilled': 'Номер вашего документа никогда не возвращается на этот экран — введите его полностью.',
+    'checkout.me.marked': 'Это ваши данные.',
+    'checkout.me.notMe': 'Это не я',
+    'checkout.me.idFromProfile': 'Оставьте поле пустым, чтобы использовать номер из вашего профиля ({masked}).',
+    'checkout.me.noIdOnProfile': 'В вашем профиле нет номера документа — введите его здесь.',
     'checkout.lineBlocked': 'Это событие больше не продаётся, и пока оно в заказе, весь заказ отклоняется. Уберите его, чтобы продолжить.',
     'checkout.blockedNote': 'Уберите события, которые больше не продаются, чтобы продолжить.',
     'checkout.continue': 'Перейти к оплате',

@@ -1804,8 +1804,8 @@ Fallbacks are right where the missing thing is genuinely optional. This one is n
   read the row a second time.
 - **A favourite is a card, so it gets the cover.** `FavouriteDto` keeps the field name it has;
   renaming another intern's wire contract is their call, not a side effect of this rename.
-- **What a ticket shows is not decided here.** `TicketDetailsDto.EventImageUrl` is bound to the
-  cover so it keeps compiling, and nothing more - that is #198.
+- **What a ticket shows is decided in ADR-0309's addendum (#198), not here.** The cover, for the
+  same "recognised at a glance" reason ADR-0309 gave the photo panel its fixed wide/short shape.
 
 ### The migration refuses rather than guesses, and it is two migrations for that reason
 
@@ -3373,6 +3373,36 @@ alone already says "perforation" without them, and removing the notches also rem
 `::before`/`::after` pair that existed only to draw them, along with the border-colour clash
 they carried (the app's `--colour-primary`, not this panel's own ink tone).
 
+### Addendum (#198): the cover, not the poster, and the photo is never absent any more
+
+ADR-0212 split the event's one photograph into two - a wide cover and a portrait poster - and
+left which of them belongs on a ticket to this ADR's own module (#198). This section is that
+answer, written here rather than as a new ADR because it is a continuation of the decision
+above, not a different one: the reasoning below only refines "the photo is the event's own,"
+it does not replace it.
+
+**The cover.** `.stub`'s `aspect-ratio: 2.7` and `.stub__photo`'s `background-size: cover`
+pin the photo panel to a fixed wide/short rectangle - "recognised at a glance," in this ADR's
+own words above. That is a description of a banner, not a poster. Measured rather than assumed:
+a portrait image forced into a strip that wide via `background-size: cover` crops to a thin
+vertical sliver of itself, center-cropped - the opposite of showing the organizer's own picture
+recognizably. `TicketDetailsDto.EventCoverImageUrl` (renamed from `EventImageUrl`, which said
+nothing about which of the two photographs it held) is read from `Event.CoverImageUrl`, not
+`PosterImageUrl`, and the field name now says so.
+
+**Still read live, not snapshotted.** The reasoning two sections up - "an organizer correcting a
+wrong photo should fix every ticket for that event at once" - is about the photo being the
+event's own rather than the ticket's own, which is exactly as true with two photographs as it
+was with one. Nothing here reopens that call.
+
+**The category-still fallback is gone, not merely unused.** ADR-0212 made both of an event's
+photographs required, so `EventCoverImageUrl` can no longer be null - a ticket's event row
+always has one, by a `NOT NULL` constraint the migration enforces, not by a convention a caller
+could forget. `ticket-detail-page.poster.ts` supplied that fallback and nothing else, so it was
+deleted along with the branch that called it; `posterFor`'s slug-then-name category matching
+lives on unchanged in `ticket-intro.videos.ts` for the reveal animation, which is a separate
+concern this addendum does not touch.
+
 ## ADR-0507 - Every event is checked out, free ones included, and attendee details are asked for once
 
 **Status:** accepted
@@ -3448,9 +3478,13 @@ this ADR accepts as temporary and names so that it is fixed rather than found.
 
 ### What does not change
 
-- **`POST /api/events/{id}/tickets` stays.** Waitlist promotion issues tickets through it, and
-  that is a server-side caller with no screen. It stops being the participant's path; it does not
-  stop existing.
+- **`POST /api/events/{id}/tickets` stays.** It stops being the participant's path; it does not
+  stop existing. *Corrected in #155's pull request: the reason first given here - "waitlist
+  promotion issues tickets through it" - was wrong. Promotion issues through
+  `TicketIssuer.IssueAsync` inside `CancelTicketCommandHandler`, under the lock that frees the
+  seat, and never reaches this endpoint (@ziyaberkalas, on #161). It stays because it is the
+  unattributed-seat path #156's profile fill was written for, and because the race harnesses in
+  `tools/` drive the shared `TicketRegistrar` through it.*
 - **`Price >= 0`, zero means free, no nullable price** - ADR-0020 §3's first paragraph.
 - **Nothing in the backend needs adding.** `AddToCartCommandHandler` has no price gate, and
   `CheckoutCommandHandler` issues a line at `pricePaid: @event.Price` with no gate either, so a
@@ -3490,6 +3524,36 @@ to bring along, which was cheaper than leaving a known hole to be found later.
 
 **`RegisterButton` itself is untouched and still in the repository.** It stopped being the
 participant's path; it did not stop existing, exactly as this ADR said.
+
+### Item 3, finished: the order says which entry is the caller (#155)
+
+**"The caller's own entry prefilled from their profile" was only ever half true.** The screen
+could prefill the name, the date of birth, the gender and the nationality from
+`GET /api/auth/me`, but never the ID number: that endpoint answers with a mask and nothing else
+(ADR-0104), and it is the only read of the number anywhere in the API. So a participant whose
+profile already held one, buying for an event that asks for it, was refused with
+`409 MISSING_REQUIRED_ATTENDEE_FIELD` for something they had already given - #155's complaint,
+arriving through the door this ADR made the only one. @ziyaberkalas measured it on `develop`
+and set out the options on the issue.
+
+**Ruled by the lead on 2026-09-11: the order says which entry is the caller's own, and the
+server fills that one from the profile.**
+
+- **`CheckoutLine.SelfIndex`**, at most one per line by shape: an index rather than a flag on
+  each attendee, so two "me" entries on one line cannot be expressed at all.
+- **The rule registration already had, now shared.** `SelfAttendee` fills only ADR-0022's two
+  deferred fields, only the ones the line's event asks for (ADR-0019 §5), and only where the
+  entry left them empty - a typed passport number wins over the profile's. Registration's
+  unattributed entry (#156) and checkout's marked entry go through the same method, so the two
+  doors cannot drift into two answers.
+- **Never inferred.** An entry the order does not mark is taken exactly as sent, however much it
+  looks like the caller. The screen sets the mark only from "use my details", says so on the
+  card with a "Not me" beside it, and gives it back the moment a different name is typed over
+  the one it wrote - #78's boundary, kept at both ends.
+
+**This is the one place "nothing in the backend needs adding" did not hold.** Items 1, 2 and 4
+were a screen change. Item 3 needed one optional field on the checkout request, because the
+server cannot tell which sent entry is the caller unless the order says so.
 
 ## ADR-0508 - The checkout screen: one route, the cart as its source, and the receipt as its last step
 
@@ -3624,3 +3688,82 @@ button there would leave the participant to work out which of five lines is the 
 - **Whether the receipt should be printable or e-mailed.** The confirmation e-mail already goes
   out per event from `CheckoutCommandHandler` (ADR-0308), and the ticket detail screen is the
   thing anybody actually shows at a door.
+
+## ADR-0509 - What a public feedback read carries, and what it deliberately does not
+
+**Status:** accepted
+
+Until now feedback has been an organizer's tool: `GET /api/events/{id}/feedback` is
+`[Authorize(Roles = OrganizerOrAdmin)]`, and a participant could leave a review without ever
+being able to read one. #199 puts the reviews on the event page, where a signed-out visitor
+sees them. That is an authorization change and a privacy decision, not a component, and this
+is the decision.
+
+It was taken while `feedbacks` was empty, which is the whole reason it could be taken cleanly:
+**nothing already written is published by it.**
+
+### 1. A second endpoint with its own shape, not the organizer's list with the role check taken off
+
+`GET /api/events/{eventId}/feedback/public`, `[AllowAnonymous]`, answering
+`PublicEventFeedbackDto`. The organizer's `GET .../feedback` and `.../feedback/summary` are
+untouched.
+
+Relaxing the existing endpoint would have been one line and it would have made the wrong thing
+easy: `FeedbackDto` carries `UserId`, so every future field added for the organizer's screen
+would become public the day it was added, silently. Two endpoints means the public shape is a
+type somebody has to deliberately widen, and `Carries_no_user_id_on_the_public_shape` fails
+when they do.
+
+It answers both halves in one call - the numbers over every rating, and a page of the reviews
+that carry a sentence - because the section renders them together and two calls can disagree
+with each other between them.
+
+### 2. It carries the display name, the rating, the comment and the date. It does not carry the user id
+
+The name is already what the organizer sees, and it is what a review is worth reading with -
+an anonymous wall of stars is not the same page. The **user id is not on it**: nothing on
+screen needs it, and it is a durable handle to a person that would otherwise be readable
+without an account at all. An id in a response is a join key for whoever finds it next.
+
+The alternative considered and rejected was an anonymous public list, with the name kept for
+the organizer only. It protects more, and it costs the thing the section exists for: "Pat
+said this" is a review, "somebody said this" is a rumour. The lead chose the named shape.
+
+### 3. It applies from now on, and the form says so before anybody writes anything
+
+We are not publishing under a rule that did not exist when the text was written. Today that
+costs nothing - there are no rows - so the rule is simply that **the submit form tells the
+participant their comment appears on the event page**, in all six languages, and it says it
+before the box rather than after the button. The wording lands with the section itself (#199);
+this ADR is what obliges it to.
+
+If this is ever revisited with rows in the table, the same reasoning applies to those rows and
+they are not swept in by an endpoint change.
+
+### 4. An event nobody has approved answers 404 here too
+
+The same door `GetEventByIdQueryHandler` leaves by, for the same reason: a draft answers the
+code an unknown id answers, to an anonymous caller as well as to a signed-in one, because a
+403 against a 404 is a confirmation that the draft exists (Rule 1). Its organizer and an admin
+read it normally.
+
+This matters more here than it looks: reviews only exist for a `Completed` event, so the case
+is rare - and "rare" is exactly how a leak survives review.
+
+### 5. A rating with no comment counts, and is not listed
+
+`TotalCount` and `AverageRating` are over every review. `Comments.TotalCount` is how many of
+them also wrote something, and only those are in `Comments.Items`. The two numbers are
+different on purpose and the page shows both: a rating on its own belongs in the average, and
+as a card it would be an empty box with stars on it.
+
+### What this does not decide
+
+- **Sorting or filtering the public list.** Newest first, one page size, no "most helpful" and
+  no filter by star. The section can grow them; nothing here is in the way.
+- **Replies.** An organizer answering a review in public is a feature, not a read, and it needs
+  its own rules about who may edit what.
+- **Moderation.** There is no report button and no hidden flag. A comment is 2000 characters of
+  somebody's text on a public page, escaped by Angular's interpolation and bound nowhere near
+  `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
+  open.

@@ -168,6 +168,30 @@ Never four tickets (one party's three plus a stray from the loser), never zero -
 whole party rolls back together, which is what "all or none" has to mean for a party racing a
 stranger's, not just a party racing itself the way the cap-exceeded column above does.
 
+**A duplicate waitlist join is raced too (#191's follow-up) - but this one is a confirmation,
+not a proof of a newly-added lock.** `ux_waitlist_entries_event_user` already made a second
+row impossible; what needed measuring was what the *loser* of that race is told.
+`tools/race-waitlist-join.py`, same shape as the scripts above, one participant joining the
+same event's waitlist twice at once:
+
+```
+with WaitlistPersistenceConflicts           without it
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=ALREADY_ON_WAITLIST
+  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
+  ... 8 of 8 clean                                 ... 2 of 8 clean
+```
+
+The "without it" column is the handler with the `catch` removed, not the unique index removed
+- the index stays either way, and the database never let a second row through in either
+column. What moved is only whether the loser's `409` carries the code the sequential check
+already gives, or falls through to `GlobalExceptionHandler`'s generic, uncoded "This record
+already exists." The two clean rows in the "without" column are not a flaw in the script - a
+race decided by thread scheduling sometimes resolves at the sequential check instead of the
+database constraint, and that path was always coded. The other six are the ones the fix is
+for.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -
@@ -527,6 +551,7 @@ already in place at the founding commit; the specs arrived with the first screen
 | The routes | `app.routes.spec.ts` | mounting a lazy guarded route is the only way to find out what it actually renders |
 | A shared control | `shared/ui/star-rating/star-rating.spec.ts` | it is used by two screens and is the one control a keyboard user has to be able to operate |
 | A screen's behaviour | `features/feedback/participant-feedback-form/*.spec.ts` | what it posts, and what it says back for each status the API can answer with |
+| A section somebody else's page hosts | `features/feedback/event-feedback-section/*.spec.ts` | it renders for four roles and for nobody at all, and "who may see this" reads identically in English whichever answer it gives |
 
 Assert against the rendered DOM rather than against component internals. A signal holding
 the right value is not the same claim as a participant being able to see it, and the bug
@@ -599,6 +624,56 @@ Each was reverted and the suite went green again.
 Reverting the first one exposed a trap worth naming: `git checkout -- <file>` on work that has
 not been committed yet does not undo the mutation, it throws the whole file away. Commit first,
 or restore from a copy.
+
+### The six dictionaries are checked against each other
+
+ADR-0023 split `translations.ts` into one file per language and keeps them in step **by hand**.
+`dictionaries-agree.spec.ts` is the net under that: for each of the five non-English languages
+it reports, **by name**, any key English has and it does not, any key it has and English does
+not, and any value that is blank.
+
+The reason it exists is that the failure it catches is invisible. `t()` falls back to English
+and then to the key itself, so a language that has quietly lost a string renders an English
+sentence on a translated page, or a raw `some.key.name`, and **nothing goes red**. Deleting one
+Turkish key during the review of #183 left the suite at **688 of 688 passing**.
+
+It deliberately does **not** check that a translation differs from English. `CVV`, `Email` and
+proper nouns legitimately coincide, so a global rule there would cry wolf; a feature that wants
+that guarantee writes it for its own keys, as the event form does for its photograph fields.
+
+**Mutations tried**, each reverted afterwards, and each killing exactly one of the sixteen
+assertions while the other four languages stayed green:
+
+- `'cart.total'` deleted from `translations.tr.ts` — the same deletion that left 688/688 green
+  before this file existed. Now: `tr is missing 1 key(s): expected [ 'cart.total' ] to deeply
+  equal []`.
+- `'cart.totalX'` added to `translations.de.ts` only — `de has 1 key(s) English does not:
+  expected [ 'cart.totalX' ]`. This is the shape a typo in one file takes.
+- `'cart.total'` set to `''` in `translations.fr.ts` — `fr has 1 blank value(s)`. A blank is
+  worse than a missing key: `t()` finds it and the screen renders nothing at all.
+
+### Mutations tried on the reviews section
+
+`EventFeedbackSection` is a public read on a page anybody can open, so three of its assertions
+are of the "this does **not** happen" kind. Each was broken deliberately and each run names the
+control that stayed green - a mutation that kills a test while its neighbour survives is proof
+rather than a reading.
+
+- The guard that keeps the ticket check off a page nobody is signed in to replaced with
+  `if (false)`. Three tests went red - the signed-out one, the not-yet-finished one and the
+  organizer one - and so did `event-detail.spec.ts` and `app.routes.spec.ts`, on
+  `Expected no open requests: GET /api/tickets/mine`. The control, `offers the way in to a
+  participant who was there`, stayed green.
+- `tickets.some((ticket) => ticket.eventId === eventId)` replaced with `tickets.length > 0`,
+  which is the version that offers the form to anybody holding a ticket for anything at all.
+  `does not offer it to a participant who holds no ticket for this event` went red on its own -
+  the control beside it, with a ticket for the right event, passed.
+- `{{ review.comment }}` replaced with `[innerHTML]="review.comment"`. `renders a comment as
+  text, never as markup` went red. A comment is 2000 characters somebody else typed and it goes
+  on a public page; interpolation is the whole guarantee, and it is one character from not
+  being there.
+
+Each was reverted and the suite went green again.
 
 ## A vocabulary shared by two sides needs a guard on each
 

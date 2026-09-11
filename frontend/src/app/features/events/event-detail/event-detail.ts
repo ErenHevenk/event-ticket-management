@@ -11,6 +11,7 @@ import { EventDetail as EventDetailModel, eventPriceLabel, isEditable } from '..
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { AddToCartButton } from '../../cart/add-to-cart-button/add-to-cart-button';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
+import { EventFeedbackSection } from '../../feedback/event-feedback-section/event-feedback-section';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /**
@@ -29,6 +30,7 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
     EventStatusBadge,
     AddToCartButton,
     FavouriteButton,
+    EventFeedbackSection,
   ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
@@ -71,14 +73,21 @@ export class EventDetail {
   });
 
   /**
-   * Whether this screen offers a participant anything to do with the event at all. The buttons
-   * themselves refuse cleanly - a closed window, a full event, an existing ticket - so this
-   * only needs to keep them off a screen where they could never make sense: not signed in as a
-   * Participant, or not Published.
+   * Whether this screen offers a way to buy the event at all. The buttons themselves refuse
+   * cleanly - a closed window, a full event, an existing ticket - so this only needs to keep
+   * them off a screen where they could never make sense: signed in as the wrong role, or not
+   * Published.
+   *
+   * A signed-out visitor passes this (#160): `AddToCartButton` renders a "sign in to buy" link
+   * in that case rather than its usual controls, which is what gives a signed-out visitor
+   * something to press at all. A signed-in Organizer, Admin or Staff member is still excluded,
+   * because `CartController` is `[Authorize(Roles = Roles.Participant)]` - offering the button
+   * to a role the endpoint refuses would be offering a guaranteed 403, not a way to buy.
    */
   protected readonly canTakePart = computed(() => {
     const current = this.event();
-    return current !== null && this.auth.role() === 'Participant' && current.status === 'Published';
+    const role = this.auth.role();
+    return current !== null && (role === null || role === 'Participant') && current.status === 'Published';
   });
 
   /**

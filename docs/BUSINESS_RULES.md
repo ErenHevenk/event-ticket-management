@@ -32,7 +32,7 @@ list that grows would renumber those citations out from under them.
 | A rating is a whole number from 1 to 5 | `SubmitFeedbackCommandValidator` | `ck_feedbacks_rating_range` |
 | Only an `Active` ticket can be cancelled | `TicketRules.CanBeCancelled` | ticket update carries `xmin`, so a ticket checked in a moment earlier loses the race with a `409` rather than being silently cancelled |
 | No two events hold the same venue at the same hours | `EventRules.Overlaps` and `VenueAvailability` | `PostgresVenueScheduleLock` - a row lock on the venue, so two submissions cannot both read "free" (ADR-0203) |
-| One waitlist seat per participant per event | `JoinWaitlistCommandHandler` | `ux_waitlist_entries_event_user` |
+| One waitlist seat per participant per event | `JoinWaitlistCommandHandler` | `ux_waitlist_entries_event_user` - the sequential check above the insert catches the ordinary case, and the loser of a genuine race (two joins landing at once) gets the same `ALREADY_ON_WAITLIST` refusal from `WaitlistPersistenceConflicts` rather than a generic constraint-violation 409, so a client sees one answer regardless of which path caught it |
 | The oldest waiting participant is promoted first, and only once | `CancelTicketCommandHandler` | `SELECT ... FOR UPDATE` on the event row - the same lock capacity uses, so two concurrent cancellations cannot both promote the same entry (ADR-0302) |
 | An event always collects a first name and a surname | `AttendeeFieldRules.Normalize`, on create and update | - the set is normalized before it is written, so an empty selection cannot be stored |
 | The attendee details an event collects are fixed once it leaves `Draft` | `EventRules.RequiredFieldsAreMutable`, `UpdateEventCommandHandler` | - a handler rule; the only way out of `Draft` is the organizer's own submission or an Admin, so there is no race to guard (ADR-0207) |
@@ -41,6 +41,7 @@ list that grows would renumber those citations out from under them.
 | An identity number has the shape the nationality it belongs to actually uses | `ProfileRules.IsPlausibleIdentityNumber`, read by `UpdateCurrentUserCommandValidator` | - a validator rule; the column is `varchar(50)` and the rule is stricter, so nothing can overflow it. **See the ruling below** |
 | A priced event cannot be registered for, or waitlisted for, outside checkout | `RegisterForEventCommandHandler` and `JoinWaitlistCommandHandler` both refuse when `Event.Price > 0` (`EVENT_NOT_FREE`) | - a handler check on both free-issuing doors; a waitlist promotion reuses `TicketIssuer` the same way registration does, so gating only one door would leave the other open (ADR-0020 §3, ADR-0307) |
 | A participant can favourite an event at most once | `AddFavouriteCommandHandler` | `ux_favourites_user_event` (#106) |
+| The reviews of an event nobody has approved are not readable by a stranger | `GetPublicEventFeedbackQueryHandler`, which reuses `EventRules.IsVisibleToParticipants` and answers the 404 an unknown id answers rather than a 403 | - a read of the event's own status, and the same door `GetEventByIdQueryHandler` leaves by, so the reviews cannot be more visible than the event they are about (ADR-0509) |
 
 ## The identity number: what "TC kimlik or passport number" was decided to mean
 

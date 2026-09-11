@@ -8,6 +8,10 @@
       {{ i18n.t('feedback.form.submitted') }}
     </p>
   } @else {
+    <!-- Before the box rather than after the button: somebody deciding what to write has to
+         know where it will end up first (ADR-0509 §3). -->
+    <p class="note note--public">{{ i18n.t('feedback.form.publicNotice') }}</p>
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
         <span class="field__label" id="rating-label">{{ i18n.t('feedback.form.rating') }}</span>

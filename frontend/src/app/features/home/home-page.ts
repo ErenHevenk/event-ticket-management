@@ -1,26 +1,42 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { destinationsFor } from '../../core/navigation/navigation';
 import { TranslationService } from '../../core/i18n/translation.service';
+import { Destination, destinationsFor } from '../../core/navigation/navigation';
+import { UserRole } from '../../core/auth/user-role';
+import { EventList } from '../events/event-list/event-list';
+import { CoverShowcase } from './cover-showcase/cover-showcase';
 
 /**
- * Where a visitor lands, and what they can do from here.
+ * The three roles the shortcut strip is for (#196). Not Participant, and not signed out: a
+ * Participant's own destinations - tickets, favourites, cart - are one tap from the header
+ * already and the showcase/list below is the whole point of landing here; a door role's are
+ * not, which is the actual reason this item exists rather than being folded into the header.
+ */
+const SHORTCUT_ROLES: ReadonlySet<UserRole> = new Set(['Staff', 'Organizer', 'Admin']);
+
+/**
+ * `/`, rebuilt around the event photographs (#196, part of #194).
  *
- * The root used to redirect straight to the event list. That is the right screen for a
- * participant browsing, and the wrong one for staff at a door - they arrived at a list of
- * events with no way to reach the scanner except by knowing the URL. This offers each role
- * what that role actually does, from the same list the header reads.
+ * Top to bottom: the rotating showcase (#197, `app-cover-showcase` - it loads its own list,
+ * nothing here feeds it one), a compact shortcut strip for the three roles that land at a
+ * door rather than a screen, then the catalogue itself - Intern 2's own `app-event-list`,
+ * composed rather than rebuilt, so a filter typed here is the same filter typed at `/events`.
  *
- * <b>Signed out is a first-class case (#160), not an empty version of the signed-in one.</b>
- * The greeting has no name to use and "signed in as" is not true, so that header is replaced
- * rather than left to render with blanks in it - and the page says what signing in would add,
- * since the one destination on offer is deliberately not the whole application.
+ * <b>No guard, still (#160).</b> The showcase and the list both work with no account, so a
+ * signed-out visitor gets the same page as everyone else, not a stripped-down one - there is
+ * nothing left here that needed signing in to make sense of.
+ *
+ * <b>`/` vs `/events`:</b> `/` is the shop window - showcase, the strip where it applies, then
+ * the catalogue; `/events` is the catalogue alone, for a link that should not carry the
+ * showcase with it (the header's own "Events" destination, a shared search result, a bookmark
+ * of a filtered view). They read the same list through the same component; neither is a
+ * shadow of the other, so both stay.
  */
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, CoverShowcase, EventList],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
@@ -28,14 +44,16 @@ export class HomePage {
   private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
 
-  protected readonly signedIn = computed(() => this.auth.isSignedIn());
-
-  protected readonly name = computed(() => this.auth.currentUser()?.name ?? '');
-
-  protected readonly roleLabel = computed(() => {
+  /**
+   * The same destinations `destinationsFor` already computes for the header nav - not a
+   * curated subset - just gated to the three roles the strip is for and rendered as a strip
+   * rather than the header's own row. The overlap with the header is deliberate, not missed:
+   * the header is a bar that is easy to not notice on first landing, and the acceptance test
+   * this item exists for - staff signs in, lands here, reaches the scanner in one tap - reads
+   * from the page body, not the chrome around it.
+   */
+  protected readonly shortcuts = computed<readonly Destination[]>(() => {
     const role = this.auth.role();
-    return role ? this.i18n.t(`role.${role}`) : '';
+    return role !== null && SHORTCUT_ROLES.has(role) ? destinationsFor(role) : [];
   });
-
-  protected readonly destinations = computed(() => destinationsFor(this.auth.role()));
 }

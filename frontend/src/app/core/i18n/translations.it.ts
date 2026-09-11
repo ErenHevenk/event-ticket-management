@@ -186,9 +186,13 @@ const it: Dictionary = {
     'cart.addedToCart': 'Aggiunto al carrello.',
     'cart.goToCart': 'Vai al carrello',
     'cart.addFailed': 'Non è stato possibile aggiungerlo al carrello.',
+    'cart.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni.',
+    'cart.error.lineQuantity':
+      'Una riga del carrello contiene al massimo {max} biglietti e questa ne contiene già {held}.',
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
+    'cart.signInToBuy': 'Accedi per acquistare',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',
@@ -216,6 +220,11 @@ const it: Dictionary = {
     'home.signedInAs': 'Accesso effettuato come {role}',
     'home.welcomeAnonymous': 'Cosa c’è in programma',
     'home.browseOrSignIn': 'Guarda i prossimi eventi. Per comprare un biglietto o vedere i tuoi,',
+
+    'coverShowcase.region': 'Prossimi eventi',
+    'coverShowcase.previous': 'Precedente',
+    'coverShowcase.next': 'Successivo',
+    'coverShowcase.goTo': 'Mostra {title}',
 
     'eventForm.backToMyEvents': '← I miei eventi',
     'eventForm.newEventTitle': 'Nuovo evento',
@@ -670,6 +679,8 @@ const it: Dictionary = {
     'feedback.form.ratingRequired': 'Scegli da 1 a 5 stelle.',
     'feedback.form.comment': 'Commento (facoltativo)',
     'feedback.form.commentPlaceholder': 'Cosa ha funzionato e cosa cambieresti?',
+    'feedback.form.publicNotice':
+      'La tua valutazione e il tuo commento compaiono sulla pagina dell’evento, accanto al tuo nome, dove chiunque può leggerli.',
     'feedback.form.submit': 'Invia feedback',
     'feedback.form.submitting': 'Salvataggio...',
     'feedback.form.errorInvalid':
@@ -719,6 +730,25 @@ const it: Dictionary = {
     'feedback.panel.errorOffline': 'Impossibile raggiungere il server.',
     'feedback.panel.errorGeneric': 'Impossibile caricare il feedback.',
 
+    'feedback.section.title': 'Recensioni',
+    'feedback.section.empty':
+      'Ancora nessuna recensione. Chi ha partecipato può lasciarne una a evento concluso.',
+    'feedback.section.ratingsOnly': 'Ci sono valutazioni, ma nessuno ha ancora scritto un commento.',
+    'feedback.section.loading': 'Caricamento delle recensioni...',
+    'feedback.section.averageRating': 'Valutazione media',
+    'feedback.section.ratingLabel': 'Valutazione',
+    'feedback.section.ratingOne': '{count} valutazione',
+    'feedback.section.ratingMany': '{count} valutazioni',
+    'feedback.section.commentPages': 'Pagine delle recensioni',
+    'feedback.section.previous': 'Precedente',
+    'feedback.section.next': 'Successiva',
+    'feedback.section.pageStatus': 'Pagina {page} di {total}',
+    'feedback.section.leaveOne': 'Scrivi una recensione',
+    'feedback.section.leaveOneHint': 'Hai partecipato a questo evento, quindi puoi recensirlo.',
+    'feedback.section.errorEventGone': 'Questo evento non esiste.',
+    'feedback.section.errorOffline': 'Impossibile raggiungere il server.',
+    'feedback.section.errorGeneric': 'Impossibile caricare le recensioni.',
+
     'assistant.failureDisabled': "L'assistente di scrittura non è configurato su questo server.",
 
     'assistant.failureTimeout':
@@ -753,7 +783,10 @@ const it: Dictionary = {
     'checkout.total': 'Totale',
     'checkout.attendee': 'Partecipante {number}',
     'checkout.useMyDetails': 'Usa i miei dati',
-    'checkout.idNotFilled': 'Il tuo numero di documento non viene mai rimandato a questa schermata: scrivilo per intero.',
+    'checkout.me.marked': 'Questi sono i tuoi dati.',
+    'checkout.me.notMe': 'Non sono io',
+    'checkout.me.idFromProfile': 'Lascialo vuoto per usare il numero del tuo profilo ({masked}).',
+    'checkout.me.noIdOnProfile': 'Il tuo profilo non contiene un numero di documento: scrivilo qui.',
     'checkout.lineBlocked': 'Questo evento non è più in vendita e finché resta nell\'ordine l\'intero ordine viene rifiutato. Rimuovilo per continuare.',
     'checkout.blockedNote': 'Rimuovi gli eventi che non sono più in vendita per continuare.',
     'checkout.continue': 'Vai al pagamento',
