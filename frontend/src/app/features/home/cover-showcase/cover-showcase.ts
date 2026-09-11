@@ -20,20 +20,16 @@ export const SHOWCASE_INTERVAL_MS = 5000;
 export const SHOWCASE_CAP = 8;
 
 /**
- * The photograph the front-door showcase actually paints.
+ * The photograph the front-door showcase actually paints: the event's **cover**, the wide
+ * banner - never the portrait poster (ADR-0212, #195).
  *
- * Intern 2 is adding `coverImageUrl` (#195). Until that field is on the wire, the only
- * picture an event has is `imageUrl`, and that is what we show. Prefer the cover when both
- * exist rather than guessing.
+ * This used to fall back to `imageUrl` for as long as the cover was not on the wire. It has
+ * been since #202, `imageUrl` is gone from the API and from `EventListItem` (#203), and both
+ * photographs are required, so there is nothing to fall back to. Null is kept for a blank
+ * value, so a row that somehow has none is skipped rather than painted as an empty slide.
  */
 export function coverUrlFor(event: EventListItem): string | null {
-  const cover = event.coverImageUrl?.trim();
-  if (cover) {
-    return cover;
-  }
-
-  const fallback = event.imageUrl?.trim();
-  return fallback ? fallback : null;
+  return event.coverImageUrl?.trim() || null;
 }
 
 /**
