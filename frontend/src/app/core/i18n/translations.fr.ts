@@ -271,7 +271,15 @@ const fr: Dictionary = {
     'eventForm.priceFree': "Gratuit — les participants s'inscrivent sans payer.",
     'eventForm.formInvalid':
       "Rien n'a été enregistré : certains détails sont manquants ou invalides. Ils sont indiqués ci-dessous.",
-    'eventForm.imageUrl': "URL de l'image",
+    'eventForm.coverImageUrl': 'URL de la photo de couverture',
+    'eventForm.coverImageUrlHint': "La bannière large en haut de la page de l'événement.",
+    'eventForm.coverImageUrlError': 'Une URL de photo de couverture est requise.',
+    'eventForm.posterImageUrl': "URL de l'affiche",
+    'eventForm.posterImageUrlHint':
+      "L'image verticale affichée à côté de la description. Une photo différente de la couverture, pas une copie réduite.",
+    'eventForm.posterImageUrlError': "Une URL d'affiche est requise.",
+    'eventForm.imagePreviewFailed': "Cette adresse n'a chargé aucune image.",
+    'eventForm.imageUrlNotAWebAddress': "Saisissez une adresse web commençant par http:// ou https://.",
 
     'eventForm.attendeeDetails': "Informations à recueillir lors de l'inscription",
     'eventForm.attendeeDetailsIntro':

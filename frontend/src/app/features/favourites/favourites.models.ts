@@ -20,6 +20,10 @@ export interface Favourite {
   price: number;
 
   status: EventStatus;
+  /**
+   * The event's **cover** - a favourite is a card, and a card shows the banner (ADR-0212).
+   * The field keeps the name the endpoint gives it; only its source moved.
+   */
   imageUrl: string | null;
 
   /** When it was favourited - the list order. */
