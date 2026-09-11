@@ -362,6 +362,112 @@ describe('CheckoutPage', () => {
     expect((field(attendees(rows()[0])[1], 'firstName') as HTMLInputElement).value).toBe('');
   });
 
+  /**
+   * #155. "Use my details" does not only fill the card - it says the card is the participant,
+   * and the order carries that as `selfIndex`, so the server can put the ID number on their
+   * ticket from the profile. The field stops being required on that card alone, and says why.
+   */
+  it('marks the filled attendee as the participant, and lets the ID number come from the profile', async () => {
+    await load(cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]));
+
+    root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+    fixture.detectChanges();
+
+    expect(text()).toContain('These are your details.');
+    expect(text()).toContain('Leave this empty to use the number on your profile (•••• 8901).');
+
+    // Nothing typed into the ID field, and the order still goes through.
+    continueButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await payWith(APPROVED_CARD);
+
+    const sent = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body;
+    expect(sent.lines[0].selfIndex).toBe(0);
+    expect(sent.lines[0].attendees[0].idNumber).toBeNull();
+  });
+
+  /** The control for the test above: a line nobody claimed goes out without a mark. */
+  it('sends no selfIndex for a line whose first attendee nobody claimed', async () => {
+    await load(cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]));
+    await reachPayment();
+    await payWith(APPROVED_CARD);
+
+    const sent = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body;
+    expect(sent.lines[0].selfIndex).toBeNull();
+  });
+
+  /**
+   * The claim was made for the name "use my details" wrote. A different name typed over it
+   * gives the claim back - otherwise the participant's ID number would go onto whoever that is,
+   * which is #78's mistake arriving through the one door #155 opened.
+   */
+  it('gives the claim back once a different name is typed over the filled one', async () => {
+    await load(cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]));
+
+    root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+    fixture.detectChanges();
+
+    typeInto(field(attendees(rows()[0])[0], 'firstName'), 'Alex');
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('These are your details.');
+    expect(text()).not.toContain('Leave this empty to use the number');
+
+    // The number is asked for again, so the empty field now holds the order back.
+    continueButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root().querySelector('app-payment-card-form')).toBeNull();
+    expect(text()).toContain('This is required.');
+  });
+
+  it('gives the claim back on "Not me", and the order goes out without a mark', async () => {
+    await load(cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]));
+
+    root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+    fixture.detectChanges();
+
+    // Once claimed, the one button in that paragraph is "Not me".
+    root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('These are your details.');
+    expect(root().querySelector('.checkout-attendee__me button')!.textContent).toContain('Use my details');
+
+    typeInto(field(attendees(rows()[0])[0], 'idNumber'), 'P1234567');
+    fixture.detectChanges();
+    continueButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await payWith(APPROVED_CARD);
+
+    const sent = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body;
+    expect(sent.lines[0].selfIndex).toBeNull();
+    expect(sent.lines[0].attendees[0].idNumber).toBe('P1234567');
+  });
+
+  /** Nothing on the profile to fill from: still the participant's card, still asked for. */
+  it("still asks for the ID number on the participant's own card when the profile holds none", async () => {
+    await load(
+      cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]),
+      profile({ nationalIdNumberMasked: null }),
+    );
+
+    root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+    fixture.detectChanges();
+
+    expect(text()).toContain('These are your details.');
+    expect(text()).toContain('Your profile holds no ID number, so type it here.');
+
+    continueButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root().querySelector('app-payment-card-form')).toBeNull();
+  });
+
   it('collects a card when there is something to pay', async () => {
     await load(cart([line()]));
     await reachPayment();
