@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Idempotency;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using MediatR;
@@ -35,5 +36,8 @@ public sealed record CheckoutLine(
 /// never be read back showing a line that already became a ticket.
 /// </para>
 /// </summary>
-public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines)
-    : IRequest<IReadOnlyList<TicketDetailsDto>>;
+/// <param name="IdempotencyKey">The caller's own <c>Idempotency-Key</c> header value, if sent.
+/// Optional - absent or blank, this command behaves exactly as it did before ADR-0313, and a
+/// resubmission genuinely buys a second time. See <c>IdempotencyBehavior</c>.</param>
+public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines, string? IdempotencyKey = null)
+    : IRequest<IReadOnlyList<TicketDetailsDto>>, IIdempotentRequest;

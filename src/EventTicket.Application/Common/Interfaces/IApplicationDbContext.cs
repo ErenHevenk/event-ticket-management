@@ -25,6 +25,16 @@ public interface IApplicationDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<IdempotencyKey> IdempotencyKeys { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Frees a claimed idempotency key without going through the change tracker - used only
+    /// from <c>IdempotencyBehavior</c>'s failure path, where the tracked context may already
+    /// hold other entities staged by the request that just threw, and a second
+    /// <see cref="SaveChangesAsync"/> through the tracker would try to flush those too. See
+    /// ADR-0313.
+    /// </summary>
+    Task DeleteIdempotencyKeyAsync(Guid id, CancellationToken cancellationToken = default);
 }

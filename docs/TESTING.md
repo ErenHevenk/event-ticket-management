@@ -192,6 +192,54 @@ race decided by thread scheduling sometimes resolves at the sequential check ins
 database constraint, and that path was always coded. The other six are the ones the fix is
 for.
 
+**The `Idempotency-Key` header (ADR-0313) is raced too, and run against a baseline that
+reproduces the gap it closes rather than only against itself** - `tools/
+race-checkout-idempotency.py`, the same shape as the races above: real JWTs, two requests fired
+from a thread pool both started before either is awaited, real rows checked in Postgres
+afterward. A capacity-2 event, so a legitimate second purchase would have had room if
+idempotency were not the thing stopping it - isolating this from `IRowLock`'s own oversell
+protection, already proven above.
+
+```
+with the key, 6 trials                    without one, 6 trials
+  201/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  201/409 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  201/409 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  ... 6 of 6 clean, never bought twice      ... 6 of 6 bought twice
+```
+
+The "without one" column is not a mutation of the mechanism - it is the same two concurrent
+requests a caller who has not adopted the header sends today, and it is deliberately left able
+to still do this: the header is optional, so an unmigrated caller's behavior is unchanged
+on purpose (see ADR-0313's "why optional"). What the left column proves is that a caller who
+*does* send one gets the protection, not that every caller now has it whether they ask or not.
+
+A response replayed after completion was checked by hand, sequentially rather than
+concurrently, since a clean pass/fail table does not distinguish "replayed" from "ran twice and
+got lucky": the same key resubmitted with the exact same order returns the identical ticket id
+and `purchaseId` as the first attempt, with no second row in `tickets` - confirmed against a
+running instance, not only asserted in `IdempotencyBehaviorTests.cs`'s in-memory version of the
+same check. A key reused with a *different* order between the two calls answers
+`IDEMPOTENCY_KEY_REUSED` and leaves the original claim untouched, checked the same way.
+
+**A replay reflects the ticket's current state, not a snapshot of its first answer** - the
+reason the row stores ticket ids and re-reads them live rather than storing the response
+(ADR-0313). Checked against a running instance: checkout with a key, cancel the ticket that
+came back, then resend the exact same request under the exact same key.
+
+```
+checkout          -> 201, ticket status "Active"
+cancel that ticket -> 204
+replay (same key)  -> 201, same ticket id, status "Cancelled"
+```
+
+The stored row itself was inspected too: `ticket_ids` holds `["<the one ticket id>"]` and
+nothing else - no attendee name, no QR image, confirming the redesign actually stopped storing
+them rather than only saying so.
+
 ## The in-memory provider will lie to you about LINQ
 
 It evaluates a query in memory, so anything you write in a `Where` clause "works" there -

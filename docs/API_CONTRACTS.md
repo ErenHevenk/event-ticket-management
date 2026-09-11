@@ -887,6 +887,11 @@ server also refusing a gap in them the way it does for the two ADR-0019 §5 cove
 before attendee details existed, so a caller that has not been updated keeps working exactly
 as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
 
+**`Idempotency-Key` header, optional (ADR-0313).** The same mechanism `POST /api/checkout`
+carries, scoped independently of it - a key sent here claims a row separate from the same value
+sent to checkout. No screen sends one on this endpoint yet; the header is accepted and honoured
+regardless.
+
 On this endpoint, that single default entry is the **only** one filled in from the caller's own
 profile - checkout reaches the same fill through the entry its order marks with `selfIndex`
 (see `POST /api/checkout` below), by the same rule (`SelfAttendee`). If the
@@ -964,7 +969,7 @@ in it.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`); or an `Idempotency-Key` was reused for a different body (`IDEMPOTENCY_KEY_REUSED`) or is still in flight (`IDEMPOTENCY_KEY_IN_FLIGHT`) - see ADR-0313 |
 
 #### Every 409 about the event says which event
 
@@ -1039,6 +1044,14 @@ is a `400`. The cart (`GET /api/cart`) is where a line's quantity came from on s
 endpoint does not read the cart to decide anything - it buys exactly the attendees it was sent,
 and clears the matching cart lines afterward (below), not before.
 
+**`Idempotency-Key` header, optional (ADR-0313).** A caller who sends one and resubmits the
+identical request with the same header value gets back the first attempt's own result instead
+of buying a second time - the checkout screen generates a fresh one per attempt
+(`crypto.randomUUID()`) and resends it for every retry of that attempt. Absent, this endpoint
+behaves exactly as it did before this header existed. Scoped to the caller and this endpoint -
+the same value sent by a different user, or to `POST /api/events/{eventId}/tickets`, claims an
+independent key.
+
 `nationality`/`idNumber` are still refused per-attendee with `409 MISSING_REQUIRED_ATTENDEE_FIELD`
 when that line's event asks for them and an attendee did not send one, exactly as registration
 does - with one exception, the entry `selfIndex` marks.
@@ -1073,7 +1086,7 @@ line of the order.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | a line's event does not exist |
-| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make; an `Idempotency-Key` already used for a different request body (`IDEMPOTENCY_KEY_REUSED`); an `Idempotency-Key` whose first attempt is still being handled (`IDEMPOTENCY_KEY_IN_FLIGHT`) - see ADR-0313 |
 
 **The first line that fails is the one the `409` names**, via the same `eventId` +
 `errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,

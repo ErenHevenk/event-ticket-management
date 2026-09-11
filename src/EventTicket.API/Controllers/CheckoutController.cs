@@ -28,7 +28,9 @@ public sealed class CheckoutController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<TicketDetailsDto>>> Checkout(
-        [FromBody] CheckoutRequest request, CancellationToken cancellationToken)
+        [FromBody] CheckoutRequest request,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
         var lines = request.Lines
             .Select(line => new CheckoutLine(
@@ -45,7 +47,7 @@ public sealed class CheckoutController : ApiControllerBase
                 line.SelfIndex))
             .ToList();
 
-        var tickets = await Sender.Send(new CheckoutCommand(lines), cancellationToken);
+        var tickets = await Sender.Send(new CheckoutCommand(lines, idempotencyKey), cancellationToken);
 
         // A plain URI rather than CreatedAtAction: this endpoint lives on a different
         // controller than GetById, and the location it points to - one ticket out of a

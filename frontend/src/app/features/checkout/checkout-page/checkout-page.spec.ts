@@ -531,6 +531,80 @@ describe('CheckoutPage', () => {
   });
 
   /**
+   * ADR-0313: a resubmission of the same attempt has to carry the same key, so the backend can
+   * tell a retry from a second purchase. `toPayment()` mints one when the screen reaches the
+   * card step, and `place()` sends whatever it minted.
+   */
+  it('sends an Idempotency-Key header with the order', async () => {
+    await load(cart([line()]));
+    await reachPayment();
+    await payWith(APPROVED_CARD);
+
+    const request = http.expectOne({ method: 'POST', url: CHECKOUT_URL });
+    expect(request.request.headers.get('Idempotency-Key')).toBeTruthy();
+
+    request.flush([ticket()]);
+  });
+
+  /**
+   * A refused order sends the screen back to details (see `place`'s error branch below), and
+   * from there back to payment is a new attempt, not a retry of the refused one - it needs its
+   * own key, not the one the server already knows was refused.
+   */
+  it('mints a new Idempotency-Key for the next attempt after a refusal', async () => {
+    await load(cart([line()]));
+    await reachPayment();
+    await payWith(APPROVED_CARD);
+
+    const firstRequest = http.expectOne({ method: 'POST', url: CHECKOUT_URL });
+    const firstKey = firstRequest.request.headers.get('Idempotency-Key');
+
+    firstRequest.flush(
+      { title: 'Conflict', status: 409, detail: 'This event is fully booked.', errorCode: 'FULLY_BOOKED' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    await reachPayment();
+    await payWith(APPROVED_CARD);
+
+    const secondRequest = http.expectOne({ method: 'POST', url: CHECKOUT_URL });
+    const secondKey = secondRequest.request.headers.get('Idempotency-Key');
+
+    expect(secondKey).toBeTruthy();
+    expect(secondKey).not.toBe(firstKey);
+
+    secondRequest.flush([ticket()]);
+  });
+
+  /**
+   * `crypto.randomUUID` needs a secure context - HTTPS, or `localhost` - and is `undefined`
+   * anywhere else on plain HTTP. Without a fallback, `toPayment()` would throw there and
+   * nobody could reach the payment step at all (ADR-0313's review finding).
+   */
+  it('still mints an Idempotency-Key when crypto.randomUUID is unavailable', async () => {
+    const original = crypto.randomUUID;
+    // @ts-expect-error - simulating an insecure context, where this really is undefined.
+    crypto.randomUUID = undefined;
+
+    try {
+      await load(cart([line()]));
+      await reachPayment();
+      await payWith(APPROVED_CARD);
+
+      const request = http.expectOne({ method: 'POST', url: CHECKOUT_URL });
+      const key = request.request.headers.get('Idempotency-Key');
+
+      expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+
+      request.flush([ticket()]);
+    } finally {
+      crypto.randomUUID = original;
+    }
+  });
+
+  /**
    * ADR-0019 §5 again, from the other end. Every attendee group carries all six controls
    * whatever the event asked for, and "use my details" writes a gender and a nationality into
    * the first one - so the filter has to live at the request edge, not at the form.

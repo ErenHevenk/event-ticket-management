@@ -18,6 +18,6 @@ public static class TestDatabase
             .UseInMemoryDatabase($"eventticket-tests-{Guid.NewGuid()}")
             .Options;
 
-        return new ApplicationDbContext(options);
+        return new TestApplicationDbContext(options);
     }
 }

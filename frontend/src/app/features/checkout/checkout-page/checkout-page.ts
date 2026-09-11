@@ -139,6 +139,14 @@ export class CheckoutPage {
   /** Whatever the till answered that was not "approved". Never a card, never a request. */
   protected readonly declined = signal<PaymentResult | null>(null);
 
+  /**
+   * The `Idempotency-Key` this attempt sends (ADR-0313). Generated once on `toPayment()` and
+   * resent unchanged for every retry of that same attempt - a resubmitted order answers with
+   * the first attempt's own result instead of buying a second time. Not a signal: nothing in
+   * the template reads it, it only ever travels to `checkoutApi.place`.
+   */
+  private idempotencyKey: string | null = null;
+
   protected readonly tickets = signal<TicketDetails[] | null>(null);
 
   /** Four digits, for the receipt line. Null for an order that had nothing to pay. */
@@ -323,11 +331,13 @@ export class CheckoutPage {
 
     this.failure.set(null);
     this.declined.set(null);
+    this.idempotencyKey = generateIdempotencyKey();
     this.step.set('payment');
   }
 
   protected backToDetails(): void {
     this.declined.set(null);
+    this.idempotencyKey = null;
     this.step.set('details');
   }
 
@@ -640,9 +650,10 @@ export class CheckoutPage {
     this.waitlistJoined.set(false);
     this.waitlistFailed.set(false);
 
-    this.checkoutApi.place(this.toRequestLines()).subscribe({
+    this.checkoutApi.place(this.toRequestLines(), this.idempotencyKey).subscribe({
       next: (tickets) => {
         this.placing.set(false);
+        this.idempotencyKey = null;
         this.tickets.set(tickets);
         this.paidWith.set(maskedCardNumber);
         this.step.set('done');
@@ -724,6 +735,25 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
   }
 
   return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId, fullyBooked: false };
+}
+
+/**
+ * `crypto.randomUUID()` needs a secure context - HTTPS, or `localhost`. Served over plain HTTP
+ * from anywhere else on the network (an address on the local network, a hostname), it is
+ * `undefined`, and calling it would throw - leaving nobody able to reach the payment step at
+ * all. `crypto.getRandomValues` carries no such restriction, so a v4-shaped UUID is built from
+ * it by hand there instead of leaving checkout broken on that path (ADR-0313).
+ */
+function generateIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export { FULLY_BOOKED_CODE };

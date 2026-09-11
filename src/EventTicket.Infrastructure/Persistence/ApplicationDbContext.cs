@@ -23,6 +23,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,4 +33,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         // adding one configuration file rather than editing this method.
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
+
+    // The table name is written out rather than interpolated, for the same reason
+    // PostgresRowLock's own raw SQL does - a table name cannot be a parameter, and building
+    // one from a string is how an injection gets in. Only the id is a parameter.
+    //
+    // virtual so EventTicket.Tests' TestApplicationDbContext can give the in-memory provider a
+    // working substitute - ExecuteSqlInterpolatedAsync is relational-only and throws against
+    // it. The real, raw-SQL path this override stands in for is proven live instead, the same
+    // way PostgresRowLock's own SELECT ... FOR UPDATE is - see docs/TESTING.md.
+    public virtual Task DeleteIdempotencyKeyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlInterpolatedAsync($"DELETE FROM idempotency_keys WHERE id = {id}", cancellationToken);
 }

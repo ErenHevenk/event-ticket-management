@@ -29,7 +29,10 @@ public sealed class TicketsController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<TicketDetailsDto>>> Register(
-        Guid eventId, RegisterForEventRequest? request, CancellationToken cancellationToken)
+        Guid eventId,
+        RegisterForEventRequest? request,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
         var attendees = (request?.Attendees ?? [])
             .Select(attendee => new AttendeeDetails(
@@ -41,7 +44,8 @@ public sealed class TicketsController : ApiControllerBase
                 attendee.IdNumber))
             .ToList();
 
-        var tickets = await Sender.Send(new RegisterForEventCommand(eventId, attendees), cancellationToken);
+        var tickets = await Sender.Send(
+            new RegisterForEventCommand(eventId, attendees, idempotencyKey), cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = tickets[0].Id }, tickets);
     }

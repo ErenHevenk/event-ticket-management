@@ -1,3 +1,4 @@
+using EventTicket.Application.Common.Idempotency;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using MediatR;
@@ -16,5 +17,9 @@ namespace EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 /// preserving what registration did before this existed rather than forcing every existing
 /// caller to start sending attendee data it does not have yet.
 /// </summary>
-public sealed record RegisterForEventCommand(Guid EventId, IReadOnlyList<AttendeeDetails> Attendees)
-    : IRequest<IReadOnlyList<TicketDetailsDto>>;
+/// <param name="IdempotencyKey">The caller's own <c>Idempotency-Key</c> header value, if sent.
+/// Optional - absent or blank, this command behaves exactly as it did before ADR-0313, and a
+/// resubmission genuinely claims a second seat. See <c>IdempotencyBehavior</c>.</param>
+public sealed record RegisterForEventCommand(
+    Guid EventId, IReadOnlyList<AttendeeDetails> Attendees, string? IdempotencyKey = null)
+    : IRequest<IReadOnlyList<TicketDetailsDto>>, IIdempotentRequest;
