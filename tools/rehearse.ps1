@@ -176,15 +176,16 @@ Check "the one seat is taken" 201 (Req POST "/api/events/$soldOutId/tickets" $pa
 $full = Req POST "/api/events/$soldOutId/tickets" $participant2 @{}
 Check "the next participant is refused" 409 $full.Status (Detail $full)
 
-# --- 2. the same participant, one ticket too many -------------------------------
+# --- 2. the same person twice, and one ticket too many --------------------------
 
-# "The same participant registering twice" used to be refused outright. #78 replaced that rule
-# (Rule 5, ADR-0306): one person may hold up to ten tickets for an event - their own and their
-# friends' - so a second registration succeeds now, and the refusal this scenario can show is
-# the eleventh. The room holds twenty so that it is the cap refusing, not capacity. The ten go
-# in one request: EventRegistration's rate limit (ADR-0312) is ten requests a minute per
+# "The same participant registering twice" meant one account, one ticket, until #78 (Rule 5,
+# ADR-0306): an account may now hold up to ten tickets for an event - its own and its friends'.
+# What is refused twice is a person: since #185 the same attendee details cannot hold a second
+# seat at the same event. So this scenario shows both - the same guest again, then an eleventh
+# ticket. The room holds twenty so that it is those rules refusing, not capacity, and the ten
+# go in one request: EventRegistration's rate limit (ADR-0312) is ten requests a minute per
 # caller, and ten separate ones would spend this participant's whole minute here.
-Section "2. The same participant, one ticket past the personal cap"
+Section "2. The same person twice, and one ticket past the personal cap"
 
 $twice = Req POST "/api/events" $organizer (EventBody $eventDay "Ten and no more" 20 16 18)
 $twiceId = ($twice.Body | ConvertFrom-Json).id
@@ -192,6 +193,10 @@ Publish $twiceId
 
 $ten = @{ attendees = @(1..10 | ForEach-Object { @{ firstName = "Guest$_"; surname = "Rehearsal" } }) }
 Check "ten tickets in one request succeed" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 $ten).Status "exactly the cap"
+$sameGuest = Req POST "/api/events/$twiceId/tickets" $participant1 @{ attendees = @(@{ firstName = "Guest1"; surname = "Rehearsal" }) }
+Check "the same guest a second time is refused" 409 $sameGuest.Status (Detail $sameGuest)
+Check "  ...with the duplicate-attendee code" "DUPLICATE_ATTENDEE" (ErrorCode $sameGuest) ""
+# An unnamed ticket is nobody in particular, so it can only ever meet the cap.
 $eleventh = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
 Check "the eleventh is refused" 409 $eleventh.Status (Detail $eleventh)
 Check "  ...with the personal-cap code" "PERSONAL_CAP_EXCEEDED" (ErrorCode $eleventh) ""
@@ -355,6 +360,52 @@ $nothing = (Req POST "/api/ai/events/$emptyId/feedback-summary" $organizer @{}).
 Check "an event with no comments never calls out" "NothingToProcess" $nothing.failureReason "no quota spent on an empty event"
 
 Check "a participant asks for the summary" 403 (Req POST "/api/ai/events/$reviewedId/feedback-summary" $participant1 @{}).Status "reading feedback is the organizer's"
+
+# --- 9. the approval gate -------------------------------------------------------
+
+Section "9. The approval gate refuses what it should"
+
+# A day of its own, for the same reason as section 8: a submission claims its room (ADR-0206),
+# and a clash with an hour the sections above already hold would fail as a venue conflict that
+# reads like a gate problem.
+$gateDay = $eventDay.AddDays(4)
+
+# Nothing reaches the public without an Admin saying so (ADR-0016), and there is no publish
+# endpoint at all - an event gets there only through approve. So "publishing an event that was
+# never approved" has two ways to be tried: act on a submission still waiting for its decision,
+# or skip the submission altogether.
+$waiting = Req POST "/api/events" $organizer (EventBody $gateDay "Waiting for approval" 10 10 12)
+$waitingId = ($waiting.Body | ConvertFrom-Json).id
+Req POST "/api/events/$waitingId/submit-for-approval" $organizer $null | Out-Null
+
+$notYet = Req POST "/api/events/$waitingId/tickets" $participant2 @{}
+Check "nobody registers before it is approved" 409 $notYet.Status (Detail $notYet)
+Check "  ...with the not-open code" "REGISTRATION_NOT_OPEN" (ErrorCode $notYet) ""
+
+$unsubmitted = Req POST "/api/events" $organizer (EventBody $gateDay "Never submitted" 10 13 15)
+$unsubmittedId = ($unsubmitted.Body | ConvertFrom-Json).id
+$skipped = Req POST "/api/events/$unsubmittedId/approve" $admin $null
+Check "an Admin cannot approve a draft nobody submitted" 409 $skipped.Status (Detail $skipped)
+
+# The organizer who submitted it is exactly who must not be able to approve it.
+Check "the organizer approves their own event" 403 (Req POST "/api/events/$waitingId/approve" $organizer $null).Status "approving is the Admin's"
+
+Check "an Admin approves it" 200 (Req POST "/api/events/$waitingId/approve" $admin $null).Status ""
+$reapproved = Req POST "/api/events/$waitingId/approve" $admin $null
+Check "and cannot approve it a second time" 409 $reapproved.Status (Detail $reapproved)
+
+# A rejection has to say why - the reason is what the organizer acts on, and it reaches them by
+# email (ADR-0017). An empty one is refused before any rule is consulted; the same call with a
+# reason is the control.
+$sentBack = Req POST "/api/events" $organizer (EventBody $gateDay "Sent back" 10 16 18)
+$sentBackId = ($sentBack.Body | ConvertFrom-Json).id
+Req POST "/api/events/$sentBackId/submit-for-approval" $organizer $null | Out-Null
+
+$noReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "" }
+Check "a rejection with no reason is refused" 400 $noReason.Status "validation, before any rule"
+$withReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "The room is too small for this." }
+Check "the same rejection with a reason goes through" 200 $withReason.Status ""
+Check "  ...and the event is a draft again" "Draft" (($withReason.Body | ConvertFrom-Json).status) ""
 
 # --- back to seed state ---------------------------------------------------------
 

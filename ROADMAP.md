@@ -210,11 +210,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Assist summary card on the organizer feedback screen
 - [x] Component tests once the screens settle
 - [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
-- [ ] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
+- [x] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
       them is a way the demo can go wrong in front of people: publishing an event that was
       never approved, an organizer calling the admin-only approve endpoint, approving an
       event that is not pending, and a rejection with no reason. `tools/rehearse.ps1` and
-      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves
+      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves. Done as
+      scenario 9 of the script
 - [ ] **The seeder shows the gate.** A fresh clone seeds 4 categories, 2 venues and 5 users
       and no events, so nothing on screen says an approval step exists. Seed one event
       waiting for approval so the admin queue is not empty on a first run, and keep the
@@ -296,7 +297,7 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 | --- | --- | --- | --- |
 | US-01 | Organizer creates an event | `POST /api/events`, saved as `Draft`; required fields refused with `400` | **done** |
 | US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | **done**, answering from the real provider |
-| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; a full event refuses with `409`, and so does an eleventh ticket for the same person - since #78 one person may hold up to ten (Rule 5, ADR-0306) | **done** |
+| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; a full event refuses with `409`, and so do the same attendee a second time (`DUPLICATE_ATTENDEE`, #185) and an eleventh ticket for one account (Rule 5, ADR-0306 - since #78 an account may hold up to ten) | **done** |
 | US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
 | US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | **done** |
 | US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | **done** |
@@ -316,8 +317,8 @@ state.
 3. Submits the event for approval, which is where it claims its room (ADR-0206).
 4. An Admin approves it, and only now is it public (ADR-0016).
 5. Several participants register and receive QR tickets.
-6. The capacity limit and the personal cap - an eleventh ticket for one person - are both shown
-   being refused.
+6. The capacity limit, the same attendee a second time and an eleventh ticket for one account
+   are all shown being refused.
 7. Staff checks a participant in by QR.
 8. The organizer's dashboard count moves live over SignalR.
 9. The same QR is scanned again and the system refuses it.
@@ -329,8 +330,8 @@ state.
 The brief is explicit that a happy path is not enough. Rehearse these too:
 
 1. Capacity full, and the next registration refused.
-2. The same participant past the personal cap. Since #78 a second registration succeeds on
-   purpose (Rule 5, ADR-0306); the eleventh is what is refused.
+2. The same person registering twice - refused per attendee since #185 (`DUPLICATE_ATTENDEE`).
+   An account may hold ten tickets (Rule 5, ADR-0306), and an eleventh is refused too.
 3. The same QR scanned twice.
 4. A participant reaching an organizer-only screen.
 5. The assist provider not answering - and the form still working.
@@ -349,7 +350,7 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | Login and role-based authorization | **done** - login shipped in #12 (Intern 1) |
 | Event create and publish flow | **done** |
 | Ticket and QR generation | **done** |
-| Capacity and duplicate ticket checks | **done** - capacity is Rule 4; since #78 the duplicate check is Rule 5's ten-per-person cap (ADR-0306) |
+| Capacity and duplicate ticket checks | **done** - capacity is Rule 4; a duplicate is the same attendee twice at one event (`DUPLICATE_ATTENDEE`, #185), and one account holds at most ten (Rule 5, ADR-0306) |
 | QR check-in and the duplicate check-in block | **done** |
 | SignalR live dashboard | **done** |
 | Feedback and rating | **done** |
