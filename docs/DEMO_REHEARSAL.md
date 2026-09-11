@@ -47,10 +47,18 @@ actually held, and it is read inside a transaction that holds a row lock on the 
 two people clicking at the same instant cannot both get the last seat. That was raced
 against the real database, not just unit tested (ADR-0300, `docs/TESTING.md`).
 
-### 2. The same participant twice
+### 2. The same participant, one ticket too many
 
-**409 "You already have a ticket for this event."** Behind it is a partial unique index that
-only counts active tickets, which is what lets somebody cancel and register again later.
+The brief says "duplicate registration". Since #78 (Rule 5, ADR-0306) a participant may hold up
+to ten tickets for one event - their own and their friends' - so registering a second time
+succeeds on purpose, and what this scenario shows is the eleventh:
+
+**409 "You already hold 10 ticket(s) for this event; registering 1 more would pass the
+10-ticket limit."**, code `PERSONAL_CAP_EXCEEDED`.
+
+The ten go in one request, on an event for twenty, so it is the cap refusing and not capacity.
+The cap counts only seats still held, under the same row lock as Rule 4 - a unique index cannot
+say "at most ten", which is why the old partial index was replaced rather than relaxed.
 
 ### 3. Two events want the same room
 
