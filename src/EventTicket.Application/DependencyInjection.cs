@@ -35,6 +35,12 @@ public static class DependencyInjection
         services.AddScoped<IAuditTrail>(provider => provider.GetRequiredService<AuditTrail>());
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditLoggingBehavior<,>));
 
+        // Registered innermost of the two logging behaviors, closest to the handler - it
+        // pattern-matches on the request type (Checkout/RegisterForEvent/AddToCart/
+        // JoinWaitlist) so it costs nothing for every other request, and observes the
+        // handler's own outcome directly rather than anything the behaviors above it decide.
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(PurchaseAttemptLoggingBehavior<,>));
+
         // FluentValidation localises its built-in messages to the culture of the machine it
         // runs on. Left alone, an identical request answers in English from one developer and
         // in Turkish from another, and no client can rely on what comes back. Pinning the
