@@ -57,7 +57,7 @@ public sealed class CheckoutController : ApiControllerBase
 
     /// <summary>The order: one line per event, one <see cref="AttendeeDetailsRequest"/> per
     /// ticket that line buys. <see cref="CaptchaToken"/> is never populated by this app's own
-    /// frontend today - nothing yet asks for one (ADR-0510) - carried on the wire only so a
+    /// frontend today - nothing yet asks for one (ADR-0311) - carried on the wire only so a
     /// future challenge has somewhere to arrive without a contract change.</summary>
     public sealed record CheckoutRequest(
         IReadOnlyList<CheckoutLineRequest> Lines, string? CaptchaToken = null);

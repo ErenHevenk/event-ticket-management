@@ -27,7 +27,7 @@ public static class TicketErrorCodes
     public const string EventNotFree = "EVENT_NOT_FREE";
 
     /// <summary>
-    /// The seam <c>ICaptchaVerifier</c> exists for (ADR-0510) - unreachable today, since the
+    /// The seam <c>ICaptchaVerifier</c> exists for (ADR-0311) - unreachable today, since the
     /// only registered verifier always answers true. Kept next to the other checkout-adjacent
     /// codes rather than in its own file for one constant with one caller.
     /// </summary>

@@ -3734,7 +3734,7 @@ as a card it would be an empty box with stars on it.
   `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
   open.
 
-## ADR-0510 - A CAPTCHA seam, not a CAPTCHA
+## ADR-0311 - A CAPTCHA seam, not a CAPTCHA
 
 **Status:** accepted
 
@@ -3768,10 +3768,19 @@ tag anywhere in the codebase today. Adding one to satisfy a "be ready" requireme
 provider nobody has chosen and a key nobody has, would be exactly the unnecessary dependency
 the request asked not to add. What is genuinely useful today is that the *decision point*
 exists and is provably inert: `NoopCaptchaVerifier.VerifyAsync` always returns `true`, so
-wiring in a real provider later is a config change (`Captcha:Enabled`, a secret from
-user-secrets or the environment - never appsettings.json, the same split `AiOptions` already
-holds to) and one new class, not a change to `CheckoutCommandHandler` or anything upstream of
-it.
+`CheckoutCommandHandler` and everything upstream of it never change when a real provider
+lands.
+
+`CaptchaOptions` is bound from configuration today (`Captcha:Enabled`, `Captcha:SecretKey`)
+but nothing reads it yet - `AddCaptchaVerification` registers `NoopCaptchaVerifier`
+unconditionally. That is deliberate, not an oversight: there is no second implementation for
+it to switch to, and a branch with only one real arm is a branch nobody can test the other
+side of. Wiring in a real provider is therefore two things, not one - the new class, and
+`AddCaptchaVerification` actually consulting `IsConfigured` to choose between it and the
+no-op, the same switch `AddAiIntegration` already makes for `AiOptions`. Until then the
+config key stays out of `appsettings.json` (nothing reads it, and a setting nobody reads that
+says "enabled" is worse than no setting) - only `user-secrets` or the environment, once a
+provider exists to configure.
 
 ### Why wired into the handler rather than left unreferenced
 

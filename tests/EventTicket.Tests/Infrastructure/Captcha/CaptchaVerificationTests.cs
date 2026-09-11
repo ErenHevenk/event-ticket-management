@@ -8,7 +8,7 @@ using Xunit;
 namespace EventTicket.Tests.Infrastructure.Captcha;
 
 /// <summary>
-/// ADR-0510: a seam for a real provider, not a live check today. What has to hold is that
+/// ADR-0311: a seam for a real provider, not a live check today. What has to hold is that
 /// the application resolves and runs the same way with no provider configured - which is
 /// every environment today - as it would with one, and that the "on" logic (unreachable in
 /// production right now) is at least correct on its own terms.

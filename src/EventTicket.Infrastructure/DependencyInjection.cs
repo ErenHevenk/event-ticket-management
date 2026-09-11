@@ -112,7 +112,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers <see cref="ICaptchaVerifier"/> - a no-op today (ADR-0510), the same
+    /// Registers <see cref="ICaptchaVerifier"/> - a no-op today (ADR-0311), the same
     /// "always a real implementation of the off state" shape <see cref="AddAiIntegration"/>
     /// uses. No real provider exists to switch to yet, so unlike that method this has only
     /// one branch - it is here so a future provider has one place to add its own.

@@ -66,7 +66,7 @@ public class CheckoutCommandHandlerTests
     [Fact]
     public async Task A_captcha_token_present_or_absent_changes_nothing_today()
     {
-        // ADR-0510: no provider is configured, so NoopCaptchaVerifier - the only
+        // ADR-0311: no provider is configured, so NoopCaptchaVerifier - the only
         // ICaptchaVerifier registered anywhere today - answers true regardless of what
         // CaptchaToken carries. Proves the seam is genuinely a no-op rather than merely
         // unwired.
@@ -230,7 +230,7 @@ public class CheckoutCommandHandlerTests
             new AuditTrail(),
             Substitute.For<IEmailSender>(),
             appUrls,
-            // The real "off" implementation, not a test double - ADR-0510 - so these tests
+            // The real "off" implementation, not a test double - ADR-0311 - so these tests
             // exercise the same no-op every environment with no provider configured gets.
             new NoopCaptchaVerifier());
     }

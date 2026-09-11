@@ -5,7 +5,7 @@ namespace EventTicket.Application.Common.Interfaces;
 /// the same shape as <see cref="IAiService"/>: Application depends on this interface only,
 /// nothing about a provider's API, secret or widget lives here.
 ///
-/// No provider is configured today (ADR-0510), so the only implementation registered is a
+/// No provider is configured today (ADR-0311), so the only implementation registered is a
 /// verifier that always answers <c>true</c>. This exists as a seam a real provider can be
 /// wired into later under suspicious traffic, not as a live check.
 /// </summary>
