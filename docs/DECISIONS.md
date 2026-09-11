@@ -3733,3 +3733,60 @@ as a card it would be an empty box with stars on it.
   somebody's text on a public page, escaped by Angular's interpolation and bound nowhere near
   `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
   open.
+
+## ADR-0510 - A CAPTCHA seam, not a CAPTCHA
+
+**Status:** accepted
+
+Part of a purchase-flow hardening pass: the ask was a structure a real bot check could be
+wired into under suspicious traffic, without adding a dependency the project does not need
+today and without a real provider's key ever living in source control.
+
+### The decision
+
+**`ICaptchaVerifier`, one registered implementation, and that implementation always answers
+`true`.** The same shape `IAiService`/`AiOptions`/`DisabledAiService` already use for the
+assist feature: Application depends on the interface only, Infrastructure decides what
+actually answers it, and the "off" state is a real, registered class rather than a missing
+one - so the application builds, runs and is demonstrated identically to how it would with a
+provider configured, because as far as any handler can tell, there is one, and it always
+lets the request through.
+
+`CheckoutCommandHandler` calls it, right after the caller is known and before anything else
+about the order is even read. Checkout, not registration, cart or the waitlist: it is the one
+door this pass's own investigation could not already show is safe against everything else
+being hardened here, and CAPTCHA is a different kind of defense than the rest of that work -
+aimed at traffic that looks automated rather than at a request that is malformed, racing, or
+lying about a price. `CaptchaToken` travels on `CheckoutCommand` and `CheckoutRequest` as an
+optional field nothing populates yet.
+
+### Why a seam and not an integration
+
+Every real CAPTCHA provider is a third-party script on the frontend and a verify call on the
+backend, and this project has no established pattern for the former - no external script
+tag anywhere in the codebase today. Adding one to satisfy a "be ready" requirement, for a
+provider nobody has chosen and a key nobody has, would be exactly the unnecessary dependency
+the request asked not to add. What is genuinely useful today is that the *decision point*
+exists and is provably inert: `NoopCaptchaVerifier.VerifyAsync` always returns `true`, so
+wiring in a real provider later is a config change (`Captcha:Enabled`, a secret from
+user-secrets or the environment - never appsettings.json, the same split `AiOptions` already
+holds to) and one new class, not a change to `CheckoutCommandHandler` or anything upstream of
+it.
+
+### Why wired into the handler rather than left unreferenced
+
+An interface with no call site does not prove the seam is in the right place - it proves an
+interface compiles. Calling it from `CheckoutCommandHandler`, even though the only registered
+implementation always agrees, is what makes "the seam sits where a real check would actually
+run" a checked fact rather than an assumption, and mutation-testing it (see the PR) is what
+proves flipping the no-op's answer genuinely blocks checkout rather than being dead code
+nobody would notice going wrong.
+
+### What this does not decide
+
+- **Which provider, if any.** reCAPTCHA, hCaptcha, Turnstile, or none - not decided here, and
+  not blocked by anything here either.
+- **What counts as suspicious traffic.** Rate-limit rejections, a burst of refusals from one
+  account, anything else - a separate decision for whoever eventually configures a real
+  provider and decides when to ask for a token.
+- **A frontend challenge widget.** Nothing renders one; `CaptchaToken` has no producer today.

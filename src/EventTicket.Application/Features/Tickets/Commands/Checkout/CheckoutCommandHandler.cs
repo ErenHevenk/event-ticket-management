@@ -48,13 +48,23 @@ public sealed class CheckoutCommandHandler(
     ITicketNumberGenerator ticketNumberGenerator,
     IAuditTrail auditTrail,
     IEmailSender emailSender,
-    IAppUrlProvider appUrls)
+    IAppUrlProvider appUrls,
+    ICaptchaVerifier captchaVerifier)
     : IRequestHandler<CheckoutCommand, IReadOnlyList<TicketDetailsDto>>
 {
     public async Task<IReadOnlyList<TicketDetailsDto>> Handle(
         CheckoutCommand request, CancellationToken cancellationToken)
     {
         var userId = currentUser.RequireUserId();
+
+        // ADR-0510: a seam for a real provider under suspicious traffic, not a live check
+        // today - the only registered ICaptchaVerifier always answers true, so this line
+        // provably does not change today's behaviour for any caller.
+        if (!await captchaVerifier.VerifyAsync(request.CaptchaToken, cancellationToken))
+        {
+            throw new ConflictException(
+                "Verification failed. Please try again.", TicketErrorCodes.CaptchaVerificationFailed);
+        }
 
         // #76's gate, the same one registration checks - a fact about the caller, not about
         // any one line, so it costs nothing to refuse before a lock is even taken.

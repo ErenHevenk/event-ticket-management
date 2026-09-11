@@ -1,6 +1,7 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Infrastructure.Ai;
 using EventTicket.Infrastructure.Auth;
+using EventTicket.Infrastructure.Captcha;
 using EventTicket.Infrastructure.Email;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.RealTime;
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         services.AddAiIntegration(configuration);
+        services.AddCaptchaVerification(configuration);
 
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName));
@@ -105,6 +107,24 @@ public static class DependencyInjection
                 resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(
                     Math.Max(30, options.AttemptTimeoutSeconds * 2));
             });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers <see cref="ICaptchaVerifier"/> - a no-op today (ADR-0510), the same
+    /// "always a real implementation of the off state" shape <see cref="AddAiIntegration"/>
+    /// uses. No real provider exists to switch to yet, so unlike that method this has only
+    /// one branch - it is here so a future provider has one place to add its own.
+    /// </summary>
+    private static IServiceCollection AddCaptchaVerification(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<CaptchaOptions>()
+            .Bind(configuration.GetSection(CaptchaOptions.SectionName));
+
+        services.AddSingleton<ICaptchaVerifier, NoopCaptchaVerifier>();
 
         return services;
     }

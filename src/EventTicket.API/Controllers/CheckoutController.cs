@@ -44,7 +44,8 @@ public sealed class CheckoutController : ApiControllerBase
                     .ToList()))
             .ToList();
 
-        var tickets = await Sender.Send(new CheckoutCommand(lines), cancellationToken);
+        var tickets = await Sender.Send(
+            new CheckoutCommand(lines, request.CaptchaToken), cancellationToken);
 
         // A plain URI rather than CreatedAtAction: this endpoint lives on a different
         // controller than GetById, and the location it points to - one ticket out of a
@@ -55,8 +56,11 @@ public sealed class CheckoutController : ApiControllerBase
     }
 
     /// <summary>The order: one line per event, one <see cref="AttendeeDetailsRequest"/> per
-    /// ticket that line buys.</summary>
-    public sealed record CheckoutRequest(IReadOnlyList<CheckoutLineRequest> Lines);
+    /// ticket that line buys. <see cref="CaptchaToken"/> is never populated by this app's own
+    /// frontend today - nothing yet asks for one (ADR-0510) - carried on the wire only so a
+    /// future challenge has somewhere to arrive without a contract change.</summary>
+    public sealed record CheckoutRequest(
+        IReadOnlyList<CheckoutLineRequest> Lines, string? CaptchaToken = null);
 
     /// <summary>One event's worth of the order.</summary>
     public sealed record CheckoutLineRequest(
