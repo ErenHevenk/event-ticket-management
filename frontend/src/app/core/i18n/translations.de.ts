@@ -69,6 +69,8 @@ const de: Dictionary = {
     'signIn.switchLink': 'Registrieren',
     'signIn.errorInvalidCredentials': 'Falsche E-Mail-Adresse oder falsches Passwort.',
     'signIn.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'signIn.errorRateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
 
     'signUp.title': 'Registrieren',
     'signUp.fullName': 'Vollständiger Name',
@@ -86,6 +88,8 @@ const de: Dictionary = {
     'signUp.switchLink': 'Anmelden',
     'signUp.errorDuplicate': 'Für diese E-Mail-Adresse besteht bereits ein Konto.',
     'signUp.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'signUp.errorRateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
 
     'accessDenied.title': 'Zugriff verweigert',
     'accessDenied.message': 'Sie haben keine Berechtigung, diese Seite anzuzeigen.',
@@ -190,6 +194,8 @@ const de: Dictionary = {
     'cart.addFailed': 'Das konnte nicht in den Warenkorb gelegt werden.',
     'cart.error.registrationClosed':
       'Für diese Veranstaltung ist die Anmeldung nicht mehr offen.',
+    'cart.error.rateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
     'cart.error.lineQuantity':
       'Eine Warenkorbzeile fasst höchstens {max} Tickets, und diese enthält bereits {held}.',
     'cart.decreaseToAdd': 'Ein Ticket weniger hinzufügen',
@@ -825,6 +831,8 @@ const de: Dictionary = {
     'checkout.done.paid': 'Bezahlt',
     'checkout.done.myTickets': 'Zu meinen Tickets',
     'checkout.error.generic': 'Ihre Bestellung konnte nicht abgeschlossen werden. Versuchen Sie es gleich noch einmal.',
+    'checkout.error.rateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
     'checkout.error.signIn': 'Melden Sie sich erneut an, um die Bestellung abzuschließen.',
     'checkout.error.unconfirmed': 'Wir konnten nicht bestätigen, ob Ihre Bestellung durchgegangen ist. Sehen Sie in Meine Tickets nach, bevor Sie es erneut versuchen.',
     'checkout.error.checkMyTickets': 'Meine Tickets ansehen',

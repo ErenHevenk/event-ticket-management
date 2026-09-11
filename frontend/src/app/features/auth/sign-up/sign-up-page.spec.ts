@@ -127,4 +127,18 @@ describe('SignUpPage', () => {
 
     expect(errorText()).toContain('An account with this email already exists.');
   });
+
+  /** ADR-0312's AuthRegister policy - the two endpoints most likely to actually trip it. */
+  it('shows a rate-limited message on a 429, not the generic failure', async () => {
+    fixture.detectChanges();
+    fill('Pat Participant', 'pat@eventticket.local', 'Str0ngPass!', 'Str0ngPass!');
+    submitButton().click();
+    fixture.detectChanges();
+
+    http.expectOne(REGISTER_URL).flush('Too Many Requests', { status: 429, statusText: 'Too Many Requests' });
+    await fixture.whenStable();
+
+    expect(errorText()).toContain('Too many attempts. Please wait a few minutes and try again.');
+    expect(errorText()).not.toContain('Something went wrong');
+  });
 });
