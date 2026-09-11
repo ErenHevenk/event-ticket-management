@@ -248,9 +248,8 @@ now included; `Past` is everything that has. Left out, both sides are listed.
 
 Status is a different question and the two simply AND, which is the point of keeping them
 apart: `status=Completed&timeframe=Upcoming` is a real and non-empty query - a transition can
-lag, so an event can read `Completed` before its end date arrives - and
-`status=Cancelled&timeframe=Upcoming` is how you ask what has been called off that had not
-happened yet.
+lag, so an event can read `Completed` before its end date arrives. A cancelled event is not
+on this list at all, so `status=Cancelled` is refused rather than answered with an empty page.
 
 The boundary is half-open, the same convention as venue occupancy (ADR-0202): an event owns
 `[startDate, endDate)`, so at exactly `endDate` it is already past. That is why a talk may
@@ -311,10 +310,11 @@ mistake instead of reporting it.
 
 | Status | When |
 | --- | --- |
-| `400` | `status=Draft`, an inverted date range, or a page size over 100 |
+| `400` | `status=Draft`, `status=PendingApproval`, `status=Cancelled`, an inverted date range, or a page size over 100 |
 
-A cancelled event stays in the list and carries `"status": "Cancelled"`. "Is it still on?"
-is a question a participant needs answered rather than hidden.
+A cancelled event is gone from the catalogue. The row stays in the database - tickets, the
+audit trail, the room being free again all still need it - but it is not listed, and asking
+for `status=Cancelled` is refused the same way `status=Draft` is.
 
 ### `GET /api/events/cities`
 
@@ -326,9 +326,10 @@ in, and reading it needs an account - so the filter came out empty for anybody s
 This answers the question the filter actually asks and exposes strictly less: a city name that
 already appears on an event anybody can open.
 
-A **draft's** city is not in here, and neither is a submitted one's. Same rule 1 the list
-applies, and it matters more quietly here: a draft is absent from the list either way, but its
-province appearing in the filter would say somebody is running something there.
+A **draft's** city is not in here, and neither is a submitted one's, and neither is a
+cancelled one's. Same visibility rule the list applies, and it matters more quietly here: a
+draft is absent from the list either way, but its province appearing in the filter would say
+somebody is running something there.
 
 No query parameters: it answers the same thing for every caller, which is what lets it be read
 without an account.
@@ -352,8 +353,9 @@ is where the language is known - a bare sort puts Çanakkale and İstanbul after
 
 ### `GET /api/events/mine`
 
-The events the caller runs, **drafts included**, newest first - the organizer's grid.
-**Organizer or Admin.** An admin gets every event.
+The events the caller runs, **drafts and cancelled events included**, newest first - the
+organizer's grid. **Organizer or Admin.** An admin gets every event, called-off ones too.
+`status=Cancelled` filters this list; it is refused on the public catalogue instead.
 
 The organizer is taken from the token, so there is no id to pass and none to tamper with.
 
@@ -396,10 +398,12 @@ One event in full. **Anonymous**, with one exception.
 
 | Status | When |
 | --- | --- |
-| `404` | no such event, **or it is a draft and the caller is not its organizer or an admin** |
+| `404` | no such event, **or it is a draft / pending approval and the caller is not its organizer or an admin**, **or it is cancelled and the caller neither manages it nor holds a non-cancelled ticket** |
 
 A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
-that id exists.
+that id exists. A cancelled event is off the catalogue, but it is still answered to the
+organizer who called it off, an Admin, and a participant who still holds a seat. Everybody
+else, including an anonymous caller, gets the same `404` an unknown id gets.
 
 A caller with no token gets that same `404`, not the `401` a missing token usually produces.
 Either code on its own gives nothing away; the two differing would, because then a draft id
@@ -1026,9 +1030,14 @@ passed leaves nothing from either one saved.
         { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
       ]
     }
-  ]
+  ],
+  "captchaToken": null
 }
 ```
+
+`captchaToken` is a seam, not a live field (ADR-0311) - optional, and nothing this app's own
+frontend sends today populates it. The only `ICaptchaVerifier` registered anywhere answers
+every token, including a missing one, the same way: verified.
 
 One line per event, at most once each - a second line for an event already in the order is
 rejected with a `400`, not silently combined. Each line needs one `attendees` entry per ticket
@@ -1073,7 +1082,7 @@ line of the order.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | a line's event does not exist |
-| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make; also `CAPTCHA_VERIFICATION_FAILED`, unreachable today since the only registered verifier always agrees (ADR-0311) |
 
 **The first line that fails is the one the `409` names**, via the same `eventId` +
 `errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,
@@ -1169,7 +1178,9 @@ recomputed on every response, including `GET /api/waitlist/mine` below.
 
 ### `GET /api/waitlist/mine`
 
-Every waitlist the caller is on, newest join first.
+Every waitlist the caller is on, newest join first. An entry whose event has been cancelled
+is omitted - the event is off the product, so sitting in a queue for it is not a thing the
+caller can still act on.
 
 `200 OK`:
 
@@ -1217,8 +1228,9 @@ EVT-2026-482914,Robin Participant,participant2@eventticket.local,CheckedIn,2026-
 ### `GET /api/organizer-reports`
 
 Totals across every event the caller runs - **Organizer or Admin.** An admin gets a report
-across every event in the system, the same rule `GET /api/events/mine` already applies. No
-parameters; the organizer is taken from the token. See ADR-0304.
+across every event in the system, the same ownership rule `GET /api/events/mine` already
+applies. Cancelled events stay off this report: they are off the catalogue, and a zeroed
+totals row would be a tombstone rather than a figure. The organizer grid still lists them.
 
 `200 OK`:
 
@@ -1784,6 +1796,10 @@ the shape cannot drift between what you read and what you get back after changin
 **A cart line holds no seat** (ADR-0020 §4). Nothing here is reserved or counted against
 capacity. The seat is claimed at checkout, under the event row lock, and a line can therefore be
 sitting in a cart for an event that filled up an hour ago.
+
+**A cancelled event drops out of the cart.** The line is not kept with a `Cancelled` status
+for the participant to notice; totals omit it. The cart row may still exist until something
+clears it, but every read of the cart pretends it is not there.
 
 **The money is computed on the server, never sent by the client.** `unitPrice` is read from the
 event and `lineTotal` is that times the quantity; a cart that took a price from the browser would

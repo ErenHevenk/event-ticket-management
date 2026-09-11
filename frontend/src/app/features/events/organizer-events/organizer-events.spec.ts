@@ -95,6 +95,16 @@ describe('OrganizerEvents', () => {
     expect(linkLabels).toContain('Dashboard');
   });
 
+  it('offers Cancelled as a status filter', () => {
+    load('Published');
+
+    const labels = Array.from(
+      fixture.nativeElement.querySelectorAll('#mine-status option') as NodeListOf<HTMLOptionElement>,
+    ).map((option) => option.textContent?.trim());
+
+    expect(labels).toContain('Cancelled');
+  });
+
   it('offers to edit an event that is still open to it', () => {
     load('Published');
 

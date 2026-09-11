@@ -141,4 +141,16 @@ describe('SignInPage', () => {
 
     expect(errorText()).toContain('Something went wrong');
   });
+
+  /** ADR-0312's AuthLogin policy - the two endpoints most likely to actually trip it. */
+  it('shows a rate-limited message on a 429, not the generic failure', async () => {
+    fillAndSubmit('participant@eventticket.local', 'Str0ngPass!');
+    await fixture.whenStable();
+
+    http.expectOne(LOGIN_URL).flush('Too Many Requests', { status: 429, statusText: 'Too Many Requests' });
+    await fixture.whenStable();
+
+    expect(errorText()).toContain('Too many attempts. Please wait a few minutes and try again.');
+    expect(errorText()).not.toContain('Something went wrong');
+  });
 });

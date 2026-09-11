@@ -2,6 +2,7 @@ using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Events.Queries.GetEventById;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
+using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
@@ -78,6 +79,70 @@ public class EventQueryHandlerTests
             .Handle(new GetEventByIdQuery(DraftId), CancellationToken.None);
 
         Assert.Equal(EventStatus.Draft, result.Status);
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_is_not_found_by_a_participant_without_a_ticket()
+    {
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_is_answered_to_a_participant_who_holds_a_ticket()
+    {
+        await using var context = Arrange();
+        GiveSeat(context, CancelledId, EventWorld.ParticipantId, TicketStatus.Active);
+
+        var result = await ById(context, EventWorld.ParticipantId, UserRole.Participant)
+            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task A_cancelled_ticket_does_not_keep_the_event_visible()
+    {
+        await using var context = Arrange();
+        GiveSeat(context, CancelledId, EventWorld.ParticipantId, TicketStatus.Cancelled);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_is_answered_to_its_own_organizer()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.OrganizerId, UserRole.Organizer)
+            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_is_answered_to_an_admin()
+    {
+        await using var context = Arrange();
+
+        var result = await ById(context, EventWorld.AdminId, UserRole.Admin)
+            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task A_cancelled_event_is_not_found_by_an_anonymous_caller()
+    {
+        await using var context = Arrange();
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            Anonymously(context).Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
     }
 
     [Fact]
@@ -178,7 +243,7 @@ public class EventQueryHandlerTests
             .Handle(new GetPublicEventsQuery(), CancellationToken.None);
 
         Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Draft);
-        Assert.Equal(3, result.TotalCount);
+        Assert.Equal(2, result.TotalCount);
     }
 
     [Fact]
@@ -213,22 +278,24 @@ public class EventQueryHandlerTests
 
         Assert.Equal(allowed, listed);
 
-        // Named rather than left to the comparison, because these two are the point of it.
+        // Named rather than left to the comparison, because these three are the point of it.
         Assert.DoesNotContain(EventStatus.Draft, listed);
         Assert.DoesNotContain(EventStatus.PendingApproval, listed);
+        Assert.DoesNotContain(EventStatus.Cancelled, listed);
     }
 
     [Fact]
-    public async Task A_cancelled_event_stays_listed_and_says_so()
+    public async Task A_cancelled_event_is_not_listed()
     {
-        // "Is it still on?" is a question a participant needs answered, not hidden.
+        // A called-off event is off the board, not kept around with a Cancelled badge for
+        // a participant to notice.
         await using var context = Arrange();
 
         var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(), CancellationToken.None);
 
-        var cancelled = Assert.Single(result.Items, e => e.Id == CancelledId);
-        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+        Assert.DoesNotContain(result.Items, e => e.Id == CancelledId);
+        Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Cancelled);
     }
 
     [Fact]
@@ -294,7 +361,7 @@ public class EventQueryHandlerTests
         var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
             .Handle(new GetPublicEventsQuery(City: "istanbul"), CancellationToken.None);
 
-        Assert.Equal(3, result.TotalCount);
+        Assert.Equal(2, result.TotalCount);
     }
 
     [Fact]
@@ -345,10 +412,10 @@ public class EventQueryHandlerTests
         await using var context = Arrange();
 
         var result = await new GetPublicEventsQueryHandler(context, new FakeClock())
-            .Handle(new GetPublicEventsQuery(Page: 1, PageSize: 2), CancellationToken.None);
+            .Handle(new GetPublicEventsQuery(Page: 1, PageSize: 1), CancellationToken.None);
 
-        Assert.Equal(2, result.Items.Count);
-        Assert.Equal(3, result.TotalCount);
+        Assert.Single(result.Items);
+        Assert.Equal(2, result.TotalCount);
         Assert.True(result.HasNext);
     }
 
@@ -363,6 +430,7 @@ public class EventQueryHandlerTests
             .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
 
         Assert.Contains(result.Items, e => e.Id == DraftId);
+        Assert.Contains(result.Items, e => e.Id == CancelledId);
         Assert.DoesNotContain(result.Items, e => e.Id == OtherOrganizersId);
     }
 
@@ -386,6 +454,7 @@ public class EventQueryHandlerTests
             .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
 
         Assert.Equal(4, result.TotalCount);
+        Assert.Contains(result.Items, e => e.Status == EventStatus.Cancelled);
     }
 
     [Fact]
@@ -397,6 +466,17 @@ public class EventQueryHandlerTests
             .Handle(new GetOrganizerEventsQuery(Status: EventStatus.Draft), CancellationToken.None);
 
         Assert.Equal(DraftId, Assert.Single(result.Items).Id);
+    }
+
+    [Fact]
+    public async Task The_organizer_list_can_filter_to_cancelled_events()
+    {
+        await using var context = Arrange();
+
+        var result = await Mine(context, EventWorld.OrganizerId, UserRole.Organizer)
+            .Handle(new GetOrganizerEventsQuery(Status: EventStatus.Cancelled), CancellationToken.None);
+
+        Assert.Equal(CancelledId, Assert.Single(result.Items).Id);
     }
 
     // -----------------------------------------------------------------------------------
@@ -467,6 +547,22 @@ public class EventQueryHandlerTests
     private static GetOrganizerEventsQueryHandler Mine(
         ApplicationDbContext context, Guid userId, UserRole role) =>
         new(context, new FakeCurrentUser(userId, role));
+
+    private static void GiveSeat(
+        ApplicationDbContext context, Guid eventId, Guid userId, TicketStatus status)
+    {
+        context.Tickets.Add(new Ticket
+        {
+            EventId = eventId,
+            UserId = userId,
+            TicketNumber = "EVT-TEST-1",
+            QrToken = "qr-test-1",
+            Status = status,
+            CreatedDate = DateTimeOffset.UtcNow
+        });
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+    }
 
     /// <summary>
     /// Four events: a draft and two live ones from one organizer, and one from another.
@@ -705,22 +801,22 @@ public class EventQueryHandlerTests
     [Fact]
     public async Task The_timeframe_and_the_status_filter_narrow_together()
     {
-        // Two independent questions, so they AND. Asking for cancelled events that are still
+        // Two independent questions, so they AND. Asking for completed events that are still
         // to come is a reasonable thing to want, and neither filter may swallow the other.
         await using var context = EventWorld.Create();
         context.Seed(
-            EventWorld.NewEvent(title: "Cancelled and over", status: EventStatus.Cancelled, startHour: 8, endHour: 9),
-            EventWorld.NewEvent(title: "Cancelled and to come", status: EventStatus.Cancelled, startHour: 18, endHour: 20),
+            EventWorld.NewEvent(title: "Completed and over", status: EventStatus.Completed, startHour: 8, endHour: 9),
+            EventWorld.NewEvent(title: "Completed and to come", status: EventStatus.Completed, startHour: 18, endHour: 20),
             EventWorld.NewEvent(title: "Published and to come", status: EventStatus.Published, startHour: 15, endHour: 16));
 
         var result = await new GetPublicEventsQueryHandler(context, Noon()).Handle(
             new GetPublicEventsQuery(
-                Status: EventStatus.Cancelled,
+                Status: EventStatus.Completed,
                 Timeframe: EventTimeframe.Upcoming,
                 PageSize: 100),
             CancellationToken.None);
 
-        Assert.Equal(["Cancelled and to come"], result.Items.Select(e => e.Title));
+        Assert.Equal(["Completed and to come"], result.Items.Select(e => e.Title));
     }
 
     [Fact]
@@ -809,5 +905,19 @@ public class EventQueryHandlerTests
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error =>
             error.PropertyName == nameof(GetPublicEventsQuery.Timeframe));
+    }
+
+    [Theory]
+    [InlineData(EventStatus.Draft)]
+    [InlineData(EventStatus.PendingApproval)]
+    [InlineData(EventStatus.Cancelled)]
+    public void A_status_the_catalogue_hides_is_refused_as_a_filter(EventStatus status)
+    {
+        var result = new GetPublicEventsQueryValidator()
+            .Validate(new GetPublicEventsQuery(Status: status));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error =>
+            error.PropertyName == nameof(GetPublicEventsQuery.Status));
     }
 }

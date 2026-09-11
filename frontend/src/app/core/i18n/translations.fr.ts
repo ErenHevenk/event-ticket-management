@@ -69,6 +69,7 @@ const fr: Dictionary = {
     'signIn.switchLink': "S'inscrire",
     'signIn.errorInvalidCredentials': 'E-mail ou mot de passe incorrect.',
     'signIn.errorGeneric': "Une erreur s'est produite. Veuillez réessayer sous peu.",
+    'signIn.errorRateLimited': 'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
 
     'signUp.title': "S'inscrire",
     'signUp.fullName': 'Nom complet',
@@ -86,6 +87,7 @@ const fr: Dictionary = {
     'signUp.switchLink': 'Se connecter',
     'signUp.errorDuplicate': 'Un compte existe déjà avec cet e-mail.',
     'signUp.errorGeneric': "Une erreur s'est produite. Veuillez réessayer sous peu.",
+    'signUp.errorRateLimited': 'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
 
     'accessDenied.title': 'Accès refusé',
     'accessDenied.message': "Vous n'avez pas la permission de voir cette page.",
@@ -188,6 +190,7 @@ const fr: Dictionary = {
     'cart.goToCart': 'Aller au panier',
     'cart.addFailed': 'Impossible de l\'ajouter à votre panier.',
     'cart.error.registrationClosed': 'Les inscriptions à cet événement ne sont plus ouvertes.',
+    'cart.error.rateLimited': 'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
     'cart.error.lineQuantity':
       'Une ligne du panier contient au maximum {max} billets, et celle-ci en contient déjà {held}.',
     'cart.decreaseToAdd': 'Un billet de moins à ajouter',
@@ -824,6 +827,7 @@ const fr: Dictionary = {
     'checkout.done.paid': 'Payé',
     'checkout.done.myTickets': 'Aller à mes billets',
     'checkout.error.generic': 'Votre commande n\'a pas pu être finalisée. Réessayez dans un instant.',
+    'checkout.error.rateLimited': 'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
     'checkout.error.signIn': 'Reconnectez-vous pour finaliser votre commande.',
     'checkout.error.unconfirmed': 'Nous n\'avons pas pu confirmer si votre commande est passée. Consultez Mes billets avant de réessayer.',
     'checkout.error.checkMyTickets': 'Consulter mes billets',

@@ -68,6 +68,7 @@ const en: Dictionary = {
     'signIn.switchLink': 'Sign up',
     'signIn.errorInvalidCredentials': 'Incorrect email or password.',
     'signIn.errorGeneric': 'Something went wrong. Please try again shortly.',
+    'signIn.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
 
     'signUp.title': 'Sign up',
     'signUp.fullName': 'Full name',
@@ -85,6 +86,7 @@ const en: Dictionary = {
     'signUp.switchLink': 'Sign in',
     'signUp.errorDuplicate': 'An account with this email already exists.',
     'signUp.errorGeneric': 'Something went wrong. Please try again shortly.',
+    'signUp.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
 
     'accessDenied.title': 'Access denied',
     'accessDenied.message': "You don't have permission to view this page.",
@@ -187,6 +189,7 @@ const en: Dictionary = {
     'cart.goToCart': 'Go to cart',
     'cart.addFailed': 'That could not be added to your cart.',
     'cart.error.registrationClosed': 'This event is no longer open for registration.',
+    'cart.error.rateLimited': 'Too many attempts. Please wait a few minutes and try again.',
     'cart.error.lineQuantity':
       'A cart line holds at most {max} tickets, and this one already holds {held}.',
     'cart.decreaseToAdd': 'One fewer ticket to add',
@@ -794,6 +797,7 @@ const en: Dictionary = {
     'checkout.done.paid': 'Paid',
     'checkout.done.myTickets': 'Go to My tickets',
     'checkout.error.generic': 'Your order could not be completed. Try again in a moment.',
+    'checkout.error.rateLimited': 'Too many attempts. Please wait a few minutes and try again.',
     'checkout.error.signIn': 'Sign in again to complete your order.',
     'checkout.error.unconfirmed': 'We could not confirm whether your order went through. Check My tickets before trying again.',
     'checkout.error.checkMyTickets': 'Check My tickets',

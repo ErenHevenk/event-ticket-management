@@ -3,6 +3,7 @@ using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Events.Common;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -34,14 +35,37 @@ public sealed class GetEventByIdQueryHandler(
         // caller who may not manage the event leaves by one door.
         if (!EventRules.IsVisibleToParticipants(@event.Status))
         {
-            if (currentUser.UserId is not { } userId
-                || currentUser.Role is not { } role
-                || !EventRules.CanBeManagedBy(@event.OrganizerId, userId, role))
+            // Draft and pending-approval stay private working copy: organizer and Admin only.
+            // A cancelled event is off the catalogue, but it still happened — the organizer
+            // who called it off, an Admin, and a participant who still holds a seat must be
+            // able to open it. Everybody else, including an anonymous caller, gets the same
+            // 404 an unknown id gets.
+            if (currentUser.UserId is not { } userId || currentUser.Role is not { } role)
             {
                 throw new NotFoundException(nameof(Event), request.Id);
             }
+
+            if (EventRules.CanBeManagedBy(@event.OrganizerId, userId, role))
+            {
+                return @event;
+            }
+
+            if (@event.Status is EventStatus.Cancelled
+                && await HoldsASeatAsync(request.Id, userId, cancellationToken))
+            {
+                return @event;
+            }
+
+            throw new NotFoundException(nameof(Event), request.Id);
         }
 
         return @event;
     }
+
+    private Task<bool> HoldsASeatAsync(Guid eventId, Guid userId, CancellationToken cancellationToken) =>
+        context.Tickets.AsNoTracking().AnyAsync(
+            ticket => ticket.EventId == eventId
+                && ticket.UserId == userId
+                && ticket.Status != TicketStatus.Cancelled,
+            cancellationToken);
 }

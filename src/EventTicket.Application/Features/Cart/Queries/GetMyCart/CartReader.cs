@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Cart.Dtos;
+using EventTicket.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Cart.Queries.GetMyCart;
@@ -30,7 +31,9 @@ internal static class CartReader
     {
         var lines = await context.CartItems
             .AsNoTracking()
-            .Where(item => item.UserId == userId)
+            // A cancelled event is off the product. The cart row may still exist; this read
+            // pretends it does not, so the participant is not shown a Cancelled badge.
+            .Where(item => item.UserId == userId && item.Event!.Status != EventStatus.Cancelled)
             .OrderByDescending(item => item.UpdatedDate)
             .Select(item => new CartLineDto(
                 item.EventId,

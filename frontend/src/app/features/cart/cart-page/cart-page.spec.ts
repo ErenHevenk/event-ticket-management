@@ -213,7 +213,7 @@ describe('CartPage', () => {
   it('marks a line whose event is no longer on sale, and leaves a published one alone', async () => {
     await load(
       cart([
-        line({ eventStatus: 'Cancelled' }),
+        line({ eventStatus: 'RegistrationClosed' }),
         line({ eventId: SECOND_EVENT, eventTitle: 'Winter Stand-up', eventStatus: 'Published' }),
       ]),
     );

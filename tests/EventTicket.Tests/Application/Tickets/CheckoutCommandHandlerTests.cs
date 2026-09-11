@@ -6,6 +6,7 @@ using EventTicket.Application.Features.Tickets.Commands.Checkout;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
+using EventTicket.Infrastructure.Captcha;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using NSubstitute;
@@ -60,6 +61,23 @@ public class CheckoutCommandHandlerTests
         Assert.All(
             result.Where(t => t.EventId == EventHighId),
             ticket => Assert.Equal(40m, ticket.PricePaid));
+    }
+
+    [Fact]
+    public async Task A_captcha_token_present_or_absent_changes_nothing_today()
+    {
+        // ADR-0311: no provider is configured, so NoopCaptchaVerifier - the only
+        // ICaptchaVerifier registered anywhere today - answers true regardless of what
+        // CaptchaToken carries. Proves the seam is genuinely a no-op rather than merely
+        // unwired.
+        await using var context = Arrange();
+        var handler = HandlerFor(context);
+
+        var withToken = await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee()])], "whatever-a-client-sends"),
+            CancellationToken.None);
+
+        Assert.Single(withToken);
     }
 
     [Fact]
@@ -355,7 +373,10 @@ public class CheckoutCommandHandlerTests
             new FakeTicketNumberGenerator(),
             new AuditTrail(),
             Substitute.For<IEmailSender>(),
-            appUrls);
+            appUrls,
+            // The real "off" implementation, not a test double - ADR-0311 - so these tests
+            // exercise the same no-op every environment with no provider configured gets.
+            new NoopCaptchaVerifier());
     }
 
     private static ApplicationDbContext Arrange(

@@ -635,6 +635,14 @@ export class CheckoutPage {
   }
 
   private place(maskedCardNumber: string | null): void {
+    // The button is disabled while a request is open (`[disabled]="placing()"`), and this asks
+    // again anyway - the same two-layer guard `AddToCartButton.add()` already uses, so an
+    // impatient double press (or `onPaid`/`confirmFreeOrder` both somehow firing) cannot place
+    // the order twice through this method even if the template binding is ever bypassed.
+    if (this.placing()) {
+      return;
+    }
+
     this.placing.set(true);
     this.failure.set(null);
     this.waitlistJoined.set(false);
@@ -721,6 +729,10 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
 
   if (error.status === 401) {
     return { kind: 'order', message: i18n.t('checkout.error.signIn'), eventId: null, fullyBooked: false };
+  }
+
+  if (error.status === 429) {
+    return { kind: 'order', message: i18n.t('checkout.error.rateLimited'), eventId: null, fullyBooked: false };
   }
 
   return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId, fullyBooked: false };

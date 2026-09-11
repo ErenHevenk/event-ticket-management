@@ -2855,6 +2855,35 @@ ways cannot be up simultaneously on the same port, which is a feature: a request
 unexpected process is a confusing half hour. Loopback binding matches the reasoning already
 applied to PostgreSQL.
 
+## ADR-0402 - Which events the front-door cover showcase shows, and in what order
+
+**Status:** accepted
+
+Issue #197. The rotating cover at the top of `/` is `app-cover-showcase` in
+`frontend/src/app/features/home/cover-showcase`. It loads its own list rather than receiving
+one from the home page, so Emir's front-door layout (#196) and this carousel can land in
+either order.
+
+**The query.** `GET /api/events` with `status=Published`, `timeframe=Upcoming`, and
+`pageSize=8`. The API already orders by `StartDate` ascending, so the showcase shows the
+eight soonest published events that have not ended yet. No client-side filter over a larger
+page: if the public list cannot express "worth showing on the door", that is an API change,
+not a hundred rows trimmed in the browser.
+
+**The photograph.** The wide **cover** only (`coverImageUrl`), never the portrait poster
+(ADR-0212). An event whose cover URL is blank after trim is omitted from the slide list rather
+than painted as an empty frame.
+
+**Zero, one, and many.** Zero published upcoming events with a paintable cover: the component
+renders nothing — the seed database's normal state. One slide: no automatic rotation and no
+previous/next controls; the single cover is still a link. Two or more: advance every five
+seconds (the lead's number from #197), wrap at the end, pause on hover and focus, and honour
+`prefers-reduced-motion` with manual controls only.
+
+**Why soonest first rather than newest or random.** The door is a shop window for what is
+coming next, not a recency feed. An organizer whose event starts tomorrow should appear before
+one three months away when both fit the cap.
+
 ## ADR-0500 - A route points at a page component, never at a shared one
 
 **Status:** accepted
@@ -3767,3 +3796,69 @@ as a card it would be an empty box with stars on it.
   somebody's text on a public page, escaped by Angular's interpolation and bound nowhere near
   `[innerHTML]`; that is a rendering guarantee, not a policy one, and the policy question is
   open.
+
+## ADR-0311 - A CAPTCHA seam, not a CAPTCHA
+
+**Status:** accepted
+
+Part of a purchase-flow hardening pass: the ask was a structure a real bot check could be
+wired into under suspicious traffic, without adding a dependency the project does not need
+today and without a real provider's key ever living in source control.
+
+### The decision
+
+**`ICaptchaVerifier`, one registered implementation, and that implementation always answers
+`true`.** The same shape `IAiService`/`AiOptions`/`DisabledAiService` already use for the
+assist feature: Application depends on the interface only, Infrastructure decides what
+actually answers it, and the "off" state is a real, registered class rather than a missing
+one - so the application builds, runs and is demonstrated identically to how it would with a
+provider configured, because as far as any handler can tell, there is one, and it always
+lets the request through.
+
+`CheckoutCommandHandler` calls it, right after the caller is known and before anything else
+about the order is even read. Checkout, not registration, cart or the waitlist: it is the one
+door this pass's own investigation could not already show is safe against everything else
+being hardened here, and CAPTCHA is a different kind of defense than the rest of that work -
+aimed at traffic that looks automated rather than at a request that is malformed, racing, or
+lying about a price. `CaptchaToken` travels on `CheckoutCommand` and `CheckoutRequest` as an
+optional field nothing populates yet.
+
+### Why a seam and not an integration
+
+Every real CAPTCHA provider is a third-party script on the frontend and a verify call on the
+backend, and this project has no established pattern for the former - no external script
+tag anywhere in the codebase today. Adding one to satisfy a "be ready" requirement, for a
+provider nobody has chosen and a key nobody has, would be exactly the unnecessary dependency
+the request asked not to add. What is genuinely useful today is that the *decision point*
+exists and is provably inert: `NoopCaptchaVerifier.VerifyAsync` always returns `true`, so
+`CheckoutCommandHandler` and everything upstream of it never change when a real provider
+lands.
+
+`CaptchaOptions` is bound from configuration today (`Captcha:Enabled`, `Captcha:SecretKey`)
+but nothing reads it yet - `AddCaptchaVerification` registers `NoopCaptchaVerifier`
+unconditionally. That is deliberate, not an oversight: there is no second implementation for
+it to switch to, and a branch with only one real arm is a branch nobody can test the other
+side of. Wiring in a real provider is therefore two things, not one - the new class, and
+`AddCaptchaVerification` actually consulting `IsConfigured` to choose between it and the
+no-op, the same switch `AddAiIntegration` already makes for `AiOptions`. Until then the
+config key stays out of `appsettings.json` (nothing reads it, and a setting nobody reads that
+says "enabled" is worse than no setting) - only `user-secrets` or the environment, once a
+provider exists to configure.
+
+### Why wired into the handler rather than left unreferenced
+
+An interface with no call site does not prove the seam is in the right place - it proves an
+interface compiles. Calling it from `CheckoutCommandHandler`, even though the only registered
+implementation always agrees, is what makes "the seam sits where a real check would actually
+run" a checked fact rather than an assumption, and mutation-testing it (see the PR) is what
+proves flipping the no-op's answer genuinely blocks checkout rather than being dead code
+nobody would notice going wrong.
+
+### What this does not decide
+
+- **Which provider, if any.** reCAPTCHA, hCaptcha, Turnstile, or none - not decided here, and
+  not blocked by anything here either.
+- **What counts as suspicious traffic.** Rate-limit rejections, a burst of refusals from one
+  account, anything else - a separate decision for whoever eventually configures a real
+  provider and decides when to ask for a token.
+- **A frontend challenge widget.** Nothing renders one; `CaptchaToken` has no producer today.
