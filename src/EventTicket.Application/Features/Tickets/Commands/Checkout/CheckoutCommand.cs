@@ -39,5 +39,11 @@ public sealed record CheckoutLine(
 /// <param name="IdempotencyKey">The caller's own <c>Idempotency-Key</c> header value, if sent.
 /// Optional - absent or blank, this command behaves exactly as it did before ADR-0313, and a
 /// resubmission genuinely buys a second time. See <c>IdempotencyBehavior</c>.</param>
-public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines, string? IdempotencyKey = null)
+/// <param name="CaptchaToken">A solved CAPTCHA challenge, when the caller was asked for one -
+/// null on every request today, since nothing yet asks (ADR-0311, <c>NoopCaptchaVerifier</c> is
+/// the only <c>ICaptchaVerifier</c> registered). The field exists so wiring a real provider in
+/// later is a config change and one caller, not a new field threaded through every layer at
+/// that point.</param>
+public sealed record CheckoutCommand(
+    IReadOnlyList<CheckoutLine> Lines, string? IdempotencyKey = null, string? CaptchaToken = null)
     : IRequest<IReadOnlyList<TicketDetailsDto>>, IIdempotentRequest;

@@ -97,7 +97,9 @@ public sealed class GetOrganizerReportQueryHandler(
                 ? 0d
                 : Math.Round(100d * checkedIn / @event.Capacity, 1, MidpointRounding.AwayFromZero);
 
-            if (@event.Status != EventStatus.Draft)
+            // Off the catalogue, but tickets and money are still real - same exclusion Draft
+            // already had for occupancy: a called-off event must not drag the average down.
+            if (@event.Status is not (EventStatus.Draft or EventStatus.Cancelled))
             {
                 countedCapacity += @event.Capacity;
                 countedCheckedIn += checkedIn;

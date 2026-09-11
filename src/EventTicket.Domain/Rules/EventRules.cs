@@ -44,19 +44,21 @@ public static class EventRules
     public static bool FitsInVenue(int eventCapacity, int venueCapacity) => eventCapacity <= venueCapacity;
 
     /// <summary>
-    /// Rule 1: participants only ever see events an Admin has let through.
+    /// Rule 1, and the cancelled-event hide: participants only ever see events that are
+    /// actually on.
     ///
-    /// Two statuses are hidden, not one. A draft is its organizer's private working copy; a
+    /// Three statuses are hidden, not one. A draft is its organizer's private working copy; a
     /// submitted event is one an Admin has not decided about yet, and showing it would reach
-    /// the public without the approval ADR-0016 exists to require - registration being closed
-    /// is not the same thing as not being seen.
+    /// the public without the approval ADR-0016 exists to require; a cancelled event has been
+    /// called off, and leaving it in the catalogue with a badge is asking the reader to
+    /// notice a status rather than taking it off the board.
     ///
     /// Written as a negative, like HoldsTheVenue, so a new status is visible unless it is
     /// named here. GetPublicEventsQueryHandler repeats this in SQL because the predicate
     /// cannot be translated; the two are pinned together by a handler test.
     /// </summary>
     public static bool IsVisibleToParticipants(EventStatus status) =>
-        status is not (EventStatus.Draft or EventStatus.PendingApproval);
+        status is not (EventStatus.Draft or EventStatus.PendingApproval or EventStatus.Cancelled);
 
     /// <summary>Rule 8: registration is open only while published and inside the window.</summary>
     public static bool IsRegistrationOpen(Event @event, DateTimeOffset now) =>

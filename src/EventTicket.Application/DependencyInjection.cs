@@ -25,6 +25,13 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
+        // Registered outermost of the whole pipeline - a request a validator refuses (a
+        // tampered quantity, a party over the personal cap) never reaches ValidationBehavior's
+        // own next(), so this has to sit above it to see that attempt at all. Costs nothing for
+        // every request type it does not recognise; see the class's own doc comment for why
+        // outermost is also the right place once a replay under an idempotency key exists.
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(PurchaseAttemptLoggingBehavior<,>));
+
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         // Claims or replays an Idempotency-Key before anything else runs, for the requests

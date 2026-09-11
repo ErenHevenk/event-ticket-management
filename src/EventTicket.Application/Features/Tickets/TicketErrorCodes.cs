@@ -25,4 +25,11 @@ public static class TicketErrorCodes
     /// <c>Price &gt; 0</c> event has nothing here to fall back to until checkout exists.
     /// </summary>
     public const string EventNotFree = "EVENT_NOT_FREE";
+
+    /// <summary>
+    /// The seam <c>ICaptchaVerifier</c> exists for (ADR-0311) - unreachable today, since the
+    /// only registered verifier always answers true. Kept next to the other checkout-adjacent
+    /// codes rather than in its own file for one constant with one caller.
+    /// </summary>
+    public const string CaptchaVerificationFailed = "CAPTCHA_VERIFICATION_FAILED";
 }

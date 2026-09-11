@@ -31,8 +31,8 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 /**
  * The public event list: search, category filter, paging.
  *
- * It never filters drafts itself. The API excludes them in the query, which is what makes
- * rule 1 a guarantee rather than something a screen could forget.
+ * It never filters drafts or cancelled events itself. The API excludes them in the query,
+ * which is what makes the hide a guarantee rather than something a screen could forget.
  */
 @Component({
   selector: 'app-event-list',

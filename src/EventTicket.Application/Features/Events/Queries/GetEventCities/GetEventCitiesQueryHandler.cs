@@ -35,7 +35,9 @@ public sealed class GetEventCitiesQueryHandler(IApplicationDbContext context)
         // handler test walks every status and fails if these two ever disagree.
         var names = await context.Events
             .AsNoTracking()
-            .Where(e => e.Status != EventStatus.Draft && e.Status != EventStatus.PendingApproval)
+            .Where(e => e.Status != EventStatus.Draft
+                && e.Status != EventStatus.PendingApproval
+                && e.Status != EventStatus.Cancelled)
             .Select(e => e.Venue!.City)
             .Distinct()
             .ToListAsync(cancellationToken);

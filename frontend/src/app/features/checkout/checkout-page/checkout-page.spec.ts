@@ -493,6 +493,47 @@ describe('CheckoutPage', () => {
   });
 
   /**
+   * `place()`'s own synchronous `if (this.placing()) return;` - the same two-layer guard
+   * `AddToCartButton.add()` already has, applied here for the first time. `[disabled]="placing()"`
+   * is the first layer and would already stop a real click; this checks the method refuses a
+   * second call even so, the way the template binding being bypassed - or `onPaid` and
+   * `confirmFreeOrder` somehow both firing - would need it to.
+   */
+  it('does not place the order a second time while the first is still in flight', async () => {
+    await load(cart([line({ unitPrice: 0, lineTotal: 0 })]));
+    await reachPayment();
+
+    const confirmButton = root().querySelector<HTMLButtonElement>('.checkout__actions button')!;
+
+    // Both clicks fire before change detection has a chance to apply `[disabled]="placing()"`
+    // to the DOM - `[disabled]` alone cannot be what stops the second one here, which is the
+    // point: this is checking `place()`'s own synchronous guard, not the template binding a
+    // real double-click would also be stopped by.
+    confirmButton.click();
+    confirmButton.click();
+    await fixture.whenStable();
+
+    // Exactly one request - a second one here would mean the order was placed twice.
+    http.expectOne({ method: 'POST', url: CHECKOUT_URL });
+  });
+
+  it('shows a rate-limited message on a 429, not the generic failure', async () => {
+    await load(cart([line()]));
+    await reachPayment();
+    await payWith(APPROVED_CARD);
+
+    http
+      .expectOne({ method: 'POST', url: CHECKOUT_URL })
+      .flush('Too Many Requests', { status: 429, statusText: 'Too Many Requests' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const failure = root().querySelector('.checkout__failure')!;
+    expect(failure.textContent).toContain('Too many attempts. Please wait a few minutes and try again.');
+    expect(failure.textContent).not.toContain('Your order could not be completed');
+  });
+
+  /**
    * #110's third hard part, and the one this whole ordering exists for: a declined card must
    * not leave a ticket. It cannot, because a declined card never becomes a request - there is
    * no window between the two in which one has happened and the other has not.
