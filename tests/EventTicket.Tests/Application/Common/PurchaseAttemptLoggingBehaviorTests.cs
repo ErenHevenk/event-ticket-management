@@ -1,3 +1,4 @@
+using EventTicket.Application;
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Cart.Commands.AddToCart;
@@ -11,6 +12,7 @@ using EventTicket.Tests.TestSupport;
 using FluentValidation;
 using FluentValidation.Results;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -146,6 +148,41 @@ public class PurchaseAttemptLoggingBehaviorTests
         Assert.Single(logger.Entries);
         Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains(marker));
         Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("12345678901"));
+    }
+
+    /// <summary>
+    /// The earlier tests in this file call <see cref="PurchaseAttemptLoggingBehavior{TRequest,TResponse}.Handle"/>
+    /// directly, which proves the <c>catch</c> clause but nothing about where
+    /// <c>DependencyInjection.AddApplication</c> actually registers this behavior in the
+    /// pipeline - found in review: moving the registration back to its original position,
+    /// behind <c>ValidationBehavior</c>, left the whole suite green including those two, since
+    /// none of them build the pipeline the real way. This test resolves the registrations
+    /// <c>AddApplication</c> makes and checks the one fact that matters - this behavior comes
+    /// before <c>ValidationBehavior</c> in that list - because
+    /// <c>Microsoft.Extensions.DependencyInjection</c> returns <c>IEnumerable&lt;IPipelineBehavior&lt;,&gt;&gt;</c>
+    /// in registration order, and MediatR wraps them in that same order, first-registered
+    /// outermost.
+    /// </summary>
+    [Fact]
+    public void Is_registered_before_ValidationBehavior_so_it_sees_a_request_validation_would_refuse()
+    {
+        var services = new ServiceCollection();
+        services.AddApplication();
+
+        var pipelineBehaviors = services
+            .Where(descriptor => descriptor.ServiceType == typeof(IPipelineBehavior<,>))
+            .Select(descriptor => descriptor.ImplementationType)
+            .ToList();
+
+        var purchaseLoggingIndex = pipelineBehaviors.IndexOf(typeof(PurchaseAttemptLoggingBehavior<,>));
+        var validationIndex = pipelineBehaviors.IndexOf(typeof(ValidationBehavior<,>));
+
+        Assert.True(purchaseLoggingIndex >= 0, "PurchaseAttemptLoggingBehavior is not registered at all.");
+        Assert.True(validationIndex >= 0, "ValidationBehavior is not registered at all.");
+        Assert.True(
+            purchaseLoggingIndex < validationIndex,
+            "PurchaseAttemptLoggingBehavior must be registered before ValidationBehavior - " +
+            "otherwise a request validation refuses never reaches it at all.");
     }
 
     public sealed record PingRequest : IRequest<string>;
