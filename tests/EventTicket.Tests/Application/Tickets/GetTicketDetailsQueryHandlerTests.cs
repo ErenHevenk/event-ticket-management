@@ -28,6 +28,11 @@ public class GetTicketDetailsQueryHandlerTests
         Assert.Equal("Software", result.EventCategory);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.StartsWith("data:image/png;base64,", result.QrCodeImage);
+
+        // #198: the cover, not the poster - the fixture below gives the event two different
+        // URLs so a handler accidentally reading PosterImageUrl would fail here, not pass by
+        // coincidence.
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", result.EventCoverImageUrl);
     }
 
     [Fact]

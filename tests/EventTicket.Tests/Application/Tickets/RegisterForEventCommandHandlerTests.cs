@@ -38,6 +38,10 @@ public class RegisterForEventCommandHandlerTests
         Assert.Equal(EventId, result.EventId);
         Assert.Equal(TicketStatus.Active, result.Status);
         Assert.Equal("Software", result.EventCategory);
+        // #198, caught by Eren's review of #206: this DTO is built in three places and only
+        // one had a test pinning cover-not-poster. The fixture gives the event two different
+        // URLs specifically so this can't pass on the wrong one by coincidence.
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", result.EventCoverImageUrl);
         Assert.StartsWith("EVT-", result.TicketNumber);
         Assert.Equal("Pat Participant", result.AttendeeName);
         Assert.Null(result.AttendeeIdNumberMasked);

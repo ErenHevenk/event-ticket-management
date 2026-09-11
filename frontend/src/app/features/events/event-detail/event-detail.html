@@ -115,10 +115,9 @@
       }
     </article>
 
-    <!-- The comments. @ErenHevenk is building this as <app-event-feedback-section [eventId]>;
-         the slot is here and empty on purpose, so dropping the component in is one line and
-         touches nothing else on the page. Writing a placeholder that says "comments go here"
-         would be a string in six languages that exists only to be deleted. -->
-    <section class="detail__comments" data-comments-slot></section>
+    <!-- What people said about it, underneath the event itself (#199). Its own endpoint and
+         its own state, so nothing on this screen waits for it or fails with it. It stands where
+         the rebuilt page (#205) left it a slot: after the card, last on the page. -->
+    <app-event-feedback-section [eventId]="item.id" [eventStatus]="item.status" />
   }
 </section>

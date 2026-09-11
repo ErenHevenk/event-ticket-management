@@ -186,9 +186,13 @@ const it: Dictionary = {
     'cart.addedToCart': 'Aggiunto al carrello.',
     'cart.goToCart': 'Vai al carrello',
     'cart.addFailed': 'Non è stato possibile aggiungerlo al carrello.',
+    'cart.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni.',
+    'cart.error.lineQuantity':
+      'Una riga del carrello contiene al massimo {max} biglietti e questa ne contiene già {held}.',
     'cart.decreaseToAdd': 'Un biglietto in meno da aggiungere',
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
+    'cart.signInToBuy': 'Accedi per acquistare',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',
@@ -670,6 +674,8 @@ const it: Dictionary = {
     'feedback.form.ratingRequired': 'Scegli da 1 a 5 stelle.',
     'feedback.form.comment': 'Commento (facoltativo)',
     'feedback.form.commentPlaceholder': 'Cosa ha funzionato e cosa cambieresti?',
+    'feedback.form.publicNotice':
+      'La tua valutazione e il tuo commento compaiono sulla pagina dell’evento, accanto al tuo nome, dove chiunque può leggerli.',
     'feedback.form.submit': 'Invia feedback',
     'feedback.form.submitting': 'Salvataggio...',
     'feedback.form.errorInvalid':
@@ -718,6 +724,25 @@ const it: Dictionary = {
     'feedback.panel.errorEventGone': 'Questo evento non esiste.',
     'feedback.panel.errorOffline': 'Impossibile raggiungere il server.',
     'feedback.panel.errorGeneric': 'Impossibile caricare il feedback.',
+
+    'feedback.section.title': 'Recensioni',
+    'feedback.section.empty':
+      'Ancora nessuna recensione. Chi ha partecipato può lasciarne una a evento concluso.',
+    'feedback.section.ratingsOnly': 'Ci sono valutazioni, ma nessuno ha ancora scritto un commento.',
+    'feedback.section.loading': 'Caricamento delle recensioni...',
+    'feedback.section.averageRating': 'Valutazione media',
+    'feedback.section.ratingLabel': 'Valutazione',
+    'feedback.section.ratingOne': '{count} valutazione',
+    'feedback.section.ratingMany': '{count} valutazioni',
+    'feedback.section.commentPages': 'Pagine delle recensioni',
+    'feedback.section.previous': 'Precedente',
+    'feedback.section.next': 'Successiva',
+    'feedback.section.pageStatus': 'Pagina {page} di {total}',
+    'feedback.section.leaveOne': 'Scrivi una recensione',
+    'feedback.section.leaveOneHint': 'Hai partecipato a questo evento, quindi puoi recensirlo.',
+    'feedback.section.errorEventGone': 'Questo evento non esiste.',
+    'feedback.section.errorOffline': 'Impossibile raggiungere il server.',
+    'feedback.section.errorGeneric': 'Impossibile caricare le recensioni.',
 
     'assistant.failureDisabled': "L'assistente di scrittura non è configurato su questo server.",
 

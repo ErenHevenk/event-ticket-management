@@ -188,9 +188,14 @@ const de: Dictionary = {
     'cart.addedToCart': 'Zum Warenkorb hinzugefügt.',
     'cart.goToCart': 'Zum Warenkorb',
     'cart.addFailed': 'Das konnte nicht in den Warenkorb gelegt werden.',
+    'cart.error.registrationClosed':
+      'Für diese Veranstaltung ist die Anmeldung nicht mehr offen.',
+    'cart.error.lineQuantity':
+      'Eine Warenkorbzeile fasst höchstens {max} Tickets, und diese enthält bereits {held}.',
     'cart.decreaseToAdd': 'Ein Ticket weniger hinzufügen',
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',
+    'cart.signInToBuy': 'Zum Kaufen anmelden',
     'nav.myEvents.label': 'Meine Veranstaltungen',
     'nav.myEvents.description':
       'Die Veranstaltungen, die Sie leiten: Entwürfe, veröffentlichte und alles dazwischen.',
@@ -689,6 +694,8 @@ const de: Dictionary = {
     'feedback.form.ratingRequired': 'Wählen Sie zwischen 1 und 5 Sternen.',
     'feedback.form.comment': 'Kommentar (optional)',
     'feedback.form.commentPlaceholder': 'Was hat funktioniert, und was würden Sie ändern?',
+    'feedback.form.publicNotice':
+      'Ihre Bewertung und Ihr Kommentar erscheinen mit Ihrem Namen auf der Veranstaltungsseite, wo alle sie lesen können.',
     'feedback.form.submit': 'Feedback senden',
     'feedback.form.submitting': 'Wird gespeichert...',
     'feedback.form.errorInvalid':
@@ -738,6 +745,25 @@ const de: Dictionary = {
     'feedback.panel.errorEventGone': 'Diese Veranstaltung existiert nicht.',
     'feedback.panel.errorOffline': 'Der Server war nicht erreichbar.',
     'feedback.panel.errorGeneric': 'Feedback konnte nicht geladen werden.',
+
+    'feedback.section.title': 'Bewertungen',
+    'feedback.section.empty':
+      'Noch keine Bewertungen. Wer dabei war, kann nach der Veranstaltung eine schreiben.',
+    'feedback.section.ratingsOnly': 'Bewertet, aber noch hat niemand einen Kommentar geschrieben.',
+    'feedback.section.loading': 'Bewertungen werden geladen...',
+    'feedback.section.averageRating': 'Durchschnittliche Bewertung',
+    'feedback.section.ratingLabel': 'Bewertung',
+    'feedback.section.ratingOne': '{count} Bewertung',
+    'feedback.section.ratingMany': '{count} Bewertungen',
+    'feedback.section.commentPages': 'Bewertungsseiten',
+    'feedback.section.previous': 'Zurück',
+    'feedback.section.next': 'Weiter',
+    'feedback.section.pageStatus': 'Seite {page} von {total}',
+    'feedback.section.leaveOne': 'Bewertung schreiben',
+    'feedback.section.leaveOneHint': 'Sie waren dabei und können die Veranstaltung bewerten.',
+    'feedback.section.errorEventGone': 'Diese Veranstaltung existiert nicht.',
+    'feedback.section.errorOffline': 'Der Server war nicht erreichbar.',
+    'feedback.section.errorGeneric': 'Bewertungen konnten nicht geladen werden.',
 
     'assistant.failureDisabled': 'Der Schreibassistent ist auf diesem Server nicht konfiguriert.',
 

@@ -187,9 +187,13 @@ const fr: Dictionary = {
     'cart.addedToCart': 'Ajouté à votre panier.',
     'cart.goToCart': 'Aller au panier',
     'cart.addFailed': 'Impossible de l\'ajouter à votre panier.',
+    'cart.error.registrationClosed': 'Les inscriptions à cet événement ne sont plus ouvertes.',
+    'cart.error.lineQuantity':
+      'Une ligne du panier contient au maximum {max} billets, et celle-ci en contient déjà {held}.',
     'cart.decreaseToAdd': 'Un billet de moins à ajouter',
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',
+    'cart.signInToBuy': 'Connectez-vous pour acheter',
     'nav.myEvents.label': 'Mes événements',
     'nav.myEvents.description':
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',
@@ -683,6 +687,8 @@ const fr: Dictionary = {
     'feedback.form.ratingRequired': 'Choisissez entre 1 et 5 étoiles.',
     'feedback.form.comment': 'Commentaire (facultatif)',
     'feedback.form.commentPlaceholder': "Qu'est-ce qui a marché, et que changeriez-vous ?",
+    'feedback.form.publicNotice':
+      'Votre note et votre commentaire apparaissent sur la page de l’événement, à côté de votre nom, où tout le monde peut les lire.',
     'feedback.form.submit': "Envoyer l'avis",
     'feedback.form.submitting': 'Enregistrement...',
     'feedback.form.errorInvalid':
@@ -732,6 +738,25 @@ const fr: Dictionary = {
     'feedback.panel.errorEventGone': "Cet événement n'existe pas.",
     'feedback.panel.errorOffline': 'Le serveur est injoignable.',
     'feedback.panel.errorGeneric': 'Impossible de charger les avis.',
+
+    'feedback.section.title': 'Avis',
+    'feedback.section.empty':
+      'Aucun avis pour le moment. Toute personne présente peut en laisser un une fois l’événement terminé.',
+    'feedback.section.ratingsOnly': 'Des notes ont été laissées, mais personne n’a encore écrit de commentaire.',
+    'feedback.section.loading': 'Chargement des avis...',
+    'feedback.section.averageRating': 'Note moyenne',
+    'feedback.section.ratingLabel': 'Note',
+    'feedback.section.ratingOne': '{count} note',
+    'feedback.section.ratingMany': '{count} notes',
+    'feedback.section.commentPages': 'Pages des avis',
+    'feedback.section.previous': 'Précédent',
+    'feedback.section.next': 'Suivant',
+    'feedback.section.pageStatus': 'Page {page} sur {total}',
+    'feedback.section.leaveOne': 'Écrire un avis',
+    'feedback.section.leaveOneHint': 'Vous étiez à cet événement, vous pouvez donc l’évaluer.',
+    'feedback.section.errorEventGone': 'Cet événement n’existe pas.',
+    'feedback.section.errorOffline': 'Le serveur est injoignable.',
+    'feedback.section.errorGeneric': 'Impossible de charger les avis.',
 
     'assistant.failureDisabled': "L'assistant de rédaction n'est pas configuré sur ce serveur.",
 

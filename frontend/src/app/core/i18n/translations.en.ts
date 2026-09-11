@@ -186,9 +186,13 @@ const en: Dictionary = {
     'cart.addedToCart': 'Added to your cart.',
     'cart.goToCart': 'Go to cart',
     'cart.addFailed': 'That could not be added to your cart.',
+    'cart.error.registrationClosed': 'This event is no longer open for registration.',
+    'cart.error.lineQuantity':
+      'A cart line holds at most {max} tickets, and this one already holds {held}.',
     'cart.decreaseToAdd': 'One fewer ticket to add',
     'cart.increaseToAdd': 'One more ticket to add',
     'cart.quantityToAdd': 'Tickets to add',
+    'cart.signInToBuy': 'Sign in to buy',
     'nav.myEvents.label': 'My events',
     'nav.myEvents.description': 'The events you run: drafts, published, and everything in between.',
     'nav.newEvent.label': 'New event',
@@ -657,6 +661,8 @@ const en: Dictionary = {
     'feedback.form.ratingRequired': 'Choose between 1 and 5 stars.',
     'feedback.form.comment': 'Comment (optional)',
     'feedback.form.commentPlaceholder': 'What worked, and what would you change?',
+    'feedback.form.publicNotice':
+      'Your rating and comment appear on the event page, next to your name, where anybody can read them.',
     'feedback.form.submit': 'Submit feedback',
     'feedback.form.submitting': 'Saving...',
     'feedback.form.errorInvalid':
@@ -704,6 +710,25 @@ const en: Dictionary = {
     'feedback.panel.errorEventGone': 'This event does not exist.',
     'feedback.panel.errorOffline': 'The server could not be reached.',
     'feedback.panel.errorGeneric': 'Feedback could not be loaded.',
+
+    'feedback.section.title': 'Reviews',
+    'feedback.section.empty':
+      'No reviews yet. Anybody who attended can leave one once the event is over.',
+    'feedback.section.ratingsOnly': 'Rated, but nobody has written a comment yet.',
+    'feedback.section.loading': 'Loading reviews...',
+    'feedback.section.averageRating': 'Average rating',
+    'feedback.section.ratingLabel': 'Rating',
+    'feedback.section.ratingOne': '{count} rating',
+    'feedback.section.ratingMany': '{count} ratings',
+    'feedback.section.commentPages': 'Review pages',
+    'feedback.section.previous': 'Previous',
+    'feedback.section.next': 'Next',
+    'feedback.section.pageStatus': 'Page {page} of {total}',
+    'feedback.section.leaveOne': 'Write a review',
+    'feedback.section.leaveOneHint': 'You were at this event, so you can review it.',
+    'feedback.section.errorEventGone': 'This event does not exist.',
+    'feedback.section.errorOffline': 'The server could not be reached.',
+    'feedback.section.errorGeneric': 'Reviews could not be loaded.',
 
     'assistant.failureDisabled': 'The writing assistant is not configured on this server.',
 

@@ -185,9 +185,13 @@ const tr: Dictionary = {
     'cart.addedToCart': 'Sepetinize eklendi.',
     'cart.goToCart': 'Sepete git',
     'cart.addFailed': 'Sepete eklenemedi.',
+    'cart.error.registrationClosed': 'Bu etkinlik artık kayıda açık değil.',
+    'cart.error.lineQuantity':
+      'Bir sepet satırı en fazla {max} bilet tutar; bu satırda hâlihazırda {held} bilet var.',
     'cart.decreaseToAdd': 'Eklenecek bilet sayısını azalt',
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',
+    'cart.signInToBuy': 'Satın almak için giriş yapın',
     'nav.myEvents.label': 'Etkinliklerim',
     'nav.myEvents.description':
       'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
@@ -659,6 +663,8 @@ const tr: Dictionary = {
     'feedback.form.ratingRequired': '1 ile 5 arasında bir yıldız seçin.',
     'feedback.form.comment': 'Yorum (isteğe bağlı)',
     'feedback.form.commentPlaceholder': 'Ne iyi gitti, neyi değiştirirdiniz?',
+    'feedback.form.publicNotice':
+      'Puanınız ve yorumunuz, adınızla birlikte etkinlik sayfasında herkesin okuyabileceği şekilde görünür.',
     'feedback.form.submit': 'Geri bildirimi gönder',
     'feedback.form.submitting': 'Kaydediliyor...',
     'feedback.form.errorInvalid':
@@ -706,6 +712,25 @@ const tr: Dictionary = {
     'feedback.panel.errorEventGone': 'Bu etkinlik mevcut değil.',
     'feedback.panel.errorOffline': 'Sunucuya ulaşılamadı.',
     'feedback.panel.errorGeneric': 'Geri bildirimler yüklenemedi.',
+
+    'feedback.section.title': 'Değerlendirmeler',
+    'feedback.section.empty':
+      'Henüz değerlendirme yok. Etkinliğe katılan herkes bittikten sonra bırakabilir.',
+    'feedback.section.ratingsOnly': 'Puan verilmiş ama henüz kimse yorum yazmamış.',
+    'feedback.section.loading': 'Değerlendirmeler yükleniyor...',
+    'feedback.section.averageRating': 'Ortalama puan',
+    'feedback.section.ratingLabel': 'Puan',
+    'feedback.section.ratingOne': '{count} puan',
+    'feedback.section.ratingMany': '{count} puan',
+    'feedback.section.commentPages': 'Değerlendirme sayfaları',
+    'feedback.section.previous': 'Önceki',
+    'feedback.section.next': 'Sonraki',
+    'feedback.section.pageStatus': 'Sayfa {page} / {total}',
+    'feedback.section.leaveOne': 'Değerlendirme yazın',
+    'feedback.section.leaveOneHint': 'Bu etkinliğe katıldınız, değerlendirebilirsiniz.',
+    'feedback.section.errorEventGone': 'Bu etkinlik mevcut değil.',
+    'feedback.section.errorOffline': 'Sunucuya ulaşılamadı.',
+    'feedback.section.errorGeneric': 'Değerlendirmeler yüklenemedi.',
 
     'assistant.failureDisabled': 'Yazma asistanı bu sunucuda yapılandırılmamış.',
 
