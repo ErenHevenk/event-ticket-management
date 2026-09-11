@@ -220,6 +220,11 @@ const tr: Dictionary = {
     'home.welcomeAnonymous': 'Neler var',
     'home.browseOrSignIn': 'Yaklaşan etkinliklere göz at. Bilet almak ya da kendi biletlerini görmek için',
 
+    'coverShowcase.region': 'Yaklaşan etkinlikler',
+    'coverShowcase.previous': 'Önceki',
+    'coverShowcase.next': 'Sonraki',
+    'coverShowcase.goTo': '{title} etkinliğini göster',
+
     'eventForm.backToMyEvents': '← Etkinliklerim',
     'eventForm.newEventTitle': 'Yeni etkinlik',
     'eventForm.editEventTitle': 'Etkinliği düzenle',

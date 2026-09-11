@@ -217,6 +217,11 @@ const en: Dictionary = {
     'home.welcomeAnonymous': 'What is on',
     'home.browseOrSignIn': 'Browse what is coming up. To buy a ticket or see your own,',
 
+    'coverShowcase.region': 'Upcoming events',
+    'coverShowcase.previous': 'Previous',
+    'coverShowcase.next': 'Next',
+    'coverShowcase.goTo': 'Show {title}',
+
     'eventForm.backToMyEvents': '← My events',
     'eventForm.newEventTitle': 'New event',
     'eventForm.editEventTitle': 'Edit event',

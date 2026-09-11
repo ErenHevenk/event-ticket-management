@@ -4,45 +4,29 @@
   padding: 1.5rem 1rem 3rem;
 }
 
-.home__head h1 {
-  margin-bottom: 0.25rem;
-}
-
-.home__role {
-  margin: 0 0 1.5rem;
-  color: var(--colour-text-muted, #5d6675);
-}
-
-.home__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The shared .card stacks with a margin; inside a grid the gap does that instead. */
-.home__card + .home__card,
-.home__grid .card + .card {
-  margin-top: 0;
-}
-
-.home__card {
+/* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this
+   replaced. Wraps rather than scrolling sideways: the set is short (at most nine, for an
+   Admin) and a door role reads it standing up, not scanning a horizontal strip end to end. */
+.home__shortcuts {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  height: 100%;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.home__shortcut {
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--colour-border);
+  border-radius: 999px;
+  background: var(--colour-surface);
   color: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
-.home__card:hover,
-.home__card:focus-visible {
-  border-color: var(--colour-primary, #2f6feb);
-}
-
-.home__description {
-  color: var(--colour-text-muted, #5d6675);
-  font-size: 0.9rem;
+.home__shortcut:hover,
+.home__shortcut:focus-visible {
+  border-color: var(--colour-primary);
+  color: var(--colour-primary);
 }

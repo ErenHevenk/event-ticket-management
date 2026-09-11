@@ -218,6 +218,11 @@ const ru: Dictionary = {
     'home.welcomeAnonymous': 'Что предстоит',
     'home.browseOrSignIn': 'Посмотрите, что скоро будет. Чтобы купить билет или увидеть свои,',
 
+    'coverShowcase.region': 'Предстоящие события',
+    'coverShowcase.previous': 'Назад',
+    'coverShowcase.next': 'Далее',
+    'coverShowcase.goTo': 'Показать {title}',
+
     'eventForm.backToMyEvents': '← Мои мероприятия',
     'eventForm.newEventTitle': 'Новое мероприятие',
     'eventForm.editEventTitle': 'Редактировать мероприятие',
