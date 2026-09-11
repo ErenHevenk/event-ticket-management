@@ -1,5 +1,6 @@
 using EventTicket.Application.Common.Exceptions;
 using EventTicket.Application.Features.Tickets;
+using EventTicket.Application.Features.Waitlist;
 using EventTicket.Application.Features.Waitlist.Commands.JoinWaitlist;
 using EventTicket.Domain.Entities;
 using EventTicket.Domain.Enums;
@@ -52,9 +53,15 @@ public class JoinWaitlistCommandHandlerTests
 
         var handler = HandlerFor(context);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(new JoinWaitlistCommand(EventId), CancellationToken.None));
 
+        // The sequential half of #191's follow-up: this refusal used to carry no errorCode at
+        // all. The concurrent loser of the same race gets the same message and code from
+        // WaitlistPersistenceConflicts - see tools/race-waitlist-join.py for that half, which
+        // the in-memory provider here cannot produce.
+        Assert.Equal("You are already on the waitlist for this event.", exception.Message);
+        Assert.Equal(WaitlistErrorCodes.AlreadyWaiting, exception.ErrorCode);
         Assert.Single(context.WaitlistEntries);
     }
 
