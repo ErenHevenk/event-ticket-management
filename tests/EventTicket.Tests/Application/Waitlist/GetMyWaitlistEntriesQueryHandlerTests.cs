@@ -71,6 +71,26 @@ public class GetMyWaitlistEntriesQueryHandlerTests
         Assert.Equal(3, entry.Position);
     }
 
+    [Fact]
+    public async Task A_cancelled_event_drops_out_of_the_waitlist()
+    {
+        await using var context = Arrange();
+        context.WaitlistEntries.Add(new WaitlistEntry
+        {
+            EventId = EventId, UserId = ParticipantId, CreatedDate = FakeClock.DefaultNow
+        });
+        await context.SaveChangesAsync();
+
+        var @event = context.Events.Single(e => e.Id == EventId);
+        @event.Status = EventStatus.Cancelled;
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var result = await HandlerFor(context).Handle(new GetMyWaitlistEntriesQuery(), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
     // -----------------------------------------------------------------------------------
 
     private static GetMyWaitlistEntriesQueryHandler HandlerFor(ApplicationDbContext context) =>

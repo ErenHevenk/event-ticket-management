@@ -52,11 +52,11 @@ public class GetEventCitiesQueryHandlerTests
     }
 
     [Fact]
-    public async Task Does_not_offer_a_province_whose_only_event_is_waiting_for_approval()
+    public async Task Does_not_offer_a_province_whose_only_event_is_cancelled()
     {
         await using var context = Arrange();
         context.Seed(EventWorld.NewEvent(
-            venueId: IspartaVenueId, status: EventStatus.PendingApproval, startHour: 9, endHour: 10));
+            venueId: IspartaVenueId, status: EventStatus.Cancelled, startHour: 9, endHour: 10));
 
         Assert.Empty(await Handle(context));
     }
@@ -168,9 +168,9 @@ public class GetEventCitiesQueryHandlerTests
 
         Assert.Equal(allowed, offered);
 
-        // Named rather than left to the comparison, because these two are the point of it.
+        // Named rather than left to the comparison, because these three are the point of it.
         var hidden = rooms.Where(room => !EventRules.IsVisibleToParticipants(room.Status)).ToList();
-        Assert.Equal(2, hidden.Count);
+        Assert.Equal(3, hidden.Count);
         foreach (var room in hidden)
         {
             Assert.DoesNotContain(room.Province.Name, offered);

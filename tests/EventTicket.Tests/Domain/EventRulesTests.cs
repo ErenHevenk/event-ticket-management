@@ -37,8 +37,8 @@ public class EventRulesTests
     [InlineData(EventStatus.Published, true)]
     [InlineData(EventStatus.RegistrationClosed, true)]
     [InlineData(EventStatus.Completed, true)]
-    [InlineData(EventStatus.Cancelled, true)]
-    public void A_draft_and_a_submission_are_hidden_from_participants(
+    [InlineData(EventStatus.Cancelled, false)]
+    public void A_draft_a_submission_and_a_cancelled_event_are_hidden_from_participants(
         EventStatus status, bool expected) =>
         Assert.Equal(expected, EventRules.IsVisibleToParticipants(status));
 
