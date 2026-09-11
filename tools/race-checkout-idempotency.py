@@ -10,6 +10,14 @@ oversell protection ADR-0300/ADR-0310 already prove elsewhere (tools/race-checko
   without one      - the same two requests, no header at all (today's default for a caller that
                       has not adopted it) - reproduces the original gap this ADR closes.
 
+Each column runs TRIALS trials of two concurrent requests, and each scenario uses its own
+participant: Checkout (ADR-0312) allows ten requests a minute per caller, TRIALS=5 puts one
+scenario's own ten requests right at that ceiling, and sharing a participant across both
+scenarios would run the second one straight into the first one's exhausted window. A trial
+where either request comes back 429 is its own outcome - rate limited, not counted either way -
+rather than being read as "bought twice" or "only one ticket", which is what it would otherwise
+look like.
+
 Usage:
   python3 tools/race-checkout-idempotency.py
 
@@ -32,7 +40,7 @@ from pathlib import Path
 
 BASE = "http://localhost:5080"
 REPO = Path(__file__).resolve().parent.parent
-TRIALS = 6
+TRIALS = 5
 
 
 def b64url(raw: bytes) -> str:
@@ -208,6 +216,7 @@ def scenario_with_key(organizer_token, admin_token, participant_token, participa
     print(f"checkout idempotency, {TRIALS} trials (same participant, same Idempotency-Key, both started together, capacity 2)")
     print()
     clean = 0
+    rate_limited = 0
 
     for trial in range(1, TRIALS + 1):
         event_id = create_published_event(
@@ -220,6 +229,12 @@ def scenario_with_key(organizer_token, admin_token, participant_token, participa
             left = pool.submit(checkout, participant_token, event_id, key)
             right = pool.submit(checkout, participant_token, event_id, key)
             (s1, b1), (s2, b2) = left.result(), right.result()
+
+        if s1 == 429 or s2 == 429:
+            rate_limited += 1
+            print(f"  {s1}/{s2} -> rate limited, not counted")
+            cleanup(event_id, participant_id)
+            continue
 
         active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
 
@@ -235,9 +250,13 @@ def scenario_with_key(organizer_token, admin_token, participant_token, participa
 
         cleanup(event_id, participant_id)
 
+    counted = TRIALS - rate_limited
     print()
-    print(f"... {clean} of {TRIALS} clean, never bought twice" if clean == TRIALS else f"... {clean} of {TRIALS} clean")
-    return clean == TRIALS
+    if rate_limited:
+        print(f"... {clean} of {counted} clean ({rate_limited} of {TRIALS} rate limited, not counted)")
+    else:
+        print(f"... {clean} of {TRIALS} clean, never bought twice" if clean == TRIALS else f"... {clean} of {TRIALS} clean")
+    return counted > 0 and clean == counted
 
 
 def scenario_without_key(organizer_token, admin_token, participant_token, participant_id, venue_id, category_id) -> None:
@@ -245,6 +264,7 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
     print(f"checkout idempotency, {TRIALS} trials (same participant, no Idempotency-Key - today's default for a caller that has not adopted it)")
     print()
     doubled = 0
+    rate_limited = 0
 
     for trial in range(1, TRIALS + 1):
         event_id = create_published_event(
@@ -257,6 +277,12 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
             right = pool.submit(checkout, participant_token, event_id, None)
             (s1, _), (s2, _) = left.result(), right.result()
 
+        if s1 == 429 or s2 == 429:
+            rate_limited += 1
+            print(f"  {s1}/{s2} -> rate limited, not counted")
+            cleanup(event_id, participant_id)
+            continue
+
         active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
         bought_twice = active_tickets == 2
         if bought_twice:
@@ -267,8 +293,12 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
 
         cleanup(event_id, participant_id)
 
+    counted = TRIALS - rate_limited
     print()
-    print(f"... {doubled} of {TRIALS} bought twice - the gap ADR-0313's header exists to close")
+    if rate_limited:
+        print(f"... {doubled} of {counted} bought twice - the gap ADR-0313's header exists to close ({rate_limited} of {TRIALS} rate limited, not counted)")
+    else:
+        print(f"... {doubled} of {TRIALS} bought twice - the gap ADR-0313's header exists to close")
 
 
 def main() -> int:
@@ -280,23 +310,31 @@ def main() -> int:
     admin_id, admin_name, _ = user_row("admin@eventticket.local")
     admin_token = mint_token(signing_key, admin_id, admin_name, "admin@eventticket.local", "Admin")
 
-    participant_id, participant_name, _ = user_row("participant2@eventticket.local")
-    participant_token = mint_token(signing_key, participant_id, participant_name, "participant2@eventticket.local", "Participant")
+    # One participant per scenario - see the module docstring. Sharing one would spend its
+    # Checkout budget (ADR-0312, ten a minute) on the first scenario and run the second straight
+    # into a 429 that has nothing to do with idempotency.
+    participant1_id, participant1_name, _ = user_row("participant1@eventticket.local")
+    participant1_token = mint_token(signing_key, participant1_id, participant1_name, "participant1@eventticket.local", "Participant")
 
-    original_profile = ensure_profile_complete(participant_id)
+    participant2_id, participant2_name, _ = user_row("participant2@eventticket.local")
+    participant2_token = mint_token(signing_key, participant2_id, participant2_name, "participant2@eventticket.local", "Participant")
+
+    original_profile1 = ensure_profile_complete(participant1_id)
+    original_profile2 = ensure_profile_complete(participant2_id)
 
     try:
         venue_id = sql("SELECT id::text FROM venues WHERE name='Main Auditorium';")
         category_id = sql("SELECT id::text FROM categories LIMIT 1;")
 
         with_key_clean = scenario_with_key(
-            organizer_token, admin_token, participant_token, participant_id, venue_id, category_id)
+            organizer_token, admin_token, participant1_token, participant1_id, venue_id, category_id)
         scenario_without_key(
-            organizer_token, admin_token, participant_token, participant_id, venue_id, category_id)
+            organizer_token, admin_token, participant2_token, participant2_id, venue_id, category_id)
 
         return 0 if with_key_clean else 2
     finally:
-        write_profile(participant_id, *original_profile)
+        write_profile(participant1_id, *original_profile1)
+        write_profile(participant2_id, *original_profile2)
 
 
 if __name__ == "__main__":

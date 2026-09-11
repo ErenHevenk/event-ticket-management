@@ -201,14 +201,13 @@ idempotency were not the thing stopping it - isolating this from `IRowLock`'s ow
 protection, already proven above.
 
 ```
-with the key, 6 trials                    without one, 6 trials
+with the key, 5 trials                    without one, 5 trials
   201/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
   409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
+  201/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
   409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
   201/409 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  201/409 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  ... 6 of 6 clean, never bought twice      ... 6 of 6 bought twice
+  ... 5 of 5 clean, never bought twice      ... 5 of 5 bought twice
 ```
 
 The "without one" column is not a mutation of the mechanism - it is the same two concurrent
@@ -216,6 +215,36 @@ requests a caller who has not adopted the header sends today, and it is delibera
 to still do this: the header is optional, so an unmigrated caller's behavior is unchanged
 on purpose (see ADR-0313's "why optional"). What the left column proves is that a caller who
 *does* send one gets the protection, not that every caller now has it whether they ask or not.
+
+**Found in review: this script and `Checkout`'s rate limit (ADR-0312) collide, and the script
+used to read the collision as the wrong finding.** Each column used to run 6 trials of two
+concurrent requests against one shared participant - 24 requests in well under a minute, against
+a ceiling of ten. Once #215 landed, the later trials in a run came back `429/429`, zero tickets
+either way, and the old logic read that zero straight off the ticket count: the "with the key"
+column printed it as `** unexpected, bought twice **` (an active-ticket count of zero is not
+one, which is all that branch checked), and the "without one" column printed it as
+`only one ticket` (zero is not two, either) - both wrong, and both indistinguishable in the
+output from a real finding.
+
+Two changes: each column is now 5 trials (10 requests, exactly the ceiling) against its **own**
+participant, so the two columns no longer draw from one shared budget; and a trial where either
+request comes back `429` is printed as its own outcome, `rate limited, not counted`, before the
+old ticket-count branches ever run. Proven by forcing the exact collision the fix targets -
+running the whole script twice back to back, inside one minute, so the second run's requests
+land on a window the first run already spent:
+
+```
+second run, seconds after the first - every trial in both columns
+  429/429 -> rate limited, not counted   (x5, "with the key" column)
+  429/429 -> rate limited, not counted   (x5, "without one" column)
+
+... 0 of 0 clean (5 of 5 rate limited, not counted)
+... 0 of 0 bought twice - the gap ADR-0313's header exists to close (5 of 5 rate limited, not counted)
+```
+
+The exit code for that second run is `2`, not `0` - "nothing here was actually verified" rather
+than a silent pass. Wait a minute between back-to-back runs, the same as any other script
+sharing these participants (`tools/rehearse.ps1`).
 
 A response replayed after completion was checked by hand, sequentially rather than
 concurrently, since a clean pass/fail table does not distinguish "replayed" from "ran twice and
