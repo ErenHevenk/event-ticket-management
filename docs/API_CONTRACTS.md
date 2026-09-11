@@ -970,7 +970,7 @@ in it.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | no such event |
-| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); or the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`) |
+| `409` | **the caller's own profile is missing a date of birth or gender** - see `isProfileComplete` on `GET /api/auth/me` and ADR-0104; **an attendee is missing a nationality or ID number the event requires** (`MISSING_REQUIRED_ATTENDEE_FIELD` - ADR-0022); registration is not open (draft, closed, cancelled, or outside the window - `REGISTRATION_NOT_OPEN`); the event is not free (`EVENT_NOT_FREE` - buy a ticket from checkout instead, see ADR-0020 §3 and ADR-0307); the whole party does not fit the remaining seats (`NOT_ENOUGH_SEATS_FOR_PARTY`, or `FULLY_BOOKED` when zero seats remain); the party would pass ten tickets for this participant at this event (`PERSONAL_CAP_EXCEEDED`); or the same attendee details already occupy a held ticket at this event, including two people in the same party (`DUPLICATE_ATTENDEE`) |
 | `429` | more than 10 requests from this caller in 1 minute - see ADR-0312 |
 
 #### Every 409 about the event says which event

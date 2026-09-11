@@ -38,4 +38,42 @@ public static class TicketRules
 
     /// <summary>A participant can hand back a ticket only before it has been used.</summary>
     public static bool CanBeCancelled(TicketStatus status) => status is TicketStatus.Active;
+
+    /// <summary>
+    /// Whether two snapshots describe the same person. An unattributed ticket (no name) does
+    /// not match anything - a waitlist promotion still issues with nobody asked, and that is
+    /// not an identity to refuse a second seat against.
+    /// </summary>
+    public static bool AreTheSameAttendee(
+        string? firstNameA,
+        string? surnameA,
+        DateOnly? dateOfBirthA,
+        Gender? genderA,
+        Nationality? nationalityA,
+        string? idNumberA,
+        string? firstNameB,
+        string? surnameB,
+        DateOnly? dateOfBirthB,
+        Gender? genderB,
+        Nationality? nationalityB,
+        string? idNumberB)
+    {
+        if (!HasIdentifyingName(firstNameA, surnameA) || !HasIdentifyingName(firstNameB, surnameB))
+        {
+            return false;
+        }
+
+        return SameText(firstNameA, firstNameB)
+            && SameText(surnameA, surnameB)
+            && dateOfBirthA == dateOfBirthB
+            && genderA == genderB
+            && nationalityA == nationalityB
+            && SameText(idNumberA, idNumberB);
+    }
+
+    private static bool HasIdentifyingName(string? firstName, string? surname) =>
+        !string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(surname);
+
+    private static bool SameText(string? left, string? right) =>
+        string.Equals((left ?? string.Empty).Trim(), (right ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
 }

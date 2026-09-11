@@ -582,6 +582,7 @@ const en: Dictionary = {
     'registerButton.joinWaitlist': 'Join waitlist instead',
     'registerButton.joining': 'Joining…',
     'registerButton.attendeeYou': 'Attendee 1 (you)',
+    'registerButton.useMyDetails': "I'm registering for myself",
     'registerButton.attendeeOther': 'Attendee {number}',
     'registerButton.selectPlaceholder': 'Select…',
     'registerButton.firstNameRequired': 'First name is required.',
@@ -592,11 +593,16 @@ const en: Dictionary = {
     'registerButton.idNumberRequired': 'This is required.',
     'registerButton.idNumberHint':
       'Stored for this event only. Never shown in full again, never in charts or exports.',
+    'registerButton.idNumberEnterAgain':
+      'Your ID number is not shown from your profile. Enter it here for this ticket.',
+    'registerButton.profileLoadFailed': 'Could not load your profile. Enter the details by hand.',
     'registerButton.removePerson': 'Remove this person',
     'registerButton.addPerson': 'Add another person',
     'registerButton.cancel': 'Cancel',
     'registerButton.errorSignIn': 'Sign in to register for this event.',
     'registerButton.errorGeneric': 'Registration failed. Please try again.',
+    'registerButton.duplicateAttendee':
+      'You already have a ticket for this event with these details. The same person cannot be registered twice.',
     'registerButton.waitlistJoinFailed': 'Could not join the waitlist. Please try again.',
     'registerButton.waitlistLeaveFailed': 'Could not leave the waitlist. Please try again.',
 

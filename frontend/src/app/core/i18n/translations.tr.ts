@@ -584,6 +584,7 @@ const tr: Dictionary = {
     'registerButton.joinWaitlist': 'Bunun yerine bekleme listesine katıl',
     'registerButton.joining': 'Katılıyor…',
     'registerButton.attendeeYou': '1. Katılımcı (siz)',
+    'registerButton.useMyDetails': 'Kendim için kayıt oluyorum',
     'registerButton.attendeeOther': '{number}. Katılımcı',
     'registerButton.selectPlaceholder': 'Seçiniz',
     'registerButton.firstNameRequired': 'Ad zorunludur.',
@@ -594,11 +595,16 @@ const tr: Dictionary = {
     'registerButton.idNumberRequired': 'Bu alan zorunludur.',
     'registerButton.idNumberHint':
       'Yalnızca bu etkinlik için saklanır. Bir daha tam hâliyle gösterilmez, grafiklere veya dışa aktarmalara girmez.',
+    'registerButton.idNumberEnterAgain':
+      'Kimlik numaran profilde tam olarak gösterilmez. Bu bilet için buraya yaz.',
+    'registerButton.profileLoadFailed': 'Profilin yüklenemedi. Bilgileri elle gir.',
     'registerButton.removePerson': 'Bu kişiyi kaldır',
     'registerButton.addPerson': 'Başka bir kişi ekle',
     'registerButton.cancel': 'Vazgeç',
     'registerButton.errorSignIn': 'Bu etkinliğe kayıt olmak için giriş yapın.',
     'registerButton.errorGeneric': 'Kayıt başarısız oldu. Lütfen tekrar deneyin.',
+    'registerButton.duplicateAttendee':
+      'Bu etkinlikte bu bilgilerle zaten bir biletin var. Aynı kişiyi bir daha kaydedemezsin.',
     'registerButton.waitlistJoinFailed': 'Bekleme listesine katılınamadı. Lütfen tekrar deneyin.',
     'registerButton.waitlistLeaveFailed': 'Bekleme listesinden ayrılınamadı. Lütfen tekrar deneyin.',
 

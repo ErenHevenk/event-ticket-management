@@ -20,6 +20,12 @@ public static class TicketErrorCodes
     public const string RegistrationNotOpen = "REGISTRATION_NOT_OPEN";
 
     /// <summary>
+    /// A held ticket for this event already carries these attendee details, or two people in
+    /// the same party were sent as the same person.
+    /// </summary>
+    public const string DuplicateAttendee = "DUPLICATE_ATTENDEE";
+
+    /// <summary>
     /// A paid event's tickets are issued by checkout, not by this endpoint (ADR-0020 §3,
     /// ADR-0307) - free registration keeps working exactly as it always has, but a
     /// <c>Price &gt; 0</c> event has nothing here to fall back to until checkout exists.

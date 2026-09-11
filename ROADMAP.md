@@ -148,9 +148,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       gated on the event's own `requiredAttendeeFields`; My tickets groups by event and opens to
       show each ticket. All three races `docs/TESTING.md` asks for - oversell, the personal cap,
       and two parties racing each other for scarce seats - verified against the real API and
-      Postgres, `tools/race-registration.py`. **Not wired**: the "use my details" autofill
-      checkbox #78 describes - it needs #76's profile fields, which do not exist yet, so every
-      attendee (including the account holder's own first card) is typed by hand for now
+      Postgres, `tools/race-registration.py`. The first attendee card's "I'm registering for
+      myself" checkbox fills from `GET /api/auth/me` (#76's profile fields). The national ID is
+      never copied - the profile only returns a mask - so that field is still typed when the
+      event asks for it. Unchecked, every field is entered by hand (yourself or a friend).
 - [x] **`Ticket.PricePaid` and `Ticket.PurchaseId` (#108, first slice, ADR-0307).** The columns
       ADR-0020 §1/§9 already specified, landed ahead of checkout (#113, not yet merged):
       `numeric(10,2)` snapshot, `NOT NULL DEFAULT 0`, checked non-negative; nullable purchase
