@@ -306,6 +306,37 @@ public class RegisterForEventCommandHandlerTests
         Assert.Empty(context.Tickets);
     }
 
+    /// <summary>
+    /// #155: the same door checkout now uses. A sent entry the caller marks as themselves is
+    /// filled exactly as the unsent one always was - so the two ways of saying "me" agree.
+    /// </summary>
+    [Fact]
+    public async Task A_sent_entry_marked_as_the_caller_is_filled_like_the_unsent_one()
+    {
+        await using var context = Arrange(
+            EventStatus.Published, capacity: 100, existingActiveTickets: 0,
+            requiredFields: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var me = new AttendeeDetails("Pat", "Participant", null, null, null, null, ForSelf: true);
+
+        await handler.Handle(new RegisterForEventCommand(EventId, [me]), CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets);
+        Assert.False(string.IsNullOrWhiteSpace(ticket.AttendeeIdNumber));
+    }
+
+    [Fact]
+    public void Two_entries_cannot_both_be_the_caller()
+    {
+        var me = new AttendeeDetails("Pat", "Participant", null, null, null, null, ForSelf: true);
+
+        var result = new RegisterForEventCommandValidator()
+            .Validate(new RegisterForEventCommand(EventId, [me, me with { FirstName = "Also" }]));
+
+        Assert.False(result.IsValid);
+    }
+
     [Fact]
     public async Task The_fallback_does_not_reach_a_party_the_caller_sent_alongside_themselves()
     {

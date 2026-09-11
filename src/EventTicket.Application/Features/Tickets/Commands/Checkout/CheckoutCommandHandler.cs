@@ -89,8 +89,15 @@ public sealed class CheckoutCommandHandler(
             var line = request.Lines.Single(l => l.EventId == eventId);
             var @event = await TicketRegistrar.LoadEventAsync(context, eventId, cancellationToken);
 
+            // #155: the entry the caller marked as themselves takes the deferred fields this
+            // event asked for from their own profile, where it left them blank - the same fill
+            // registration uses, so the two doors answer one person the same way. Without it a
+            // participant whose profile held an ID number was sent to type it again, on a
+            // screen that could not fill it for them: the browser only ever sees the mask.
+            var attendees = SelfAttendee.FillFromProfile(line.Attendees, registrant, @event);
+
             var tickets = await TicketRegistrar.ValidateAndIssueAsync(
-                context, ticketNumberGenerator, @event, userId, line.Attendees, clock.UtcNow,
+                context, ticketNumberGenerator, @event, userId, attendees, clock.UtcNow,
                 pricePaid: @event.Price, purchaseId, cancellationToken);
 
             issued.Add((@event, tickets));

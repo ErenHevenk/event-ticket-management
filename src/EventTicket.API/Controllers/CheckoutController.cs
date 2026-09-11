@@ -40,7 +40,8 @@ public sealed class CheckoutController : ApiControllerBase
                         attendee.DateOfBirth,
                         attendee.Gender,
                         attendee.Nationality,
-                        attendee.IdNumber))
+                        attendee.IdNumber,
+                        attendee.ForSelf))
                     .ToList()))
             .ToList();
 
@@ -73,5 +74,13 @@ public sealed class CheckoutController : ApiControllerBase
         DateOnly? DateOfBirth,
         Gender? Gender,
         Nationality? Nationality,
-        string? IdNumber);
+        string? IdNumber,
+
+        /// <summary>
+        /// "This attendee is me." The deferred fields the event asked for and this entry left
+        /// blank are then taken from the caller's own profile (#155) - the one way a checkout
+        /// line can have the ID number filled, since the browser only ever sees its mask.
+        /// Absent means false. At most one per line.
+        /// </summary>
+        bool ForSelf = false);
 }

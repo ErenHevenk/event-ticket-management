@@ -771,6 +771,8 @@ const it: Dictionary = {
     'checkout.attendee': 'Partecipante {number}',
     'checkout.useMyDetails': 'Usa i miei dati',
     'checkout.idNotFilled': 'Il tuo numero di documento non viene mai rimandato a questa schermata: scrivilo per intero.',
+    'checkout.idWillComeFromProfile': 'Il numero del documento verrà preso dal tuo profilo ({mask}).',
+    'checkout.idFromProfileHint': 'Lascia vuoto per usare il numero del tuo profilo ({mask}).',
     'checkout.lineBlocked': 'Questo evento non è più in vendita e finché resta nell\'ordine l\'intero ordine viene rifiutato. Rimuovilo per continuare.',
     'checkout.blockedNote': 'Rimuovi gli eventi che non sono più in vendita per continuare.',
     'checkout.continue': 'Vai al pagamento',

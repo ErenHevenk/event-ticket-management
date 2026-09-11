@@ -38,7 +38,8 @@ public sealed class TicketsController : ApiControllerBase
                 attendee.DateOfBirth,
                 attendee.Gender,
                 attendee.Nationality,
-                attendee.IdNumber))
+                attendee.IdNumber,
+                attendee.ForSelf))
             .ToList();
 
         var tickets = await Sender.Send(new RegisterForEventCommand(eventId, attendees), cancellationToken);
@@ -93,4 +94,11 @@ public sealed record AttendeeDetailsRequest(
     DateOnly? DateOfBirth,
     Gender? Gender,
     Nationality? Nationality,
-    string? IdNumber);
+    string? IdNumber,
+
+    /// <summary>
+    /// "This attendee is me." The deferred fields the event asked for and this entry left
+    /// blank are then taken from the caller's own profile (#155). Absent means false, so a
+    /// caller that does not send it keeps exactly today's behaviour. At most one per request.
+    /// </summary>
+    bool ForSelf = false);

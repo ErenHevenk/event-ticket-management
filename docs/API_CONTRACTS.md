@@ -871,7 +871,7 @@ caller or another.
 ```json
 {
   "attendees": [
-    { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null },
+    { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null, "forSelf": true },
     { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
   ]
 }
@@ -887,18 +887,24 @@ server also refusing a gap in them the way it does for the two ADR-0019 §5 cove
 before attendee details existed, so a caller that has not been updated keeps working exactly
 as it did: `{}` and `{"attendees": []}` and no body at all are equivalent.
 
-That single default entry is the **only** one filled in from the caller's own profile. If the
-event asks for `nationality` or an `idNumber` and the caller's profile already holds it, it is
-taken from there and snapshotted onto the ticket, rather than the caller being asked again for
-something they have already given (#155). Two limits on that, both deliberate:
+**`forSelf`** is the caller saying *this attendee is me* (#155). On that one entry, a
+`nationality` or `idNumber` the event asks for and the entry left blank is taken from the
+caller's own profile and snapshotted onto the ticket, rather than the caller being asked again
+for something they have already given. It is the only way the ID number can be filled at all
+from a browser: `GET /api/auth/me` answers with a mask, so no screen ever holds the number to
+send. The single default entry above counts as `forSelf` - it is the caller by definition.
+Four limits, all deliberate:
 
+- **Only the entry marked `forSelf`.** An unmarked entry may be a friend, who has no profile to
+  read, and the caller's identity is never borrowed for somebody else's ticket. Absent means
+  `false`, so a caller that does not send it behaves exactly as before.
+- **At most one per request** - the caller is one person. Two is a `400`.
 - **Only fields this event asked for.** A profile value for a field the event did not select is
   not copied and not stored - ADR-0019 §5, where the organizer's selection is the only thing
   that causes anything to be collected.
-- **Only the entry the caller did not send.** Any attendee in an `attendees` array is taken at
-  face value and refused with a `409` if it is short, including when the caller sends their own
-  details explicitly. A sent entry may be a friend, who has no profile to read, and the caller's
-  identity number is never borrowed for somebody else's ticket.
+- **Only where the entry left it blank.** A value that was sent - a passport number rather than
+  the profile's national ID, say - is kept. And a profile with no ID number has nothing to give:
+  the `409` stands, naming the field.
 
 `idNumber` is written and **never read back** - see the response shape below.
 
@@ -1012,7 +1018,7 @@ passed leaves nothing from either one saved.
     {
       "eventId": "01a05bd7-0000-7000-8000-000000000001",
       "attendees": [
-        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null }
+        { "firstName": "Pat", "surname": "Participant", "dateOfBirth": "1995-04-01", "gender": "Female", "nationality": "UnitedKingdom", "idNumber": null, "forSelf": true }
       ]
     },
     {
@@ -1037,7 +1043,10 @@ and clears the matching cart lines afterward (below), not before.
 
 `nationality`/`idNumber` are still refused per-attendee with `409 MISSING_REQUIRED_ATTENDEE_FIELD`
 when that line's event asks for them and an attendee did not send one, exactly as registration
-does.
+does - **except on the entry marked `forSelf`**, which takes them from the caller's own profile
+under the same four limits described under registration (#155). At most one `forSelf` per
+line, not per order: the same person can be at two different events. This is how the checkout
+screen's "use my details" gets an ID number onto the ticket without ever seeing it.
 
 `201 Created`, every ticket from every line, same shape as registration's response, sharing one
 `purchaseId`:

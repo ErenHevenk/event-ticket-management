@@ -35,6 +35,14 @@ public sealed class CheckoutCommandValidator : AbstractValidator<CheckoutCommand
                 .WithMessage(
                     $"A line must have between {CartRules.MinQuantityPerLine} and " +
                     $"{CartRules.MaxQuantityPerLine} attendees.");
+
+            // The caller is one person (#155). Two entries on one event both claiming to be
+            // them would put their identity on two tickets, one of them somebody else's - so
+            // it is refused rather than guessed at. One per line, not one per order: the same
+            // person can be at two different events.
+            line.RuleFor(l => l.Attendees)
+                .Must(attendees => attendees.Count(attendee => attendee.ForSelf) <= 1)
+                .WithMessage("At most one attendee per event can be marked as you.");
         });
     }
 }

@@ -448,6 +448,95 @@ describe('CheckoutPage', () => {
     expect(attendee.idNumber).toBeNull();
   });
 
+  /**
+   * #155. The ID number is the one detail this screen cannot fill - the profile only ever
+   * answers with its mask - so the attendee "use my details" fills goes out marked as the
+   * caller, and the server, which does hold the number, supplies it. These pin both halves of
+   * that, and the boundary around it: a card typed over with somebody else's name is theirs,
+   * not the caller's, and must not carry the caller's identity.
+   */
+  describe('the ID number, for the attendee filled from the profile', () => {
+    const asksForId = () =>
+      cart([line({ requiredAttendeeFields: ['FirstName', 'Surname', 'IdNumber'] })]);
+
+    const useMyDetails = () => {
+      root().querySelector<HTMLButtonElement>('.checkout-attendee__me button')!.click();
+      fixture.detectChanges();
+    };
+
+    async function continueAndPay(): Promise<void> {
+      continueButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await payWith(APPROVED_CARD);
+    }
+
+    it('goes out marked as the caller, so the server supplies the number', async () => {
+      await load(asksForId());
+      useMyDetails();
+
+      const mine = attendees(rows()[0])[0];
+      expect((field(mine, 'idNumber') as HTMLInputElement).value).toBe('');
+      // Says where the number will come from, rather than asking for it.
+      expect(mine.textContent).toContain('•••• 8901');
+
+      await continueAndPay();
+
+      const sent = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body;
+      const attendee = sent.lines[0].attendees[0];
+      expect(attendee.forSelf).toBe(true);
+      expect(attendee.idNumber).toBeNull();
+      expect(attendee.firstName).toBe('Pat');
+    });
+
+    it('keeps the number required when the profile holds none', async () => {
+      await load(asksForId(), profile({ nationalIdNumberMasked: null }));
+      useMyDetails();
+
+      continueButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      // Nothing to take it from, so it has to be typed - the refusal stays on this screen.
+      expect(root().querySelector('app-payment-card-form')).toBeNull();
+      http.expectNone({ method: 'POST', url: CHECKOUT_URL });
+    });
+
+    it('takes the mark back when the card is typed over with another name', async () => {
+      await load(asksForId());
+      useMyDetails();
+
+      const mine = attendees(rows()[0])[0];
+      typeInto(field(mine, 'firstName'), 'Sam');
+      fixture.detectChanges();
+
+      // Somebody else's card now: the number is theirs to give, and required again.
+      continueButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(root().querySelector('app-payment-card-form')).toBeNull();
+
+      typeInto(field(mine, 'idNumber'), 'P7654321');
+      fixture.detectChanges();
+      await continueAndPay();
+
+      const attendee = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body
+        .lines[0].attendees[0];
+      expect(attendee.forSelf).toBe(false);
+      expect(attendee.idNumber).toBe('P7654321');
+    });
+
+    it('never marks an attendee nobody filled from the profile', async () => {
+      await load(asksForId());
+      await reachPayment();
+      await payWith(APPROVED_CARD);
+
+      const attendee = http.expectOne({ method: 'POST', url: CHECKOUT_URL }).request.body
+        .lines[0].attendees[0];
+      expect(attendee.forSelf).toBe(false);
+    });
+  });
+
   it('names the line a 409 refused, and offers the waitlist when it is full', async () => {
     // The workshop is free: the waitlist refuses a priced event outright, so a free line is
     // the only kind the offer can appear on - see `waitlistOfferFor`. The concert beside it

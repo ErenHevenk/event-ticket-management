@@ -20,6 +20,13 @@ export interface AttendeeInput {
   gender: Gender | null;
   nationality: Nationality | null;
   idNumber: string | null;
+
+  /**
+   * "This attendee is me" (#155). The API then takes the deferred fields the event asked for
+   * and this entry left blank from the caller's own profile - the only way the ID number can
+   * be filled, since this screen only ever sees its mask. At most one per event.
+   */
+  forSelf?: boolean;
 }
 
 /** Mirrors TicketListItemDto - the row shown on "my tickets". No QR image. */

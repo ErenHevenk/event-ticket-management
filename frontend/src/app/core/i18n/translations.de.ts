@@ -793,6 +793,8 @@ const de: Dictionary = {
     'checkout.attendee': 'Teilnehmer/in {number}',
     'checkout.useMyDetails': 'Meine Daten übernehmen',
     'checkout.idNotFilled': 'Ihre Ausweisnummer wird nie an diesen Bildschirm zurückgesendet - geben Sie sie vollständig ein.',
+    'checkout.idWillComeFromProfile': 'Ihre Ausweisnummer wird aus Ihrem Profil übernommen ({mask}).',
+    'checkout.idFromProfileHint': 'Leer lassen, um die Nummer aus Ihrem Profil zu verwenden ({mask}).',
     'checkout.lineBlocked': 'Diese Veranstaltung wird nicht mehr verkauft, und solange sie in der Bestellung steht, wird die ganze Bestellung abgelehnt. Entfernen Sie sie, um fortzufahren.',
     'checkout.blockedNote': 'Entfernen Sie die Veranstaltungen, die nicht mehr verkauft werden, um fortzufahren.',
     'checkout.continue': 'Weiter zur Zahlung',

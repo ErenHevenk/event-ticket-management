@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subscription, merge } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
@@ -40,6 +42,9 @@ type AttendeeGroup = FormGroup<{
   gender: FormControl<Gender | ''>;
   nationality: FormControl<Nationality | ''>;
   idNumber: FormControl<string>;
+
+  /** Set by "use my details" and nothing else - see fillFromProfile. Never drawn as a field. */
+  forSelf: FormControl<boolean>;
 }>;
 
 type LineGroup = FormGroup<{
@@ -154,6 +159,11 @@ export class CheckoutPage {
    */
   private readonly profile = signal<CurrentUserProfile | null>(null);
 
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** One rename watch per attendee marked as the caller - see revokeSelfIfRenamed. */
+  private readonly selfWatches = new WeakMap<AttendeeGroup, Subscription>();
+
   protected readonly form = this.fb.nonNullable.group({
     lines: this.fb.array<LineGroup>([]),
   });
@@ -221,11 +231,21 @@ export class CheckoutPage {
   }
 
   /**
-   * Copies the caller's own profile into the first attendee of this line.
+   * The mask of the ID number on the caller's profile, or null when there is none. What the
+   * screen can say about the number - the number itself never reaches it (ADR-0104).
+   */
+  protected readonly profileIdMask = computed(() => this.profile()?.nationalIdNumberMasked ?? null);
+
+  /**
+   * Copies the caller's own profile into the first attendee of this line, and marks that
+   * attendee as the caller (#155).
    *
-   * <b>Never the ID number.</b> `GET /api/auth/me` answers with a mask and nothing else
-   * (ADR-0104), so there is no full number here to copy - a participant whose event asks for
-   * one types it. The screen says so rather than leaving an empty box beside filled ones.
+   * <b>Still never the ID number itself.</b> `GET /api/auth/me` answers with a mask and
+   * nothing else (ADR-0104), so there is no full number here to copy. What changes is that
+   * this screen no longer has to: the entry goes out with `forSelf`, and the server - the
+   * only side that holds the number - fills it from the profile when the event asked for it.
+   * So the ID field stops being required for this one attendee, and says where the number will
+   * come from. A number typed anyway is kept; a passport rather than the profile's ID, say.
    *
    * The first attendee only, and only on request. Angular has no way to know which seat on a
    * line is the buyer's, and copying an identity onto a friend's ticket is the mistake #78
@@ -240,15 +260,59 @@ export class CheckoutPage {
     }
 
     const [firstName, ...surname] = profile.name.trim().split(/\s+/);
+    const filled = { firstName: firstName ?? '', surname: surname.join(' ') };
 
     attendee.patchValue({
-      firstName: firstName ?? '',
-      surname: surname.join(' '),
+      ...filled,
       dateOfBirth: profile.dateOfBirth?.slice(0, 10) ?? '',
       gender: profile.gender ?? '',
       nationality: profile.nationality ?? '',
+      forSelf: true,
     });
+
+    if (this.collects(line, 'IdNumber') && profile.nationalIdNumberMasked) {
+      attendee.controls.idNumber.clearValidators();
+      attendee.controls.idNumber.updateValueAndValidity();
+    }
+
     attendee.markAsTouched();
+    this.revokeSelfIfRenamed(line, attendee, filled);
+  }
+
+  /**
+   * "Use my details" and then typing somebody else's name over it turns the card into a
+   * friend's - and a friend's card still marked as the caller would have the caller's ID number
+   * put on it by the server, which is exactly what #156's boundary exists to stop. So the mark
+   * goes the moment either name stops being the one that was filled, and the ID field is
+   * required again if the event asks for it.
+   */
+  private revokeSelfIfRenamed(
+    line: CheckoutLine,
+    attendee: AttendeeGroup,
+    filled: { firstName: string; surname: string },
+  ): void {
+    this.selfWatches.get(attendee)?.unsubscribe();
+
+    const { firstName, surname, idNumber, forSelf } = attendee.controls;
+    const watch = merge(firstName.valueChanges, surname.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (firstName.value === filled.firstName && surname.value === filled.surname) {
+          return;
+        }
+
+        forSelf.setValue(false);
+
+        if (this.collects(line, 'IdNumber')) {
+          idNumber.setValidators([Validators.required]);
+          idNumber.updateValueAndValidity();
+        }
+
+        watch.unsubscribe();
+        this.selfWatches.delete(attendee);
+      });
+
+    this.selfWatches.set(attendee, watch);
   }
 
   protected increase(line: CheckoutLine): void {
@@ -491,6 +555,7 @@ export class CheckoutPage {
         collected.includes('Nationality') ? [Validators.required] : [],
       ],
       idNumber: ['', collected.includes('IdNumber') ? [Validators.required] : []],
+      forSelf: [false],
     });
   }
 
@@ -518,6 +583,7 @@ export class CheckoutPage {
           gender: asked('Gender') ? raw.gender || null : null,
           nationality: asked('Nationality') ? raw.nationality || null : null,
           idNumber: asked('IdNumber') ? raw.idNumber.trim() || null : null,
+          forSelf: raw.forSelf,
         } satisfies AttendeeInput;
       }),
     }));

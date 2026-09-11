@@ -785,6 +785,8 @@ const fr: Dictionary = {
     'checkout.attendee': 'Participant {number}',
     'checkout.useMyDetails': 'Utiliser mes informations',
     'checkout.idNotFilled': 'Votre numéro de pièce d\'identité n\'est jamais renvoyé à cet écran : saisissez-le en entier.',
+    'checkout.idWillComeFromProfile': "Votre numéro d'identité sera repris de votre profil ({mask}).",
+    'checkout.idFromProfileHint': 'Laissez vide pour utiliser le numéro de votre profil ({mask}).',
     'checkout.lineBlocked': 'Cet événement n\'est plus en vente, et tant qu\'il figure dans la commande, toute la commande est refusée. Retirez-le pour continuer.',
     'checkout.blockedNote': 'Retirez les événements qui ne sont plus en vente pour continuer.',
     'checkout.continue': 'Passer au paiement',

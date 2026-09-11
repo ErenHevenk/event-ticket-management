@@ -252,9 +252,14 @@
 
                         @if (collects(line, 'IdNumber')) {
                           <!-- The profile answers with a mask and nothing else (ADR-0104), so
-                               there is no full number here to copy. Said out loud rather than
-                               leaving one empty box among filled ones. -->
-                          <span class="field__hint">{{ i18n.t('checkout.idNotFilled') }}</span>
+                               this screen cannot copy the number - but the server can, for the
+                               attendee marked as the caller (#155). Which of the two is true
+                               depends on whether the profile holds one at all. -->
+                          @if (profileIdMask(); as mask) {
+                            <span class="field__hint">{{ i18n.t('checkout.idWillComeFromProfile', { mask: mask }) }}</span>
+                          } @else {
+                            <span class="field__hint">{{ i18n.t('checkout.idNotFilled') }}</span>
+                          }
                         }
                       </p>
                     }
@@ -369,7 +374,11 @@
                         @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
                           <span class="field__error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
                         }
-                        <p class="field__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
+                        @if (attendee.controls.forSelf.value && profileIdMask(); as mask) {
+                          <p class="field__hint">{{ i18n.t('checkout.idFromProfileHint', { mask: mask }) }}</p>
+                        } @else {
+                          <p class="field__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
+                        }
                       </div>
                     }
                   </fieldset>

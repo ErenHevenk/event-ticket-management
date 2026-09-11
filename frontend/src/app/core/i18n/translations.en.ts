@@ -756,6 +756,8 @@ const en: Dictionary = {
     'checkout.attendee': 'Attendee {number}',
     'checkout.useMyDetails': 'Use my details',
     'checkout.idNotFilled': 'Your ID number is never sent back to this screen, so type it in full.',
+    'checkout.idWillComeFromProfile': 'Your ID number will come from your profile ({mask}).',
+    'checkout.idFromProfileHint': 'Leave it blank to use the number on your profile ({mask}).',
     'checkout.lineBlocked': 'This event is no longer on sale, and the whole order is refused while it is in it. Remove it to continue.',
     'checkout.blockedNote': 'Remove the events that are no longer on sale to continue.',
     'checkout.continue': 'Continue to payment',

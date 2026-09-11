@@ -193,6 +193,139 @@ public class CheckoutCommandHandlerTests
         Assert.Empty(context.Tickets);
     }
 
+    // --- #155: the caller's own entry at checkout -----------------------------------------
+    //
+    // A checkout line always sends its attendees, so #156's "fill the entry the caller did not
+    // send" could never reach here, and a participant whose profile held an ID number was sent
+    // to type it again. The caller now marks which entry is theirs; these pin that the mark
+    // fills what it should, and that nothing without it is ever filled.
+
+    [Fact]
+    public async Task An_entry_marked_as_the_caller_takes_the_id_number_from_their_profile()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee() with { ForSelf = true }])]),
+            CancellationToken.None);
+
+        Assert.Single(result);
+
+        // On the ticket itself, not merely waved past the check.
+        var ticket = Assert.Single(context.Tickets.Where(t => t.EventId == EventLowId));
+        Assert.Equal("12345678901", ticket.AttendeeIdNumber);
+    }
+
+    /// <summary>#156's boundary, unchanged: an unmarked entry may be a friend.</summary>
+    [Fact]
+    public async Task An_unmarked_entry_is_never_filled_from_the_callers_profile()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee()])]),
+            CancellationToken.None));
+
+        Assert.Empty(context.Tickets);
+    }
+
+    /// <summary>
+    /// A party of two where the caller is the second person. Only the marked entry takes the
+    /// profile's number; the friend's still has to supply their own, and without it the order
+    /// is refused rather than the caller's identity landing on the friend's ticket.
+    /// </summary>
+    [Fact]
+    public async Task Only_the_marked_entry_in_a_party_is_filled()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        var friend = new AttendeeDetails("Sam", "Friend", null, null, null, "98765432109");
+        var me = OneAttendee() with { ForSelf = true };
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [friend, me])]),
+            CancellationToken.None);
+
+        var numbers = context.Tickets.Where(t => t.EventId == EventLowId)
+            .Select(t => t.AttendeeIdNumber).OrderBy(n => n).ToList();
+        Assert.Equal(["12345678901", "98765432109"], numbers);
+    }
+
+    /// <summary>ADR-0019 §5: an event that did not ask for the ID number never gets it.</summary>
+    [Fact]
+    public async Task Only_the_fields_the_event_asked_for_are_taken()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.Nationality]);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee() with { ForSelf = true }])]),
+            CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets.Where(t => t.EventId == EventLowId));
+        Assert.Equal(Nationality.Turkiye, ticket.AttendeeNationality);
+        Assert.Null(ticket.AttendeeIdNumber);
+    }
+
+    /// <summary>A number the caller typed - a passport, say - is what they meant.</summary>
+    [Fact]
+    public async Task A_value_the_caller_typed_is_kept_rather_than_replaced()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.IdNumber]);
+        var handler = HandlerFor(context);
+
+        await handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId,
+                [OneAttendee() with { ForSelf = true, IdNumber = "P1234567" }])]),
+            CancellationToken.None);
+
+        var ticket = Assert.Single(context.Tickets.Where(t => t.EventId == EventLowId));
+        Assert.Equal("P1234567", ticket.AttendeeIdNumber);
+    }
+
+    /// <summary>
+    /// ADR-0104 no longer requires an ID number on the profile, so "that's me" can have
+    /// nothing to fill with. The refusal that was there before stands - naming the ID number,
+    /// not a 500 and not a silent blank.
+    /// </summary>
+    [Fact]
+    public async Task A_marked_entry_whose_profile_has_no_id_number_is_still_refused()
+    {
+        await using var context = Arrange(eventLowAsksFor: [AttendeeField.IdNumber], callerIdNumber: null);
+        var handler = HandlerFor(context);
+
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new CheckoutCommand([new CheckoutLine(EventLowId, [OneAttendee() with { ForSelf = true }])]),
+            CancellationToken.None));
+
+        Assert.Contains("ID", refusal.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
+    public void Two_entries_on_one_line_cannot_both_be_the_caller()
+    {
+        var result = new CheckoutCommandValidator().Validate(new CheckoutCommand([
+            new CheckoutLine(EventLowId, [OneAttendee() with { ForSelf = true }, OneAttendee() with { ForSelf = true }]),
+        ]));
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void The_caller_may_be_marked_once_on_each_of_two_events()
+    {
+        var result = new CheckoutCommandValidator().Validate(new CheckoutCommand([
+            new CheckoutLine(EventLowId, [OneAttendee() with { ForSelf = true }]),
+            new CheckoutLine(EventHighId, [OneAttendee() with { ForSelf = true }]),
+        ]));
+
+        Assert.True(result.IsValid);
+    }
+
     private static AttendeeDetails OneAttendee() =>
         new("Robin", "Attendee", null, null, null, null);
 
@@ -220,7 +353,9 @@ public class CheckoutCommandHandlerTests
         int eventHighCapacity = 100,
         int eventHighExistingActiveTickets = 0,
         bool profileComplete = true,
-        Guid? extraUntouchedEventId = null)
+        Guid? extraUntouchedEventId = null,
+        IReadOnlyList<AttendeeField>? eventLowAsksFor = null,
+        string? callerIdNumber = "12345678901")
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -240,7 +375,7 @@ public class CheckoutCommandHandlerTests
                 DateOfBirth = profileComplete ? new DateOnly(1995, 6, 1) : null,
                 Gender = profileComplete ? Gender.PreferNotToSay : null,
                 Nationality = Nationality.Turkiye,
-                NationalIdNumber = "12345678901",
+                NationalIdNumber = callerIdNumber,
             },
             new User
             {
@@ -300,6 +435,11 @@ public class CheckoutCommandHandlerTests
                 RegistrationEndDate = now.AddDays(15),
                 CreatedDate = now.AddDays(-20)
             });
+
+        foreach (var field in eventLowAsksFor ?? [])
+        {
+            context.EventRequiredFields.Add(new EventRequiredField { EventId = EventLowId, Field = field });
+        }
 
         for (var i = 0; i < eventLowExistingActiveTickets; i++)
         {

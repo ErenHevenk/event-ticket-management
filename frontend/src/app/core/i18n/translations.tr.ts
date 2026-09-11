@@ -757,6 +757,8 @@ const tr: Dictionary = {
     'checkout.attendee': '{number}. katılımcı',
     'checkout.useMyDetails': 'Kendi bilgilerimi kullan',
     'checkout.idNotFilled': 'Kimlik numaranız bu ekrana hiçbir zaman geri gönderilmez; tamamını yazın.',
+    'checkout.idWillComeFromProfile': 'Kimlik numaranız profilinizden alınacak ({mask}).',
+    'checkout.idFromProfileHint': 'Profilinizdeki numarayı kullanmak için boş bırakın ({mask}).',
     'checkout.lineBlocked': 'Bu etkinlik artık satışta değil ve siparişte durduğu sürece siparişin tamamı reddedilir. Devam etmek için çıkarın.',
     'checkout.blockedNote': 'Devam etmek için artık satışta olmayan etkinlikleri çıkarın.',
     'checkout.continue': 'Ödemeye geç',

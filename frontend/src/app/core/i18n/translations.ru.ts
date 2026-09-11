@@ -767,6 +767,8 @@ const ru: Dictionary = {
     'checkout.attendee': 'Участник {number}',
     'checkout.useMyDetails': 'Подставить мои данные',
     'checkout.idNotFilled': 'Номер вашего документа никогда не возвращается на этот экран — введите его полностью.',
+    'checkout.idWillComeFromProfile': 'Номер документа будет взят из вашего профиля ({mask}).',
+    'checkout.idFromProfileHint': 'Оставьте пустым, чтобы использовать номер из профиля ({mask}).',
     'checkout.lineBlocked': 'Это событие больше не продаётся, и пока оно в заказе, весь заказ отклоняется. Уберите его, чтобы продолжить.',
     'checkout.blockedNote': 'Уберите события, которые больше не продаются, чтобы продолжить.',
     'checkout.continue': 'Перейти к оплате',

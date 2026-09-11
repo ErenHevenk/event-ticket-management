@@ -49,17 +49,15 @@ public sealed class RegisterForEventCommandHandler(
         // asked for only when an event's own selection asks for it, and this extends that to
         // nationality for the same reason. Checked inside TicketRegistrar, once the event
         // (and its selection) is known, against what was submitted for each attendee - or,
-        // for the caller's own synthesized entry only, against what their profile already
+        // for the entry the caller marked as themselves, against what their profile already
         // holds (#155/#156, below).
 
         // An absent or empty list means exactly one, unattributed ticket - what registration
         // did before attendee details existed, so a caller that has not been updated to send
-        // any keeps working exactly as it did. Also the only case #155/#156's profile fallback
-        // applies to - see the boundary this draws below, once the event's selection is known.
-        var callerIsRegisteringThemselvesUnattributed = request.Attendees.Count == 0;
-
-        var attendees = callerIsRegisteringThemselvesUnattributed
-            ? [new AttendeeDetails(null, null, null, null, null, null)]
+        // any keeps working exactly as it did. That entry is the caller by definition, so it is
+        // marked as theirs; a sent entry is theirs only if the caller marks it (#155).
+        IReadOnlyList<AttendeeDetails> attendees = request.Attendees.Count == 0
+            ? [new AttendeeDetails(null, null, null, null, null, null, ForSelf: true)]
             : request.Attendees;
 
         // Rule 4 and Rule 5's replacement both live inside this one lock: the event row stays
@@ -85,37 +83,12 @@ public sealed class RegisterForEventCommandHandler(
         }
 
         // #155/#156: a participant whose profile already holds what this event asks for was
-        // being told to go and add it. The caller's synthesized entry - and only that one - is
-        // filled in from their own profile before the shared checks below run.
-        //
-        // Two boundaries, and both matter more than the fix itself:
-        //
-        // Only the entry the caller did not send. That one is by definition the caller
-        // registering themselves, the single case where "the caller's profile" and "this
-        // attendee" are known to be the same person. An entry that *was* sent may be a friend,
-        // who has no profile to read - which is why #78 exists - and borrowing the caller's
-        // identity number for somebody else's ticket is the mistake this boundary makes
-        // impossible. A caller who sends themselves explicitly is sending, and is treated as
-        // such; nothing here can tell which member of a sent party is the account holder.
-        //
-        // Only the fields this event actually asked for. Copying the profile wholesale would
-        // put an identity number on a ticket for an event that never asked, which is precisely
-        // what ADR-0019 §5 forbids - not collected, never stored, the organizer's selection the
-        // only thing that causes anyone to be asked.
-        //
-        // ForSelf stays here rather than inside TicketRegistrar: checkout's own line validator
-        // guarantees a quantity of at least one, so a checkout line can never reach that shared
-        // code with an empty attendee list - the branch is unreachable there, not merely
-        // unreached today, and TicketRegistrar has no reason to know about a registrant at all.
-        var deferredFields = @event.RequiredFields
-            .Select(required => required.Field)
-            .Where(field => field is AttendeeField.Nationality or AttendeeField.IdNumber)
-            .ToList();
-
-        if (callerIsRegisteringThemselvesUnattributed && deferredFields.Count > 0)
-        {
-            attendees = [ForSelf(registrant, deferredFields)];
-        }
+        // being told to go and add it. The entry the caller marked as themselves is filled from
+        // their own profile - only that entry, only the deferred fields this event asked for,
+        // only where it was left blank - before the shared checks below run. Checkout fills
+        // through the same place, so the two cannot answer the same person differently; the
+        // boundaries and why each one matters are on SelfAttendee.
+        attendees = SelfAttendee.FillFromProfile(attendees, registrant, @event);
 
         // The window, ADR-0022's deferred fields, the personal cap and remaining capacity -
         // shared with checkout (#108) so the two callers cannot drift into two different
@@ -178,27 +151,4 @@ public sealed class RegisterForEventCommandHandler(
                 ticket.PurchaseId))
             .ToList();
     }
-
-    /// <summary>
-    /// The caller's own unattributed entry, carrying the deferred fields
-    /// <paramref name="requiredFields"/> names and nothing else (#155/#156).
-    ///
-    /// Built rather than merged: the entry this replaces is the synthesized all-null one, so
-    /// there is nothing to preserve, and a "fill the gaps" version would carry two branches
-    /// that no caller can reach. Only ever called for an entry the caller did not send, and
-    /// only ever with the fields this event asked for - the call site says why both of those
-    /// are load-bearing.
-    ///
-    /// Name, date of birth and gender stay null exactly as before: the name already falls back
-    /// at read time through <see cref="AttendeeNaming.Resolve"/>, and nothing on this path asks
-    /// for the other two.
-    /// </summary>
-    private static AttendeeDetails ForSelf(
-        User registrant, IReadOnlyList<AttendeeField> requiredFields) =>
-        new(null,
-            null,
-            null,
-            null,
-            requiredFields.Contains(AttendeeField.Nationality) ? registrant.Nationality : null,
-            requiredFields.Contains(AttendeeField.IdNumber) ? registrant.NationalIdNumber : null);
 }

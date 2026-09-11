@@ -11,6 +11,11 @@ namespace EventTicket.Application.Features.Tickets.Common;
 /// <c>User</c> later (ADR-0306). All six are optional: an event's own required-field set
 /// (#77) decides which of them registration actually asked for, and that is not known at
 /// this layer.
+///
+/// <paramref name="ForSelf"/> is the caller saying "this attendee is me" (#155). It is the
+/// only thing that lets the caller's own profile fill a deferred field the entry left blank -
+/// see <see cref="SelfAttendee"/>. Off by default, so every existing caller and every sent
+/// entry keeps #156's boundary: a friend's ticket is never filled from the caller's profile.
 /// </summary>
 public sealed record AttendeeDetails(
     string? FirstName,
@@ -18,7 +23,8 @@ public sealed record AttendeeDetails(
     DateOnly? DateOfBirth,
     Gender? Gender,
     Nationality? Nationality,
-    string? IdNumber);
+    string? IdNumber,
+    bool ForSelf = false);
 
 /// <summary>
 /// Draws a unique ticket number and QR token and stages a new <see cref="Ticket"/>. Used by
