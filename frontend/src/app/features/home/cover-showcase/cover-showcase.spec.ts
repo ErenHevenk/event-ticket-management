@@ -32,7 +32,8 @@ function event(overrides: Partial<EventListItem> = {}): EventListItem {
     price: 0,
     status: 'Published',
     rejectionReason: null,
-    imageUrl: 'https://images.example/jazz.jpg',
+    coverImageUrl: 'https://images.example/jazz.jpg',
+    posterImageUrl: 'https://images.example/jazz-poster.jpg',
     ...overrides,
   };
 }
@@ -63,15 +64,17 @@ function stubMatchMedia(reduced: boolean): void {
 }
 
 describe('coverUrlFor', () => {
-  it('prefers coverImageUrl once Intern 2 puts it on the wire', () => {
-    expect(
-      coverUrlFor(
-        event({
-          imageUrl: 'https://images.example/old.jpg',
-          coverImageUrl: 'https://images.example/cover.jpg',
-        }),
-      ),
-    ).toBe('https://images.example/cover.jpg');
+  it('reads coverImageUrl - required on the wire now (#203, ADR-0212)', () => {
+    expect(coverUrlFor(event({ coverImageUrl: 'https://images.example/cover.jpg' }))).toBe(
+      'https://images.example/cover.jpg',
+    );
+  });
+
+  it('treats a blank cover as no photograph, not an empty slide', () => {
+    // The type says this cannot happen - every event has one - but the type is a promise
+    // from the server, not a guarantee the browser can lean on. Same defence as before #203
+    // made the field required, kept for the same reason.
+    expect(coverUrlFor(event({ coverImageUrl: '   ' }))).toBeNull();
   });
 });
 
@@ -130,7 +133,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('First');
@@ -146,7 +149,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     fixture.nativeElement.querySelector('.cover-showcase')!.dispatchEvent(new Event('mouseenter'));
@@ -170,7 +173,7 @@ describe('CoverShowcase', () => {
 
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__nav')).not.toBeNull();
@@ -187,7 +190,7 @@ describe('CoverShowcase', () => {
 
   it('skips an event with no photograph rather than painting an empty slide', () => {
     flush([
-      event({ id: 'bare', title: 'No photo', imageUrl: null }),
+      event({ id: 'bare', title: 'No photo', coverImageUrl: '   ' }),
       event({ id: 'shown', title: 'Has photo' }),
     ]);
 
@@ -199,7 +202,7 @@ describe('CoverShowcase', () => {
     vi.useFakeTimers();
     flush([
       event({ id: 'a', title: 'First' }),
-      event({ id: 'b', title: 'Second', imageUrl: 'https://images.example/second.jpg' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
     fixture.destroy();

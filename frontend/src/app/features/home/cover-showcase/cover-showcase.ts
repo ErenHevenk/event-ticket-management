@@ -22,18 +22,15 @@ export const SHOWCASE_CAP = 8;
 /**
  * The photograph the front-door showcase actually paints.
  *
- * Intern 2 is adding `coverImageUrl` (#195). Until that field is on the wire, the only
- * picture an event has is `imageUrl`, and that is what we show. Prefer the cover when both
- * exist rather than guessing.
+ * `coverImageUrl` is on the wire and required (#203, ADR-0212) - every published event has
+ * one, so there is nothing left to fall back to. This used to also read the older `imageUrl`
+ * for an event that had not been given a cover yet; that field is gone from `EventListItem`
+ * entirely now, not merely deprecated, so reading it stopped compiling rather than stopping
+ * being useful.
  */
 export function coverUrlFor(event: EventListItem): string | null {
-  const cover = event.coverImageUrl?.trim();
-  if (cover) {
-    return cover;
-  }
-
-  const fallback = event.imageUrl?.trim();
-  return fallback ? fallback : null;
+  const cover = event.coverImageUrl.trim();
+  return cover ? cover : null;
 }
 
 /**
