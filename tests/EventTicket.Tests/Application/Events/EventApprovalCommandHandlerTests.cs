@@ -1,5 +1,7 @@
 using EventTicket.Application.Common.Behaviors;
 using EventTicket.Application.Common.Exceptions;
+using EventTicket.Application.Common.Interfaces;
+using EventTicket.Application.Common.Models;
 using EventTicket.Application.Features.Events.Commands.ApproveEvent;
 using EventTicket.Application.Features.Events.Commands.RejectEvent;
 using EventTicket.Application.Features.Events.Commands.SubmitForApproval;
@@ -9,6 +11,9 @@ using EventTicket.Domain.Rules;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Tests.TestSupport;
 using FluentValidation;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace EventTicket.Tests.Application.Events;
@@ -142,6 +147,60 @@ public class EventApprovalCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    [Fact]
+    public async Task Approving_tells_the_organizer()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.PendingApproval));
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Approver(context, emailSender: emailSender)
+            .Handle(new ApproveEventCommand(EventId), CancellationToken.None);
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "organizer@eventticket.local" &&
+                message.Subject.Contains("Angular and .NET Meetup") &&
+                message.Body.Contains("approved")),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_refused_approval_sends_nothing()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Draft));
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Approver(context, emailSender: emailSender)
+                .Handle(new ApproveEventCommand(EventId), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Approval_survives_a_failing_email_sender()
+    {
+        // The decision is already committed when mail runs. A dead transport must not
+        // throw out of the handler: that 500 skips AuditLoggingBehavior's EventApproved
+        // row and makes the Admin's retry a 409.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.PendingApproval));
+        var emailSender = Substitute.For<IEmailSender>();
+        emailSender
+            .SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("the mail transport is down"));
+        var auditTrail = new AuditTrail();
+
+        var result = await Approver(context, auditTrail: auditTrail, emailSender: emailSender)
+            .Handle(new ApproveEventCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Published, result.Status);
+        Assert.Equal(EventStatus.Published, context.Events.Single().Status);
+        Assert.Equal("EventApproved", Assert.Single(auditTrail.Entries).Action);
+    }
+
     // --- rejecting ---------------------------------------------------------------------
 
     [Fact]
@@ -266,6 +325,56 @@ public class EventApprovalCommandHandlerTests
         Assert.Empty(auditTrail.Entries);
     }
 
+    [Fact]
+    public async Task Rejecting_sends_the_reason_to_the_organizer()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.PendingApproval));
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Rejector(context, emailSender: emailSender)
+            .Handle(new RejectEventCommand(EventId, AReason), CancellationToken.None);
+
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(message =>
+                message.To == "organizer@eventticket.local" &&
+                message.Body.Contains(AReason)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_refused_rejection_sends_nothing()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.Published));
+        var emailSender = Substitute.For<IEmailSender>();
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Rejector(context, emailSender: emailSender)
+                .Handle(new RejectEventCommand(EventId, AReason), CancellationToken.None));
+
+        await emailSender.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Rejection_survives_a_failing_email_sender()
+    {
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId, status: EventStatus.PendingApproval));
+        var emailSender = Substitute.For<IEmailSender>();
+        emailSender
+            .SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("the mail transport is down"));
+        var auditTrail = new AuditTrail();
+
+        var result = await Rejector(context, auditTrail: auditTrail, emailSender: emailSender)
+            .Handle(new RejectEventCommand(EventId, AReason), CancellationToken.None);
+
+        Assert.Equal(EventStatus.Draft, result.Status);
+        Assert.Equal(AReason, context.Events.Single().RejectionReason);
+        Assert.Equal("EventRejected", Assert.Single(auditTrail.Entries).Action);
+    }
+
     // --- the reason is required before the handler sees it -----------------------------
 
     [Theory]
@@ -309,17 +418,23 @@ public class EventApprovalCommandHandlerTests
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Admin,
-        AuditTrail? auditTrail = null) =>
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null) =>
         new(context,
             new FakeCurrentUser(userId ?? EventWorld.AdminId, role),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            NullLogger<ApproveEventCommandHandler>.Instance);
 
     private static RejectEventCommandHandler Rejector(
         ApplicationDbContext context,
         Guid? userId = null,
         UserRole role = UserRole.Admin,
-        AuditTrail? auditTrail = null) =>
+        AuditTrail? auditTrail = null,
+        IEmailSender? emailSender = null) =>
         new(context,
             new FakeCurrentUser(userId ?? EventWorld.AdminId, role),
-            auditTrail ?? new AuditTrail());
+            auditTrail ?? new AuditTrail(),
+            emailSender ?? Substitute.For<IEmailSender>(),
+            NullLogger<RejectEventCommandHandler>.Instance);
 }
