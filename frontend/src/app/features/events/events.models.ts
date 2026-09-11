@@ -58,6 +58,12 @@ export interface EventListItem {
   rejectionReason: string | null;
 
   imageUrl: string | null;
+
+  /**
+   * Landscape cover for the front-door showcase (#195, #197). Optional until Intern 2's
+   * field is on the wire; until then `imageUrl` is the photograph we have.
+   */
+  coverImageUrl?: string | null;
 }
 
 /** Mirrors EventDetailDto. */

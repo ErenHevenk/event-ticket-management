@@ -1,27 +1,15 @@
 <section class="home">
-  <header class="home__head">
-    @if (signedIn()) {
-      <h1>{{ i18n.t('home.welcome', { name: name() }) }}</h1>
-      <p class="home__role">{{ i18n.t('home.signedInAs', { role: roleLabel() }) }}</p>
-    } @else {
-      <!-- Not the signed-in header with the name left blank: that renders "Welcome ," and
-           claims a session nobody has. -->
-      <h1>{{ i18n.t('home.welcomeAnonymous') }}</h1>
-      <p class="home__role">
-        {{ i18n.t('home.browseOrSignIn') }}
-        <a routerLink="/sign-in">{{ i18n.t('header.signIn') }}</a>
-      </p>
-    }
-  </header>
+  <app-cover-showcase />
 
-  <ul class="home__grid">
-    @for (destination of destinations(); track destination.path) {
-      <li>
-        <a class="card home__card" [routerLink]="destination.path">
-          <span class="card__title">{{ i18n.t(destination.label) }}</span>
-          <span class="home__description">{{ i18n.t(destination.description) }}</span>
+  @if (shortcuts().length > 0) {
+    <nav class="home__shortcuts" aria-label="Shortcuts">
+      @for (destination of shortcuts(); track destination.path) {
+        <a class="home__shortcut" [routerLink]="destination.path">
+          {{ i18n.t(destination.label) }}
         </a>
-      </li>
-    }
-  </ul>
+      }
+    </nav>
+  }
+
+  <app-event-list />
 </section>
