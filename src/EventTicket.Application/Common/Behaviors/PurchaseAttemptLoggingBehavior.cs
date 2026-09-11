@@ -4,6 +4,7 @@ using EventTicket.Application.Features.Cart.Commands.AddToCart;
 using EventTicket.Application.Features.Tickets.Commands.Checkout;
 using EventTicket.Application.Features.Tickets.Commands.RegisterForEvent;
 using EventTicket.Application.Features.Waitlist.Commands.JoinWaitlist;
+using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +24,16 @@ namespace EventTicket.Application.Common.Behaviors;
 /// <c>AddToCartCommandHandler</c> or <c>JoinWaitlistCommandHandler</c> directly - those four are
 /// this codebase's most carefully ordered files, and pattern-matching on the request type here
 /// gets the same result with no edits to any of them.
+/// </para>
+///
+/// <para>
+/// <b>Registered outermost of the whole pipeline, before <c>ValidationBehavior</c></b>
+/// (<c>DependencyInjection.AddApplication</c>) - a party over the personal cap, an oversized
+/// checkout line, a quantity outside the cart's bound: every one of those is a validation
+/// failure, and a request refused before it ever reaches a handler is still an attempt worth a
+/// line, arguably the more interesting one. Being outermost also means a replayed request under
+/// an idempotency key still logs here even though nothing runs twice underneath it - the caller
+/// tried again, which is the thing this behavior exists to make visible.
 /// </para>
 ///
 /// <para>
@@ -58,19 +69,24 @@ public sealed class PurchaseAttemptLoggingBehavior<TRequest, TResponse>(
 
             return response;
         }
-        catch (Exception ex) when (ex is ConflictException or NotFoundException)
+        catch (Exception ex) when (ex is ConflictException or NotFoundException or ValidationException)
         {
             // The frequent, expected refusals - a full event, a closed window, a tampered
-            // quantity. Worth a line precisely because these are what a repeated pattern from
+            // quantity, or (registered outermost, above) a request FluentValidation itself
+            // refused. Worth a line precisely because these are what a repeated pattern from
             // one account or against one event looks like; anything else is left to
             // GlobalExceptionHandler's own LogError, so an unexpected failure is not logged
             // twice under two different messages.
+            //
+            // Only ConflictException carries a code; NotFoundException and ValidationException
+            // never do, and the suffix is left out rather than logging a literal "(null)".
             var errorCode = (ex as ConflictException)?.ErrorCode;
+            var errorCodeSuffix = errorCode is null ? string.Empty : $" {errorCode}";
 
             logger.LogInformation(
-                "Purchase attempt refused: {Request} by {UserId} for event(s) {EventIds}, count {Count} - {ExceptionType} {ErrorCode}.",
+                "Purchase attempt refused: {Request} by {UserId} for event(s) {EventIds}, count {Count} - {ExceptionType}{ErrorCodeSuffix}.",
                 typeof(TRequest).Name, currentUser.UserId, summary.EventIds, summary.Count,
-                ex.GetType().Name, errorCode);
+                ex.GetType().Name, errorCodeSuffix);
 
             throw;
         }

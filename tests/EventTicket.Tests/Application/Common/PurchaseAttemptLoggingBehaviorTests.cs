@@ -8,6 +8,8 @@ using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Domain.Enums;
 using EventTicket.Tests.TestSupport;
+using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -63,6 +65,53 @@ public class PurchaseAttemptLoggingBehaviorTests
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Information, entry.Level);
         Assert.Contains(TicketErrorCodes.FullyBooked, entry.Message);
+    }
+
+    /// <summary>
+    /// The gap this behavior actually had, found in review: registered innermost of the
+    /// pipeline, it sat behind <c>ValidationBehavior</c> - so a request refused before it ever
+    /// reached a handler (a tampered quantity, an oversized party) threw before this behavior's
+    /// own <c>next()</c> was ever called, and nothing was logged for the most tampered-looking
+    /// requests of all. Registered outermost instead, it sees the raw request and the thrown
+    /// <see cref="ValidationException"/> both.
+    /// </summary>
+    [Fact]
+    public async Task Logs_a_validation_refusal_and_still_rethrows_it()
+    {
+        var logger = new FakeLogger<PurchaseAttemptLoggingBehavior<AddToCartCommand, CartDto>>();
+        var behavior = BehaviorFor(logger);
+        var thrown = new ValidationException([new ValidationFailure("Quantity", "must be between 1 and 10")]);
+
+        RequestHandlerDelegate<CartDto> next = _ => throw thrown;
+
+        var caught = await Assert.ThrowsAsync<ValidationException>(
+            () => behavior.Handle(new AddToCartCommand(EventId, 11), next, CancellationToken.None));
+
+        Assert.Same(thrown, caught);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Contains("refused", entry.Message);
+        Assert.Contains(nameof(ValidationException), entry.Message);
+    }
+
+    /// <summary>
+    /// <see cref="ValidationException"/> and <see cref="NotFoundException"/> never carry an
+    /// <c>ErrorCode</c> the way a <see cref="ConflictException"/> does - this pins that the
+    /// missing code is left out of the line rather than rendered as the literal text "(null)".
+    /// </summary>
+    [Fact]
+    public async Task Omits_the_error_code_entirely_when_the_exception_does_not_carry_one()
+    {
+        var logger = new FakeLogger<PurchaseAttemptLoggingBehavior<AddToCartCommand, CartDto>>();
+        var behavior = BehaviorFor(logger);
+
+        RequestHandlerDelegate<CartDto> next = _ => throw new ValidationException("bad request");
+
+        await Assert.ThrowsAsync<ValidationException>(
+            () => behavior.Handle(new AddToCartCommand(EventId, 11), next, CancellationToken.None));
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.DoesNotContain("null", entry.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith($"{nameof(ValidationException)}.", entry.Message);
     }
 
     [Fact]

@@ -25,6 +25,13 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
+        // Registered outermost of the whole pipeline - a request a validator refuses (a
+        // tampered quantity, a party over the personal cap) never reaches ValidationBehavior's
+        // own next(), so this has to sit above it to see that attempt at all. Costs nothing for
+        // every request type it does not recognise; see the class's own doc comment for why
+        // outermost is also the right place once a replay under an idempotency key exists.
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(PurchaseAttemptLoggingBehavior<,>));
+
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         // One AuditTrail per request: a handler records onto it through IAuditTrail, and
@@ -34,12 +41,6 @@ public static class DependencyInjection
         services.AddScoped<AuditTrail>();
         services.AddScoped<IAuditTrail>(provider => provider.GetRequiredService<AuditTrail>());
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditLoggingBehavior<,>));
-
-        // Registered innermost of the two logging behaviors, closest to the handler - it
-        // pattern-matches on the request type (Checkout/RegisterForEvent/AddToCart/
-        // JoinWaitlist) so it costs nothing for every other request, and observes the
-        // handler's own outcome directly rather than anything the behaviors above it decide.
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(PurchaseAttemptLoggingBehavior<,>));
 
         // FluentValidation localises its built-in messages to the culture of the machine it
         // runs on. Left alone, an identical request answers in English from one developer and
