@@ -1026,9 +1026,14 @@ passed leaves nothing from either one saved.
         { "firstName": "Alex", "surname": "Friend", "dateOfBirth": null, "gender": null, "nationality": null, "idNumber": null }
       ]
     }
-  ]
+  ],
+  "captchaToken": null
 }
 ```
+
+`captchaToken` is a seam, not a live field (ADR-0311) - optional, and nothing this app's own
+frontend sends today populates it. The only `ICaptchaVerifier` registered anywhere answers
+every token, including a missing one, the same way: verified.
 
 One line per event, at most once each - a second line for an event already in the order is
 rejected with a `400`, not silently combined. Each line needs one `attendees` entry per ticket
@@ -1073,7 +1078,7 @@ line of the order.
 | `401` | no token |
 | `403` | the caller is not a Participant |
 | `404` | a line's event does not exist |
-| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make |
+| `409` | the same causes as registration's table above, `EVENT_NOT_FREE` excluded - checkout is the paid door, so a free event reaching it is not this endpoint's refusal to make; also `CAPTCHA_VERIFICATION_FAILED`, unreachable today since the only registered verifier always agrees (ADR-0311) |
 
 **The first line that fails is the one the `409` names**, via the same `eventId` +
 `errorCode` shape registration's own conflicts already carry (`RegistrationConflicts.ForEvent`,
