@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription, filter, merge, take } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
 import { formatTry } from '../../../core/i18n/format-try';
@@ -154,6 +155,21 @@ export class CheckoutPage {
    */
   private readonly profile = signal<CurrentUserProfile | null>(null);
 
+  /**
+   * Lines whose first attendee the participant has said is themselves, by pressing "use my
+   * details" (#155). The order carries it as `selfIndex`, and the server fills that entry's
+   * deferred fields from the profile - which is how the ID number, the one field this screen
+   * can never prefill, reaches the participant's own ticket without being typed.
+   *
+   * Only ever set by that button, never inferred from what a card holds: a friend can share a
+   * name, and filling a friend's ticket from the buyer's profile is the mistake #78 exists to
+   * prevent. For the same reason it does not outlive the name it was given for - see `claim`.
+   */
+  protected readonly selfLines = signal<ReadonlySet<string>>(new Set());
+
+  /** One per claimed line: what gives the claim back when the name on that card changes. */
+  private readonly selfWatchers = new Map<string, Subscription>();
+
   protected readonly form = this.fb.nonNullable.group({
     lines: this.fb.array<LineGroup>([]),
   });
@@ -192,6 +208,12 @@ export class CheckoutPage {
       // is typeable. Nothing on this screen depends on the profile except that shortcut.
       error: () => this.profile.set(null),
     });
+
+    inject(DestroyRef).onDestroy(() => {
+      for (const watcher of this.selfWatchers.values()) {
+        watcher.unsubscribe();
+      }
+    });
   }
 
   protected money(amount: number): string {
@@ -220,12 +242,30 @@ export class CheckoutPage {
     return this.profile() !== null && this.attendeesOf(line).length > 0;
   }
 
+  /** Whether this line's first attendee is the participant, by their own say-so (#155). */
+  protected isSelf(line: CheckoutLine): boolean {
+    return this.selfLines().has(line.cart.eventId);
+  }
+
   /**
-   * Copies the caller's own profile into the first attendee of this line.
+   * The masked number the server will put on the participant's own ticket for this line, or
+   * null when there is none to use: the line is not claimed, its event does not ask, or the
+   * profile holds no number.
+   */
+  protected idFromProfile(line: CheckoutLine): string | null {
+    return this.isSelf(line) && this.collects(line, 'IdNumber')
+      ? (this.profile()?.nationalIdNumberMasked ?? null)
+      : null;
+  }
+
+  /**
+   * Copies the caller's own profile into the first attendee of this line, and marks that
+   * attendee as the caller (#155).
    *
    * <b>Never the ID number.</b> `GET /api/auth/me` answers with a mask and nothing else
-   * (ADR-0104), so there is no full number here to copy - a participant whose event asks for
-   * one types it. The screen says so rather than leaving an empty box beside filled ones.
+   * (ADR-0104), so there is no full number here to copy. What this screen can do instead is say
+   * which card is the participant's, and the server fills the number from the profile for that
+   * card alone - see `selfLines`.
    *
    * The first attendee only, and only on request. Angular has no way to know which seat on a
    * line is the buyer's, and copying an identity onto a friend's ticket is the mistake #78
@@ -249,6 +289,13 @@ export class CheckoutPage {
       nationality: profile.nationality ?? '',
     });
     attendee.markAsTouched();
+
+    this.claim(line.cart.eventId, attendee);
+  }
+
+  /** "Not me": the card goes back to being anybody's, and asks for everything again. */
+  protected notMe(line: CheckoutLine): void {
+    this.release(line.cart.eventId);
   }
 
   protected increase(line: CheckoutLine): void {
@@ -473,11 +520,72 @@ export class CheckoutPage {
     this.cart.set(cart);
     this.lines.set(next);
 
+    // A claimed line that left the cart takes its claim with it - otherwise the same event,
+    // added again later, would come back already "you" on a card nobody filled in.
+    for (const eventId of this.selfLines()) {
+      if (!next.some((line) => line.cart.eventId === eventId)) {
+        this.release(eventId);
+      }
+    }
+
     // A cart that emptied or lost its last buyable line under a half-finished payment step
     // has nothing left to pay for.
     if (this.step() === 'payment' && !this.canContinue()) {
       this.step.set('details');
     }
+  }
+
+  /**
+   * Marks the first attendee of a line as the participant, and watches the name on it. The
+   * claim was made for the name "use my details" wrote, so a different name typed over it gives
+   * the claim back rather than lending the participant's ID number to whoever that is.
+   */
+  private claim(eventId: string, attendee: AttendeeGroup): void {
+    this.selfWatchers.get(eventId)?.unsubscribe();
+
+    const { firstName, surname } = attendee.controls;
+    const claimedAs = { firstName: firstName.value.trim(), surname: surname.value.trim() };
+
+    this.selfLines.update((lines) => new Set([...lines, eventId]));
+    this.selfWatchers.set(
+      eventId,
+      merge(firstName.valueChanges, surname.valueChanges)
+        .pipe(
+          filter(
+            () =>
+              firstName.value.trim() !== claimedAs.firstName ||
+              surname.value.trim() !== claimedAs.surname,
+          ),
+          take(1),
+        )
+        .subscribe(() => this.release(eventId)),
+    );
+
+    this.applyIdRule(eventId);
+  }
+
+  private release(eventId: string): void {
+    this.selfWatchers.get(eventId)?.unsubscribe();
+    this.selfWatchers.delete(eventId);
+    this.selfLines.update((lines) => new Set([...lines].filter((id) => id !== eventId)));
+    this.applyIdRule(eventId);
+  }
+
+  /**
+   * The ID number is required wherever the event asks for it - except on the participant's own
+   * card when their profile holds one, which the server fills (#155). Re-applied whenever that
+   * changes, so the form holds an order back exactly when the server would refuse it.
+   */
+  private applyIdRule(eventId: string): void {
+    const line = this.lines().find((row) => row.cart.eventId === eventId);
+    const control = line ? this.attendeesOf(line)[0]?.controls.idNumber : undefined;
+
+    if (!line || !control || !this.collects(line, 'IdNumber')) {
+      return;
+    }
+
+    control.setValidators(this.idFromProfile(line) ? [] : [Validators.required]);
+    control.updateValueAndValidity();
   }
 
   private newAttendee(collected: readonly AttendeeField[]): AttendeeGroup {
@@ -520,6 +628,9 @@ export class CheckoutPage {
           idNumber: asked('IdNumber') ? raw.idNumber.trim() || null : null,
         } satisfies AttendeeInput;
       }),
+      // #155. Always index 0 when set: the first attendee is the only card "use my details"
+      // writes to, and so the only one the participant can have claimed.
+      selfIndex: this.isSelf(line) ? 0 : null,
     }));
   }
 

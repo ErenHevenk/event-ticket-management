@@ -246,15 +246,19 @@
 
                     @if (i === 0 && canFillFromProfile(line)) {
                       <p class="checkout-attendee__me">
-                        <button class="button" type="button" (click)="fillFromProfile(line)">
-                          {{ i18n.t('checkout.useMyDetails') }}
-                        </button>
-
-                        @if (collects(line, 'IdNumber')) {
-                          <!-- The profile answers with a mask and nothing else (ADR-0104), so
-                               there is no full number here to copy. Said out loud rather than
-                               leaving one empty box among filled ones. -->
-                          <span class="field__hint">{{ i18n.t('checkout.idNotFilled') }}</span>
+                        @if (isSelf(line)) {
+                          <!-- #155: the order now says this card is the participant, so the
+                               server may fill what the event asks for from their profile. Said
+                               out loud, with a way back, because a card that is quietly "you" is
+                               the #78 mistake waiting for somebody to type a friend's name in. -->
+                          <span>{{ i18n.t('checkout.me.marked') }}</span>
+                          <button class="button" type="button" (click)="notMe(line)">
+                            {{ i18n.t('checkout.me.notMe') }}
+                          </button>
+                        } @else {
+                          <button class="button" type="button" (click)="fillFromProfile(line)">
+                            {{ i18n.t('checkout.useMyDetails') }}
+                          </button>
                         }
                       </p>
                     }
@@ -368,6 +372,12 @@
                         />
                         @if (attendee.controls.idNumber.touched && attendee.controls.idNumber.invalid) {
                           <span class="field__error">{{ i18n.t('registerButton.idNumberRequired') }}</span>
+                        }
+                        @if (i === 0 && idFromProfile(line); as masked) {
+                          <!-- #155: the server takes it from the profile, for this card alone. -->
+                          <p class="field__hint">{{ i18n.t('checkout.me.idFromProfile', { masked }) }}</p>
+                        } @else if (i === 0 && isSelf(line)) {
+                          <p class="field__hint">{{ i18n.t('checkout.me.noIdOnProfile') }}</p>
                         }
                         <p class="field__hint">{{ i18n.t('registerButton.idNumberHint') }}</p>
                       </div>

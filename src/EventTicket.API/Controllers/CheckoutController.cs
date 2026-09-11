@@ -41,7 +41,8 @@ public sealed class CheckoutController : ApiControllerBase
                         attendee.Gender,
                         attendee.Nationality,
                         attendee.IdNumber))
-                    .ToList()))
+                    .ToList(),
+                line.SelfIndex))
             .ToList();
 
         var tickets = await Sender.Send(new CheckoutCommand(lines), cancellationToken);
@@ -58,9 +59,10 @@ public sealed class CheckoutController : ApiControllerBase
     /// ticket that line buys.</summary>
     public sealed record CheckoutRequest(IReadOnlyList<CheckoutLineRequest> Lines);
 
-    /// <summary>One event's worth of the order.</summary>
+    /// <summary>One event's worth of the order. <see cref="SelfIndex"/> marks which attendee is
+    /// the caller themselves, when one is - see <c>CheckoutLine.SelfIndex</c> (#155).</summary>
     public sealed record CheckoutLineRequest(
-        Guid EventId, IReadOnlyList<AttendeeDetailsRequest> Attendees);
+        Guid EventId, IReadOnlyList<AttendeeDetailsRequest> Attendees, int? SelfIndex = null);
 
     /// <summary>One ticket's worth of attendee details - the same shape registration's own
     /// request body already uses (<c>TicketsController.AttendeeDetailsRequest</c>), repeated
