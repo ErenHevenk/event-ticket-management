@@ -101,7 +101,53 @@ cannot turn on "require branches to be up to date", so this is by hand. It is no
 `develop` went red for everyone when two branches that were each green, and which conflicted
 on no line at all, were both merged. One made a field required; the other added a use of that
 field in a file the first had never seen. `git` reports nothing, both checks are green, and
-the break appears only once they are on the same branch.
+the break appears only once they are on the same branch. If CI cannot run, see the next
+section.
+
+### When CI cannot run
+
+This repository is private, so every Actions job is billed against the owner's monthly
+allowance, and once it is spent GitHub refuses to start jobs at all. You will know: every job
+fails in about three seconds, and the run's annotations (`gh run view <run-id>`) say *"The job
+was not started because recent account payments have failed or your spending limit needs to be
+increased."* That is not your code - but until the allowance resets, nothing checks a pull
+request unless we do, and nothing stops a red one being merged (see above).
+
+So the jobs in `.github/workflows/ci.yml` run on the machine of whoever is about to act:
+
+- **The author**, before asking for the review, and again after merging `develop` in.
+- **The reviewer**, on the tip they are about to approve. A worktree keeps it off your own
+  branch: `git worktree add --detach ../review origin/<their-branch>`.
+- **Whoever merges**, on `develop` straight after the merge. CI used to run on every push to
+  `develop`; with it off nobody else will, and two green branches can still make a red
+  `develop` - the paragraph above.
+
+The same commands CI runs, from the repository root (the attribution lines need `sh` - Git
+Bash on Windows):
+
+```bash
+# Backend
+dotnet restore EventTicket.sln
+dotnet build EventTicket.sln --no-restore --configuration Release
+dotnet test EventTicket.sln --no-build --configuration Release
+
+# Frontend - when the branch touches frontend/. Run `npm ci` first if package-lock.json
+# changed since you last installed.
+cd frontend && npx ng test --watch=false && npx ng build && cd ..
+
+# Attribution - the commits this branch added, then the pull request body
+sh tools/check-attribution.sh --self-test
+git log --format=%B "$(git merge-base origin/develop HEAD)..HEAD" | sh tools/check-attribution.sh "this branch's commits"
+gh pr view <number> --json body --jq .body | sh tools/check-attribution.sh "the pull request body"
+
+# API image - when the branch touches the Dockerfile, a .csproj or Directory.*.props
+docker build --file Dockerfile --tag eventticket-api:ci .
+```
+
+**Put what you ran in the review or the pull request, with the line it printed** - the summary
+line of `dotnet test` and of `ng test`, `Application bundle generation complete`, the two
+attribution lines. "Tests pass" is something nobody else can check; the line it printed is not.
+If you skipped the frontend or the image because the branch does not touch them, say that too.
 
 ### Before you open one
 

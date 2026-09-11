@@ -455,7 +455,7 @@ Approval gate, organizer half (Intern 2), same ritual:
   `The_first_draft_to_be_submitted_takes_the_room_and_the_second_is_refused` went red.
 - `IsVisibleToParticipants` put back to `is not Draft`, so a submitted event is on the public
   list again — ADR-0016 undone from the reading side instead of the writing side.
-  `A_draft_and_a_submission_are_hidden_from_participants(PendingApproval)` and the pinning
+  `A_draft_a_submission_and_a_cancelled_event_are_hidden_from_participants(PendingApproval)` and the pinning
   test both went red.
 - **Only the SQL copy** put back, leaving the rule itself correct. This is the drift case, and
   the reason the pinning test was written: `The_public_list_shows_exactly_what_the_visibility_rule_allows`

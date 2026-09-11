@@ -18,8 +18,8 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
  * One event in full.
  *
  * A draft answers 404 to anybody but its organizer and an admin, so "not found" here covers
- * both an unknown id and a draft the viewer is not entitled to see. The screen says the same
- * thing in either case, which is the whole point of the API answering the same way.
+ * both an unknown id and a draft the viewer is not entitled to see. A cancelled event answers
+ * 404 to everybody, including its organizer. The screen says the same thing in either case.
  */
 @Component({
   selector: 'app-event-detail',

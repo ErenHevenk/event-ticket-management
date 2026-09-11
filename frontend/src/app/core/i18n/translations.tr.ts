@@ -68,6 +68,7 @@ const tr: Dictionary = {
     'signIn.switchLink': 'Kayıt ol',
     'signIn.errorInvalidCredentials': 'E-posta veya şifre hatalı.',
     'signIn.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
+    'signIn.errorRateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
 
     'signUp.title': 'Kayıt ol',
     'signUp.fullName': 'Ad soyad',
@@ -85,6 +86,7 @@ const tr: Dictionary = {
     'signUp.switchLink': 'Giriş yap',
     'signUp.errorDuplicate': 'Bu e-posta ile kayıtlı bir hesap zaten var.',
     'signUp.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
+    'signUp.errorRateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
 
     'accessDenied.title': 'Erişim engellendi',
     'accessDenied.message': 'Bu sayfayı görüntüleme izniniz yok.',
@@ -186,6 +188,7 @@ const tr: Dictionary = {
     'cart.goToCart': 'Sepete git',
     'cart.addFailed': 'Sepete eklenemedi.',
     'cart.error.registrationClosed': 'Bu etkinlik artık kayıda açık değil.',
+    'cart.error.rateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
     'cart.error.lineQuantity':
       'Bir sepet satırı en fazla {max} bilet tutar; bu satırda hâlihazırda {held} bilet var.',
     'cart.decreaseToAdd': 'Eklenecek bilet sayısını azalt',
@@ -789,6 +792,7 @@ const tr: Dictionary = {
     'checkout.done.paid': 'Ödenen',
     'checkout.done.myTickets': 'Biletlerime git',
     'checkout.error.generic': 'Siparişiniz tamamlanamadı. Birazdan yeniden deneyin.',
+    'checkout.error.rateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
     'checkout.error.signIn': 'Siparişi tamamlamak için yeniden oturum açın.',
     'checkout.error.unconfirmed': 'Siparişinizin geçip geçmediğini doğrulayamadık. Yeniden denemeden önce Biletlerim sayfasına bakın.',
     'checkout.error.checkMyTickets': 'Biletlerime bak',

@@ -35,5 +35,12 @@ public sealed record CheckoutLine(
 /// never be read back showing a line that already became a ticket.
 /// </para>
 /// </summary>
-public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines)
+/// <summary>
+/// A solved CAPTCHA challenge, when the caller was asked for one - null on every request
+/// today, since nothing yet asks (ADR-0311, <c>NoopCaptchaVerifier</c> is the only
+/// <c>ICaptchaVerifier</c> registered). The field exists so wiring a real provider in later
+/// is a config change and one caller, not a new field threaded through every layer at that
+/// point.
+/// </summary>
+public sealed record CheckoutCommand(IReadOnlyList<CheckoutLine> Lines, string? CaptchaToken = null)
     : IRequest<IReadOnlyList<TicketDetailsDto>>;
