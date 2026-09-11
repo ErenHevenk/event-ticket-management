@@ -47,18 +47,24 @@ actually held, and it is read inside a transaction that holds a row lock on the 
 two people clicking at the same instant cannot both get the last seat. That was raced
 against the real database, not just unit tested (ADR-0300, `docs/TESTING.md`).
 
-### 2. The same participant, one ticket too many
+### 2. The same person twice, and one ticket too many
 
-The brief says "duplicate registration". Since #78 (Rule 5, ADR-0306) a participant may hold up
-to ten tickets for one event - their own and their friends' - so registering a second time
-succeeds on purpose, and what this scenario shows is the eleventh:
+The brief says "duplicate registration", and what counts as a duplicate has moved:
 
-**409 "You already hold 10 ticket(s) for this event; registering 1 more would pass the
-10-ticket limit."**, code `PERSONAL_CAP_EXCEEDED`.
+- since #78 (Rule 5, ADR-0306) an account may hold up to ten tickets for one event - its own and
+  its friends' - so a second registration from the same account is not refused on its own;
+- since #185 **the same person** cannot hold two seats at the same event, whether they arrive in
+  one party or in two registrations.
 
-The ten go in one request, on an event for twenty, so it is the cap refusing and not capacity.
-The cap counts only seats still held, under the same row lock as Rule 4 - a unique index cannot
-say "at most ten", which is why the old partial index was replaced rather than relaxed.
+So the scenario shows both. Ten guests in one request succeed. The first of them again is
+**409 "You already hold a ticket for this event with these attendee details."**, code
+`DUPLICATE_ATTENDEE`. And an eleventh, unnamed ticket - nobody in particular, so it can only meet
+the cap - is **409 "You already hold 10 ticket(s) for this event; registering 1 more would pass
+the 10-ticket limit."**, code `PERSONAL_CAP_EXCEEDED`.
+
+The event is for twenty, so it is those two rules refusing and not capacity. Both read the held
+tickets under the same row lock as Rule 4 - a unique index can say neither "at most ten" nor
+"the same person", which is why the old partial index was replaced rather than relaxed.
 
 ### 3. Two events want the same room
 

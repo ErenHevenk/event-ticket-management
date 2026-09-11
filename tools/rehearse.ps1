@@ -176,15 +176,16 @@ Check "the one seat is taken" 201 (Req POST "/api/events/$soldOutId/tickets" $pa
 $full = Req POST "/api/events/$soldOutId/tickets" $participant2 @{}
 Check "the next participant is refused" 409 $full.Status (Detail $full)
 
-# --- 2. the same participant, one ticket too many -------------------------------
+# --- 2. the same person twice, and one ticket too many --------------------------
 
-# "The same participant registering twice" used to be refused outright. #78 replaced that rule
-# (Rule 5, ADR-0306): one person may hold up to ten tickets for an event - their own and their
-# friends' - so a second registration succeeds now, and the refusal this scenario can show is
-# the eleventh. The room holds twenty so that it is the cap refusing, not capacity. The ten go
-# in one request: EventRegistration's rate limit (ADR-0312) is ten requests a minute per
+# "The same participant registering twice" meant one account, one ticket, until #78 (Rule 5,
+# ADR-0306): an account may now hold up to ten tickets for an event - its own and its friends'.
+# What is refused twice is a person: since #185 the same attendee details cannot hold a second
+# seat at the same event. So this scenario shows both - the same guest again, then an eleventh
+# ticket. The room holds twenty so that it is those rules refusing, not capacity, and the ten
+# go in one request: EventRegistration's rate limit (ADR-0312) is ten requests a minute per
 # caller, and ten separate ones would spend this participant's whole minute here.
-Section "2. The same participant, one ticket past the personal cap"
+Section "2. The same person twice, and one ticket past the personal cap"
 
 $twice = Req POST "/api/events" $organizer (EventBody $eventDay "Ten and no more" 20 16 18)
 $twiceId = ($twice.Body | ConvertFrom-Json).id
@@ -192,6 +193,10 @@ Publish $twiceId
 
 $ten = @{ attendees = @(1..10 | ForEach-Object { @{ firstName = "Guest$_"; surname = "Rehearsal" } }) }
 Check "ten tickets in one request succeed" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 $ten).Status "exactly the cap"
+$sameGuest = Req POST "/api/events/$twiceId/tickets" $participant1 @{ attendees = @(@{ firstName = "Guest1"; surname = "Rehearsal" }) }
+Check "the same guest a second time is refused" 409 $sameGuest.Status (Detail $sameGuest)
+Check "  ...with the duplicate-attendee code" "DUPLICATE_ATTENDEE" (ErrorCode $sameGuest) ""
+# An unnamed ticket is nobody in particular, so it can only ever meet the cap.
 $eleventh = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
 Check "the eleventh is refused" 409 $eleventh.Status (Detail $eleventh)
 Check "  ...with the personal-cap code" "PERSONAL_CAP_EXCEEDED" (ErrorCode $eleventh) ""
