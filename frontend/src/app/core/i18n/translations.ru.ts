@@ -1,7 +1,6 @@
 import type { Dictionary } from './dictionary';
 
 const ru: Dictionary = {
-    'header.searchPlaceholder': 'Поиск мероприятий…',
 
     'checkout.payment.simulationNotice':
       'Это симуляция. Реальный платёж не проводится, и данные карты никогда не покидают ваш браузер.',
@@ -23,21 +22,12 @@ const ru: Dictionary = {
     'checkout.payment.outcome.declined': 'Отклонено',
     'checkout.payment.outcome.expiredCard': 'Срок карты истёк',
     'checkout.payment.outcome.providerError': 'Ошибка провайдера',
-    'header.search': 'Поиск',
     'header.allCategories': 'Все категории',
     'header.allCities': 'Все города',
     'header.language': 'Язык',
     'header.signIn': 'Войти',
     'header.signUp': 'Регистрация',
     'header.signOut': 'Выйти',
-    'header.categories': 'Категории',
-    'header.whatLabel': 'Что?',
-    'header.whereLabel': 'Где?',
-    'header.whenLabel': 'Когда?',
-    'header.dateFilter.today': 'Сегодня',
-    'header.dateFilter.weekend': 'Эти выходные',
-    'header.dateFilter.thisWeek': 'На этой неделе',
-    'header.dateFilter.thisMonth': 'В этом месяце',
 
     'role.Participant': 'Участник',
     'role.Organizer': 'Организатор',
