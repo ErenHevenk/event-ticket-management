@@ -122,7 +122,7 @@ describe('CoverShowcase', () => {
     flush([event()]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('Jazz Night');
-    expect(fixture.nativeElement.querySelector('.cover-showcase__nav')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.cover-showcase__edge')).toBeNull();
 
     vi.advanceTimersByTime(SHOWCASE_INTERVAL_MS * 3);
     fixture.detectChanges();
@@ -176,10 +176,42 @@ describe('CoverShowcase', () => {
       event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
     ]);
 
-    expect(fixture.nativeElement.querySelector('.cover-showcase__nav')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.cover-showcase__edge')).not.toBeNull();
     vi.advanceTimersByTime(SHOWCASE_INTERVAL_MS * 2);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('First');
+  });
+
+  it('pressing the right edge of the photo advances to the next slide', () => {
+    flush([
+      event({ id: 'a', title: 'First' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
+    ]);
+
+    fixture.nativeElement.querySelector('.cover-showcase__edge--next')!.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('Second');
+  });
+
+  it('pressing the left edge of the photo goes back, wrapping to the last slide', () => {
+    flush([
+      event({ id: 'a', title: 'First' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
+    ]);
+
+    fixture.nativeElement.querySelector('.cover-showcase__edge--prev')!.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('Second');
+  });
+
+  it('the edge buttons sit beside the slide link, not inside it - a button cannot nest in an anchor', () => {
+    flush([
+      event({ id: 'a', title: 'First' }),
+      event({ id: 'b', title: 'Second', coverImageUrl: 'https://images.example/second.jpg' }),
+    ]);
+
+    const link = fixture.nativeElement.querySelector('.cover-showcase__slide') as HTMLAnchorElement;
+    expect(link.querySelector('.cover-showcase__edge')).toBeNull();
   });
 
   it('the whole slide is a real link to the event', () => {
@@ -195,7 +227,7 @@ describe('CoverShowcase', () => {
     ]);
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('Has photo');
-    expect(fixture.nativeElement.querySelector('.cover-showcase__nav')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.cover-showcase__edge')).toBeNull();
   });
 
   it('clears the interval when the component is destroyed', () => {

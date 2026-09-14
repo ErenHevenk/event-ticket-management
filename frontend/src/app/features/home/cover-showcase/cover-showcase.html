@@ -19,24 +19,31 @@
     }
 
     @if (slides().length > 1) {
-      <div class="cover-showcase__controls">
-        <button type="button" class="button cover-showcase__nav" (click)="previous()">
-          {{ i18n.t('coverShowcase.previous') }}
-        </button>
-        <div class="cover-showcase__dots">
-          @for (slide of slides(); track slide.id; let i = $index) {
-            <button
-              type="button"
-              class="cover-showcase__dot"
-              [class.cover-showcase__dot--current]="i === index()"
-              [attr.aria-label]="i18n.t('coverShowcase.goTo', { title: slide.title })"
-              [attr.aria-current]="i === index() ? 'true' : null"
-              (click)="goTo(i)"></button>
-          }
-        </div>
-        <button type="button" class="button cover-showcase__nav" (click)="next()">
-          {{ i18n.t('coverShowcase.next') }}
-        </button>
+      <button
+        type="button"
+        class="cover-showcase__edge cover-showcase__edge--prev"
+        [attr.aria-label]="i18n.t('coverShowcase.previous')"
+        (click)="previous()">
+        &lsaquo;
+      </button>
+      <button
+        type="button"
+        class="cover-showcase__edge cover-showcase__edge--next"
+        [attr.aria-label]="i18n.t('coverShowcase.next')"
+        (click)="next()">
+        &rsaquo;
+      </button>
+
+      <div class="cover-showcase__dots">
+        @for (slide of slides(); track slide.id; let i = $index) {
+          <button
+            type="button"
+            class="cover-showcase__dot"
+            [class.cover-showcase__dot--current]="i === index()"
+            [attr.aria-label]="i18n.t('coverShowcase.goTo', { title: slide.title })"
+            [attr.aria-current]="i === index() ? 'true' : null"
+            (click)="goTo(i)"></button>
+        }
       </div>
     }
   </section>
