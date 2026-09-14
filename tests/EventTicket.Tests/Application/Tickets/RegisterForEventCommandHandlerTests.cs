@@ -521,6 +521,41 @@ public class RegisterForEventCommandHandlerTests
     }
 
     [Fact]
+    public async Task Refuses_two_attendees_in_the_same_party_with_the_same_details()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+        var attendees = new[]
+        {
+            new AttendeeDetails("Pat", "Participant", null, null, null, null),
+            new AttendeeDetails("pat", "participant", null, null, null, null)
+        };
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, attendees), CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.DuplicateAttendee, exception.ErrorCode);
+        Assert.Empty(context.Tickets);
+    }
+
+    [Fact]
+    public async Task Refuses_registering_the_same_attendee_details_again_for_the_same_event()
+    {
+        await using var context = Arrange(EventStatus.Published, capacity: 100, existingActiveTickets: 0);
+        var handler = HandlerFor(context);
+        var attendee = new AttendeeDetails("Pat", "Participant", new DateOnly(1995, 4, 1), Gender.Female, null, null);
+
+        await handler.Handle(new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None);
+        context.ChangeTracker.Clear();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
+            new RegisterForEventCommand(EventId, [attendee]), CancellationToken.None));
+
+        Assert.Equal(TicketErrorCodes.DuplicateAttendee, exception.ErrorCode);
+        Assert.Equal(1, context.Tickets.Count(ticket => ticket.Status != TicketStatus.Cancelled));
+    }
+
+    [Fact]
     public async Task Registering_a_party_that_would_exceed_the_personal_cap_issues_no_tickets_at_all()
     {
         // All-or-none: a party that fails the check must not leave some of its tickets behind.

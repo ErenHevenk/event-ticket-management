@@ -605,6 +605,7 @@ const fr: Dictionary = {
     'registerButton.joinWaitlist': "Rejoindre la liste d'attente à la place",
     'registerButton.joining': 'Inscription…',
     'registerButton.attendeeYou': 'Participant 1 (vous)',
+    'registerButton.useMyDetails': "Je m'inscris pour moi-même",
     'registerButton.attendeeOther': 'Participant {number}',
     'registerButton.selectPlaceholder': 'Choisir…',
     'registerButton.firstNameRequired': 'Le prénom est requis.',
@@ -615,11 +616,17 @@ const fr: Dictionary = {
     'registerButton.idNumberRequired': 'Ce champ est requis.',
     'registerButton.idNumberHint':
       "Conservé uniquement pour cet événement. Plus jamais affiché en entier, jamais inclus dans les graphiques ou les exports.",
+    'registerButton.idNumberEnterAgain':
+      "Votre numéro d'identité n'est pas affiché depuis le profil. Saisissez-le ici pour ce billet.",
+    'registerButton.profileLoadFailed':
+      'Impossible de charger votre profil. Saisissez les informations à la main.',
     'registerButton.removePerson': 'Retirer cette personne',
     'registerButton.addPerson': 'Ajouter une autre personne',
     'registerButton.cancel': 'Annuler',
     'registerButton.errorSignIn': 'Connectez-vous pour vous inscrire à cet événement.',
     'registerButton.errorGeneric': "L'inscription a échoué. Veuillez réessayer.",
+    'registerButton.duplicateAttendee':
+      "Vous avez déjà un billet pour cet événement avec ces informations. La même personne ne peut pas être inscrite deux fois.",
     'registerButton.waitlistJoinFailed':
       "Impossible de rejoindre la liste d'attente. Veuillez réessayer.",
     'registerButton.waitlistLeaveFailed':

@@ -614,6 +614,7 @@ const de: Dictionary = {
     'registerButton.joinWaitlist': 'Stattdessen der Warteliste beitreten',
     'registerButton.joining': 'Wird beigetreten…',
     'registerButton.attendeeYou': 'Teilnehmer 1 (Sie)',
+    'registerButton.useMyDetails': 'Ich registriere mich für mich selbst',
     'registerButton.attendeeOther': 'Teilnehmer {number}',
     'registerButton.selectPlaceholder': 'Auswählen…',
     'registerButton.firstNameRequired': 'Vorname ist erforderlich.',
@@ -624,11 +625,17 @@ const de: Dictionary = {
     'registerButton.idNumberRequired': 'Dies ist erforderlich.',
     'registerButton.idNumberHint':
       'Wird nur für diese Veranstaltung gespeichert. Wird nie wieder vollständig angezeigt, nie in Diagrammen oder Exporten verwendet.',
+    'registerButton.idNumberEnterAgain':
+      'Ihre Ausweisnummer wird aus dem Profil nicht angezeigt. Geben Sie sie hier für dieses Ticket ein.',
+    'registerButton.profileLoadFailed':
+      'Ihr Profil konnte nicht geladen werden. Geben Sie die Angaben von Hand ein.',
     'registerButton.removePerson': 'Diese Person entfernen',
     'registerButton.addPerson': 'Weitere Person hinzufügen',
     'registerButton.cancel': 'Abbrechen',
     'registerButton.errorSignIn': 'Melden Sie sich an, um sich für diese Veranstaltung anzumelden.',
     'registerButton.errorGeneric': 'Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    'registerButton.duplicateAttendee':
+      'Für diese Angaben gibt es bei dieser Veranstaltung bereits ein Ticket. Dieselbe Person kann nicht zweimal angemeldet werden.',
     'registerButton.waitlistJoinFailed':
       'Der Warteliste konnte nicht beigetreten werden. Bitte versuchen Sie es erneut.',
     'registerButton.waitlistLeaveFailed':

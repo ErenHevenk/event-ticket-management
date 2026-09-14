@@ -62,4 +62,22 @@ public class TicketRulesTests
     [InlineData(TicketStatus.Cancelled, false)]
     public void Only_an_active_ticket_can_be_cancelled(TicketStatus status, bool expected) =>
         Assert.Equal(expected, TicketRules.CanBeCancelled(status));
+
+    [Fact]
+    public void Two_named_attendees_with_the_same_details_are_the_same_person() =>
+        Assert.True(TicketRules.AreTheSameAttendee(
+            "Pat", "Participant", new DateOnly(1995, 6, 1), Gender.Female, Nationality.Turkiye, "12345678901",
+            "pat", "participant", new DateOnly(1995, 6, 1), Gender.Female, Nationality.Turkiye, "12345678901"));
+
+    [Fact]
+    public void A_different_surname_is_a_different_person() =>
+        Assert.False(TicketRules.AreTheSameAttendee(
+            "Pat", "Participant", null, null, null, null,
+            "Pat", "Other", null, null, null, null));
+
+    [Fact]
+    public void An_unattributed_ticket_does_not_match_anybody() =>
+        Assert.False(TicketRules.AreTheSameAttendee(
+            null, null, null, null, null, null,
+            "Pat", "Participant", null, null, null, null));
 }

@@ -107,9 +107,9 @@ Every item is one branch and one pull request. Tick them as they merge.
       **Intern 4 builds the admin half on the statuses and endpoints you define, so agree
       the shape with them before either of you starts**
 
-- [ ] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
+- [x] **Attendee details: the organizer picks what to collect (#77).** A field set on the event,
       stored as `event_required_fields`. **On the critical path** — #78 and #79 both build
-      against its contract entry, so that lands before the form does
+      against its contract entry, so that lands before the form does. Landed in #94
 
 ### Intern 3 - Tickets and capacity
 
@@ -148,9 +148,10 @@ Every item is one branch and one pull request. Tick them as they merge.
       gated on the event's own `requiredAttendeeFields`; My tickets groups by event and opens to
       show each ticket. All three races `docs/TESTING.md` asks for - oversell, the personal cap,
       and two parties racing each other for scarce seats - verified against the real API and
-      Postgres, `tools/race-registration.py`. **Not wired**: the "use my details" autofill
-      checkbox #78 describes - it needs #76's profile fields, which do not exist yet, so every
-      attendee (including the account holder's own first card) is typed by hand for now
+      Postgres, `tools/race-registration.py`. The first attendee card's "I'm registering for
+      myself" checkbox fills from `GET /api/auth/me` (#76's profile fields). The national ID is
+      never copied - the profile only returns a mask - so that field is still typed when the
+      event asks for it. Unchecked, every field is entered by hand (yourself or a friend).
 - [x] **`Ticket.PricePaid` and `Ticket.PurchaseId` (#108, first slice, ADR-0307).** The columns
       ADR-0020 §1/§9 already specified, landed ahead of checkout (#113, not yet merged):
       `numeric(10,2)` snapshot, `NOT NULL DEFAULT 0`, checked non-negative; nullable purchase
@@ -209,11 +210,12 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] Assist summary card on the organizer feedback screen
 - [x] Component tests once the screens settle
 - [x] Rehearse the assist failure paths against a stand-in provider (`tools/ai-stub.mjs`)
-- [ ] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
+- [x] **Rehearse the approval gate's refusals.** The gate adds refusal paths and every one of
       them is a way the demo can go wrong in front of people: publishing an event that was
       never approved, an organizer calling the admin-only approve endpoint, approving an
       event that is not pending, and a rejection with no reason. `tools/rehearse.ps1` and
-      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves
+      `docs/DEMO_REHEARSAL.md`, once Intern 2 and Intern 4 have landed their halves. Done as
+      scenario 9 of the script
 - [ ] **The seeder shows the gate.** A fresh clone seeds 4 categories, 2 venues and 5 users
       and no events, so nothing on screen says an approval step exists. Seed one event
       waiting for approval so the admin queue is not empty on a first run, and keep the
@@ -231,7 +233,7 @@ Every item is one branch and one pull request. Tick them as they merge.
 
 ### Shared
 
-- [ ] **Selling tickets — the whole feature (#105).** Events carry a price, participants
+- [x] **Selling tickets — the whole feature (#105).** Events carry a price, participants
       filter by it, favourite what they like, fill a cart, buy for several people at once and
       pay on a checkout screen; past events get their own view; the category vocabulary is
       replaced. **Split five ways, one item in each owner's section above** — #106 to #110.
@@ -240,14 +242,17 @@ Every item is one branch and one pull request. Tick them as they merge.
       first and small — one field, one migration, the contract entry, nothing else.
       Three things the brief asked for that were already done or already assigned, checked
       before the split rather than after: category and city filtering exist end to end, buying
-      for several people is #78, and the discovery panel's date row is wired, not built
+      for several people is #78, and the discovery panel's date row is wired, not built.
+      **All five parts are closed** — #106 (favourites in #176; the date row gave way to
+      #107's Upcoming/Past filter), #107, #108 (#164), #109 (#114) and #110 (#187)
 
-- [ ] **Attendee details — the whole feature (#75).** An organizer picks which details
+- [x] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may
       register friends; the live dashboard charts the distributions. **Split four ways, one item
       in each owner's section above** — #76, #77, #78 and #79. The five cross-cutting rulings
       the lead made are **ADR-0019**; #77 is the critical path, since two of the others build
-      against its contract entry
+      against its contract entry. **All four landed** — #76 (#173), #77 (#94), #78 (#119) and
+      #79 (#149)
 
 - [x] Shared dashboard event payload shapes (Intern 4)
 - [x] A harness for the failure scenarios: `tools/rehearse.ps1` and `docs/DEMO_REHEARSAL.md`
@@ -292,7 +297,7 @@ The eight from the brief, and what satisfies each. Acceptance criteria in full l
 | --- | --- | --- | --- |
 | US-01 | Organizer creates an event | `POST /api/events`, saved as `Draft`; required fields refused with `400` | **done** |
 | US-02 | Organizer asks for a description draft | `POST /api/ai/event-description`, the text lands in an editable textarea and is never saved on its own | **done**, answering from the real provider |
-| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; capacity and duplicate registration both refuse with `409` | **done** |
+| US-03 | Participant registers for an event | `POST /api/events/{id}/tickets`; a full event refuses with `409`, and so do the same attendee a second time (`DUPLICATE_ATTENDEE`, #185) and an eleventh ticket for one account (Rule 5, ADR-0306 - since #78 an account may hold up to ten) | **done** |
 | US-04 | Participant views their QR ticket | `GET /api/tickets/{id}` and the my-tickets screen; one unique QR per active ticket | **done** |
 | US-05 | Staff scans a QR and checks in | `POST /api/check-ins`; a valid ticket admits once | **done** |
 | US-06 | Organizer watches the check-in count live | `DashboardUpdated` over `/hubs/events` after each admission | **done** |
@@ -312,7 +317,8 @@ state.
 3. Submits the event for approval, which is where it claims its room (ADR-0206).
 4. An Admin approves it, and only now is it public (ADR-0016).
 5. Several participants register and receive QR tickets.
-6. The capacity limit and a duplicate registration are both shown being refused.
+6. The capacity limit, the same attendee a second time and an eleventh ticket for one account
+   are all shown being refused.
 7. Staff checks a participant in by QR.
 8. The organizer's dashboard count moves live over SignalR.
 9. The same QR is scanned again and the system refuses it.
@@ -324,7 +330,8 @@ state.
 The brief is explicit that a happy path is not enough. Rehearse these too:
 
 1. Capacity full, and the next registration refused.
-2. The same participant registering twice.
+2. The same person registering twice - refused per attendee since #185 (`DUPLICATE_ATTENDEE`).
+   An account may hold ten tickets (Rule 5, ADR-0306), and an eleventh is refused too.
 3. The same QR scanned twice.
 4. A participant reaching an organizer-only screen.
 5. The assist provider not answering - and the form still working.
@@ -340,10 +347,10 @@ The brief's checklist, and where we stand. This is what "finished" means.
 | Working Angular 22 application | **done** |
 | Working .NET 10 Web API | **done** |
 | Database creatable from scratch through migrations | **done** |
-| Login and role-based authorization | authorization done; login is Intern 1 |
+| Login and role-based authorization | **done** - login shipped in #12 (Intern 1) |
 | Event create and publish flow | **done** |
 | Ticket and QR generation | **done** |
-| Capacity and duplicate ticket checks | **done** |
+| Capacity and duplicate ticket checks | **done** - capacity is Rule 4; a duplicate is the same attendee twice at one event (`DUPLICATE_ATTENDEE`, #185), and one account holds at most ten (Rule 5, ADR-0306) |
 | QR check-in and the duplicate check-in block | **done** |
 | SignalR live dashboard | **done** |
 | Feedback and rating | **done** |

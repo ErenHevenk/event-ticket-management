@@ -106,6 +106,11 @@ function Section($title) {
 # would either leave rows behind or delete somebody else's.
 $startedAt = (Sql "SELECT now();").Trim()
 
+# What the fixtures looked like before this run, so the last check can say they are unchanged
+# rather than pin a number. It pinned 4/2 once; the seeder has written ten categories since
+# #116, and a count in a script goes stale the same way a count in a document does.
+$fixturesAtStart = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
+
 $organizer = Token "organizer@eventticket.local"
 $admin = Token "admin@eventticket.local"
 $staff = Token "staff@eventticket.local"
@@ -121,14 +126,33 @@ function Publish($id) {
 }
 
 $venueId = (Sql "SELECT id::text FROM venues WHERE name='Main Auditorium';").Trim()
-$categoryId = (Sql "SELECT id::text FROM categories WHERE name='Software';").Trim()
+
+# Any category will do - the scenarios are about seats, rooms and doors, not taxonomy. This
+# asked for 'Software' by name until #116 replaced the founding four; on a fresh seed the lookup
+# came back empty and every event below was refused before a single scenario began.
+$categoryId = (Sql "SELECT id::text FROM categories ORDER BY name LIMIT 1;").Trim()
+
+# #76's gate refuses every registration from a participant with no date of birth or gender on
+# file, and a fresh seed leaves both empty - so every registration below answered 409 about the
+# profile rather than about the scenario. Fill in what is missing for this run and put back
+# what was there during the clean-up, the way tools/race-registration.py does.
+$participantEmails = "participant1@eventticket.local", "participant2@eventticket.local"
+$originalProfiles = @{}
+foreach ($email in $participantEmails) {
+    $originalProfiles[$email] = (Sql "SELECT coalesce(date_of_birth::text, '')||'|'||coalesce(gender, '') FROM users WHERE email='$email';").Trim()
+    Sql "UPDATE users SET date_of_birth = coalesce(date_of_birth, '1995-06-01'), gender = coalesce(gender, 'PreferNotToSay') WHERE email='$email';" | Out-Null
+}
 
 $eventDay = (Get-Date).ToUniversalTime().Date.AddDays(200)
 
 function EventBody($day, $title, $capacity, $startHour, $endHour) {
     @{
         venueId = $venueId; categoryId = $categoryId; title = $title
-        description = $null; imageUrl = $null
+        description = $null
+        # Both required since #202 (ADR-0212). URLs, not uploads - the same two the race
+        # harnesses send.
+        coverImageUrl = "https://cdn.example.com/events/cover.jpg"
+        posterImageUrl = "https://cdn.example.com/events/poster.jpg"
         startDate = $day.AddHours($startHour).ToString("o")
         endDate = $day.AddHours($endHour).ToString("o")
         registrationStartDate = (Get-Date).ToUniversalTime().AddDays(-1).ToString("o")
@@ -152,17 +176,30 @@ Check "the one seat is taken" 201 (Req POST "/api/events/$soldOutId/tickets" $pa
 $full = Req POST "/api/events/$soldOutId/tickets" $participant2 @{}
 Check "the next participant is refused" 409 $full.Status (Detail $full)
 
-# --- 2. the same participant twice ----------------------------------------------
+# --- 2. the same person twice, and one ticket too many --------------------------
 
-Section "2. The same participant registers twice"
+# "The same participant registering twice" meant one account, one ticket, until #78 (Rule 5,
+# ADR-0306): an account may now hold up to ten tickets for an event - its own and its friends'.
+# What is refused twice is a person: since #185 the same attendee details cannot hold a second
+# seat at the same event. So this scenario shows both - the same guest again, then an eleventh
+# ticket. The room holds twenty so that it is those rules refusing, not capacity, and the ten
+# go in one request: EventRegistration's rate limit (ADR-0312) is ten requests a minute per
+# caller, and ten separate ones would spend this participant's whole minute here.
+Section "2. The same person twice, and one ticket past the personal cap"
 
-$twice = Req POST "/api/events" $organizer (EventBody $eventDay "Register twice" 10 16 18)
+$twice = Req POST "/api/events" $organizer (EventBody $eventDay "Ten and no more" 20 16 18)
 $twiceId = ($twice.Body | ConvertFrom-Json).id
 Publish $twiceId
 
-Check "the first registration succeeds" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 @{}).Status ""
-$duplicate = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
-Check "the second is refused" 409 $duplicate.Status (Detail $duplicate)
+$ten = @{ attendees = @(1..10 | ForEach-Object { @{ firstName = "Guest$_"; surname = "Rehearsal" } }) }
+Check "ten tickets in one request succeed" 201 (Req POST "/api/events/$twiceId/tickets" $participant1 $ten).Status "exactly the cap"
+$sameGuest = Req POST "/api/events/$twiceId/tickets" $participant1 @{ attendees = @(@{ firstName = "Guest1"; surname = "Rehearsal" }) }
+Check "the same guest a second time is refused" 409 $sameGuest.Status (Detail $sameGuest)
+Check "  ...with the duplicate-attendee code" "DUPLICATE_ATTENDEE" (ErrorCode $sameGuest) ""
+# An unnamed ticket is nobody in particular, so it can only ever meet the cap.
+$eleventh = Req POST "/api/events/$twiceId/tickets" $participant1 @{}
+Check "the eleventh is refused" 409 $eleventh.Status (Detail $eleventh)
+Check "  ...with the personal-cap code" "PERSONAL_CAP_EXCEEDED" (ErrorCode $eleventh) ""
 
 # --- 3. the room is taken -------------------------------------------------------
 
@@ -217,7 +254,10 @@ Section "5. Somebody reaches for what is not theirs"
 Check "a participant asks for the organizer list" 403 (Req GET "/api/events/mine" $participant1 $null).Status ""
 Check "a participant edits somebody's event" 403 (Req PUT "/api/events/$twiceId" $participant1 (EventBody $eventDay "Hijacked" 10 16 18)).Status ""
 Check "an organizer creates a venue" 403 (Req POST "/api/venues" $organizer @{ name = "Mine now"; address = "Somewhere"; city = "Ankara"; capacity = 10 }).Status "venues are admin only"
-Check "nobody at all" 401 (Req GET "/api/events" $null $null).Status ""
+# The catalogue is public now ([AllowAnonymous] on GET /api/events), so an anonymous request
+# for it answers 200 by design. The organizer list two lines up is still closed to everybody
+# who is not signed in.
+Check "nobody at all" 401 (Req GET "/api/events/mine" $null $null).Status ""
 
 # --- 6. giving a seat back ------------------------------------------------------
 
@@ -321,13 +361,75 @@ Check "an event with no comments never calls out" "NothingToProcess" $nothing.fa
 
 Check "a participant asks for the summary" 403 (Req POST "/api/ai/events/$reviewedId/feedback-summary" $participant1 @{}).Status "reading feedback is the organizer's"
 
+# --- 9. the approval gate -------------------------------------------------------
+
+Section "9. The approval gate refuses what it should"
+
+# A day of its own, for the same reason as section 8: a submission claims its room (ADR-0206),
+# and a clash with an hour the sections above already hold would fail as a venue conflict that
+# reads like a gate problem.
+$gateDay = $eventDay.AddDays(4)
+
+# Nothing reaches the public without an Admin saying so (ADR-0016), and there is no publish
+# endpoint at all - an event gets there only through approve. So "publishing an event that was
+# never approved" has two ways to be tried: act on a submission still waiting for its decision,
+# or skip the submission altogether.
+$waiting = Req POST "/api/events" $organizer (EventBody $gateDay "Waiting for approval" 10 10 12)
+$waitingId = ($waiting.Body | ConvertFrom-Json).id
+Req POST "/api/events/$waitingId/submit-for-approval" $organizer $null | Out-Null
+
+$notYet = Req POST "/api/events/$waitingId/tickets" $participant2 @{}
+Check "nobody registers before it is approved" 409 $notYet.Status (Detail $notYet)
+Check "  ...with the not-open code" "REGISTRATION_NOT_OPEN" (ErrorCode $notYet) ""
+
+$unsubmitted = Req POST "/api/events" $organizer (EventBody $gateDay "Never submitted" 10 13 15)
+$unsubmittedId = ($unsubmitted.Body | ConvertFrom-Json).id
+$skipped = Req POST "/api/events/$unsubmittedId/approve" $admin $null
+Check "an Admin cannot approve a draft nobody submitted" 409 $skipped.Status (Detail $skipped)
+
+# The organizer who submitted it is exactly who must not be able to approve it.
+Check "the organizer approves their own event" 403 (Req POST "/api/events/$waitingId/approve" $organizer $null).Status "approving is the Admin's"
+
+Check "an Admin approves it" 200 (Req POST "/api/events/$waitingId/approve" $admin $null).Status ""
+$reapproved = Req POST "/api/events/$waitingId/approve" $admin $null
+Check "and cannot approve it a second time" 409 $reapproved.Status (Detail $reapproved)
+
+# A rejection has to say why - the reason is what the organizer acts on, and it reaches them by
+# email (ADR-0017). An empty one is refused before any rule is consulted; the same call with a
+# reason is the control.
+$sentBack = Req POST "/api/events" $organizer (EventBody $gateDay "Sent back" 10 16 18)
+$sentBackId = ($sentBack.Body | ConvertFrom-Json).id
+Req POST "/api/events/$sentBackId/submit-for-approval" $organizer $null | Out-Null
+
+$noReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "" }
+Check "a rejection with no reason is refused" 400 $noReason.Status "validation, before any rule"
+$withReason = Req POST "/api/events/$sentBackId/reject" $admin @{ reason = "The room is too small for this." }
+Check "the same rejection with a reason goes through" 200 $withReason.Status ""
+Check "  ...and the event is a draft again" "Draft" (($withReason.Body | ConvertFrom-Json).status) ""
+
 # --- back to seed state ---------------------------------------------------------
 
 Section "Cleaning up"
 
-# Signing in four times leaves four refresh tokens behind, so they go too - this script
-# claims to delete everything it creates and that now includes its own sessions.
-Sql "DELETE FROM check_ins; DELETE FROM tickets; DELETE FROM events; DELETE FROM refresh_tokens;" | Out-Null
+# One statement per call. psql -c runs a batch as one transaction, so a refusal in its last
+# statement would silently undo the ones before it and the checks below would be the first
+# anybody heard of it.
+Sql "DELETE FROM check_ins;" | Out-Null
+Sql "DELETE FROM tickets;" | Out-Null
+Sql "DELETE FROM events;" | Out-Null
+
+# Its own sessions only. Five sign-ins leave five refresh tokens behind, and this script claims
+# to delete everything it creates - but a colleague signed in to the app on this machine is not
+# something it created, and deleting the whole table signed them out.
+Sql "DELETE FROM refresh_tokens WHERE created_date >= '$startedAt';" | Out-Null
+
+# The two profiles filled in at the start go back to exactly what they were.
+foreach ($email in $participantEmails) {
+    $dob, $gender = $originalProfiles[$email] -split '\|', 2
+    $dobSql = if ($dob) { "'$dob'" } else { "NULL" }
+    $genderSql = if ($gender) { "'$gender'" } else { "NULL" }
+    Sql "UPDATE users SET date_of_birth = $dobSql, gender = $genderSql WHERE email='$email';" | Out-Null
+}
 
 # The audit trail is the third thing this script now writes without meaning to: publishing,
 # completing, reviewing and a failing assist are all recorded (ADR-0102), and audit_logs has
@@ -352,9 +454,15 @@ Check "events/tickets/feedbacks this script created" "0/0/0" $leftBehind ""
 $auditLeft = (Sql "SELECT count(*) FROM audit_logs WHERE created_date >= '$startedAt';").Trim()
 Check "audit rows this run wrote" "0" $auditLeft ""
 
-# The fixtures it depends on, on the other hand, must still be there.
+# The fixtures it depends on, on the other hand, must still be there - as they were when the
+# run started, whatever this machine's seed wrote.
 $fixtures = (Sql "SELECT (SELECT count(*) FROM categories)||'/'||(SELECT count(*) FROM venues);").Trim()
-Check "the seeded categories and venues are intact" "4/2" $fixtures ""
+Check "the categories and venues are as they were" $fixturesAtStart $fixtures ""
+
+# And so must the two profiles it borrowed.
+$profilesBefore = ($participantEmails | ForEach-Object { $originalProfiles[$_] }) -join ' '
+$profilesNow = ($participantEmails | ForEach-Object { (Sql "SELECT coalesce(date_of_birth::text, '')||'|'||coalesce(gender, '') FROM users WHERE email='$_';").Trim() }) -join ' '
+Check "the participants' profiles are as they were" $profilesBefore $profilesNow ""
 
 Write-Host ""
 if ($script:fail -eq 0) {

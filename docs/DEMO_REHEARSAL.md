@@ -26,7 +26,7 @@ immediately before the demo.
 It exits non-zero if anything did not behave as documented. If a line is red, read it before
 the demo rather than after.
 
-**Scenario 7 can pause for the better part of a minute** and has not hung: with a provider
+**Scenario 8 can pause for the better part of a minute** and has not hung: with a provider
 that never answers, the assist call waits out `Ai:TotalTimeoutSeconds` before the API reports
 the timeout. That wait is the thing being demonstrated.
 
@@ -47,10 +47,24 @@ actually held, and it is read inside a transaction that holds a row lock on the 
 two people clicking at the same instant cannot both get the last seat. That was raced
 against the real database, not just unit tested (ADR-0300, `docs/TESTING.md`).
 
-### 2. The same participant twice
+### 2. The same person twice, and one ticket too many
 
-**409 "You already have a ticket for this event."** Behind it is a partial unique index that
-only counts active tickets, which is what lets somebody cancel and register again later.
+The brief says "duplicate registration", and what counts as a duplicate has moved:
+
+- since #78 (Rule 5, ADR-0306) an account may hold up to ten tickets for one event - its own and
+  its friends' - so a second registration from the same account is not refused on its own;
+- since #185 **the same person** cannot hold two seats at the same event, whether they arrive in
+  one party or in two registrations.
+
+So the scenario shows both. Ten guests in one request succeed. The first of them again is
+**409 "You already hold a ticket for this event with these attendee details."**, code
+`DUPLICATE_ATTENDEE`. And an eleventh, unnamed ticket - nobody in particular, so it can only meet
+the cap - is **409 "You already hold 10 ticket(s) for this event; registering 1 more would pass
+the 10-ticket limit."**, code `PERSONAL_CAP_EXCEEDED`.
+
+The event is for twenty, so it is those two rules refusing and not capacity. Both read the held
+tickets under the same row lock as Rule 4 - a unique index can say neither "at most ten" nor
+"the same person", which is why the old partial index was replaced rather than relaxed.
 
 ### 3. Two events want the same room
 
@@ -136,6 +150,33 @@ Two more things go past on the same screen: an event **nobody** reviewed answers
 `NothingToProcess` without calling the provider at all - no key and no quota are spent on an
 empty event - and a participant asking for the summary gets **403**, because reading feedback
 in bulk is the organizer's.
+
+### 9. The approval gate refuses what it should
+
+Nothing reaches the public without an Admin saying so (ADR-0016), and there is **no publish
+endpoint at all** - an event gets to `Published` only through `approve`. So "publishing an event
+that was never approved" is shown as the two ways it could be tried:
+
+- a participant registering for an event still waiting for its decision - **409 "Registration
+  is not open for this event."**, code `REGISTRATION_NOT_OPEN`;
+- an Admin approving a draft nobody submitted - **409 "A Draft event cannot be approved."**
+  Skipping the submission is refused for an Admin too: an Admin who wrote an event submits it
+  and then approves it.
+
+Then who decides, and when:
+
+- the organizer who submitted it calling approve - **403**. The person with the most reason to
+  approve their own event is exactly who must not be able to;
+- an Admin approving the same event a second time - **409 "A Published event cannot be
+  approved."**
+
+Last, a rejection with an empty reason is **400**, before any rule is consulted - the reason is
+what the organizer acts on, and it reaches them by email (ADR-0017). The same call with a reason
+goes through and the event is a `Draft` again. That is the control: it was the missing reason
+that was refused, not the rejection.
+
+Worth saying: this is the one scenario about *who* and *when* rather than *how many*. A demo that
+only shows capacity and duplicates never shows the gate working.
 
 ## One thing to decide together
 

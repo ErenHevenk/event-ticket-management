@@ -595,6 +595,7 @@ const it: Dictionary = {
     'registerButton.joinWaitlist': 'Iscriviti invece alla lista d\'attesa',
     'registerButton.joining': 'Iscrizione…',
     'registerButton.attendeeYou': 'Partecipante 1 (tu)',
+    'registerButton.useMyDetails': 'Mi sto registrando per me stesso',
     'registerButton.attendeeOther': 'Partecipante {number}',
     'registerButton.selectPlaceholder': 'Scegli…',
     'registerButton.firstNameRequired': 'Il nome è obbligatorio.',
@@ -605,11 +606,16 @@ const it: Dictionary = {
     'registerButton.idNumberRequired': 'Questo campo è obbligatorio.',
     'registerButton.idNumberHint':
       'Conservato solo per questo evento. Non più mostrato per intero, mai incluso in grafici o esportazioni.',
+    'registerButton.idNumberEnterAgain':
+      'Il numero di identità non viene mostrato dal profilo. Inseriscilo qui per questo biglietto.',
+    'registerButton.profileLoadFailed': 'Impossibile caricare il profilo. Inserisci i dati a mano.',
     'registerButton.removePerson': 'Rimuovi questa persona',
     'registerButton.addPerson': 'Aggiungi un\'altra persona',
     'registerButton.cancel': 'Annulla',
     'registerButton.errorSignIn': 'Accedi per registrarti a questo evento.',
     'registerButton.errorGeneric': 'Registrazione non riuscita. Riprova.',
+    'registerButton.duplicateAttendee':
+      'Hai già un biglietto per questo evento con questi dati. La stessa persona non può essere registrata due volte.',
     'registerButton.waitlistJoinFailed': 'Impossibile iscriversi alla lista d\'attesa. Riprova.',
     'registerButton.waitlistLeaveFailed':
       'Impossibile lasciare la lista d\'attesa. Riprova.',

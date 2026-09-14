@@ -593,6 +593,7 @@ const ru: Dictionary = {
     'registerButton.joinWaitlist': 'Встать в список ожидания вместо этого',
     'registerButton.joining': 'Присоединение…',
     'registerButton.attendeeYou': 'Участник 1 (вы)',
+    'registerButton.useMyDetails': 'Я регистрируюсь за себя',
     'registerButton.attendeeOther': 'Участник {number}',
     'registerButton.selectPlaceholder': 'Выберите…',
     'registerButton.firstNameRequired': 'Имя обязательно.',
@@ -603,11 +604,16 @@ const ru: Dictionary = {
     'registerButton.idNumberRequired': 'Это поле обязательно.',
     'registerButton.idNumberHint':
       'Хранится только для этого мероприятия. Никогда больше не показывается полностью, не используется в графиках и экспортах.',
+    'registerButton.idNumberEnterAgain':
+      'Номер удостоверения из профиля не показывается. Введите его здесь для этого билета.',
+    'registerButton.profileLoadFailed': 'Не удалось загрузить профиль. Введите данные вручную.',
     'registerButton.removePerson': 'Удалить этого человека',
     'registerButton.addPerson': 'Добавить ещё одного человека',
     'registerButton.cancel': 'Отмена',
     'registerButton.errorSignIn': 'Войдите, чтобы зарегистрироваться на это мероприятие.',
     'registerButton.errorGeneric': 'Регистрация не удалась. Попробуйте ещё раз.',
+    'registerButton.duplicateAttendee':
+      'На это мероприятие уже есть билет с этими данными. Одного человека нельзя зарегистрировать дважды.',
     'registerButton.waitlistJoinFailed':
       'Не удалось встать в список ожидания. Попробуйте ещё раз.',
     'registerButton.waitlistLeaveFailed':
