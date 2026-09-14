@@ -50,10 +50,16 @@
 
 // Overlaid on the scrim at the bottom of the slide rather than flowing below it, now that
 // the slide is the whole point of the section rather than a card sitting above other content.
-// The scrim built for the title's own contrast (above) does the same job here.
+// The scrim built for the title's own contrast (above) does the same job here. Bottom-right,
+// balancing the title's own bottom-left, rather than a full-width bar - `inset` with a
+// 3-value shorthand sets *both* left and right to the same length (the same expansion
+// margin/padding use), which stretched this to nearly the slide's own width and sat the
+// "previous" button right on top of the title text. Found by actually looking at a
+// screenshot, not by reading the rule - it reads correctly and renders wrong.
 .cover-showcase__controls {
   position: absolute;
-  inset: auto 1.5rem 1.5rem;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: 1;
   display: flex;
   align-items: center;

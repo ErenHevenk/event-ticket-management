@@ -2,11 +2,6 @@
   max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
-  // The bleed below escapes this max-width on purpose - see .home__showcase-bleed. Nothing
-  // else in this section should ever need to, so the guard against the bleed's own rounding
-  // (a stray fraction of a pixel past 100vw on some browsers, from the scrollbar's width)
-  // stays scoped to .home rather than spreading to app.scss.
-  overflow-x: hidden;
 }
 
 // #232: the showcase reads edge-to-edge, flush against the header, the way the header itself
@@ -14,20 +9,23 @@
 // (shortcuts, event grid) keeps .home's own readable column.
 //
 // The standard full-bleed trick - width:100vw pulled back by a negative margin sized off the
-// *parent's* width, not the element's own - breaks out of .home's max-width and .app-main's
-// horizontal padding (app.scss) in one rule, regardless of how either is sized, because a
-// percentage margin is always relative to the containing block's width.
+// *parent's* width, not the element's own - breaks out of .app-main's horizontal padding
+// (app.scss) regardless of how it is sized, because a percentage margin is always relative to
+// the containing block's width. It has to live OUTSIDE .home rather than as .home's first
+// child: an ancestor's overflow-x/-y (hidden, or - by the CSS spec's own visible/non-visible
+// pairing rule - auto once only one axis is set non-visible) clips a descendant's negative-
+// margin escape to that ancestor's own box no matter how the child's width is computed. A
+// child measures as the full 100vw in getBoundingClientRect() even while a hidden-overflow
+// parent paints it clipped to that parent's column - console layout checks alone missed this;
+// only a real screenshot caught it. The scrollbar-width sub-pixel guard the old single-.home
+// rule carried for this same reason now lives on body (styles.scss) instead.
 //
-// Flush on top needs a second rule margin-left alone does not cover: .app-main's own
-// padding (1.5rem) and .home's own top padding (1.5rem) both still sit above this element in
-// the box model, since only its *width* broke out, not its position in the vertical flow.
-// -3rem is that pair, named rather than guessed - if either changes, this comment is the flag
-// to update the other.
+// Flush on top only needs to cancel .app-main's own top padding (1.5rem) now that this sits
+// beside .home rather than inside it.
 .home__showcase-bleed {
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  margin-top: -3rem; // .app-main's 1.5rem padding-top + .home's own 1.5rem padding-top
-  margin-bottom: 1.5rem;
+  margin-top: -1.5rem; // .app-main's own padding-top
 }
 
 /* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this
