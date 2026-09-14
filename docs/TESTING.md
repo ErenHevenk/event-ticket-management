@@ -170,29 +170,47 @@ Never four tickets (one party's three plus a stray from the loser), never zero -
 whole party rolls back together, which is what "all or none" has to mean for a party racing a
 stranger's, not just a party racing itself the way the cap-exceeded column above does.
 
-**The `Idempotency-Key` header (ADR-0313) is raced too, and run against a baseline that
-reproduces the gap it closes rather than only against itself** - `tools/
-race-checkout-idempotency.py`, the same shape as the races above: real JWTs, two requests fired
-from a thread pool both started before either is awaited, real rows checked in Postgres
-afterward. A capacity-2 event, so a legitimate second purchase would have had room if
-idempotency were not the thing stopping it - isolating this from `IRowLock`'s own oversell
-protection, already proven above.
+**The `Idempotency-Key` header (ADR-0313) is raced too** - `tools/race-checkout-idempotency.py`,
+the same shape as the races above: real JWTs, two requests fired from a thread pool both started
+before either is awaited, real rows checked in Postgres afterward. A capacity-2 event, so a
+legitimate second purchase would have had room if something were not the thing stopping it -
+isolating this from `IRowLock`'s own oversell protection, already proven above. Both requests
+carry the identical attendee, since a retry resends the same body.
 
 ```
-with the key, 5 trials                    without one, 5 trials
-  201/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  201/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  409/201 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  201/409 -> 1 ticket in the database       201/201 -> 2 tickets in the database
-  ... 5 of 5 clean, never bought twice      ... 5 of 5 bought twice
+with the key, 5 trials                              without one, 5 trials
+  201/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
+  409/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
+  201/409 -> 1 ticket, ok - the key decided it         201/409 -> 1 ticket, refused by the duplicate-attendee guard
+  409/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
+  201/409 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
+  ... 5 of 5 clean, the key decided every one of them  ... 5 of 5 refused by the duplicate-attendee guard
 ```
 
-The "without one" column is not a mutation of the mechanism - it is the same two concurrent
-requests a caller who has not adopted the header sends today, and it is deliberately left able
-to still do this: the header is optional, so an unmigrated caller's behavior is unchanged
-on purpose (see ADR-0313's "why optional"). What the left column proves is that a caller who
-*does* send one gets the protection, not that every caller now has it whether they ask or not.
+**Found in review, the same day #185 (a duplicate-attendee guard, independent of any key) and
+this branch first met on `develop`: neither column proved what its own label said, and a plain
+ticket count could not tell.** #185 refuses a resubmit that repeats the same attendee outright,
+`409 DUPLICATE_ATTENDEE`, whether or not it carries a key - so the "without one" column's loser
+is refused by that guard now, not by a missing key, and no longer leaves two tickets behind the
+way it used to before #185 existed. That is not a regression in either PR; it means this column
+no longer demonstrates a double-booking a key would have to prevent, only that a plain retry is
+refused (the with-key column is what shows what changes once a caller sends one).
+
+More seriously, the *same* guard can decide the "with the key" column's loser too, and a ticket
+count of 1 cannot tell that apart from the key itself deciding it: both leave exactly one active
+ticket behind. Caught in review (`IdempotencyBehavior`'s registration commented out in
+`DependencyInjection.cs`, rebuilt, API restarted, reverted after): the unmutated script's own
+verdict came back unchanged, `5 of 5 clean, never bought twice`, exit `0`. With the mechanism
+this column exists to prove entirely absent, the harness could not tell.
+
+Fixed by classifying each trial on the loser's actual `errorCode` rather than the ticket count
+alone (`classify_with_key_trial()`): only `IDEMPOTENCY_KEY_IN_FLIGHT`, or both requests coming
+back `201` replaying the same ticket, count as the key deciding the trial. A `DUPLICATE_ATTENDEE`
+loser is reported on its own line and excluded from the count instead. The fixed script's own
+run above (`5 of 5 clean, the key decided every one of them`) is against the real, unmutated
+branch; re-running the same mutation against it - expected to flip every trial's loser to
+`DUPLICATE_ATTENDEE` and the verdict to `0 trials actually exercised the key`, exit `2` - is
+still owed before this is fully closed out.
 
 **Found in review: this script and `Checkout`'s rate limit (ADR-0312) collide, and the script
 used to read the collision as the wrong finding.** Each column used to run 6 trials of two

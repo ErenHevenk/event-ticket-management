@@ -3953,6 +3953,16 @@ confirmation and presses Pay again. Neither is the race `IRowLock` already guard
 *different* requests correctly contending for the same seat is working as designed, and two
 copies of the *same* request each succeeding is the actual gap.
 
+#185 landed after this ADR was first written and independently closes the identical-attendee
+case of that gap: since #185, a resubmit that repeats the same attendee is refused outright,
+`409 DUPLICATE_ATTENDEE`, whether or not it carries a key. What a key still changes is *how*
+that resubmit is answered. Without one, the caller's second attempt is a plain refusal - correct,
+but indistinguishable from a first-time mistake, and the caller has to go find the ticket their
+first attempt already bought. With one, the same resubmit gets that original ticket back instead,
+`201` again, a live re-read rather than a new refusal - and a resubmit that is truly concurrent
+with the first, rather than merely resubmitted after it, gets `409 IDEMPOTENCY_KEY_IN_FLIGHT`
+instead of racing the attendee guard for the answer.
+
 **A header, carried optionally into the command rather than made a required body field.**
 `CheckoutCommand`/`RegisterForEventCommand` both gained an optional `IdempotencyKey` (default
 `null`) implementing a new `IIdempotentRequest` marker interface, read from the `Idempotency-Key`

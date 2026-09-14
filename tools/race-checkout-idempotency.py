@@ -8,7 +8,18 @@ oversell protection ADR-0300/ADR-0310 already prove elsewhere (tools/race-checko
 
   with the key     - both requests carry the same Idempotency-Key header.
   without one      - the same two requests, no header at all (today's default for a caller that
-                      has not adopted it) - reproduces the original gap this ADR closes.
+                      has not adopted it).
+
+Both requests carry the identical attendee, since a retry resends the same body. Since #185,
+that also means the *without-key* column's loser is refused by the duplicate-attendee guard
+regardless of any key - that guard runs independently of idempotency, so this column no longer
+reproduces a double-booking (two different people buying at once is a legitimate purchase, not
+a retry, and is not what this script races). What is still worth proving is the *with-key*
+column: whether a genuine retry gets its original ticket back rather than a refusal it does not
+deserve. Ticket count alone cannot tell that apart from the duplicate-attendee guard happening
+to refuse the same loser for an unrelated reason and leaving the same one ticket behind, so each
+trial is classified by which error code the loser actually got, not just how many tickets
+remain - see classify_with_key_trial().
 
 Each column runs TRIALS trials of two concurrent requests, and each scenario uses its own
 participant: Checkout (ADR-0312) allows ten requests a minute per caller, TRIALS=5 puts one
@@ -212,10 +223,36 @@ def cleanup(event_id: str, participant_id: str) -> None:
     sql(f"DELETE FROM events WHERE id = '{event_id}';")
 
 
+def error_code(body) -> str | None:
+    return body.get("errorCode") if isinstance(body, dict) else None
+
+
+def classify_with_key_trial(s1: int, b1, s2: int, b2) -> str:
+    """Since #185, a losing request can be refused two different ways that both leave exactly
+    one active ticket behind: the key claim (IDEMPOTENCY_KEY_IN_FLIGHT, or a 201 replaying the
+    winner's own ticket - this scenario's own attendee is identical on both requests, so a
+    plain ticket count cannot tell these apart from the next case) or #185's own duplicate-
+    attendee guard (DUPLICATE_ATTENDEE), which exists independently of any key and refuses the
+    identical attendee either way. Only the first is evidence the key decided this trial."""
+    if s1 == 201 and s2 == 201:
+        return "clean" if b1[0]["purchaseId"] == b2[0]["purchaseId"] else "unexpected"
+
+    winner_status, loser_status, loser_body = (s1, s2, b2) if s1 == 201 else (s2, s1, b1) if s2 == 201 else (None, None, None)
+    if winner_status != 201:
+        return "unexpected"
+
+    if loser_status == 409 and error_code(loser_body) == "IDEMPOTENCY_KEY_IN_FLIGHT":
+        return "clean"
+    if loser_status == 409 and error_code(loser_body) == "DUPLICATE_ATTENDEE":
+        return "duplicate_attendee"
+    return "unexpected"
+
+
 def scenario_with_key(organizer_token, admin_token, participant_token, participant_id, venue_id, category_id) -> bool:
     print(f"checkout idempotency, {TRIALS} trials (same participant, same Idempotency-Key, both started together, capacity 2)")
     print()
     clean = 0
+    duplicate_attendee = 0
     rate_limited = 0
 
     for trial in range(1, TRIALS + 1):
@@ -237,34 +274,49 @@ def scenario_with_key(organizer_token, admin_token, participant_token, participa
             continue
 
         active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
-
-        same_purchase = True
-        if s1 == 201 and s2 == 201:
-            same_purchase = b1[0]["purchaseId"] == b2[0]["purchaseId"]
-
-        ok = active_tickets == 1 and same_purchase
-        if ok:
+        verdict = classify_with_key_trial(s1, b1, s2, b2)
+        if verdict == "clean":
             clean += 1
+        elif verdict == "duplicate_attendee":
+            duplicate_attendee += 1
 
-        print(f"  {s1}/{s2} -> {active_tickets} ticket(s) in the database  {'ok' if ok else '** unexpected, bought twice **'}")
+        label = {
+            "clean": "ok - the key decided it",
+            "duplicate_attendee": "1 ticket, but #185's duplicate-attendee guard decided it, not the key - not counted",
+            "unexpected": "** unexpected **",
+        }[verdict]
+        print(f"  {s1}/{s2} -> {active_tickets} ticket(s) in the database  {label}")
 
         cleanup(event_id, participant_id)
 
-    counted = TRIALS - rate_limited
+    counted = TRIALS - rate_limited - duplicate_attendee
     print()
+    notes = []
+    if duplicate_attendee:
+        notes.append(f"{duplicate_attendee} of {TRIALS} decided by #185's duplicate-attendee guard instead, not counted")
     if rate_limited:
-        print(f"... {clean} of {counted} clean ({rate_limited} of {TRIALS} rate limited, not counted)")
+        notes.append(f"{rate_limited} of {TRIALS} rate limited, not counted")
+    suffix = f" ({', '.join(notes)})" if notes else ""
+    if counted <= 0:
+        print(f"... 0 trials actually exercised the key{suffix}")
     else:
-        print(f"... {clean} of {TRIALS} clean, never bought twice" if clean == TRIALS else f"... {clean} of {TRIALS} clean")
+        print(f"... {clean} of {counted} clean, the key decided every one of them{suffix}" if clean == counted else f"... {clean} of {counted} clean{suffix}")
     return counted > 0 and clean == counted
 
 
-def scenario_without_key(organizer_token, admin_token, participant_token, participant_id, venue_id, category_id) -> None:
+def scenario_without_key(organizer_token, admin_token, participant_token, participant_id, venue_id, category_id) -> bool:
     print()
     print(f"checkout idempotency, {TRIALS} trials (same participant, no Idempotency-Key - today's default for a caller that has not adopted it)")
     print()
-    doubled = 0
+    print("Since #185, this scenario's own identical attendee is refused by the duplicate-attendee")
+    print("guard whether or not a key is sent - that guard runs regardless of idempotency, so this")
+    print("column no longer reproduces a double-booking a key would have to prevent. What it confirms")
+    print("instead: a plain retry is refused outright here; the with-key column above is what changes")
+    print("once a caller sends one - the same retry gets its original ticket back instead of a refusal.")
+    print()
+    duplicate_attendee = 0
     rate_limited = 0
+    unexpected = 0
 
     for trial in range(1, TRIALS + 1):
         event_id = create_published_event(
@@ -275,7 +327,7 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             left = pool.submit(checkout, participant_token, event_id, None)
             right = pool.submit(checkout, participant_token, event_id, None)
-            (s1, _), (s2, _) = left.result(), right.result()
+            (s1, b1), (s2, b2) = left.result(), right.result()
 
         if s1 == 429 or s2 == 429:
             rate_limited += 1
@@ -284,11 +336,15 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
             continue
 
         active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
-        bought_twice = active_tickets == 2
-        if bought_twice:
-            doubled += 1
+        winner_status, loser_status, loser_body = (s1, s2, b2) if s1 == 201 else (s2, s1, b1) if s2 == 201 else (None, None, None)
 
-        outcome = "bought twice, as expected with no key" if bought_twice else "only one ticket"
+        if winner_status == 201 and loser_status == 409 and error_code(loser_body) == "DUPLICATE_ATTENDEE":
+            duplicate_attendee += 1
+            outcome = "refused by the duplicate-attendee guard, as expected without a key"
+        else:
+            unexpected += 1
+            outcome = "** unexpected **"
+
         print(f"  {s1}/{s2} -> {active_tickets} ticket(s) in the database  {outcome}")
 
         cleanup(event_id, participant_id)
@@ -296,9 +352,12 @@ def scenario_without_key(organizer_token, admin_token, participant_token, partic
     counted = TRIALS - rate_limited
     print()
     if rate_limited:
-        print(f"... {doubled} of {counted} bought twice - the gap ADR-0313's header exists to close ({rate_limited} of {TRIALS} rate limited, not counted)")
+        print(f"... {duplicate_attendee} of {counted} refused by the duplicate-attendee guard ({rate_limited} of {TRIALS} rate limited, not counted)")
     else:
-        print(f"... {doubled} of {TRIALS} bought twice - the gap ADR-0313's header exists to close")
+        print(f"... {duplicate_attendee} of {TRIALS} refused by the duplicate-attendee guard")
+    if unexpected:
+        print(f"... {unexpected} unexpected - see above")
+    return unexpected == 0
 
 
 def main() -> int:
@@ -328,10 +387,10 @@ def main() -> int:
 
         with_key_clean = scenario_with_key(
             organizer_token, admin_token, participant1_token, participant1_id, venue_id, category_id)
-        scenario_without_key(
+        without_key_ok = scenario_without_key(
             organizer_token, admin_token, participant2_token, participant2_id, venue_id, category_id)
 
-        return 0 if with_key_clean else 2
+        return 0 if with_key_clean and without_key_ok else 2
     finally:
         write_profile(participant1_id, *original_profile1)
         write_profile(participant2_id, *original_profile2)
