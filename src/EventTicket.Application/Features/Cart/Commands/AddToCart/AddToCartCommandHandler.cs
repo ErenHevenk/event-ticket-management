@@ -31,10 +31,9 @@ public sealed class AddToCartCommandHandler(
         // guarantees.
         if (!EventRules.IsRegistrationOpen(@event, clock.UtcNow))
         {
-            // The same refusal registration, checkout and the waitlist all give, through the
-            // same helper (#188, #191): a code a translated screen can key on, and the event it
-            // was about. The sentence is unchanged - a caller ignoring errorCode reads today's
-            // answer.
+            // The same refusal registration and checkout both give, through the same helper
+            // (#188, #191): a code a translated screen can key on, and the event it was about.
+            // The sentence is unchanged - a caller ignoring errorCode reads today's answer.
             throw RegistrationConflicts.ForEvent(
                 @event.Id, "Registration is not open for this event.",
                 TicketErrorCodes.RegistrationNotOpen);

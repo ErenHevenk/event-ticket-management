@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -9,14 +9,7 @@ import { ALWAYS_COLLECTED_ATTENDEE_FIELDS, AttendeeField } from '../../events/ev
 import { GENDER_VALUES, NATIONALITY_VALUES } from '../attendee-value-labels';
 import { Gender, Nationality } from '../ticket.models';
 import { TicketApiService } from '../ticket-api.service';
-import { WaitlistApiService } from '../waitlist-api.service';
-import { WaitlistEntry } from '../waitlist.models';
 
-// TicketErrorCodes.FullyBooked on the backend. A stable identifier rather than the sentence
-// itself (#186) - `isFullyBooked` below used to string-match "This event is fully booked."
-// byte for byte, which meant rewording that message would have silently stopped the waitlist
-// offer from appearing.
-const FULLY_BOOKED_CODE = 'FULLY_BOOKED';
 const MAX_ATTENDEES_PER_REQUEST = 10; // ADR-0306's cap - the server is the last word, this is only to stop an obviously doomed request.
 
 type SelectField = 'gender' | 'nationality';
@@ -30,10 +23,6 @@ type SelectField = 'gender' | 'nationality';
  * Registering opens a form for one attendee per seat wanted - yourself and, optionally, friends
  * - rather than posting immediately. Every attendee gets their own ticket, issued all or none
  * in one request (ADR-0306): the party either all get seats or nobody does, never some of them.
- *
- * On a "fully booked" refusal it offers a waitlist instead - see docs/DECISIONS.md ADR-0302.
- * The promoted ticket shows up on its own next time the participant opens My Tickets; this
- * component does not poll for it.
  */
 @Component({
   selector: 'app-register-button',
@@ -57,7 +46,6 @@ export class RegisterButton {
 
   private readonly fb = inject(FormBuilder);
   private readonly ticketApi = inject(TicketApiService);
-  private readonly waitlistApi = inject(WaitlistApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly i18n = inject(TranslationService);
@@ -69,13 +57,6 @@ export class RegisterButton {
   protected readonly formOpen = signal(false);
   protected readonly registering = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly wasFullyBooked = signal(false);
-
-  protected readonly joiningWaitlist = signal(false);
-  protected readonly leavingWaitlist = signal(false);
-  protected readonly waitlistEntry = signal<WaitlistEntry | null>(null);
-
-  protected readonly waitlistError = signal<string | null>(null);
 
   /**
    * Which card, if any, is filled from GET /api/auth/me. Offered on every card until it is
@@ -90,10 +71,6 @@ export class RegisterButton {
 
   /** Which custom listbox is open, if any - native <select> menus cannot match the inputs. */
   protected readonly openSelect = signal<{ index: number; field: SelectField } | null>(null);
-
-  protected readonly canOfferWaitlist = computed(
-    () => this.wasFullyBooked() && this.waitlistEntry() === null,
-  );
 
   /**
    * The array here is a placeholder that fixes the form's *type* and is never shown.
@@ -256,7 +233,6 @@ export class RegisterButton {
 
     this.registering.set(true);
     this.errorMessage.set(null);
-    this.wasFullyBooked.set(false);
 
     const attendees = this.attendeesArray.controls.map((group) => {
       const raw = group.getRawValue() as {
@@ -296,45 +272,12 @@ export class RegisterButton {
       error: (error: unknown) => {
         this.registering.set(false);
         this.errorMessage.set(describeRegistrationError(error, this.i18n));
-        this.wasFullyBooked.set(isFullyBooked(error));
         // Back to the compact view - the form's job was collecting the party, and a refusal
         // (fully booked, personal cap, closed registration...) is answered there, the same
-        // place a plain "Register" click always showed its errors and its waitlist offer.
+        // place a plain "Register" click always showed its errors.
         this.formOpen.set(false);
         this.myselfIndex.set(null);
         this.closeSelect();
-      },
-    });
-  }
-
-  protected joinWaitlist(): void {
-    this.joiningWaitlist.set(true);
-    this.waitlistError.set(null);
-
-    this.waitlistApi.join(this.eventId()).subscribe({
-      next: (entry) => {
-        this.joiningWaitlist.set(false);
-        this.waitlistEntry.set(entry);
-      },
-      error: () => {
-        this.joiningWaitlist.set(false);
-        this.waitlistError.set(this.i18n.t('registerButton.waitlistJoinFailed'));
-      },
-    });
-  }
-
-  protected leaveWaitlist(): void {
-    this.leavingWaitlist.set(true);
-
-    this.waitlistApi.leave(this.eventId()).subscribe({
-      next: () => {
-        this.leavingWaitlist.set(false);
-        this.waitlistEntry.set(null);
-        this.wasFullyBooked.set(false);
-      },
-      error: () => {
-        this.leavingWaitlist.set(false);
-        this.waitlistError.set(this.i18n.t('registerButton.waitlistLeaveFailed'));
       },
     });
   }
@@ -403,8 +346,7 @@ function sameAttendeeName(ticketName: string, accountName: string): boolean {
  * personal cap) are written by the backend to already be shown to a participant as-is - see
  * docs/API_CONTRACTS.md - and are passed through untranslated: the frontend has no way to
  * translate text it did not write. Everything else gets a translated, generic message instead
- * of a raw HTTP error. Separate from `isFullyBooked` below, which decides on the error code
- * rather than reading this sentence.
+ * of a raw HTTP error.
  */
 function describeRegistrationError(error: unknown, i18n: TranslationService): string {
   if (error instanceof HttpErrorResponse) {
@@ -425,15 +367,6 @@ function describeRegistrationError(error: unknown, i18n: TranslationService): st
   }
 
   return i18n.t('registerButton.errorGeneric');
-}
-
-function isFullyBooked(error: unknown): boolean {
-  if (error instanceof HttpErrorResponse && error.status === 409) {
-    const errorCode = (error.error as { errorCode?: string } | null)?.errorCode;
-    return errorCode === FULLY_BOOKED_CODE;
-  }
-
-  return false;
 }
 
 /**

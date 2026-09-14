@@ -15,7 +15,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<City> Cities => Set<City>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<EventRequiredField> EventRequiredFields => Set<EventRequiredField>();
-    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Favourite> Favourites => Set<Favourite>();
     public DbSet<CheckIn> CheckIns => Set<CheckIn>();

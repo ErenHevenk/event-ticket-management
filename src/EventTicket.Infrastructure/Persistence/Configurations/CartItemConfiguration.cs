@@ -26,9 +26,8 @@ public sealed class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
             .OnDelete(DeleteBehavior.Cascade);
 
         // One line per participant per event - adding an event already in the cart changes the
-        // quantity. The handler checks this first so the participant gets the right answer; this
-        // is the backstop that makes it true under a double submit, the same way
-        // ux_waitlist_entries_event_user backstops the waitlist's own check.
+        // quantity. The handler checks this first so the participant gets the right answer;
+        // this is the backstop that makes it true under a double submit.
         builder.HasIndex(item => new { item.UserId, item.EventId })
             .IsUnique()
             .HasDatabaseName("ux_cart_items_user_event");

@@ -21,11 +21,9 @@ public sealed record AttendeeDetails(
     string? IdNumber);
 
 /// <summary>
-/// Draws a unique ticket number and QR token and stages a new <see cref="Ticket"/>. Used by
-/// registration and by the waitlist promotion that cancellation triggers, so the two cannot
-/// drift apart on how a ticket number is drawn or retried.
+/// Draws a unique ticket number and QR token and stages a new <see cref="Ticket"/>.
 ///
-/// Takes no <c>SaveChangesAsync</c> of its own - both callers control their own save and
+/// Takes no <c>SaveChangesAsync</c> of its own - the caller controls its own save and
 /// row-lock commit sequencing.
 /// </summary>
 internal static class TicketIssuer
@@ -57,11 +55,6 @@ internal static class TicketIssuer
             AttendeeGender = attendee?.Gender,
             AttendeeNationality = attendee?.Nationality,
             AttendeeIdNumber = attendee?.IdNumber,
-            // Defaults to 0 rather than being required: the waitlist promotion in
-            // CancelTicketCommandHandler is free registration's own continuation (ADR-0302),
-            // not a second issuing path, so it passes the event's real price the same way
-            // RegisterForEventCommandHandler does - the default only covers a caller that
-            // genuinely means "free" (nothing does, today).
             PricePaid = pricePaid,
             PurchaseId = purchaseId
         };

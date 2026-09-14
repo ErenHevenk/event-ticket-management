@@ -570,13 +570,6 @@ const it: Dictionary = {
     'myTickets.loadFailed': 'Impossibile caricare i tuoi biglietti. Prova a ricaricare la pagina.',
     'myTickets.empty': 'Non ti sei ancora registrato a nessun evento.',
     'myTickets.loading': 'Caricamento…',
-    'myTickets.waitlistTitle': "La mia lista d'attesa",
-    'myTickets.waitlistLoadFailed':
-      "Impossibile caricare la lista d'attesa. Prova a ricaricare la pagina.",
-    'myTickets.waitlistEmpty': 'Non sei in attesa per nessun evento.',
-    'myTickets.position': 'Posizione {position}',
-    'myTickets.leave': 'Esci',
-    'myTickets.leaving': 'Uscita…',
     'myTickets.ticketCountOne': '{count} biglietto',
     'myTickets.ticketCountOther': '{count} biglietti',
     'ticketStatus.Active': 'Attivo',
@@ -586,14 +579,9 @@ const it: Dictionary = {
     'reports.byCategory': 'Per categoria',
     'reports.category': 'Categoria',
 
-    'registerButton.waitlistPosition': 'Sei in lista d\'attesa (posizione {position}).',
-    'registerButton.leave': 'Lascia la lista d\'attesa',
-    'registerButton.leaving': 'Uscita…',
     'registerButton.register': 'Registrati',
     'registerButton.confirmRegistration': 'Conferma registrazione',
     'registerButton.registering': 'Registrazione…',
-    'registerButton.joinWaitlist': 'Iscriviti invece alla lista d\'attesa',
-    'registerButton.joining': 'Iscrizione…',
     'registerButton.attendeeYou': 'Partecipante 1 (tu)',
     'registerButton.useMyDetails': 'Mi sto registrando per me stesso',
     'registerButton.attendeeOther': 'Partecipante {number}',
@@ -616,9 +604,6 @@ const it: Dictionary = {
     'registerButton.errorGeneric': 'Registrazione non riuscita. Riprova.',
     'registerButton.duplicateAttendee':
       'Hai già un biglietto per questo evento con questi dati. La stessa persona non può essere registrata due volte.',
-    'registerButton.waitlistJoinFailed': 'Impossibile iscriversi alla lista d\'attesa. Riprova.',
-    'registerButton.waitlistLeaveFailed':
-      'Impossibile lasciare la lista d\'attesa. Riprova.',
 
     'ticketDetail.loadFailed': 'Impossibile caricare questo biglietto.',
     'ticketDetail.admitOne': 'Valido per una persona',
@@ -823,10 +808,6 @@ const it: Dictionary = {
     'checkout.error.eventGone': 'Questo evento non è più disponibile. Rimuovilo per continuare.',
     'checkout.error.fullyBooked': 'Questo evento è esaurito da quando lo hai aggiunto. Riduci la quantità o rimuovi la riga.',
     'checkout.error.registrationClosed': 'Questo evento non è più aperto alle iscrizioni. Rimuovilo per continuare.',
-    'checkout.waitlist.join': 'Entra in lista d\'attesa',
-    'checkout.waitlist.joining': 'Iscrizione in corso…',
-    'checkout.waitlist.joined': 'Sei in lista d\'attesa. Se si libera un posto, il biglietto viene emesso a te.',
-    'checkout.waitlist.failed': 'Non è stato possibile aggiungerti alla lista d\'attesa. Riprova tra poco.',
 };
 
 export default it;

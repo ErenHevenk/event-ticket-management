@@ -4,9 +4,8 @@ using EventTicket.Application.Common.Models;
 namespace EventTicket.Application.Features.Tickets.Common;
 
 /// <summary>
-/// The emails a ticket ever sends - built here so <c>RegisterForEventCommandHandler</c> and the
-/// waitlist promotion inside <c>CancelTicketCommandHandler</c> (ADR-0302) share the same copy
-/// rather than messages that drift apart the first time either one is edited. See ADR-0308.
+/// The emails a ticket ever sends - built here so the one place that sends them, currently
+/// <c>RegisterForEventCommandHandler</c>, stays free of message copy. See ADR-0308.
 /// </summary>
 public static class TicketConfirmationEmail
 {
@@ -50,37 +49,5 @@ public static class TicketConfirmationEmail
                """;
 
         return new EmailMessage(recipientEmail, $"Your ticket for {eventTitle}", body);
-    }
-
-    /// <summary>
-    /// A waitlist promotion (ADR-0302) is always exactly one ticket - there is no party to list,
-    /// so this stays its own function rather than <see cref="BuildForRegistration"/> called with
-    /// one entry. The wording differs too: someone who was queued needs to be told why a ticket
-    /// suddenly exists, not just handed a link.
-    /// </summary>
-    public static EmailMessage BuildForPromotion(
-        string recipientEmail,
-        string recipientName,
-        string eventTitle,
-        Guid ticketId,
-        string ticketNumber,
-        IAppUrlProvider appUrls)
-    {
-        var link = $"{appUrls.FrontendBaseUrl}/tickets/{ticketId}";
-
-        return new EmailMessage(
-            recipientEmail,
-            $"Your ticket for {eventTitle}",
-            $"""
-             Hi {recipientName},
-
-             A seat opened up at {eventTitle}, and you've been moved off the waitlist onto a
-             ticket for it. Your ticket number is {ticketNumber} - open the link below any time
-             to see the QR code the door will scan.
-
-             {link}
-
-             See you there.
-             """);
     }
 }

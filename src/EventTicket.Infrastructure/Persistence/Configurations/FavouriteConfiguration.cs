@@ -28,8 +28,7 @@ public sealed class FavouriteConfiguration : IEntityTypeConfiguration<Favourite>
         // One favourite per participant per event - the handler's own check is what a
         // participant sees; this is the backstop that makes it true under a double submit
         // (two taps on the heart from a slow connection), the same shape
-        // ux_waitlist_entries_event_user and ux_cart_items_user_event already back their own
-        // handlers with.
+        // ux_cart_items_user_event already backs its own handler with.
         builder.HasIndex(favourite => new { favourite.UserId, favourite.EventId })
             .IsUnique()
             .HasDatabaseName("ux_favourites_user_event");

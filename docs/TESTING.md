@@ -79,9 +79,11 @@ venue claim, 8 trials             capacity, 6 trials
 A refactor that "changes no behaviour" is exactly the kind of change that quietly drops a
 transaction, and the suite stays green either way.
 
-**The waitlist promotion (ADR-0302) reuses the capacity lock rather than adding a new one.**
-Checked the same way: a one-seat-short event, two participants waitlisted, two of its tickets
-cancelled at the same instant.
+**The waitlist promotion (ADR-0302, removed - see ADR-0314) reused the capacity lock rather
+than adding a new one.** Kept here as a record of the methodology rather than a description of
+current code - the feature these two races proved is gone. Checked the same way: a
+one-seat-short event, two participants waitlisted, two of its tickets cancelled at the same
+instant.
 
 ```
 with the lock                              without it
@@ -167,30 +169,6 @@ party-oversell, 6 trials (three-attendee parties, five seats)
 Never four tickets (one party's three plus a stray from the loser), never zero - the loser's
 whole party rolls back together, which is what "all or none" has to mean for a party racing a
 stranger's, not just a party racing itself the way the cap-exceeded column above does.
-
-**A duplicate waitlist join is raced too (#191's follow-up) - but this one is a confirmation,
-not a proof of a newly-added lock.** `ux_waitlist_entries_event_user` already made a second
-row impossible; what needed measuring was what the *loser* of that race is told.
-`tools/race-waitlist-join.py`, same shape as the scripts above, one participant joining the
-same event's waitlist twice at once:
-
-```
-with WaitlistPersistenceConflicts           without it
-  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
-  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
-  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=ALREADY_ON_WAITLIST
-  409/201 -> loser errorCode=ALREADY_ON_WAITLIST   409/201 -> loser errorCode=None
-  ... 8 of 8 clean                                 ... 2 of 8 clean
-```
-
-The "without it" column is the handler with the `catch` removed, not the unique index removed
-- the index stays either way, and the database never let a second row through in either
-column. What moved is only whether the loser's `409` carries the code the sequential check
-already gives, or falls through to `GlobalExceptionHandler`'s generic, uncoded "This record
-already exists." The two clean rows in the "without" column are not a flaw in the script - a
-race decided by thread scheduling sometimes resolves at the sequential check instead of the
-database constraint, and that path was always coded. The other six are the ones the fix is
-for.
 
 **The `Idempotency-Key` header (ADR-0313) is raced too, and run against a baseline that
 reproduces the gap it closes rather than only against itself** - `tools/
@@ -402,19 +380,6 @@ Every negative suite here has been mutation-checked:
   `Registering_a_party_that_would_exceed_the_personal_cap_issues_no_tickets_at_all` - and
   nothing else, confirming the cap is what those two are testing and not some other guard
   underneath it.
-- `WaitlistRules.IsFull` loosened from `>=` to `>`. Three tests went red: the boundary case
-  in `WaitlistRulesTests`, and the two `JoinWaitlistCommandHandlerTests` that depend on a
-  seat-for-seat-full event actually counting as full.
-- The FIFO ordering in `CancelTicketCommandHandler`'s promotion query flipped from
-  `OrderBy(CreatedDate)` to `OrderByDescending`. `Cancelling_promotes_the_oldest_waiting_participant`
-  went red - it promoted the newest waiter instead of the oldest.
-- The `EventRules.IsRegistrationOpen` guard added around the promotion in
-  `CancelTicketCommandHandler` (see ADR-0302's addendum - caught in review, before merge) replaced
-  with `if (true)`. All four new tests went red:
-  `Cancelling_does_not_promote_into_an_event_no_longer_taking_registrations` for
-  `RegistrationClosed`, `Completed` and `Cancelled`, and
-  `Cancelling_does_not_promote_once_the_registration_window_has_closed` - each showed a second,
-  stray `Active` ticket in the collection where only the cancelled one should be.
 - `AiAuditActions.ForOutcome` made to return an action for every outcome, so a successful
   assist and an unconfigured one both reach the trail. All three "records nothing" tests went
   red, and only those.

@@ -149,8 +149,7 @@ public sealed class RegisterForEventCommandHandler(
             cancellationToken);
 
         // registrant.Name (fetched above for the profile gate) is the fallback for a ticket
-        // with no snapshotted name - an attendee who was never asked (an old caller sending
-        // no attendees, or a promoted waitlist entry).
+        // with no snapshotted name - an old caller sending no attendees never asked for one.
         return tickets
             .Select(ticket => new TicketDetailsDto(
                 ticket.Id,

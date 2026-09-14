@@ -516,8 +516,8 @@ separate free-event path). Every event that existed before this field was added 
 which is what keeps every flow that works today working.
 
 **No endpoint changed for that.** `POST /api/checkout` already issued a zero-priced line, and
-`POST /api/events/{id}/tickets` stays — it is how waitlist promotion issues a ticket, a
-server-side caller with no screen. What changed is which one the participant's screen calls
+`POST /api/events/{id}/tickets` stays — it is free registration's own endpoint, still called
+directly by the register button. What changed is which one the participant's screen calls
 (#110/#161).
 
 **Never floating point.** `decimal` and `numeric(10,2)` everywhere, because money that does not
@@ -958,8 +958,8 @@ not snapshotted, so an organizer correcting a wrong cover fixes every outstandin
 event at once. **Never null** - both of an event's photographs are required (ADR-0212).
 
 `attendeeName` is the snapshot if there is one, the account holder's own name otherwise - a
-ticket issued before attendee details existed, or a promoted waitlist entry, still answers
-with a name. `attendeeIdNumberMasked` is **last four digits only, or null**, never the raw
+ticket issued before attendee details existed still answers with a name. `attendeeIdNumberMasked`
+is **last four digits only, or null**, never the raw
 value (ADR-0019 §5) - it is not on this shape at all unmasked, at any point.
 
 `pricePaid` is what this ticket cost, snapshotted at issue time - `0` for every ticket this
@@ -1155,9 +1155,8 @@ Same shape as one entry of the registration response above.
 
 ### `POST /api/tickets/{id}/cancel`
 
-Gives the ticket back. The seat is available again immediately - and if anyone is waiting for
-this event, the oldest entry is silently promoted into a real ticket in the same request; see
-ADR-0302 and the waitlist endpoints below.
+Gives the ticket back. The seat is available again immediately for a direct registration or
+checkout - nothing is issued automatically (ADR-0314; a waitlist that did this was removed).
 
 `204 No Content`.
 
@@ -1166,63 +1165,6 @@ ADR-0302 and the waitlist endpoints below.
 | `403` | the caller does not hold this ticket |
 | `404` | no such ticket |
 | `409` | the ticket is already `Cancelled` or already `CheckedIn` |
-
-### `POST /api/events/{eventId}/waitlist`
-
-Joins the waitlist for a full event. **Participant only.**
-
-`201 Created`:
-
-```json
-{
-  "eventId": "01a05bd7-0000-7000-8000-000000000001",
-  "eventTitle": "Angular and .NET Meetup",
-  "eventStartDate": "2026-10-01T09:00:00+00:00",
-  "position": 2,
-  "createdDate": "2026-09-02T12:23:45.692507+00:00"
-}
-```
-
-`position` is a live read (1 for whoever is promoted next), not a stored value - it is
-recomputed on every response, including `GET /api/waitlist/mine` below.
-
-| Status | When |
-| --- | --- |
-| `401` | no token |
-| `403` | the caller is not a Participant |
-| `404` | no such event |
-| `409` | registration is not open (`REGISTRATION_NOT_OPEN` - #191, the same code and message `POST /api/events/{eventId}/tickets` throws for this); the event is not free (`EVENT_NOT_FREE` - a promotion off this list issues for free the same way direct registration does, so a priced event refuses the join itself rather than only the eventual promotion, see ADR-0307); the caller already holds a ticket for this event; the caller is already on the waitlist (`ALREADY_ON_WAITLIST` - carried whether the check catches it sequentially or two joins raced and the database's own unique constraint caught it, same message either way); or the event is not actually full (register instead) |
-| `429` | more than 20 requests from this caller in 1 minute - see ADR-0312 |
-
-### `GET /api/waitlist/mine`
-
-Every waitlist the caller is on, newest join first. An entry whose event has been cancelled
-is omitted - the event is off the product, so sitting in a queue for it is not a thing the
-caller can still act on.
-
-`200 OK`:
-
-```json
-[
-  {
-    "eventId": "01a05bd7-0000-7000-8000-000000000001",
-    "eventTitle": "Angular and .NET Meetup",
-    "eventStartDate": "2026-10-01T09:00:00+00:00",
-    "position": 2,
-    "createdDate": "2026-09-02T12:23:45.692507+00:00"
-  }
-]
-```
-
-### `DELETE /api/events/{eventId}/waitlist`
-
-Gives up a waitlist seat. **The caller's own entry.**
-
-`204 No Content`.
-
-| Status | When |
-| --- | --- |
-| `404` | the caller is not on this event's waitlist |
 
 ### `GET /api/events/{eventId}/attendees/export`
 
@@ -1362,7 +1304,7 @@ to know the add landed. Shape: see `GET /api/favourites/mine` below.
 ### `DELETE /api/events/{eventId}/favourite`
 
 Un-favourites it. `404` if it was not favourited - there is nothing to say "already removed"
-about, the same way `DELETE /api/cart/{eventId}` and `DELETE /api/events/{id}/waitlist` answer.
+about, the same way `DELETE /api/cart/{eventId}` answers.
 
 `200 OK` with the caller's whole (now-shorter) favourites list, for the same reason as `POST`
 above.
@@ -1398,8 +1340,7 @@ reasoning `EventListItemDto` already gives for not making the screen fetch each 
 is this endpoint's owner's call. It is no longer ever null.
 `categorySlug` is null for an Admin-typed category, the same as everywhere else it appears
 (ADR-0208). No pagination: a participant's own favourites are not expected to reach a size
-where one matters, and this is the same choice `GET /waitlist/mine` already made for the same
-reason.
+where one matters.
 
 **Not embedded on the event list or detail shapes.** `EventListItemDto`/`EventDetailDto` are
 readable anonymously (#166, #172) and carry nothing about who is asking - adding an
@@ -1922,8 +1863,8 @@ ignores `errorCode` reads exactly what it read before.
 }
 ```
 
-`REGISTRATION_NOT_OPEN` is deliberately the **same code** registration, checkout and the waitlist
-give for the same rule — one refusal with one spelling, whichever door it arrives through. The
+`REGISTRATION_NOT_OPEN` is deliberately the **same code** registration and checkout give for
+the same rule — one refusal with one spelling, whichever door it arrives through. The
 `cartLineQuantity` number travels because the wording needs it: a screen that has to translate
 this sentence cannot say what the line already holds unless it is told.
 
