@@ -2,6 +2,23 @@
   max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
+  // The bleed below escapes this max-width on purpose - see .home__showcase-bleed. Nothing
+  // else in this section should ever need to, so the guard against the bleed's own rounding
+  // (a stray fraction of a pixel past 100vw on some browsers, from the scrollbar's width)
+  // stays scoped to .home rather than spreading to app.scss.
+  overflow-x: hidden;
+}
+
+// #232: the showcase reads edge-to-edge, next to a header that spans the full viewport,
+// while the rest of the page (shortcuts, event grid) keeps .home's own readable column.
+// The standard full-bleed trick - width:100vw pulled back by a negative margin sized off the
+// *parent's* width, not the element's own - breaks out of both .home's max-width and
+// .app-main's padding (app.scss) in one rule, regardless of how either is sized, because a
+// percentage margin is always relative to the containing block's width.
+.home__showcase-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-bottom: 1.5rem;
 }
 
 /* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this

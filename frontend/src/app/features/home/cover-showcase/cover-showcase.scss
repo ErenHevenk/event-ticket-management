@@ -1,13 +1,16 @@
-.cover-showcase {
-  margin: 0 0 1.5rem;
-}
-
+// #232: the wrapping bleed (home-page.scss) owns the outer spacing now that this component
+// spans the full viewport width rather than sitting in .home's own column.
 .cover-showcase__slide {
   position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 7;
-  border-radius: 0.75rem;
+  // Capped rather than left to the ratio alone: at 100vw on a wide monitor, 16:7 would make
+  // the slide well over 1000px tall - taller than most viewports, so the fold lands mid-image
+  // instead of past it. object-fit: cover on .cover-showcase__image below crops to whatever
+  // box this produces, the same way it already does for every source photo's own aspect ratio.
+  max-height: 26rem;
+  // No rounding - flush edges are the point of the bleed, matching the header's own.
   background: var(--colour-surface);
   color: inherit;
   text-decoration: none;
@@ -45,7 +48,12 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-top: 0.65rem;
+  max-width: 60rem;
+  margin: 0.65rem auto 0;
+  // The slide above is full-bleed; a prev/dots/next row spread edge to edge under it would
+  // put the dots nowhere near what they point at. Kept to .home's own reading width instead,
+  // padded to match its 1rem so the row lines up with the shortcuts and the event grid below.
+  padding: 0 1rem;
 }
 
 .cover-showcase__nav {
