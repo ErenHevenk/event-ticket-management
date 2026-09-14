@@ -3965,9 +3965,38 @@ one, and the only other thing that could race a cancellation - a check-in landin
 ticket - is a single-row concern `Ticket.Version`/`xmin` already answers correctly, lock or no
 lock. With the promotion gone, nothing in `CancelTicketCommandHandler` reads a second row under
 the lock any more, so the lock was guarding a decision that no longer exists rather than
-anything about the cancel itself. Confirmed by removing it and watching the full suite hold:
-`CancelTicketCommandHandlerTests.cs`'s remaining coverage (ownership, status, the audit trail)
-asserts nothing about locking or waitlist state, because there is neither left to assert about.
+anything about the cancel itself. `CancelTicketCommandHandlerTests.cs`'s remaining coverage
+(ownership, status, the audit trail) asserts nothing about locking or waitlist state, because
+there is neither left to assert about - but a passing suite only shows the reasoning is
+internally consistent, not that it survives a real race, and this repo does not accept that
+substitute (`docs/TESTING.md`).
+
+**Raced rather than only reasoned about, since this claim is exactly the shape ADR-0300 warns
+against trusting on paper.** A capacity-1 event, one participant holding the only ticket: their
+own cancel and a second participant's registration fired at once, both started before either is
+awaited, against the real database, 8 trials:
+
+```
+cancel / register                          active tickets after
+  204 / 409                                  0
+  204 / 409                                  0
+  204 / 409                                  0
+  204 / 201                                  1
+  204 / 201                                  1
+  204 / 409                                  0
+  204 / 201                                  1
+  204 / 201                                  1
+  ... 8 of 8 clean, never more than 1 active ticket on a capacity-1 event
+```
+
+Both outcomes are correct and both appear, depending on which side's transaction reads the
+ticket count first - a registration racing a cancel for the seat it is in the middle of
+freeing is not a bug to prevent, it is a coin flip to allow. What the trials rule out is the
+one outcome that would matter: two active tickets on a one-seat event. None of the eight
+produced it. A second check - two participants each cancelling their own ticket on the same
+capacity-2 event at the same instant - completed with no delay and no deadlock, both `204`,
+final count `0`, confirming two cancels on different tickets of the same event never contend
+on anything now that neither takes the event lock.
 
 **A new migration drops the table; the old ones are not rewritten.** `AddWaitlistEntries`
 (2026-09-02) and every migration after it that touched an unrelated table stay exactly as they
