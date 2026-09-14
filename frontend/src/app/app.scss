@@ -74,41 +74,26 @@
   position: relative;
 }
 
-// The header's three primary-coloured controls - the avatar, the round search submit beside
-// the Kategoriler trigger, and the panel's full-width one - were the same five declarations
-// written out three times, and the same hover written out three times after that.
-.app-header__avatar,
-.app-header__discovery-submit,
-.app-header__discovery-submit-panel {
-  border: none;
-  background: var(--colour-primary);
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.app-header__avatar:hover,
-.app-header__discovery-submit:hover,
-.app-header__discovery-submit-panel:hover {
-  background: var(--colour-primary-dark);
-}
-
-// Two of the three are the same circle as well.
-.app-header__avatar,
-.app-header__discovery-submit {
+.app-header__avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-}
-
-.app-header__avatar {
   width: 2.35rem;
   height: 2.35rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--colour-primary);
+  color: #fff;
   font: inherit;
   font-weight: 700;
   font-size: 0.95rem;
   line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.app-header__avatar:hover {
+  background: var(--colour-primary-dark);
 }
 
 .app-header__menu--account {
@@ -157,35 +142,23 @@
   position: relative;
 }
 
-// The two pills sitting on the header's own gradient - the language badge and the
-// Kategoriler trigger further down - are the same control at two sizes. These seven
-// declarations were written out for each; only the gap, the type size, the padding and the
-// resting colour actually differ.
-.app-header__language-toggle,
-.app-header__discovery-trigger {
+.app-header__language-toggle {
   display: flex;
   align-items: center;
+  gap: 0.4rem;
   font: inherit;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
   border: 1px solid var(--hdr-border);
   border-radius: 999px;
   background: var(--hdr-control-bg);
-  cursor: pointer;
-}
-
-.app-header__language-toggle:hover,
-.app-header__discovery-trigger:hover {
-  background: var(--hdr-control-bg-hover);
-}
-
-.app-header__language-toggle {
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
   color: var(--hdr-text-muted);
+  cursor: pointer;
   transition: color 150ms ease, background-color 150ms ease;
 }
 
 .app-header__language-toggle:hover {
+  background: var(--hdr-control-bg-hover);
   color: var(--hdr-text);
 }
 
@@ -354,187 +327,4 @@
     width: 100%;
     margin-right: 0;
   }
-}
-
-/* --- the discovery panel ----------------------------------------------------
-   A single "Kategoriler" trigger opens one panel with three sections - what,
-   where, when - rather than a row of selects standing on their own. Mirrors
-   the shared dropdown pattern (toggle + backdrop + absolutely-positioned
-   panel) the language and account menus already use. */
-
-.app-header__discovery {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.app-header__discovery-trigger-wrap {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.app-header__discovery-trigger {
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-  padding: 0.5rem 1rem;
-  color: var(--hdr-text);
-  transition: background-color 150ms ease;
-}
-
-.app-header__discovery-trigger-caret {
-  width: 11px;
-  height: 8px;
-}
-
-.app-header__discovery-panel {
-  position: absolute;
-  top: calc(100% + 0.6rem);
-  left: 0;
-  z-index: 20;
-  width: min(30rem, 90vw);
-  padding: 1.1rem;
-  background: var(--colour-surface);
-  border: 1px solid var(--colour-border);
-  border-radius: var(--radius, 8px);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
-}
-
-// This pair now lives directly on the header's own gradient, next to the Kategoriler
-// trigger, rather than inside the light panel - a light pill floating on the colour reads
-// clearer than trying to match dark and light-on-dark controls in the same row.
-.app-header__discovery-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 12rem;
-  min-width: 8rem;
-  max-width: 22rem;
-}
-
-.app-header__discovery-search-icon {
-  position: absolute;
-  left: 0.85rem;
-  width: 15px;
-  height: 15px;
-  color: var(--colour-text-muted);
-  pointer-events: none;
-}
-
-.app-header__discovery-search {
-  font: inherit;
-  font-size: 0.85rem;
-  width: 100%;
-  padding: 0.55rem 0.75rem 0.55rem 2.15rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--colour-surface);
-  color: var(--colour-text);
-}
-
-.app-header__discovery-search::placeholder {
-  color: var(--colour-text-muted);
-}
-
-.app-header__discovery-search:focus-visible {
-  outline: 2px solid var(--hdr-accent);
-  outline-offset: 1px;
-}
-
-.app-header__discovery-submit {
-  flex: 0 0 auto;
-  width: 2.3rem;
-  height: 2.3rem;
-}
-
-.app-header__discovery-submit svg {
-  width: 16px;
-  height: 16px;
-}
-
-.app-header__discovery-label {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--colour-text-muted);
-  margin: 0.9rem 0 0.5rem;
-}
-
-.app-header__discovery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: 0.5rem;
-}
-
-// A category tile and a date tab are the same control in two shapes, and these seven
-// declarations were written out in full for each. `font: inherit` stays ahead of the
-// per-shape `font-size` below, because the shorthand resets it.
-.app-header__discovery-tile,
-.app-header__discovery-tab {
-  font: inherit;
-  font-weight: 600;
-  border: 1px solid var(--colour-border);
-  background: var(--colour-background);
-  color: var(--colour-text-muted);
-  cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
-}
-
-.app-header__discovery-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.65rem 0.4rem;
-  border-radius: calc(var(--radius, 8px) - 1px);
-  font-size: 0.76rem;
-  text-align: center;
-}
-
-.app-header__discovery-tile:hover {
-  color: var(--colour-text);
-  border-color: var(--colour-border-strong, var(--colour-border));
-}
-
-.app-header__discovery-tile-icon {
-  display: block;
-  width: 22px;
-  height: 22px;
-}
-
-.app-header__discovery-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.app-header__discovery-tab {
-  font-size: 0.8rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-}
-
-.app-header__discovery-tab:hover {
-  color: var(--colour-text);
-}
-
-// A chosen tile and a chosen tab are the same state, and were the same three declarations
-// written twice.
-.app-header__discovery-tile--active,
-.app-header__discovery-tab--active {
-  background: var(--colour-primary);
-  border-color: var(--colour-primary);
-  color: #fff;
-}
-
-.app-header__discovery-submit-panel {
-  width: 100%;
-  margin-top: 1.1rem;
-  padding: 0.65rem;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 700;
 }

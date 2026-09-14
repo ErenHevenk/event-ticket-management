@@ -1,7 +1,6 @@
 import type { Dictionary } from './dictionary';
 
 const en: Dictionary = {
-    'header.searchPlaceholder': 'Search events…',
 
     'checkout.payment.simulationNotice':
       'This is a simulation. No real payment is taken and no card details ever leave your browser.',
@@ -23,21 +22,12 @@ const en: Dictionary = {
     'checkout.payment.outcome.declined': 'Declined',
     'checkout.payment.outcome.expiredCard': 'Expired card',
     'checkout.payment.outcome.providerError': 'Provider error',
-    'header.search': 'Search',
     'header.allCategories': 'All categories',
     'header.allCities': 'All cities',
     'header.language': 'Language',
     'header.signIn': 'Sign in',
     'header.signUp': 'Sign up',
     'header.signOut': 'Sign out',
-    'header.categories': 'Categories',
-    'header.whatLabel': 'What?',
-    'header.whereLabel': 'Where?',
-    'header.whenLabel': 'When?',
-    'header.dateFilter.today': 'Today',
-    'header.dateFilter.weekend': 'This weekend',
-    'header.dateFilter.thisWeek': 'This week',
-    'header.dateFilter.thisMonth': 'This month',
 
     'role.Participant': 'Participant',
     'role.Organizer': 'Organizer',

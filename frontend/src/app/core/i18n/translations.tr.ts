@@ -1,7 +1,6 @@
 import type { Dictionary } from './dictionary';
 
 const tr: Dictionary = {
-    'header.searchPlaceholder': 'Etkinlik ara…',
 
     'checkout.payment.simulationNotice':
       'Bu bir simülasyondur. Gerçek bir ödeme alınmaz ve kart bilgileriniz tarayıcınızdan hiç çıkmaz.',
@@ -23,21 +22,12 @@ const tr: Dictionary = {
     'checkout.payment.outcome.declined': 'Reddedildi',
     'checkout.payment.outcome.expiredCard': 'Süresi dolmuş kart',
     'checkout.payment.outcome.providerError': 'Sağlayıcı hatası',
-    'header.search': 'Ara',
     'header.allCategories': 'Tüm kategoriler',
     'header.allCities': 'Tüm şehirler',
     'header.language': 'Dil',
     'header.signIn': 'Giriş yap',
     'header.signUp': 'Kayıt ol',
     'header.signOut': 'Çıkış yap',
-    'header.categories': 'Kategoriler',
-    'header.whatLabel': 'Ne?',
-    'header.whereLabel': 'Nerede?',
-    'header.whenLabel': 'Ne zaman?',
-    'header.dateFilter.today': 'Bugün',
-    'header.dateFilter.weekend': 'Hafta sonu',
-    'header.dateFilter.thisWeek': 'Bu hafta',
-    'header.dateFilter.thisMonth': 'Bu ay',
 
     'role.Participant': 'Katılımcı',
     'role.Organizer': 'Organizatör',

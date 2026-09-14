@@ -244,7 +244,9 @@ Every item is one branch and one pull request. Tick them as they merge.
       before the split rather than after: category and city filtering exist end to end, buying
       for several people is #78, and the discovery panel's date row is wired, not built.
       **All five parts are closed** — #106 (favourites in #176; the date row gave way to
-      #107's Upcoming/Past filter), #107, #108 (#164), #109 (#114) and #110 (#187)
+      #107's Upcoming/Past filter, and the header's discovery panel itself was removed in #231,
+      leaving the events page's own filter bar as the one search), #107, #108 (#164), #109 (#114)
+      and #110 (#187)
 
 - [x] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may
