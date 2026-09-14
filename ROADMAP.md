@@ -371,7 +371,7 @@ reviewing somebody's open pull request.
 | Dark mode | **done** - Intern 3, ADR-0301 |
 | Docker Compose running **the API as well as** PostgreSQL | **done** - Intern 4, ADR-0401 |
 | Ticket email | **done** - Intern 3, ADR-0308 |
-| Event reminder notifications | **in progress - `ziyaberkalas`** |
+| Event reminder notifications | **done** - Intern 2, ADR-0213: an email to every ticket holder 24 hours before the start, sent once per start date |
 | Waitlist | **removed** - built (ADR-0302), then taken back out by product decision (#234, ADR-0314) |
 | CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |
 | Simple organizer reports | **done** - Intern 3, ADR-0304 |
