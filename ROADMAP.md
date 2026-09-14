@@ -155,14 +155,14 @@ Every item is one branch and one pull request. Tick them as they merge.
 - [x] **`Ticket.PricePaid` and `Ticket.PurchaseId` (#108, first slice, ADR-0307).** The columns
       ADR-0020 §1/§9 already specified, landed ahead of checkout (#113, not yet merged):
       `numeric(10,2)` snapshot, `NOT NULL DEFAULT 0`, checked non-negative; nullable purchase
-      reference, indexed, deliberately no `Order` table. Both free-issuing paths -
-      `RegisterForEventCommandHandler` and the waitlist promotion inside
-      `CancelTicketCommandHandler` - now refuse a priced event (`EVENT_NOT_FREE`, 409), closed
-      at `JoinWaitlistCommandHandler` too so a priced event cannot be queued into a free
-      promotion. `TicketRevenueSource` replaces `EmptyTicketRevenueSource` (Intern 4's own #109
+      reference, indexed, deliberately no `Order` table. The free-issuing path,
+      `RegisterForEventCommandHandler`, refuses a priced event (`EVENT_NOT_FREE`, 409).
+      `TicketRevenueSource` replaces `EmptyTicketRevenueSource` (Intern 4's own #109
       seam), reading the column the same handlers now populate. Checkout itself, and therefore
       the first nonzero `PricePaid` this reader will ever sum, is still ahead - blocked on #113
-      and the failure-shape design still waiting on review
+      and the failure-shape design still waiting on review. At the time this was written there
+      was a second free-issuing path, the waitlist promotion, gated at `JoinWaitlistCommandHandler`
+      the same way - removed since, along with the rest of the waitlist (#234, ADR-0314)
 
 ### Intern 4 - Check-in and the live dashboard
 
@@ -372,7 +372,7 @@ reviewing somebody's open pull request.
 | Docker Compose running **the API as well as** PostgreSQL | **done** - Intern 4, ADR-0401 |
 | Ticket email | **done** - Intern 3, ADR-0308 |
 | Event reminder notifications | **in progress - `ziyaberkalas`** |
-| Waitlist | **done** - Intern 3, ADR-0302 |
+| Waitlist | **removed** - built (ADR-0302), then taken back out by product decision (#234, ADR-0314) |
 | CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |
 | Simple organizer reports | **done** - Intern 3, ADR-0304 |
 

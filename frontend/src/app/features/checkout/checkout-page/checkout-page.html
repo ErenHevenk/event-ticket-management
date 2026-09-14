@@ -42,28 +42,6 @@
                back together (docs/API_CONTRACTS.md), so saying so is a fact rather than
                reassurance. -->
           <p class="checkout__failure-rest">{{ i18n.t('checkout.error.nothingBought') }}</p>
-
-          <!-- Only for a free line: the waitlist refuses a priced event outright, because
-               promotion off it issues a ticket with no checkout in between. See
-               waitlistOfferFor(). -->
-          @if (waitlistOfferFor(); as eventId) {
-            @if (waitlistJoined()) {
-              <p>{{ i18n.t('checkout.waitlist.joined') }}</p>
-            } @else {
-              <button
-                class="button"
-                type="button"
-                [disabled]="joiningWaitlist()"
-                (click)="joinWaitlist(eventId)"
-              >
-                {{ joiningWaitlist() ? i18n.t('checkout.waitlist.joining') : i18n.t('checkout.waitlist.join') }}
-              </button>
-            }
-
-            @if (waitlistFailed()) {
-              <p>{{ i18n.t('checkout.waitlist.failed') }}</p>
-            }
-          }
         }
       </div>
     }

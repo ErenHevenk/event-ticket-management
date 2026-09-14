@@ -88,8 +88,8 @@ public class TicketAttendeeDistributionSourceTests
     [Fact]
     public async Task A_ticket_with_nothing_snapshotted_reports_null_fields_rather_than_being_skipped()
     {
-        // An old registration or a promoted waitlist entry - still occupies a seat, still
-        // counted, just with nothing to chart.
+        // An old registration - still occupies a seat, still counted, just with nothing to
+        // chart.
         await using var context = Arrange(
             requiredFields: [AttendeeField.Gender],
             tickets: [(null, null, null, TicketStatus.Active)]);

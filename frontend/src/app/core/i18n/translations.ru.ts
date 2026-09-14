@@ -568,13 +568,6 @@ const ru: Dictionary = {
     'myTickets.loadFailed': 'Не удалось загрузить ваши билеты. Попробуйте перезагрузить страницу.',
     'myTickets.empty': 'Вы ещё не зарегистрировались ни на одно мероприятие.',
     'myTickets.loading': 'Загрузка…',
-    'myTickets.waitlistTitle': 'Мой лист ожидания',
-    'myTickets.waitlistLoadFailed':
-      'Не удалось загрузить лист ожидания. Попробуйте перезагрузить страницу.',
-    'myTickets.waitlistEmpty': 'Вы не ожидаете ни одного мероприятия.',
-    'myTickets.position': 'Место {position}',
-    'myTickets.leave': 'Покинуть',
-    'myTickets.leaving': 'Выход…',
     'myTickets.ticketCountOne': '{count} билет',
     'myTickets.ticketCountOther': '{count} билетов',
     'ticketStatus.Active': 'Активен',
@@ -584,14 +577,9 @@ const ru: Dictionary = {
     'reports.byCategory': 'По категориям',
     'reports.category': 'Категория',
 
-    'registerButton.waitlistPosition': 'Вы в списке ожидания (место {position}).',
-    'registerButton.leave': 'Покинуть список ожидания',
-    'registerButton.leaving': 'Выход…',
     'registerButton.register': 'Зарегистрироваться',
     'registerButton.confirmRegistration': 'Подтвердить регистрацию',
     'registerButton.registering': 'Регистрация…',
-    'registerButton.joinWaitlist': 'Встать в список ожидания вместо этого',
-    'registerButton.joining': 'Присоединение…',
     'registerButton.attendeeYou': 'Участник 1 (вы)',
     'registerButton.useMyDetails': 'Я регистрируюсь за себя',
     'registerButton.attendeeOther': 'Участник {number}',
@@ -614,10 +602,6 @@ const ru: Dictionary = {
     'registerButton.errorGeneric': 'Регистрация не удалась. Попробуйте ещё раз.',
     'registerButton.duplicateAttendee':
       'На это мероприятие уже есть билет с этими данными. Одного человека нельзя зарегистрировать дважды.',
-    'registerButton.waitlistJoinFailed':
-      'Не удалось встать в список ожидания. Попробуйте ещё раз.',
-    'registerButton.waitlistLeaveFailed':
-      'Не удалось покинуть список ожидания. Попробуйте ещё раз.',
 
     'ticketDetail.loadFailed': 'Не удалось загрузить этот билет.',
     'ticketDetail.admitOne': 'Действителен для одного человека',
@@ -819,10 +803,6 @@ const ru: Dictionary = {
     'checkout.error.eventGone': 'Этого события больше нет. Уберите его, чтобы продолжить.',
     'checkout.error.fullyBooked': 'Это событие распродано с тех пор, как вы его добавили. Уменьшите количество или уберите строку.',
     'checkout.error.registrationClosed': 'Регистрация на это событие больше не открыта. Уберите его, чтобы продолжить.',
-    'checkout.waitlist.join': 'Встать в лист ожидания',
-    'checkout.waitlist.joining': 'Записываем…',
-    'checkout.waitlist.joined': 'Вы в листе ожидания. Если место освободится, билет выпишут вам.',
-    'checkout.waitlist.failed': 'Не удалось добавить вас в лист ожидания. Попробуйте через минуту.',
 };
 
 export default ru;

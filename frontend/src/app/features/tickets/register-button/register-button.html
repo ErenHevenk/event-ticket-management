@@ -1,35 +1,13 @@
 <div class="register-button">
-  @if (waitlistEntry(); as entry) {
-    <p class="note register-button__note">
-      {{ i18n.t('registerButton.waitlistPosition', { position: entry.position }) }}
-    </p>
-
-    @if (waitlistError()) {
-      <p class="note note--error register-button__error">{{ waitlistError() }}</p>
-    }
-
-    <button class="button" type="button" (click)="leaveWaitlist()" [disabled]="leavingWaitlist()">
-      {{ leavingWaitlist() ? i18n.t('registerButton.leaving') : i18n.t('registerButton.leave') }}
-    </button>
-  } @else if (!formOpen()) {
+  @if (!formOpen()) {
     @if (errorMessage()) {
       <p class="note note--error register-button__error">{{ errorMessage() }}</p>
-    }
-
-    @if (waitlistError()) {
-      <p class="note note--error register-button__error">{{ waitlistError() }}</p>
     }
 
     <div class="register-button__row">
       <button class="button button--primary" type="button" (click)="openForm()">
         {{ i18n.t('registerButton.register') }}
       </button>
-
-      @if (canOfferWaitlist()) {
-        <button class="button" type="button" (click)="joinWaitlist()" [disabled]="joiningWaitlist()">
-          {{ joiningWaitlist() ? i18n.t('registerButton.joining') : i18n.t('registerButton.joinWaitlist') }}
-        </button>
-      }
     </div>
   } @else {
     <!-- One card per seat wanted. The first is not assumed to be the caller - they may be

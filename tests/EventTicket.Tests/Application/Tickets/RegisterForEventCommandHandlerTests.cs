@@ -343,8 +343,8 @@ public class RegisterForEventCommandHandlerTests
         Assert.Single(context.Tickets);
         Assert.Equal("This event is fully booked.", exception.Message);
 
-        // register-button.ts reads this code (#186) to decide whether to offer the waitlist
-        // instead of a generic refusal - the message is free to reword without disturbing it.
+        // A caller keying on this code rather than the sentence is free to reword the message
+        // without disturbing it.
         Assert.Equal(TicketErrorCodes.FullyBooked, exception.ErrorCode);
     }
 
@@ -797,9 +797,7 @@ public class RegisterForEventCommandHandlerTests
             Arg.Is<EmailMessage>(message =>
                 message.To == "participant@eventticket.local"
                 && message.Body.Contains(ticket.TicketNumber)
-                && message.Body.Contains($"http://localhost:4200/tickets/{ticket.Id}")
-                // Not the waitlist-promotion wording - direct registration is not a promotion.
-                && !message.Body.Contains("waitlist")),
+                && message.Body.Contains($"http://localhost:4200/tickets/{ticket.Id}")),
             Arg.Any<CancellationToken>());
     }
 

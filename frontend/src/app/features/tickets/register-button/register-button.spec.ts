@@ -13,7 +13,6 @@ const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const TICKET_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c';
 const TICKET_ID_2 = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d';
 const REGISTER_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/tickets`;
-const WAITLIST_URL = `${environment.apiBaseUrl}/api/events/${EVENT_ID}/waitlist`;
 const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
 const MINE_URL = `${environment.apiBaseUrl}/api/tickets/mine`;
 
@@ -40,8 +39,6 @@ describe('RegisterButton', () => {
     buttons().find((b) => b.textContent?.includes(text));
   const errorText = (): string | null =>
     fixture.nativeElement.querySelector('.register-button__error')?.textContent ?? null;
-  const noteText = (): string | null =>
-    fixture.nativeElement.querySelector('.register-button__note')?.textContent ?? null;
   const attendeeCards = (): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('.register-button__attendee'));
 
@@ -294,72 +291,6 @@ describe('RegisterButton', () => {
     expect(errorText()).toContain('Registration failed');
   });
 
-  // --- the waitlist offer, once the event is genuinely full -----------------------------
-
-  it('offers the waitlist only for the FULLY_BOOKED code, not just any refusal', async () => {
-    await openFormAndFillFirstAttendee();
-    buttonNamed('Confirm registration')!.click();
-    await fixture.whenStable();
-
-    http
-      .expectOne(REGISTER_URL)
-      .flush(
-        {
-          detail: 'The party would pass the ten-ticket cap for this participant at this event.',
-          errorCode: 'PERSONAL_CAP_EXCEEDED',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await fixture.whenStable();
-
-    expect(buttonNamed('Join waitlist instead')).toBeUndefined();
-  });
-
-  // #186: this used to string-match the message byte for byte, so rewording it would have
-  // silently dropped the offer. These two prove the decision now rides on the code alone.
-  it('does not offer the waitlist for the old message text with no code attached', async () => {
-    await openFormAndFillFirstAttendee();
-    buttonNamed('Confirm registration')!.click();
-    await fixture.whenStable();
-
-    http
-      .expectOne(REGISTER_URL)
-      .flush({ detail: 'This event is fully booked.' }, { status: 409, statusText: 'Conflict' });
-    await fixture.whenStable();
-
-    expect(buttonNamed('Join waitlist instead')).toBeUndefined();
-  });
-
-  it('offers the waitlist for the code even if the message has been reworded', async () => {
-    await openFormAndFillFirstAttendee();
-    buttonNamed('Confirm registration')!.click();
-    await fixture.whenStable();
-
-    http.expectOne(REGISTER_URL).flush(
-      { detail: 'Sorry, no seats are left for this event.', errorCode: 'FULLY_BOOKED' },
-      { status: 409, statusText: 'Conflict' },
-    );
-    await fixture.whenStable();
-
-    expect(buttonNamed('Join waitlist instead')).toBeDefined();
-  });
-
-  it('joining the waitlist shows the position and a way to leave', async () => {
-    await registerAndRefuseAsFullyBooked();
-
-    buttonNamed('Join waitlist instead')!.click();
-    await fixture.whenStable();
-
-    http
-      .expectOne(WAITLIST_URL)
-      .flush({ eventId: EVENT_ID, eventTitle: 'x', eventStartDate: 'x', position: 3, createdDate: 'x' });
-    await fixture.whenStable();
-
-    expect(noteText()).toContain('position 3');
-    expect(buttonNamed('Leave waitlist')).toBeDefined();
-    expect(buttonNamed('Register')).toBeUndefined();
-  });
-
   it('checking "I\'m registering for myself" fills the first card from the profile', async () => {
     fixture.componentRef.setInput('requiredAttendeeFields', [
       'FirstName',
@@ -587,24 +518,6 @@ describe('RegisterButton', () => {
     expect(card.querySelector('#gender-0')!.textContent).toContain('Female');
   });
 
-  it('leaving the waitlist returns to the register button', async () => {
-    await registerAndRefuseAsFullyBooked();
-
-    buttonNamed('Join waitlist instead')!.click();
-    await fixture.whenStable();
-    http
-      .expectOne(WAITLIST_URL)
-      .flush({ eventId: EVENT_ID, eventTitle: 'x', eventStartDate: 'x', position: 1, createdDate: 'x' });
-    await fixture.whenStable();
-
-    buttonNamed('Leave waitlist')!.click();
-    await fixture.whenStable();
-    http.expectOne({ url: WAITLIST_URL, method: 'DELETE' }).flush(null);
-    await fixture.whenStable();
-
-    expect(noteText()).toBeNull();
-    expect(buttonNamed('Register')).toBeDefined();
-  });
 });
 
 describe('splitProfileName', () => {

@@ -55,38 +55,4 @@
   } @else {
     <p class="my-tickets__note">{{ i18n.t('myTickets.loading') }}</p>
   }
-
-  <h2>{{ i18n.t('myTickets.waitlistTitle') }}</h2>
-
-  @if (waitlistLoadError()) {
-    <p class="my-tickets__note">{{ i18n.t('myTickets.waitlistLoadFailed') }}</p>
-  } @else if (waitlistEntries(); as entries) {
-    @if (entries.length === 0) {
-      <p class="my-tickets__note">{{ i18n.t('myTickets.waitlistEmpty') }}</p>
-    } @else {
-      <ul class="my-tickets__list">
-        @for (entry of entries; track entry.eventId) {
-          <li class="ticket-row">
-            <span class="ticket-row__link">
-              <span class="ticket-row__title">{{ entry.eventTitle }}</span>
-              <span class="ticket-row__date">{{ entry.eventStartDate | date: 'medium' }}</span>
-              <span class="ticket-row__number">
-                {{ i18n.t('myTickets.position', { position: entry.position }) }}
-              </span>
-              <button
-                type="button"
-                class="button ticket-row__leave"
-                (click)="leaveWaitlist(entry.eventId)"
-                [disabled]="leavingEventId() === entry.eventId"
-              >
-                {{ leavingEventId() === entry.eventId ? i18n.t('myTickets.leaving') : i18n.t('myTickets.leave') }}
-              </button>
-            </span>
-          </li>
-        }
-      </ul>
-    }
-  } @else {
-    <p class="my-tickets__note">{{ i18n.t('myTickets.loading') }}</p>
-  }
 </section>

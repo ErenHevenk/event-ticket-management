@@ -11,10 +11,9 @@ internal static class AttendeeNaming
 {
     /// <summary>
     /// The snapshot if there is one, the account holder's own name otherwise. The fallback is
-    /// what every ticket answered with before attendee details existed - an old registration,
-    /// or a waitlist promotion, which still issues with no attendee ever asked - so a ticket
-    /// with nothing snapshotted keeps showing exactly what it always showed rather than a
-    /// blank space.
+    /// what every ticket answered with before attendee details existed - an old registration
+    /// issued with no attendee ever asked - so a ticket with nothing snapshotted keeps showing
+    /// exactly what it always showed rather than a blank space.
     /// </summary>
     public static string Resolve(string? attendeeFirstName, string? attendeeSurname, string accountName) =>
         attendeeFirstName is { Length: > 0 } || attendeeSurname is { Length: > 0 }

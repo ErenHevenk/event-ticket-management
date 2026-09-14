@@ -41,8 +41,8 @@ public static class TicketRules
 
     /// <summary>
     /// Whether two snapshots describe the same person. An unattributed ticket (no name) does
-    /// not match anything - a waitlist promotion still issues with nobody asked, and that is
-    /// not an identity to refuse a second seat against.
+    /// not match anything - registering for yourself with no attendees typed in still issues
+    /// one, and that is not an identity to refuse a second seat against.
     /// </summary>
     public static bool AreTheSameAttendee(
         string? firstNameA,

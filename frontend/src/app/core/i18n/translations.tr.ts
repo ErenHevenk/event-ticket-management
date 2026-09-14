@@ -559,13 +559,6 @@ const tr: Dictionary = {
     'myTickets.loadFailed': 'Biletlerin yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
     'myTickets.empty': 'Henüz herhangi bir etkinliğe kayıt olmadınız.',
     'myTickets.loading': 'Yükleniyor…',
-    'myTickets.waitlistTitle': 'Bekleme listem',
-    'myTickets.waitlistLoadFailed':
-      'Bekleme listen yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',
-    'myTickets.waitlistEmpty': 'Herhangi bir etkinlik için beklemiyorsunuz.',
-    'myTickets.position': '{position}. sırada',
-    'myTickets.leave': 'Ayrıl',
-    'myTickets.leaving': 'Ayrılıyor…',
     'myTickets.ticketCountOne': '{count} bilet',
     'myTickets.ticketCountOther': '{count} bilet',
     'ticketStatus.Active': 'Aktif',
@@ -575,14 +568,9 @@ const tr: Dictionary = {
     'reports.byCategory': 'Kategoriye göre',
     'reports.category': 'Kategori',
 
-    'registerButton.waitlistPosition': 'Bekleme listesindesiniz ({position}. sırada).',
-    'registerButton.leave': 'Bekleme listesinden ayrıl',
-    'registerButton.leaving': 'Ayrılıyor…',
     'registerButton.register': 'Kayıt ol',
     'registerButton.confirmRegistration': 'Kaydı onayla',
     'registerButton.registering': 'Kayıt yapılıyor…',
-    'registerButton.joinWaitlist': 'Bunun yerine bekleme listesine katıl',
-    'registerButton.joining': 'Katılıyor…',
     'registerButton.attendeeYou': '1. Katılımcı (siz)',
     'registerButton.useMyDetails': 'Kendim için kayıt oluyorum',
     'registerButton.attendeeOther': '{number}. Katılımcı',
@@ -605,8 +593,6 @@ const tr: Dictionary = {
     'registerButton.errorGeneric': 'Kayıt başarısız oldu. Lütfen tekrar deneyin.',
     'registerButton.duplicateAttendee':
       'Bu etkinlikte bu bilgilerle zaten bir biletin var. Aynı kişiyi bir daha kaydedemezsin.',
-    'registerButton.waitlistJoinFailed': 'Bekleme listesine katılınamadı. Lütfen tekrar deneyin.',
-    'registerButton.waitlistLeaveFailed': 'Bekleme listesinden ayrılınamadı. Lütfen tekrar deneyin.',
 
     'ticketDetail.loadFailed': 'Bu bilet yüklenemedi.',
     'ticketDetail.admitOne': 'Bir kişi girebilir',
@@ -809,10 +795,6 @@ const tr: Dictionary = {
     'checkout.error.eventGone': 'Bu etkinlik artık mevcut değil. Devam etmek için çıkarın.',
     'checkout.error.fullyBooked': 'Bu etkinlik siz sepete ekledikten sonra tükendi. Adedi azaltın ya da satırı çıkarın.',
     'checkout.error.registrationClosed': 'Bu etkinlik artık kayıda açık değil. Devam etmek için çıkarın.',
-    'checkout.waitlist.join': 'Bekleme listesine katıl',
-    'checkout.waitlist.joining': 'Katılınıyor…',
-    'checkout.waitlist.joined': 'Bekleme listesindesiniz. Bir yer açılırsa bilet size düzenlenir.',
-    'checkout.waitlist.failed': 'Bekleme listesine eklenemediniz. Birazdan yeniden deneyin.',
 };
 
 export default tr;

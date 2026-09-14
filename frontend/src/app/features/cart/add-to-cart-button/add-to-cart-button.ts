@@ -104,8 +104,8 @@ export class AddToCartButton {
 /**
  * What a refused add says, keyed on the code rather than on the sentence.
  *
- * `REGISTRATION_NOT_OPEN` is the same code registration, checkout and the waitlist give for
- * this rule - one refusal with one spelling, whichever door it arrives through (#188, #191).
+ * `REGISTRATION_NOT_OPEN` is the same code registration and checkout give for this rule - one
+ * refusal with one spelling, whichever door it arrives through (#188, #191).
  */
 const MESSAGE_KEY_BY_ERROR_CODE: Readonly<Record<string, string>> = {
   REGISTRATION_NOT_OPEN: 'cart.error.registrationClosed',
