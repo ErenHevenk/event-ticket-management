@@ -9,15 +9,24 @@
   overflow-x: hidden;
 }
 
-// #232: the showcase reads edge-to-edge, next to a header that spans the full viewport,
-// while the rest of the page (shortcuts, event grid) keeps .home's own readable column.
+// #232: the showcase reads edge-to-edge, flush against the header, the way the header itself
+// spans the full viewport with nothing above or beside it - while the rest of the page
+// (shortcuts, event grid) keeps .home's own readable column.
+//
 // The standard full-bleed trick - width:100vw pulled back by a negative margin sized off the
-// *parent's* width, not the element's own - breaks out of both .home's max-width and
-// .app-main's padding (app.scss) in one rule, regardless of how either is sized, because a
+// *parent's* width, not the element's own - breaks out of .home's max-width and .app-main's
+// horizontal padding (app.scss) in one rule, regardless of how either is sized, because a
 // percentage margin is always relative to the containing block's width.
+//
+// Flush on top needs a second rule margin-left alone does not cover: .app-main's own
+// padding (1.5rem) and .home's own top padding (1.5rem) both still sit above this element in
+// the box model, since only its *width* broke out, not its position in the vertical flow.
+// -3rem is that pair, named rather than guessed - if either changes, this comment is the flag
+// to update the other.
 .home__showcase-bleed {
   width: 100vw;
   margin-left: calc(50% - 50vw);
+  margin-top: -3rem; // .app-main's 1.5rem padding-top + .home's own 1.5rem padding-top
   margin-bottom: 1.5rem;
 }
 

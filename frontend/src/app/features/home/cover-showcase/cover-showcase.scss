@@ -1,16 +1,20 @@
-// #232: the wrapping bleed (home-page.scss) owns the outer spacing now that this component
-// spans the full viewport width rather than sitting in .home's own column.
+// #232: full-bleed (home-page.scss owns the outer width/spacing). Relative so the controls
+// below can overlay the slide instead of pushing the page down after it.
+.cover-showcase {
+  position: relative;
+}
+
 .cover-showcase__slide {
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 16 / 7;
-  // Capped rather than left to the ratio alone: at 100vw on a wide monitor, 16:7 would make
-  // the slide well over 1000px tall - taller than most viewports, so the fold lands mid-image
-  // instead of past it. object-fit: cover on .cover-showcase__image below crops to whatever
-  // box this produces, the same way it already does for every source photo's own aspect ratio.
-  max-height: 26rem;
-  // No rounding - flush edges are the point of the bleed, matching the header's own.
+  // A fixed, generous height rather than an aspect ratio: at full viewport width, a ratio
+  // would make the slide's height swing with how wide the monitor happens to be, from
+  // reasonable on a laptop to absurd on an ultrawide. object-fit: cover on the image below
+  // crops whatever source photo to this box, the same way it already handled every photo's
+  // own aspect ratio before this.
+  height: min(65vh, 34rem);
+  min-height: 20rem;
   background: var(--colour-surface);
   color: inherit;
   text-decoration: none;
@@ -33,53 +37,65 @@
 
 .cover-showcase__title {
   position: absolute;
-  left: 1.1rem;
-  bottom: 0.9rem;
-  max-width: 70%;
+  left: 1.5rem;
+  bottom: 4.5rem;
+  max-width: min(70%, 40rem);
   margin: 0;
   color: #fff;
-  font-size: 1.15rem;
+  font-size: clamp(1.4rem, 3vw, 2.25rem);
   font-weight: 650;
-  line-height: 1.3;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
 }
 
+// Overlaid on the scrim at the bottom of the slide rather than flowing below it, now that
+// the slide is the whole point of the section rather than a card sitting above other content.
+// The scrim built for the title's own contrast (above) does the same job here.
 .cover-showcase__controls {
+  position: absolute;
+  inset: auto 1.5rem 1.5rem;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  max-width: 60rem;
-  margin: 0.65rem auto 0;
-  // The slide above is full-bleed; a prev/dots/next row spread edge to edge under it would
-  // put the dots nowhere near what they point at. Kept to .home's own reading width instead,
-  // padded to match its 1rem so the row lines up with the shortcuts and the event grid below.
-  padding: 0 1rem;
 }
 
+// Fixed white-on-dark rather than the theme tokens .button normally carries - a control
+// sitting on a photograph needs to read the same way in both themes, the same reasoning
+// .cover-showcase__title's own hardcoded white already uses. !important for the same reason
+// app.scss's .app-header__theme-toggle needs it against the same shared .button class: two
+// one-class selectors of equal specificity, and the load order between separate files is not
+// something to depend on.
 .cover-showcase__nav {
   flex: 0 0 auto;
+  border-color: rgb(255 255 255 / 40%) !important;
+  background: rgb(0 0 0 / 35%) !important;
+  color: #fff !important;
+}
+
+.cover-showcase__nav:hover {
+  background: rgb(0 0 0 / 55%) !important;
 }
 
 .cover-showcase__dots {
   display: flex;
-  flex: 1 1 auto;
-  justify-content: center;
+  flex: 0 0 auto;
   gap: 0.4rem;
 }
 
 .cover-showcase__dot {
-  width: 0.65rem;
-  height: 0.65rem;
+  width: 0.6rem;
+  height: 0.6rem;
   padding: 0;
-  border: 1px solid var(--colour-border);
+  border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 50%;
-  background: var(--colour-surface);
+  background: rgb(255 255 255 / 25%);
   cursor: pointer;
 }
 
 .cover-showcase__dot--current {
-  background: var(--colour-primary);
-  border-color: var(--colour-primary);
+  background: #fff;
+  border-color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
