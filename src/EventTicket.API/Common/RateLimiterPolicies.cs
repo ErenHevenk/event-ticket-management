@@ -26,7 +26,4 @@ public static class RateLimiterPolicies
     /// a standing invitation to wire the wrong one to the wrong endpoint.
     /// </summary>
     public const string EventRegistration = "EventRegistration";
-
-    /// <summary>See ADR-0312. Authenticated, partitioned per caller.</summary>
-    public const string Waitlist = "Waitlist";
 }

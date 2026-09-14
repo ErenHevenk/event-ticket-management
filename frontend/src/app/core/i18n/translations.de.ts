@@ -589,13 +589,6 @@ const de: Dictionary = {
       'Ihre Tickets konnten nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
     'myTickets.empty': 'Sie haben sich noch für keine Veranstaltung angemeldet.',
     'myTickets.loading': 'Wird geladen…',
-    'myTickets.waitlistTitle': 'Meine Warteliste',
-    'myTickets.waitlistLoadFailed':
-      'Ihre Warteliste konnte nicht geladen werden. Versuchen Sie, die Seite neu zu laden.',
-    'myTickets.waitlistEmpty': 'Sie warten auf keine Veranstaltung.',
-    'myTickets.position': 'Platz {position}',
-    'myTickets.leave': 'Verlassen',
-    'myTickets.leaving': 'Wird verlassen…',
     'myTickets.ticketCountOne': '{count} Ticket',
     'myTickets.ticketCountOther': '{count} Tickets',
     'ticketStatus.Active': 'Aktiv',
@@ -605,14 +598,9 @@ const de: Dictionary = {
     'reports.byCategory': 'Nach Kategorie',
     'reports.category': 'Kategorie',
 
-    'registerButton.waitlistPosition': 'Sie stehen auf der Warteliste (Platz {position}).',
-    'registerButton.leave': 'Warteliste verlassen',
-    'registerButton.leaving': 'Wird verlassen…',
     'registerButton.register': 'Registrieren',
     'registerButton.confirmRegistration': 'Anmeldung bestätigen',
     'registerButton.registering': 'Wird angemeldet…',
-    'registerButton.joinWaitlist': 'Stattdessen der Warteliste beitreten',
-    'registerButton.joining': 'Wird beigetreten…',
     'registerButton.attendeeYou': 'Teilnehmer 1 (Sie)',
     'registerButton.useMyDetails': 'Ich registriere mich für mich selbst',
     'registerButton.attendeeOther': 'Teilnehmer {number}',
@@ -636,10 +624,6 @@ const de: Dictionary = {
     'registerButton.errorGeneric': 'Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
     'registerButton.duplicateAttendee':
       'Für diese Angaben gibt es bei dieser Veranstaltung bereits ein Ticket. Dieselbe Person kann nicht zweimal angemeldet werden.',
-    'registerButton.waitlistJoinFailed':
-      'Der Warteliste konnte nicht beigetreten werden. Bitte versuchen Sie es erneut.',
-    'registerButton.waitlistLeaveFailed':
-      'Die Warteliste konnte nicht verlassen werden. Bitte versuchen Sie es erneut.',
 
     'ticketDetail.loadFailed': 'Dieses Ticket konnte nicht geladen werden.',
     'ticketDetail.admitOne': 'Für eine Person',
@@ -850,10 +834,6 @@ const de: Dictionary = {
     'checkout.error.eventGone': 'Diese Veranstaltung gibt es nicht mehr. Entfernen Sie sie, um fortzufahren.',
     'checkout.error.fullyBooked': 'Diese Veranstaltung ist ausverkauft, seit Sie sie hinzugefügt haben. Verringern Sie die Anzahl oder entfernen Sie die Zeile.',
     'checkout.error.registrationClosed': 'Für diese Veranstaltung ist die Anmeldung nicht mehr offen. Entfernen Sie sie, um fortzufahren.',
-    'checkout.waitlist.join': 'Auf die Warteliste',
-    'checkout.waitlist.joining': 'Wird eingetragen…',
-    'checkout.waitlist.joined': 'Sie stehen auf der Warteliste. Wird ein Platz frei, wird Ihnen das Ticket ausgestellt.',
-    'checkout.waitlist.failed': 'Sie konnten nicht auf die Warteliste gesetzt werden. Versuchen Sie es gleich noch einmal.',
 };
 
 export default de;

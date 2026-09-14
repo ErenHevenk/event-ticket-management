@@ -558,12 +558,6 @@ const en: Dictionary = {
     'myTickets.loadFailed': 'Your tickets could not be loaded. Try reloading the page.',
     'myTickets.empty': 'You have not registered for any events yet.',
     'myTickets.loading': 'Loading…',
-    'myTickets.waitlistTitle': 'My waitlist',
-    'myTickets.waitlistLoadFailed': 'Your waitlist could not be loaded. Try reloading the page.',
-    'myTickets.waitlistEmpty': 'You are not waiting for any events.',
-    'myTickets.position': 'Position {position}',
-    'myTickets.leave': 'Leave',
-    'myTickets.leaving': 'Leaving…',
     'myTickets.ticketCountOne': '{count} ticket',
     'myTickets.ticketCountOther': '{count} tickets',
     'ticketStatus.Active': 'Active',
@@ -573,14 +567,9 @@ const en: Dictionary = {
     'reports.byCategory': 'By category',
     'reports.category': 'Category',
 
-    'registerButton.waitlistPosition': "You're on the waitlist (position {position}).",
-    'registerButton.leave': 'Leave waitlist',
-    'registerButton.leaving': 'Leaving…',
     'registerButton.register': 'Register',
     'registerButton.confirmRegistration': 'Confirm registration',
     'registerButton.registering': 'Registering…',
-    'registerButton.joinWaitlist': 'Join waitlist instead',
-    'registerButton.joining': 'Joining…',
     'registerButton.attendeeYou': 'Attendee 1 (you)',
     'registerButton.useMyDetails': "I'm registering for myself",
     'registerButton.attendeeOther': 'Attendee {number}',
@@ -603,8 +592,6 @@ const en: Dictionary = {
     'registerButton.errorGeneric': 'Registration failed. Please try again.',
     'registerButton.duplicateAttendee':
       'You already have a ticket for this event with these details. The same person cannot be registered twice.',
-    'registerButton.waitlistJoinFailed': 'Could not join the waitlist. Please try again.',
-    'registerButton.waitlistLeaveFailed': 'Could not leave the waitlist. Please try again.',
 
     'ticketDetail.loadFailed': 'This ticket could not be loaded.',
     'ticketDetail.admitOne': 'Admit one',
@@ -808,10 +795,6 @@ const en: Dictionary = {
     'checkout.error.eventGone': 'This event is no longer available. Remove it to continue.',
     'checkout.error.fullyBooked': 'This event has sold out since you added it. Lower the quantity or remove the line.',
     'checkout.error.registrationClosed': 'This event is no longer open for registration. Remove it to continue.',
-    'checkout.waitlist.join': 'Join the waitlist',
-    'checkout.waitlist.joining': 'Joining…',
-    'checkout.waitlist.joined': 'You are on the waitlist. If a seat frees up, the ticket is issued to you.',
-    'checkout.waitlist.failed': 'You could not be added to the waitlist. Try again in a moment.',
 };
 
 export default en;

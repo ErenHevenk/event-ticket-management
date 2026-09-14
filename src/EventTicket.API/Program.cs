@@ -128,7 +128,7 @@ builder.Services.AddSignalR();
 //
 // The purchase-adjacent endpoints below extend the same pattern - see ADR-0312. Login and
 // register have no token yet, so they are partitioned per IP like forgot-password. Cart,
-// checkout, event registration and waitlist run behind [Authorize] and UseRateLimiter()
+// checkout and event registration run behind [Authorize] and UseRateLimiter()
 // below runs after UseAuthentication()/UseAuthorization(), so the caller's JWT "sub" claim
 // is already on HttpContext.User by the time the partition key is read - each signed-in
 // caller gets their own bucket instead of sharing one keyed by IP, which would over-throttle
@@ -206,16 +206,6 @@ builder.Services.AddRateLimiter(options =>
             {
                 Window = TimeSpan.FromMinutes(rateLimits.EventRegistration.WindowMinutes),
                 PermitLimit = rateLimits.EventRegistration.PermitLimit,
-                QueueLimit = 0,
-            }));
-
-    options.AddPolicy(RateLimiterPolicies.Waitlist, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: PartitionByCaller(context),
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                Window = TimeSpan.FromMinutes(rateLimits.Waitlist.WindowMinutes),
-                PermitLimit = rateLimits.Waitlist.PermitLimit,
                 QueueLimit = 0,
             }));
 });

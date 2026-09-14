@@ -1,11 +1,11 @@
 # Data model
 
-PostgreSQL 18. Seventeen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Eighteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
 `AddCities`, `AddFavourites`, `RenameCityPlateCodeToOrdinal`, `AddEventPhotographs`,
-`RequireEventPhotographs`.
+`RequireEventPhotographs`, `DropWaitlistEntries`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -188,8 +188,8 @@ has no profile to join against, and a profile edited afterward must not rewrite 
 already issued. All six are nullable regardless of what an event's own `event_required_fields`
 set asks for, because that set is not known at this table's level - a column has no way to
 say "not applicable to this row" other than null. `attendee_first_name`/`attendee_surname`
-being null (an old ticket issued before this existed, or a promoted waitlist entry that was
-never asked) falls back to the account's own name wherever a ticket's attendee is displayed.
+being null (an old ticket issued before this existed) falls back to the account's own name
+wherever a ticket's attendee is displayed.
 
 One index used to carry a rule; it now carries only performance:
 
@@ -217,25 +217,8 @@ practice today, since only checkout (not yet merged) will ever set `purchase_id`
 value. `ck_tickets_price_paid_not_negative` is the database's own backstop on `price_paid >= 0`,
 matching how `events.price` is already constrained.
 
-### waitlist_entries
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | uuid | PK |
-| `event_id` | uuid | FK events, `Cascade` |
-| `user_id` | uuid | FK users, `Restrict` |
-| `created_date` | timestamptz | when the participant joined - the FIFO order |
-
-```sql
-CREATE UNIQUE INDEX ux_waitlist_entries_event_user ON waitlist_entries (event_id, user_id);
-CREATE INDEX ix_waitlist_entries_event_id_created_date ON waitlist_entries (event_id, created_date);
-```
-
-A participant may hold at most one waitlist seat per event - the handler check's backstop,
-the same shape as `ux_tickets_event_user_active` above. The second index is the FIFO
-promotion lookup: oldest entry for the event first, taken under the same row lock that
-guards capacity (ADR-0300) - see ADR-0302 for why cancellation, not just registration, needs
-it.
+`waitlist_entries` existed from `AddWaitlistEntries` until `DropWaitlistEntries` - the feature
+it backed was removed (ADR-0314). The table is gone; the two migrations stay in history.
 
 ### check_ins
 
@@ -355,9 +338,9 @@ prevented here.
 ticket is a record and a record of a deleted event is still a record, while a cart line for an
 event that no longer exists is nothing anybody wants and should not block its owner.
 
-**The unique index is the handler check's backstop**, the same way `ux_waitlist_entries_event_user`
-backstops the waitlist's - adding an event already in the cart changes the quantity, and two
-taps on a slow connection is the ordinary way to try to write two rows.
+**The unique index is the handler check's backstop** - adding an event already in the cart
+changes the quantity, and two taps on a slow connection is the ordinary way to try to write two
+rows.
 
 `updated_date` rather than a created date because a cart is ordered by what its owner touched
 most recently, and changing a quantity is touching it.
@@ -392,10 +375,10 @@ favourite the same way, and a favourited event that later sells out is still fav
 and for the same reason: a favourite is not a record of anything that happened, so a deleted
 event leaves nothing behind it is worth keeping.
 
-**The unique index is the handler check's backstop**, the same shape
-`ux_waitlist_entries_event_user` and `ux_cart_items_user_event` already are - two taps on the
-heart from a slow connection is the ordinary way to try to write the row twice. Watched
-rejecting a duplicate `(user_id, event_id)` against the container before being trusted.
+**The unique index is the handler check's backstop**, the same shape `ux_cart_items_user_event`
+already is - two taps on the heart from a slow connection is the ordinary way to try to write
+the row twice. Watched rejecting a duplicate `(user_id, event_id)` against the container before
+being trusted.
 
 ## Seed data
 

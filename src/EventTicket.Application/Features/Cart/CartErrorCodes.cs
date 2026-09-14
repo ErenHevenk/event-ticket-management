@@ -7,8 +7,8 @@ namespace EventTicket.Application.Features.Cart;
 /// <para>
 /// The cart's other refusal, a registration window that has closed, deliberately does
 /// <b>not</b> live here: it is <c>TicketErrorCodes.RegistrationNotOpen</c>, the same code
-/// registration, checkout and the waitlist give for the same rule. A second spelling of one
-/// refusal is how a screen ends up handling three of the four doors it can arrive through.
+/// registration and checkout give for the same rule. A second spelling of one refusal is
+/// how a screen ends up handling two of the three doors it can arrive through.
 /// </para>
 /// </summary>
 public static class CartErrorCodes

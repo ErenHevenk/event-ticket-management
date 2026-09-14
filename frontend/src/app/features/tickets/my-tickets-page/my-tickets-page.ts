@@ -3,8 +3,6 @@ import { RouterLink } from '@angular/router';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketListItem } from '../ticket.models';
-import { WaitlistApiService } from '../waitlist-api.service';
-import { WaitlistEntry } from '../waitlist.models';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
 /** One event, with every ticket the participant holds for it. */
@@ -56,7 +54,6 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
 })
 export class MyTicketsPage {
   private readonly ticketApi = inject(TicketApiService);
-  private readonly waitlistApi = inject(WaitlistApiService);
   protected readonly i18n = inject(TranslationService);
 
   protected readonly tickets = signal<TicketListItem[] | null>(null);
@@ -70,10 +67,6 @@ export class MyTicketsPage {
   /** Which event rows are open. A single event's tickets are worth opening by default. */
   protected readonly openEventIds = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly waitlistEntries = signal<WaitlistEntry[] | null>(null);
-  protected readonly waitlistLoadError = signal(false);
-  protected readonly leavingEventId = signal<string | null>(null);
-
   constructor() {
     this.ticketApi.mine().subscribe({
       next: (tickets) => {
@@ -84,8 +77,6 @@ export class MyTicketsPage {
       },
       error: () => this.loadError.set(true),
     });
-
-    this.loadWaitlist();
   }
 
   protected isOpen(eventId: string): boolean {
@@ -100,26 +91,5 @@ export class MyTicketsPage {
       next.add(eventId);
     }
     this.openEventIds.set(next);
-  }
-
-  protected leaveWaitlist(eventId: string): void {
-    this.leavingEventId.set(eventId);
-
-    this.waitlistApi.leave(eventId).subscribe({
-      next: () => {
-        this.leavingEventId.set(null);
-        this.loadWaitlist();
-      },
-      error: () => {
-        this.leavingEventId.set(null);
-      },
-    });
-  }
-
-  private loadWaitlist(): void {
-    this.waitlistApi.mine().subscribe({
-      next: (entries) => this.waitlistEntries.set(entries),
-      error: () => this.waitlistLoadError.set(true),
-    });
   }
 }

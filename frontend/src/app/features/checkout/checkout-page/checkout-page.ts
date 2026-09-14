@@ -14,22 +14,9 @@ import { Cart, CartLine, MAX_QUANTITY_PER_LINE } from '../../cart/cart.models';
 import { AttendeeField } from '../../events/events.models';
 import { GENDER_VALUES, NATIONALITY_VALUES } from '../../tickets/attendee-value-labels';
 import { AttendeeInput, Gender, Nationality, TicketDetails } from '../../tickets/ticket.models';
-import { WaitlistApiService } from '../../tickets/waitlist-api.service';
 import { CheckoutApiService } from '../checkout-api.service';
 import { CheckoutLineRequest } from '../checkout.models';
 import { PaymentCardForm, PaymentResult } from '../payment/payment-card-form';
-
-/**
- * `TicketErrorCodes.FullyBooked` on the backend - the refusal that decides whether a waitlist
- * is worth offering.
- *
- * A stable identifier rather than the sentence itself (#186, #188). This used to string-match
- * "This event is fully booked." byte for byte, which meant rewording that message on the
- * server would have silently stopped the offer appearing - and #188 removed the comment on
- * `TicketRegistrar` warning about exactly that, on the correct grounds that the register
- * button no longer depended on it. This screen did, until now.
- */
-const FULLY_BOOKED_CODE = 'FULLY_BOOKED';
 
 /** Where the participant is. There is no route per step: see ADR-0508 on why. */
 export type CheckoutStep = 'details' | 'payment' | 'done';
@@ -77,9 +64,6 @@ interface CheckoutFailure {
 
   /** Which line, when the server said. Null means the refusal is about the whole request. */
   readonly eventId: string | null;
-
-  /** Whether to offer the waitlist rather than only saying no. */
-  readonly fullyBooked: boolean;
 }
 
 /**
@@ -119,7 +103,6 @@ export class CheckoutPage {
   private readonly fb = inject(FormBuilder);
   private readonly cartApi = inject(CartApiService);
   private readonly checkoutApi = inject(CheckoutApiService);
-  private readonly waitlistApi = inject(WaitlistApiService);
   private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
 
@@ -143,10 +126,6 @@ export class CheckoutPage {
 
   /** Four digits, for the receipt line. Null for an order that had nothing to pay. */
   protected readonly paidWith = signal<string | null>(null);
-
-  protected readonly joiningWaitlist = signal(false);
-  protected readonly waitlistJoined = signal(false);
-  protected readonly waitlistFailed = signal(false);
 
   /**
    * The caller's own profile, for the "these are my details" fill. Read once on arrival: the
@@ -354,54 +333,11 @@ export class CheckoutPage {
     this.place(null);
   }
 
-  protected joinWaitlist(eventId: string): void {
-    this.joiningWaitlist.set(true);
-    this.waitlistFailed.set(false);
-
-    this.waitlistApi.join(eventId).subscribe({
-      next: () => {
-        this.joiningWaitlist.set(false);
-        this.waitlistJoined.set(true);
-      },
-      error: () => {
-        this.joiningWaitlist.set(false);
-        this.waitlistFailed.set(true);
-      },
-    });
-  }
-
   /** The cart line a failure named, so the panel can say which one by title. */
   protected failedLine(): CheckoutLine | null {
     const eventId = this.failure()?.eventId;
 
     return eventId ? (this.lines().find((line) => line.cart.eventId === eventId) ?? null) : null;
-  }
-
-  /**
-   * The event to offer a waitlist for, or null for no offer.
-   *
-   * <b>Only a free line, and that is the server's rule rather than a preference.</b>
-   * Promotion off the waitlist issues a ticket directly, with no checkout step in between, so
-   * `JoinWaitlistCommandHandler` refuses a priced event outright with `EVENT_NOT_FREE`
-   * (ADR-0020 §3 / ADR-0307) - queueing for one would hand out a paid ticket carrying a
-   * `PricePaid` nobody paid.
-   *
-   * ADR-0507 moved this offer here on the grounds that checkout is where a full line is now
-   * refused, which is true, and missed that checkout is also the *paid* door: most full lines
-   * a participant meets here are priced. Offering the button on those was offering a `409` -
-   * found by clicking it against the running API, not by reading the handler. The unit tests
-   * could not have caught it: they stub the API, so the button "worked".
-   */
-  protected waitlistOfferFor(): string | null {
-    const problem = this.failure();
-
-    if (!problem?.fullyBooked || !problem.eventId) {
-      return null;
-    }
-
-    const line = this.failedLine();
-
-    return line && line.cart.unitPrice === 0 ? problem.eventId : null;
   }
 
   /** The tickets of one event, for the receipt - one group per event, in order of issue. */
@@ -645,8 +581,6 @@ export class CheckoutPage {
 
     this.placing.set(true);
     this.failure.set(null);
-    this.waitlistJoined.set(false);
-    this.waitlistFailed.set(false);
 
     this.checkoutApi.place(this.toRequestLines()).subscribe({
       next: (tickets) => {
@@ -694,7 +628,7 @@ const MESSAGE_KEY_BY_ERROR_CODE: Readonly<Record<string, string>> = {
 
 function describeCheckoutError(error: unknown, i18n: TranslationService): CheckoutFailure {
   if (!(error instanceof HttpErrorResponse)) {
-    return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId: null, fullyBooked: false };
+    return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId: null };
   }
 
   const body = error.error as { detail?: string; errorCode?: string; eventId?: string } | null;
@@ -703,12 +637,7 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
   // Status 0 is the browser never getting an answer, and 5xx is the server not finishing one.
   // Either way the order may or may not have been placed, and only My tickets knows.
   if (error.status === 0 || error.status >= 500) {
-    return {
-      kind: 'unconfirmed',
-      message: i18n.t('checkout.error.unconfirmed'),
-      eventId: null,
-      fullyBooked: false,
-    };
+    return { kind: 'unconfirmed', message: i18n.t('checkout.error.unconfirmed'), eventId: null };
   }
 
   if (error.status === 409) {
@@ -719,23 +648,20 @@ function describeCheckoutError(error: unknown, i18n: TranslationService): Checko
       kind: eventId ? 'line' : 'order',
       message: key ? i18n.t(key) : detail || i18n.t('checkout.error.generic'),
       eventId,
-      fullyBooked: body?.errorCode === FULLY_BOOKED_CODE,
     };
   }
 
   if (error.status === 404) {
-    return { kind: 'line', message: i18n.t('checkout.error.eventGone'), eventId, fullyBooked: false };
+    return { kind: 'line', message: i18n.t('checkout.error.eventGone'), eventId };
   }
 
   if (error.status === 401) {
-    return { kind: 'order', message: i18n.t('checkout.error.signIn'), eventId: null, fullyBooked: false };
+    return { kind: 'order', message: i18n.t('checkout.error.signIn'), eventId: null };
   }
 
   if (error.status === 429) {
-    return { kind: 'order', message: i18n.t('checkout.error.rateLimited'), eventId: null, fullyBooked: false };
+    return { kind: 'order', message: i18n.t('checkout.error.rateLimited'), eventId: null };
   }
 
-  return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId, fullyBooked: false };
+  return { kind: 'order', message: i18n.t('checkout.error.generic'), eventId };
 }
-
-export { FULLY_BOOKED_CODE };

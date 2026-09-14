@@ -116,10 +116,8 @@ internal static class TicketRegistrar
         {
             var availableSeats = @event.Capacity - occupiedSeats;
 
-            // register-button.ts used to string-match this exact message to decide whether to
-            // offer the waitlist - it now keys on FullyBooked instead (#186), so the message
-            // itself is free to reword. The shortfall case below carries its own code for the
-            // same reason "fully booked" would be misleading when three of five seats exist.
+            // The shortfall case below carries its own code, since "fully booked" would be
+            // misleading when three of five seats still exist.
             if (availableSeats <= 0)
             {
                 throw RegistrationConflicts.ForEvent(

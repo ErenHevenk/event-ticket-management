@@ -78,9 +78,9 @@ public class CartCommandHandlerTests
         // rather than an English sentence to match on (#191), and it carries what the line
         // already holds so the translated wording can say as much as the English one.
         //
-        // Asserted as literals rather than through the constants, the way the waitlist and
-        // checkout tests assert theirs: the value is the published contract, and a test written
-        // against the constant passes whatever the constant is later changed to.
+        // Asserted as literals rather than through the constants, the way the checkout tests
+        // assert theirs: the value is the published contract, and a test written against the
+        // constant passes whatever the constant is later changed to.
         Assert.Equal("CART_LINE_QUANTITY_EXCEEDED", refusal.ErrorCode);
         Assert.Equal(
             CartRules.MaxQuantityPerLine - 1,
@@ -108,8 +108,8 @@ public class CartCommandHandlerTests
 
         var refusal = await Assert.ThrowsAsync<ConflictException>(() => Add(context, EventId, 1));
 
-        // One refusal, one code, whichever door it comes through: registration, checkout, the
-        // waitlist and now the cart all answer REGISTRATION_NOT_OPEN for this rule (#191).
+        // One refusal, one code, whichever door it comes through: registration, checkout and
+        // now the cart all answer REGISTRATION_NOT_OPEN for this rule (#191).
         Assert.Equal("REGISTRATION_NOT_OPEN", refusal.ErrorCode);
         Assert.Equal(EventId, refusal.Extensions["eventId"]);
         Assert.Empty(context.CartItems);

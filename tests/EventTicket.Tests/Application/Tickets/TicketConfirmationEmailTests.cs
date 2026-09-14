@@ -67,16 +67,4 @@ public class TicketConfirmationEmailTests
         Assert.Equal(1, message.Body.Split("EVT-2026-000001").Length - 1);
         Assert.Equal(1, message.Body.Split("EVT-2026-000002").Length - 1);
     }
-
-    [Fact]
-    public void The_promotion_email_names_the_waitlist_and_is_always_one_ticket()
-    {
-        var message = TicketConfirmationEmail.BuildForPromotion(
-            "pat@example.com", "Pat Participant", "Angular Meetup", TicketId, "EVT-2026-000001",
-            AppUrls());
-
-        Assert.Contains("waitlist", message.Body);
-        Assert.Contains("EVT-2026-000001", message.Body);
-        Assert.Contains($"http://localhost:4200/tickets/{TicketId}", message.Body);
-    }
 }

@@ -1933,7 +1933,7 @@ darken toward it.
 
 ## ADR-0302 - The waitlist promotion takes the same lock capacity does, not a new one
 
-**Status:** accepted
+**Status:** superseded by ADR-0314, removed
 
 Joining a waitlist has nothing to serialize: `ux_waitlist_entries_event_user` backstops the
 duplicate-join race the same way every other unique-index-backstopped check in this app does,
@@ -3869,18 +3869,19 @@ nobody would notice going wrong.
 
 ADR-0103 put `Microsoft.AspNetCore.RateLimiting` on one endpoint: forgot-password, fixed
 window, partitioned per client IP. Everything else that can be hammered by script - login,
-register, add-to-cart, checkout, event registration, waitlist join - had no ceiling at all.
-This closes that gap by adding six more named policies to the same `AddRateLimiter` call and
-the same `RateLimiterPolicies` class, not by introducing a second mechanism.
+register, add-to-cart, checkout, event registration - had no ceiling at all. This closes that
+gap by adding five more named policies to the same `AddRateLimiter` call and the same
+`RateLimiterPolicies` class, not by introducing a second mechanism. A sixth, `Waitlist`, was
+added alongside these and removed with the feature it guarded - see ADR-0314.
 
-**Still a fixed window, for the same reason ADR-0103 gave.** None of these six endpoints need
+**Still a fixed window, for the same reason ADR-0103 gave.** None of these endpoints need
 smoothing, only a ceiling a reviewer can check by reading two numbers next to the policy name.
 A token bucket or sliding window would be a second kind of limiter to reason about for no
 behavioural gain here.
 
 **Two partition strategies, chosen by whether the caller has a token yet.** `AuthLogin` and
 `AuthRegister` run before authentication, so they are partitioned per client IP exactly like
-`ForgotPassword`. The other four - `Cart`, `Checkout`, `EventRegistration`, `Waitlist` - sit
+`ForgotPassword`. The other three - `Cart`, `Checkout`, `EventRegistration` - sit
 behind `[Authorize(Roles = Roles.Participant)]`, and `app.UseRateLimiter()` in `Program.cs`
 already runs after `app.UseAuthentication()`/`app.UseAuthorization()`, so `HttpContext.User`
 carries the caller's claims by the time the partition key is read. Partitioning those four by
@@ -3899,8 +3900,8 @@ naming it for what it actually guards removes that ambiguity at the call site.
 
 **The starting numbers are deliberately generous, not tuned, and read from configuration
 rather than fixed in `Program.cs`.** Ten logins per five minutes, five registrations per
-fifteen, thirty cart writes and twenty waitlist joins per minute, ten checkouts and ten event
-registrations per minute - each partitioned per caller or per IP as above, and each its own
+fifteen, thirty cart writes per minute, ten checkouts and ten event registrations per minute -
+each partitioned per caller or per IP as above, and each its own
 `RateLimiterLimits` property (`EventTicket.API.Common`) so a number can be revisited on its
 own later without touching the others. These are a ceiling against scripted abuse, not a
 throttle a real participant should ever feel during normal use of the app - except on a
@@ -3940,3 +3941,82 @@ this one extends.
   caller behind the proxy would then share its one IP and its one bucket. Whoever adds a proxy
   needs to add `UseForwardedHeaders` (and trust only that proxy's `X-Forwarded-For`) in the
   same change, not discover this note afterward.
+
+## ADR-0314 - The waitlist is removed, not hidden, and `CancelTicketCommandHandler` loses its lock along with it
+
+**Status:** accepted
+
+Product decision (#234): joining a full event's queue and being promoted automatically when a
+ticket frees up is coming out of the app. This removes it end to end rather than gating it
+behind a flag - `WaitlistEntry`, its table, `WaitlistController`, the `Waitlist` feature folder
+(`JoinWaitlist`/`LeaveWaitlist`/`GetMyWaitlistEntries`), the `Waitlist` rate-limiter policy
+(ADR-0312), the register-button and checkout-page offers, and the promotion branch in
+`CancelTicketCommandHandler` that ADR-0302 designed. ADR-0302 is marked superseded above rather
+than deleted - the race it measured and the reasoning for reusing `IRowLock.OnEventAsync` are
+still a correct account of a problem this codebase no longer has, and a reader who finds
+`WaitlistEntries` in an old migration or an old ADR reference can follow the pointer here rather
+than wonder whether something was missed.
+
+**The removal is not just deleting the promotion branch - `CancelTicketCommandHandler` no
+longer takes a row lock at all.** ADR-0302's entire case for reusing `IRowLock.OnEventAsync`
+was "the promotion decision needs the event serialized against another cancellation on it."
+Cancelling a ticket does not itself contend on anything: it frees a seat rather than claiming
+one, and the only other thing that could race a cancellation - a check-in landing on the same
+ticket - is a single-row concern `Ticket.Version`/`xmin` already answers correctly, lock or no
+lock. With the promotion gone, nothing in `CancelTicketCommandHandler` reads a second row under
+the lock any more, so the lock was guarding a decision that no longer exists rather than
+anything about the cancel itself. `CancelTicketCommandHandlerTests.cs`'s remaining coverage
+(ownership, status, the audit trail) asserts nothing about locking or waitlist state, because
+there is neither left to assert about - but a passing suite only shows the reasoning is
+internally consistent, not that it survives a real race, and this repo does not accept that
+substitute (`docs/TESTING.md`).
+
+**Raced rather than only reasoned about, since this claim is exactly the shape ADR-0300 warns
+against trusting on paper.** A capacity-1 event, one participant holding the only ticket: their
+own cancel and a second participant's registration fired at once, both started before either is
+awaited, against the real database, 8 trials:
+
+```
+cancel / register                          active tickets after
+  204 / 409                                  0
+  204 / 409                                  0
+  204 / 409                                  0
+  204 / 201                                  1
+  204 / 201                                  1
+  204 / 409                                  0
+  204 / 201                                  1
+  204 / 201                                  1
+  ... 8 of 8 clean, never more than 1 active ticket on a capacity-1 event
+```
+
+Both outcomes are correct and both appear, depending on which side's transaction reads the
+ticket count first - a registration racing a cancel for the seat it is in the middle of
+freeing is not a bug to prevent, it is a coin flip to allow. What the trials rule out is the
+one outcome that would matter: two active tickets on a one-seat event. None of the eight
+produced it. A second check - two participants each cancelling their own ticket on the same
+capacity-2 event at the same instant - completed with no delay and no deadlock, both `204`,
+final count `0`, confirming two cancels on different tickets of the same event never contend
+on anything now that neither takes the event lock.
+
+**A new migration drops the table; the old ones are not rewritten.** `AddWaitlistEntries`
+(2026-09-02) and every migration after it that touched an unrelated table stay exactly as they
+were - `DropWaitlistEntries` is a new migration on top, the same discipline this repo already
+uses for every other schema change (add, never edit history). `IApplicationDbContext` and
+`ApplicationDbContext` both drop the `WaitlistEntries` `DbSet`; `WaitlistEntryConfiguration` is
+deleted rather than left unregistered, since an `IEntityTypeConfiguration` nothing applies is
+dead code, not a seam.
+
+**What a full event answers with now.** Registration still refuses a full event with `409`
+`FULLY_BOOKED` (`TicketRegistrar`, unchanged) - that refusal never depended on the waitlist
+existing, only on there being nothing to offer instead. Checkout's own `FULLY_BOOKED` refusal is
+unaffected the same way. Neither screen offers a second action on that refusal any more; the
+message is the whole answer.
+
+### What this does not decide
+
+- **A different way to be notified when a seat frees up.** This removes the mechanism that
+  existed, not the general idea - if the product decides seat availability should be
+  communicated some other way later, that is a new decision, not a revival of this one.
+- **`PurchaseAttemptLoggingBehavior`'s coverage of `AddToCartCommand`, `RegisterForEventCommand`
+  and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
+  branch is gone, because the type it matched no longer exists.

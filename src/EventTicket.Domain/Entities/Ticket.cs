@@ -57,9 +57,9 @@ public class Ticket : BaseEntity
     /// <summary>
     /// Ties every ticket bought together in one checkout to the same value - enough to show a
     /// receipt and to group "these five were one purchase" on My tickets. Null for a ticket
-    /// issued by free registration or a waitlist promotion; there is no purchase to reference
-    /// (ADR-0020 §9, ADR-0307). Deliberately not a foreign key to an <c>Order</c> table - see
-    /// the ADR for why one does not exist.
+    /// issued by free registration; there is no purchase to reference (ADR-0020 §9, ADR-0307).
+    /// Deliberately not a foreign key to an <c>Order</c> table - see the ADR for why one does
+    /// not exist.
     /// </summary>
     public Guid? PurchaseId { get; set; }
 

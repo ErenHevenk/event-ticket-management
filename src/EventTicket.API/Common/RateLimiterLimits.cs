@@ -1,7 +1,7 @@
 namespace EventTicket.API.Common;
 
 /// <summary>
-/// The window and permit count behind each of <see cref="RateLimiterPolicies"/>'s six new
+/// The window and permit count behind each of <see cref="RateLimiterPolicies"/>'s five new
 /// policies (ADR-0312), read from configuration rather than fixed in <c>Program.cs</c> - the
 /// same reason <c>AiOptions</c> is a bound class and not a set of literals. <c>ForgotPassword</c>
 /// (ADR-0103) predates this and is left as it was; only the policies this ADR added are here.
@@ -25,7 +25,6 @@ public sealed class RateLimiterLimits
     public PolicyLimits Cart { get; set; } = new() { PermitLimit = 30, WindowMinutes = 1 };
     public PolicyLimits Checkout { get; set; } = new() { PermitLimit = 10, WindowMinutes = 1 };
     public PolicyLimits EventRegistration { get; set; } = new() { PermitLimit = 10, WindowMinutes = 1 };
-    public PolicyLimits Waitlist { get; set; } = new() { PermitLimit = 20, WindowMinutes = 1 };
 
     public sealed class PolicyLimits
     {

@@ -580,13 +580,6 @@ const fr: Dictionary = {
     'myTickets.loadFailed': "Vos billets n'ont pas pu être chargés. Essayez de recharger la page.",
     'myTickets.empty': "Vous ne vous êtes inscrit à aucun événement pour l'instant.",
     'myTickets.loading': 'Chargement…',
-    'myTickets.waitlistTitle': "Ma liste d'attente",
-    'myTickets.waitlistLoadFailed':
-      "Votre liste d'attente n'a pas pu être chargée. Essayez de recharger la page.",
-    'myTickets.waitlistEmpty': "Vous n'attendez pour aucun événement.",
-    'myTickets.position': 'Position {position}',
-    'myTickets.leave': 'Quitter',
-    'myTickets.leaving': 'Départ…',
     'myTickets.ticketCountOne': '{count} billet',
     'myTickets.ticketCountOther': '{count} billets',
     'ticketStatus.Active': 'Actif',
@@ -596,14 +589,9 @@ const fr: Dictionary = {
     'reports.byCategory': 'Par catégorie',
     'reports.category': 'Catégorie',
 
-    'registerButton.waitlistPosition': "Vous êtes sur liste d'attente (position {position}).",
-    'registerButton.leave': "Quitter la liste d'attente",
-    'registerButton.leaving': 'Départ…',
     'registerButton.register': "S'inscrire",
     'registerButton.confirmRegistration': "Confirmer l'inscription",
     'registerButton.registering': 'Inscription…',
-    'registerButton.joinWaitlist': "Rejoindre la liste d'attente à la place",
-    'registerButton.joining': 'Inscription…',
     'registerButton.attendeeYou': 'Participant 1 (vous)',
     'registerButton.useMyDetails': "Je m'inscris pour moi-même",
     'registerButton.attendeeOther': 'Participant {number}',
@@ -627,10 +615,6 @@ const fr: Dictionary = {
     'registerButton.errorGeneric': "L'inscription a échoué. Veuillez réessayer.",
     'registerButton.duplicateAttendee':
       "Vous avez déjà un billet pour cet événement avec ces informations. La même personne ne peut pas être inscrite deux fois.",
-    'registerButton.waitlistJoinFailed':
-      "Impossible de rejoindre la liste d'attente. Veuillez réessayer.",
-    'registerButton.waitlistLeaveFailed':
-      "Impossible de quitter la liste d'attente. Veuillez réessayer.",
 
     'ticketDetail.loadFailed': "Ce billet n'a pas pu être chargé.",
     'ticketDetail.admitOne': 'Valable pour une personne',
@@ -838,10 +822,6 @@ const fr: Dictionary = {
     'checkout.error.eventGone': 'Cet événement n\'est plus disponible. Retirez-le pour continuer.',
     'checkout.error.fullyBooked': 'Cet événement est complet depuis que vous l\'avez ajouté. Réduisez la quantité ou retirez la ligne.',
     'checkout.error.registrationClosed': 'Les inscriptions à cet événement ne sont plus ouvertes. Retirez-le pour continuer.',
-    'checkout.waitlist.join': 'Rejoindre la liste d\'attente',
-    'checkout.waitlist.joining': 'Inscription en cours…',
-    'checkout.waitlist.joined': 'Vous êtes sur la liste d\'attente. Si une place se libère, le billet vous est émis.',
-    'checkout.waitlist.failed': 'Vous n\'avez pas pu être ajouté à la liste d\'attente. Réessayez dans un instant.',
 };
 
 export default fr;

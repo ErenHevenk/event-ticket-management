@@ -42,16 +42,6 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
   };
 }
 
-/** A second line that costs nothing - the only kind the waitlist will take. */
-function freeWorkshop(): CartLine {
-  return line({
-    eventId: WORKSHOP,
-    eventTitle: 'Winter Workshop',
-    quantity: 1,
-    unitPrice: 0,
-    lineTotal: 0,
-  });
-}
 
 function cart(lines: CartLine[]): Cart {
   return {
@@ -595,10 +585,7 @@ describe('CheckoutPage', () => {
     expect(attendee.idNumber).toBeNull();
   });
 
-  it('names the line a 409 refused, and offers the waitlist when it is full', async () => {
-    // The workshop is free: the waitlist refuses a priced event outright, so a free line is
-    // the only kind the offer can appear on - see `waitlistOfferFor`. The concert beside it
-    // stays priced, so the order still has something to pay and reaches the card form.
+  it('names the line a 409 refused', async () => {
     await load(
       cart([
         line({ quantity: 1 }),
@@ -625,91 +612,12 @@ describe('CheckoutPage', () => {
     expect(failure.textContent).toContain('Winter Workshop');
     expect(failure.textContent).not.toContain('Autumn Live Session');
     expect(failure.textContent).toContain('Nothing was bought');
-
-    failure.querySelector<HTMLButtonElement>('button')!.click();
-    expect(
-      http.expectOne({
-        method: 'POST',
-        url: `${environment.apiBaseUrl}/api/events/${WORKSHOP}/waitlist`,
-      }),
-    ).toBeTruthy();
   });
 
   /**
-   * #186/#188. This screen used to string-match "This event is fully booked." byte for byte,
-   * and #188 removed the comment on `TicketRegistrar` warning that the sentence was
-   * load-bearing - correctly, because the register button had stopped depending on it. This
-   * screen had not. These two are the same pair #188 wrote for `register-button.spec.ts`, one
-   * for each direction, so neither the message nor the code can change without one of them
-   * noticing.
-   */
-  it('offers the waitlist for the FULLY_BOOKED code even when the message has been reworded', async () => {
-    await load(cart([line(), freeWorkshop()]));
-    await reachPayment();
-    await payWith(APPROVED_CARD);
-
-    http.expectOne({ method: 'POST', url: CHECKOUT_URL }).flush(
-      {
-        status: 409,
-        detail: 'Sorry, no seats are left for this event.',
-        errorCode: 'FULLY_BOOKED',
-        eventId: WORKSHOP,
-      },
-      { status: 409, statusText: 'Conflict' },
-    );
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(root().querySelector('.checkout__failure button')).not.toBeNull();
-  });
-
-  /**
-   * The control for the offer, and a bug the unit tests could not have found on their own:
-   * `JoinWaitlistCommandHandler` refuses a priced event with `EVENT_NOT_FREE`, because
-   * promotion off the waitlist issues a ticket with no checkout step in between (ADR-0020 §3 /
-   * ADR-0307). Offering the button on a priced line was offering a 409 - confirmed against the
-   * running API, where a full free event answers `201` and a full priced one answers `409`.
-   */
-  it('does not offer the waitlist for a priced line, which the waitlist would refuse', async () => {
-    await load(cart([line(), freeWorkshop()]));
-    await reachPayment();
-    await payWith(APPROVED_CARD);
-
-    http.expectOne({ method: 'POST', url: CHECKOUT_URL }).flush(
-      { status: 409, detail: 'This event is fully booked.', errorCode: 'FULLY_BOOKED', eventId: CONCERT },
-      { status: 409, statusText: 'Conflict' },
-    );
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    // The panel still names the line and says nothing was bought; only the offer is absent.
-    expect(root().querySelector('.checkout__failure')!.textContent).toContain('Autumn Live Session');
-    expect(root().querySelector('.checkout__failure button')).toBeNull();
-  });
-
-  it('does not offer the waitlist for the old sentence with no code attached', async () => {
-    // A free line, so the price gate is satisfied and the missing code is the only difference
-    // between this and the test above it.
-    await load(cart([line(), freeWorkshop()]));
-    await reachPayment();
-    await payWith(APPROVED_CARD);
-
-    http.expectOne({ method: 'POST', url: CHECKOUT_URL }).flush(
-      { status: 409, detail: 'This event is fully booked.', eventId: WORKSHOP },
-      { status: 409, statusText: 'Conflict' },
-    );
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    // The panel is still there, naming the line - only the waitlist offer is gone.
-    expect(root().querySelector('.checkout__failure')).not.toBeNull();
-    expect(root().querySelector('.checkout__failure button')).toBeNull();
-  });
-
-  /**
-   * The half of #186 that is not about the waitlist. Both of these reached a translated screen
-   * in the server's English until #188 gave them codes to key on, and a cart line holds no seat
-   * (ADR-0020 §4) - so on this screen they are the ordinary refusals, not the exotic ones.
+   * Both of these reached a translated screen in the server's English until #188 gave them
+   * codes to key on, and a cart line holds no seat (ADR-0020 §4) - so on this screen they are
+   * the ordinary refusals, not the exotic ones.
    */
   it('translates FULLY_BOOKED rather than passing the English through', async () => {
     await load(cart([line()]));
