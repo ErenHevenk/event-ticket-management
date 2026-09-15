@@ -344,4 +344,22 @@ describe('VenueManagement', () => {
 
     expect(text()).toContain('could not be loaded');
   });
+
+  // jsdom has no layout, and it does not resolve Angular's scoped selectors either, so no spec
+  // can show that the page stops scrolling sideways on a phone - that was measured in a browser.
+  // What a spec can pin is the rule the fix rests on, in the stylesheet this component emits.
+  it('keeps the table scroll box the containing block of the hidden actions label', async () => {
+    await load();
+
+    // Without it the absolutely positioned label is laid out against the page, past the scroll
+    // box's right edge, and widens the whole document.
+    expect(componentRule('.venues__scroll')).toMatch(/position:\s*relative/);
+  });
 });
+
+/** The declarations emitted for one selector of a component's own stylesheet. */
+function componentRule(selector: string): string {
+  const css = Array.from(document.head.querySelectorAll('style'), (style) => style.textContent ?? '').join('\n');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return css.match(new RegExp(`${escaped}\\[_ngcontent-[^\\]]+\\]\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+}

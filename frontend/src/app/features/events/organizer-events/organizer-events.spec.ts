@@ -181,6 +181,21 @@ describe('OrganizerEvents', () => {
     expect(text()).toContain('1.234,50 ₺');
   });
 
+  // jsdom has no layout, and it does not resolve Angular's scoped selectors either, so no spec
+  // can show the button stays on the page - that was measured in a browser. This pins the rule.
+  it('lets the new-event button wrap under the heading instead of running off a phone', () => {
+    load('Draft');
+
+    expect(componentRule('.mine__head')).toMatch(/flex-wrap:\s*wrap/);
+  });
+
+  /** The declarations emitted for one selector of this component's own stylesheet. */
+  function componentRule(selector: string): string {
+    const css = Array.from(document.head.querySelectorAll('style'), (style) => style.textContent ?? '').join('\n');
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return css.match(new RegExp(`${escaped}\\[_ngcontent-[^\\]]+\\]\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  }
+
   /** One published row at a given price, then rendered. */
   function loadPriced(price: number): void {
     fixture.detectChanges();
