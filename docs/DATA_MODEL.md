@@ -1,11 +1,11 @@
 # Data model
 
-PostgreSQL 18. Nineteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Twenty migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
 `AddCities`, `AddFavourites`, `RenameCityPlateCodeToOrdinal`, `AddEventPhotographs`,
-`RequireEventPhotographs`, `DropWaitlistEntries`, `AddEventReminders`.
+`RequireEventPhotographs`, `DropWaitlistEntries`, `AddEventReminders`, `AddIdempotencyKeys`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -415,6 +415,38 @@ skipped by the handler with its own check switched off (docs/TESTING.md).
 
 **`Cascade` on the event, `Restrict` on the user**, the split `favourites` and `cart_items`
 make: a reminder about an event that no longer exists is not a record anybody needs.
+
+### `idempotency_keys` - Intern 3
+
+One claimed `Idempotency-Key` for one caller and one kind of request (ADR-0313). Written by
+`IdempotencyBehavior`, never by a handler.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `user_id` | uuid | FK users, `Cascade` |
+| `request_name` | varchar(128) | the MediatR request's type name, e.g. `CheckoutCommand` |
+| `key` | varchar(256) | the header value, verbatim |
+| `request_hash` | varchar(64) | SHA-256 of the request the key was first claimed with |
+| `completed_at` | timestamptz, nullable | null while the first attempt is still being handled |
+| `ticket_ids` | text, nullable | JSON array of the ticket ids the first attempt issued |
+| `created_date` | timestamptz | |
+
+```sql
+CREATE UNIQUE INDEX ix_idempotency_keys_user_id_request_name_key
+    ON idempotency_keys (user_id, request_name, key);
+```
+
+**The row is the claim, and it is committed before the handler runs.** A second request with
+the same key finds it - `IDEMPOTENCY_KEY_IN_FLIGHT` while `completed_at` is null, a replay once
+it is set, `IDEMPOTENCY_KEY_REUSED` when the hash differs - or loses the insert to the unique
+index, which is also answered `IDEMPOTENCY_KEY_IN_FLIGHT`. The index is what serializes two
+truly concurrent claims; `tools/race-checkout-idempotency.py` goes red with it dropped
+(docs/TESTING.md).
+
+**It keeps ticket ids, not the response.** A replay re-reads the tickets live, so the row never
+holds a second copy of attendee details or a QR image (ADR-0019 §5), and a ticket cancelled
+since the first attempt replays as cancelled.
 
 ## Seed data
 

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EventTicket.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260911110830_AddIdempotencyKeys")]
+    [Migration("20260915125600_AddIdempotencyKeys")]
     partial class AddIdempotencyKeys
     {
         /// <inheritdoc />
@@ -322,6 +322,42 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_events_registration_window", "registration_end_date > registration_start_date");
                         });
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.EventReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("EventStartDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("event_start_date");
+
+                    b.Property<DateTimeOffset>("SentDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_reminders");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_event_reminders_user_id");
+
+                    b.HasIndex("EventId", "UserId", "EventStartDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_event_reminders_event_user_start");
+
+                    b.ToTable("event_reminders", (string)null);
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.EventRequiredField", b =>
@@ -771,41 +807,6 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_date");
-
-                    b.Property<Guid>("EventId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("event_id");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_waitlist_entries");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_waitlist_entries_user_id");
-
-                    b.HasIndex("EventId", "CreatedDate")
-                        .HasDatabaseName("ix_waitlist_entries_event_id_created_date");
-
-                    b.HasIndex("EventId", "UserId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_waitlist_entries_event_user");
-
-                    b.ToTable("waitlist_entries", (string)null);
-                });
-
             modelBuilder.Entity("EventTicket.Domain.Entities.AuditLog", b =>
                 {
                     b.HasOne("EventTicket.Domain.Entities.User", "User")
@@ -887,6 +888,27 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                     b.Navigation("Organizer");
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("EventTicket.Domain.Entities.EventReminder", b =>
+                {
+                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_reminders_events_event_id");
+
+                    b.HasOne("EventTicket.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_reminders_users_user_id");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.EventRequiredField", b =>
@@ -1008,27 +1030,6 @@ namespace EventTicket.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_venues_cities_city");
 
                     b.Navigation("CityRef");
-                });
-
-            modelBuilder.Entity("EventTicket.Domain.Entities.WaitlistEntry", b =>
-                {
-                    b.HasOne("EventTicket.Domain.Entities.Event", "Event")
-                        .WithMany()
-                        .HasForeignKey("EventId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_waitlist_entries_events_event_id");
-
-                    b.HasOne("EventTicket.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_waitlist_entries_users_user_id");
-
-                    b.Navigation("Event");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EventTicket.Domain.Entities.Category", b =>
