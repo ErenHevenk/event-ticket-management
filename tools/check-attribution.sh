@@ -24,8 +24,10 @@ TRAILER='^[[:space:]]*co-authored-by:.*([[:space:]<]|^)(claude|chatgpt|gpt-[0-9]
 # A generator footer, matched by its shape rather than by the English words. "Generated with
 # [provinces.mjs](tools/provinces.mjs)" is a sentence somebody here could honestly write about
 # tools/provinces.mjs, and a check that fails it is one people learn to work around - so the
-# link has to name a vendor, in its text or its target.
-FOOTER='generated with[[:space:]]*\[[^]]*(claude|copilot|chatgpt|cursor|codex)[^]]*\]|generated with[[:space:]]*\[[^]]*\][[:space:]]*\([^)]*(anthropic\.com|claude\.(ai|com)|openai\.com|chatgpt\.com|cursor\.(com|sh)|github\.com/features/copilot)'
+# link has to name a vendor, in its text or its target. "Made with" is the same shape as
+# "Generated with" - Cursor's PR footer is `Made with [Cursor](https://cursor.com)`, and a
+# pattern that only looks for "generated" lets that through (the gap on #236 and #241).
+FOOTER='(generated|made) with[[:space:]]*\[[^]]*(claude|copilot|chatgpt|cursor|codex)[^]]*\]|(generated|made) with[[:space:]]*\[[^]]*\][[:space:]]*\([^)]*(anthropic\.com|claude\.(ai|com)|openai\.com|chatgpt\.com|cursor\.(com|sh)|github\.com/features/copilot)'
 
 # Fenced blocks are quoting, not attributing. Without this the check could not be discussed in
 # a pull request body that shows what it catches - including the one that introduces it - and a
@@ -93,6 +95,10 @@ self_test() {
         'Robot: Generated with [Claude Code](https://claude.com/claude-code)'
     check flag "a footer whose link text is innocent but whose target is not" \
         'Generated with [this tool](https://claude.ai/code)'
+    check flag "Cursor's Made with footer, the gap on #236 and #241" \
+        'Made with [Cursor](https://cursor.com)'
+    check flag "Made with, innocent link text, vendor target" \
+        'Made with [this editor](https://cursor.com)'
 
     echo "must pass:"
     check pass "a colleague as co-author, which ADR-0015 keeps" \
@@ -103,6 +109,8 @@ self_test() {
         'Generated with [provinces.mjs](tools/provinces.mjs) from the ministry list.'
     check pass "the same thing said without a link" \
         'The C# province list is generated with tools/provinces.mjs.'
+    check pass "made with, also without a vendor link" \
+        'The C# province list is made with tools/provinces.mjs.'
     check pass "prose about the rule rather than a trailer" \
         'ADR-0015 forbids a Co-Authored-By naming a tool; this commit has none.'
     check pass "a fenced example, which is a quotation" \
