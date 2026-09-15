@@ -184,48 +184,28 @@ describe('EventList', () => {
     load();
 
     expect(text()).toContain('Istanbul Angular Summit');
-    expect(text()).toContain('Main Auditorium · Cinema');
-    expect(text()).toContain('100 seats');
-  });
-
-  it('translates the category on the card, so it agrees with the tile that led here', async () => {
-    // ADR-0208. The discovery panel says Sinema; the card it opens said Cinema until this.
-    load();
-
-    await TestBed.inject(TranslationService).setLanguage('tr');
-    fixture.detectChanges();
-
-    expect(text()).toContain('Sinema');
+    expect(text()).not.toContain('Main Auditorium');
     expect(text()).not.toContain('Cinema');
   });
 
-  it('shows an Admin-added category exactly as it was typed', async () => {
-    load({ categoryName: 'Yoga on the roof', categorySlug: null });
-
-    await TestBed.inject(TranslationService).setLanguage('tr');
-    fixture.detectChanges();
-
-    expect(text()).toContain('Yoga on the roof');
-  });
-
-  it('shows each card poster photograph', () => {
+  it('shows each card cover photograph', () => {
     load();
 
-    const image = fixture.nativeElement.querySelector('.events__poster') as HTMLImageElement;
+    const image = fixture.nativeElement.querySelector('.events__cover') as HTMLImageElement;
 
-    expect(image.src).toBe('https://cdn.example.com/events/poster.jpg');
+    expect(image.src).toBe('https://cdn.example.com/events/cover.jpg');
   });
 
-  it('drops the photograph area when a poster fails to load, rather than leaving an empty box', () => {
+  it('drops the photograph area when a cover fails to load, rather than leaving an empty box', () => {
     load();
 
-    const image = fixture.nativeElement.querySelector('.events__poster') as HTMLImageElement;
+    const image = fixture.nativeElement.querySelector('.events__cover') as HTMLImageElement;
 
     image.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.events__media')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.events__poster')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.events__cover')).toBeNull();
   });
 
   it('shows what a ticket costs on the card', () => {
@@ -270,10 +250,10 @@ describe('EventList', () => {
     expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
   });
 
-  it('shows the status badge on the card', () => {
+  it('does not show the published status badge on the card', () => {
     load();
 
-    expect(fixture.nativeElement.querySelector('app-event-status-badge')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-event-status-badge')).toBeNull();
   });
 
   describe('the price range', () => {

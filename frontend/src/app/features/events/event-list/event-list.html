@@ -110,13 +110,13 @@
   <ul class="events__grid">
     @for (event of items(); track event.id) {
       <li class="card events__card">
-        @if (!posterFailed(event)) {
+        @if (!coverFailed(event)) {
           <div class="events__media">
             <img
-              class="events__poster"
-              [src]="posterUrlFor(event)"
+              class="events__cover"
+              [src]="coverUrlFor(event)"
               alt=""
-              (error)="onPosterError(event)" />
+              (error)="onCoverError(event)" />
 
             @if (isFree(event)) {
               <span class="badge badge--published events__price-badge">{{ i18n.t('event.free') }}</span>
@@ -131,24 +131,14 @@
         }
 
         <div class="events__body">
-          <div class="events__card-head">
-            <a class="card__title events__title" [routerLink]="['/events', event.id]">
-              {{ event.title }}
-            </a>
-            <app-event-status-badge [status]="event.status" />
-          </div>
+          <a class="card__title events__title" [routerLink]="['/events', event.id]">
+            {{ event.title }}
+          </a>
 
           <p class="events__meta">
             {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} –
             {{ event.endDate | date: 'HH:mm' }}
           </p>
-          <p class="events__meta">
-            {{ i18n.t('eventList.venueCategory', {
-              venue: event.venueName,
-              category: eventCategoryLabel(event)
-            }) }}
-          </p>
-          <p class="events__meta">{{ i18n.t('eventList.seats', { count: event.capacity }) }}</p>
 
           @if (!isFree(event)) {
             <p class="events__price">{{ priceLabel(event) }}</p>
