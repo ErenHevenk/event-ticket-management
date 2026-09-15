@@ -1,6 +1,8 @@
-<section class="home">
+<div class="home__showcase-bleed">
   <app-cover-showcase />
+</div>
 
+<section class="home">
   @if (shortcuts().length > 0) {
     <nav class="home__shortcuts" aria-label="Shortcuts">
       @for (destination of shortcuts(); track destination.path) {

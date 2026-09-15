@@ -11,6 +11,29 @@
   padding: 0 0.5rem 3rem;
 }
 
+// #232: the showcase reads edge-to-edge, flush against the header, the way the header itself
+// spans the full viewport with nothing above or beside it - while the rest of the page
+// (shortcuts, event grid) keeps .home's own readable column.
+//
+// It has to live OUTSIDE .home rather than as .home's first child: an ancestor's overflow-x/-y
+// (hidden, or - by the CSS spec's own visible/non-visible pairing rule - auto once only one
+// axis is set non-visible) clips a descendant's negative-margin escape to that ancestor's own
+// box no matter how the child's width is computed. A child measures as the full 100vw in
+// getBoundingClientRect() even while a hidden-overflow parent paints it clipped to that
+// parent's column - console layout checks alone missed this; only a real screenshot caught it.
+//
+// Sitting outside .home, this element's containing block is .app-main - a full-width block
+// whose only horizontal constraint is its own padding (app.scss). Cancelling that padding
+// directly, rather than the usual width:100vw + margin-left:calc(50% - 50vw) trick, is both
+// simpler and correct here: 100vw counts the vertical scrollbar's own track (15px on Windows,
+// not the "stray fraction of a pixel" a plain rounding guard would suggest), so it overshoots
+// the visible page and crops a slice off both edges - a body-level overflow-x:hidden hides
+// that, but then hides every other page's overflow too, silently, instead of surfacing it as
+// something to fix.
+.home__showcase-bleed {
+  margin: -1.5rem -1.5rem 0; // .app-main's own padding, top and both sides
+}
+
 /* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this
    replaced. Wraps rather than scrolling sideways: the set is short (at most nine, for an
    Admin) and a door role reads it standing up, not scanning a horizontal strip end to end. */
