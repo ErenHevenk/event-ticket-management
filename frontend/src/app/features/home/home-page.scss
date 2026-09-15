@@ -1,7 +1,14 @@
 .home {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.5rem 1rem 0;
+}
+
+/* The event grid alone is allowed to read wider than the showcase column above it. */
+.home__catalogue {
+  max-width: 105rem;
+  margin: 0 auto;
+  padding: 0 0.5rem 3rem;
 }
 
 /* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this

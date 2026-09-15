@@ -184,7 +184,8 @@ describe('EventList', () => {
     load();
 
     expect(text()).toContain('Istanbul Angular Summit');
-    expect(text()).toContain('Main Auditorium');
+    expect(text()).toContain('Main Auditorium · Cinema');
+    expect(text()).toContain('100 seats');
   });
 
   it('translates the category on the card, so it agrees with the tile that led here', async () => {
@@ -207,6 +208,26 @@ describe('EventList', () => {
     expect(text()).toContain('Yoga on the roof');
   });
 
+  it('shows each card poster photograph', () => {
+    load();
+
+    const image = fixture.nativeElement.querySelector('.events__poster') as HTMLImageElement;
+
+    expect(image.src).toBe('https://cdn.example.com/events/poster.jpg');
+  });
+
+  it('drops the photograph area when a poster fails to load, rather than leaving an empty box', () => {
+    load();
+
+    const image = fixture.nativeElement.querySelector('.events__poster') as HTMLImageElement;
+
+    image.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.events__media')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.events__poster')).toBeNull();
+  });
+
   it('shows what a ticket costs on the card', () => {
     // The card is where a participant chooses, so the price has to be on it - the price was
     // settable from the form and readable nowhere before this.
@@ -215,10 +236,13 @@ describe('EventList', () => {
     expect(text()).toContain('250.00 ₺');
   });
 
-  it('says free on the card rather than a formatted zero', () => {
+  it('wears a free badge on the photograph rather than a formatted zero in the body', () => {
     load({ price: 0 });
 
-    expect(text()).toContain('Free');
+    const badge = fixture.nativeElement.querySelector('.events__price-badge') as HTMLElement;
+
+    expect(badge.textContent?.trim()).toBe('Free');
+    expect(fixture.nativeElement.querySelector('.events__price')).toBeNull();
     expect(text()).not.toContain('₺');
   });
 
@@ -234,14 +258,22 @@ describe('EventList', () => {
     expect(text()).toContain('1.234,50 ₺');
   });
 
-  it('translates free on the card too', async () => {
+  it('translates the free badge too', async () => {
     load({ price: 0 });
 
     await TestBed.inject(TranslationService).setLanguage('tr');
     fixture.detectChanges();
 
+    const badge = fixture.nativeElement.querySelector('.events__price-badge') as HTMLElement;
+
+    expect(badge.textContent?.trim()).toBe('Ücretsiz');
     expect(text(), '"Free" survived the switch to Turkish').not.toContain('Free');
-    expect(text()).toContain('Ücretsiz');
+  });
+
+  it('shows the status badge on the card', () => {
+    load();
+
+    expect(fixture.nativeElement.querySelector('app-event-status-badge')).not.toBeNull();
   });
 
   describe('the price range', () => {
