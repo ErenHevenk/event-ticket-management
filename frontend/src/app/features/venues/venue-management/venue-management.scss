@@ -7,8 +7,13 @@
   gap: 1.5rem;
 }
 
+// "Veranstaltungsorte" is one word wider than a 320px window's heading box. The document's
+// lang follows the chosen language, so hyphens: auto breaks it where the browser has a
+// dictionary, and overflow-wrap is the fallback where it has none.
 .venues__head h1 {
   margin: 0 0 0.4rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .venues__lead {
@@ -45,7 +50,13 @@
   flex-wrap: wrap;
 }
 
+// position: relative makes this the containing block of the actions column's
+// .visually-hidden label, which is absolutely positioned. Overflow clipping follows the
+// containing block, not the markup: without it the label was laid out against the page, past
+// this scroll box's right edge, and the whole document scrolled sideways on a phone - 85px at
+// 390 wide in German - even though the table itself scrolled inside its box.
 .venues__scroll {
+  position: relative;
   overflow-x: auto;
 }
 
