@@ -18,8 +18,9 @@ a retry, and is not what this script races). What is still worth proving is the 
 column: whether a genuine retry gets its original ticket back rather than a refusal it does not
 deserve. Ticket count alone cannot tell that apart from the duplicate-attendee guard happening
 to refuse the same loser for an unrelated reason and leaving the same one ticket behind, so each
-trial is classified by which error code the loser actually got, not just how many tickets
-remain - see classify_with_key_trial().
+trial is classified by which error code the loser actually got, and must also leave exactly one
+ticket - see classify_with_key_trial(). A keyed loser refused by the duplicate-attendee guard is
+a trial the key failed, and counts against it.
 
 Each column runs TRIALS trials of two concurrent requests, and each scenario uses its own
 participant: Checkout (ADR-0312) allows ten requests a minute per caller, TRIALS=5 puts one
@@ -275,30 +276,38 @@ def scenario_with_key(organizer_token, admin_token, participant_token, participa
 
         active_tickets = int(sql(f"SELECT count(*) FROM tickets WHERE event_id = '{event_id}' AND status <> 'Cancelled';"))
         verdict = classify_with_key_trial(s1, b1, s2, b2)
+        # The answers are not the whole proof: whatever they say, the database has to hold
+        # exactly the one ticket.
+        if verdict == "clean" and active_tickets != 1:
+            verdict = "unexpected"
         if verdict == "clean":
             clean += 1
         elif verdict == "duplicate_attendee":
             duplicate_attendee += 1
 
+        # A keyed loser that reached the duplicate-attendee guard at all means the key did not
+        # stop it: the claim is committed before the handler runs, and losing the claim race is
+        # answered IDEMPOTENCY_KEY_IN_FLIGHT. So it counts against the key rather than out of the
+        # total - leaving it out let a claim that only worked some of the time pass.
         label = {
             "clean": "ok - the key decided it",
-            "duplicate_attendee": "1 ticket, but #185's duplicate-attendee guard decided it, not the key - not counted",
+            "duplicate_attendee": "** #185's duplicate-attendee guard refused it - the key did not stop the second request **",
             "unexpected": "** unexpected **",
         }[verdict]
         print(f"  {s1}/{s2} -> {active_tickets} ticket(s) in the database  {label}")
 
         cleanup(event_id, participant_id)
 
-    counted = TRIALS - rate_limited - duplicate_attendee
+    counted = TRIALS - rate_limited
     print()
     notes = []
     if duplicate_attendee:
-        notes.append(f"{duplicate_attendee} of {TRIALS} decided by #185's duplicate-attendee guard instead, not counted")
+        notes.append(f"{duplicate_attendee} of {counted} refused by #185's duplicate-attendee guard, not the key")
     if rate_limited:
         notes.append(f"{rate_limited} of {TRIALS} rate limited, not counted")
     suffix = f" ({', '.join(notes)})" if notes else ""
     if counted <= 0:
-        print(f"... 0 trials actually exercised the key{suffix}")
+        print(f"... 0 trials counted{suffix}")
     else:
         print(f"... {clean} of {counted} clean, the key decided every one of them{suffix}" if clean == counted else f"... {clean} of {counted} clean{suffix}")
     return counted > 0 and clean == counted

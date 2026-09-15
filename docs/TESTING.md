@@ -178,14 +178,19 @@ isolating this from `IRowLock`'s own oversell protection, already proven above. 
 carry the identical attendee, since a retry resends the same body.
 
 ```
-with the key, 5 trials                              without one, 5 trials
-  201/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
-  409/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
-  201/409 -> 1 ticket, ok - the key decided it         201/409 -> 1 ticket, refused by the duplicate-attendee guard
-  409/201 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
-  201/409 -> 1 ticket, ok - the key decided it         409/201 -> 1 ticket, refused by the duplicate-attendee guard
-  ... 5 of 5 clean, the key decided every one of them  ... 5 of 5 refused by the duplicate-attendee guard
+checkout idempotency, 5 trials (same participant, same Idempotency-Key, both started together, capacity 2)
+
+  201/201 -> 1 ticket(s) in the database  ok - the key decided it
+  201/409 -> 1 ticket(s) in the database  ok - the key decided it
+  201/409 -> 1 ticket(s) in the database  ok - the key decided it
+  409/201 -> 1 ticket(s) in the database  ok - the key decided it
+  409/201 -> 1 ticket(s) in the database  ok - the key decided it
+
+... 5 of 5 clean, the key decided every one of them
 ```
+
+That is the with-key column as the script prints it. The column without a key followed with
+`... 5 of 5 refused by the duplicate-attendee guard`, and the run exited `0`.
 
 **Found in review, the same day #185 (a duplicate-attendee guard, independent of any key) and
 this branch first met on `develop`: neither column proved what its own label said, and a plain
@@ -205,12 +210,27 @@ this column exists to prove entirely absent, the harness could not tell.
 
 Fixed by classifying each trial on the loser's actual `errorCode` rather than the ticket count
 alone (`classify_with_key_trial()`): only `IDEMPOTENCY_KEY_IN_FLIGHT`, or both requests coming
-back `201` replaying the same ticket, count as the key deciding the trial. A `DUPLICATE_ATTENDEE`
-loser is reported on its own line and excluded from the count instead. The fixed script's own
-run above (`5 of 5 clean, the key decided every one of them`) is against the real, unmutated
-branch; re-running the same mutation against it - expected to flip every trial's loser to
-`DUPLICATE_ATTENDEE` and the verdict to `0 trials actually exercised the key`, exit `2` - is
-still owed before this is fully closed out.
+back `201` replaying the same ticket, count as the key deciding the trial - and the database
+must still hold exactly one ticket.
+
+**Found in the next review: excluding the `DUPLICATE_ATTENDEE` losers from the count let a claim
+that only worked some of the time pass.** With the key, a loser cannot reach that guard while
+the mechanism works: the claim is committed before the handler runs, and losing the claim race
+is answered `IDEMPOTENCY_KEY_IN_FLIGHT`. With the claim's unique index dropped on a throwaway
+database, the harness printed `2 of 2 clean, the key decided every one of them (3 of 5 decided by
+#185's duplicate-attendee guard instead, not counted)` and exited `0`. Such a loser now counts
+against the key. Run against a throwaway database, restarting the API before each run for the
+rate limit:
+
+| run | with the key | exit |
+| --- | --- | --- |
+| as committed | `5 of 5 clean, the key decided every one of them` | `0` |
+| `IdempotencyBehavior` registration commented out in `Application/DependencyInjection.cs` | `0 of 5 clean (5 of 5 refused by #185's duplicate-attendee guard, not the key)` | `2` |
+| code as committed, `ix_idempotency_keys_user_id_request_name_key` dropped | `3 of 5 clean (2 of 5 refused by #185's duplicate-attendee guard, not the key)` | `2` |
+| that index recreated as the migration defines it | `5 of 5 clean, the key decided every one of them` | `0` |
+
+The third run is the one to repeat after touching the claim: removing the whole mechanism is
+the easy case, and a partly working one is what the old count missed.
 
 **Found in review: this script and `Checkout`'s rate limit (ADR-0312) collide, and the script
 used to read the collision as the wrong finding.** Each column used to run 6 trials of two
