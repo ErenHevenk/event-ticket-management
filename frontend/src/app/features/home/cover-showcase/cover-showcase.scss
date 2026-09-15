@@ -50,9 +50,13 @@
 
 .cover-showcase__title {
   position: absolute;
-  left: 1.5rem;
+  // Clear of both 3.5rem press zones below, on both sides - at left: 1.5rem the zone's own
+  // 3.5rem width covered the title's first 32px, so pressing the start of a title (a real
+  // press, not just a rect on paper - caught by testing actual input events, not just reading
+  // the boxes) moved to the previous slide instead of opening the event underneath.
+  left: 4rem;
   bottom: 4.5rem;
-  max-width: min(70%, 40rem);
+  max-width: min(70%, 40rem, calc(100% - 8rem));
   margin: 0;
   color: #fff;
   font-size: clamp(1.4rem, 3vw, 2.25rem);
@@ -105,6 +109,14 @@
 .cover-showcase__edge:hover,
 .cover-showcase__edge:focus-visible {
   color: #fff;
+}
+
+// The UA's own focus ring (outline: auto, offset 0) falls half outside a button flush against
+// the slide's own edge - on Previous, only a thin sliver of it lands inside the visible photo.
+// Drawn inward instead, it reads as a ring around the button regardless of which edge it's on.
+.cover-showcase__edge:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }
 
 // Centered along the bottom now that it no longer shares a row with the prev/next buttons
