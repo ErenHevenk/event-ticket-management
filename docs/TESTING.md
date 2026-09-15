@@ -755,3 +755,81 @@ So every cart endpoint was driven against the running container, and the respons
 rather than merely accepted. The refusals were checked there too rather than only in the suite:
 `409` over the line maximum, carrying the message that names what the line already holds; `400`
 on a quantity of zero; `404` on removing a line that is not there.
+
+## Event reminders, watched against a running API
+
+The reminder scheduler (ADR-0213) is the first code here that runs without a request, so none
+of it is reached by opening a screen. The handler tests pin who is due and what they are told;
+four things were left that the in-memory provider cannot say, and each was watched instead.
+
+**How to see it yourself.** Start the API with a short interval, create and approve an event
+that starts within 24 hours, and register for it. Every look is logged, and the email lands in
+`Email:OutputDirectory` beside the ticket email:
+
+```bash
+EventReminders__PollInterval=00:00:10 dotnet run --project src/EventTicket.API
+```
+
+It was run on a throwaway database (`createdb eventticket_reminders`, the connection string
+passed as `ConnectionStrings__Default`, port 5091), so a developer's own database was never
+migrated by a branch that might not merge. Startup migrated it from empty, `AddEventReminders`
+included.
+
+**1. The query runs on PostgreSQL, and the feature does what the tests say.** An event three
+hours out, approved; one account registering a party of two; then a late buyer; then the
+organizer moving the start by an hour. What the scheduler wrote, in order:
+
+```
+participant1@eventticket.local | Reminder: Reminder Rehearsal Night starts Mon 14 Sep, 17:09
+   (25 seconds, two more looks: nothing)
+participant2@eventticket.local | Reminder: Reminder Rehearsal Night starts Mon 14 Sep, 17:09
+   (start moved from 14:09 to 15:09 UTC)
+participant1@eventticket.local | Reminder: Reminder Rehearsal Night starts Mon 14 Sep, 18:09
+participant2@eventticket.local | Reminder: Reminder Rehearsal Night starts Mon 14 Sep, 18:09
+```
+
+One email for the party of two, listing both tickets. `event_reminders` held one row per
+account per start date. Reading the `.eml` files is also what found the two defects the suite
+could not see - the province named twice and a sentence broken by hand-wrapping - both fixed and
+now pinned in `EventReminderEmailTests`.
+
+**2. A restart sends nothing again.** Stopped and started with four reminders already written:
+four before, four after the startup look and two more.
+
+**3. The unique index refuses a duplicate:**
+
+```
+ERROR:  duplicate key value violates unique constraint "ux_event_reminders_event_user_start"
+DETAIL:  Key (event_id, user_id, event_start_date)=(..., ..., 2026-09-14 14:09:00+00) already exists.
+```
+
+**4. The handler recognises that refusal and sends nothing.** `UniqueConstraintViolation` reads
+`SqlState` by reflection, so nothing in the suite exercises it. With the handler's own
+"already sent" check switched off - local only, reverted - three looks each tried to claim both
+reminders again: every insert was refused, logged as *already claimed elsewhere*, and skipped.
+No email, no new row, and no *checking failed* error. EF Core still logs the refused insert at
+`fail:` first; that is its own logging, and a single instance never goes down this path.
+
+The migration's `Down` was run as well, back to `DropWaitlistEntries`: the table was gone, and
+migrating forward again brought it back with all three indexes.
+
+### Mutations tried on the reminders
+
+Each run against the reminder tests (36 of them at the time - the two email-layout tests came
+after the live run), then reverted:
+
+| Mutation | Caught by |
+| --- | --- |
+| A cancelled ticket is reminded and listed too | `A_cancelled_ticket_is_neither_reminded_nor_listed` |
+| The "already sent" check is gone | `A_second_look_sends_nothing_again`, the late-buyer test, the failed-send test |
+| The start date is left out of the key | `A_rescheduled_event_is_reminded_again_about_its_new_start` |
+| A failed send escapes the handler | `A_failed_send_is_logged_does_not_stop_the_others_and_is_not_retried` |
+| One email per ticket instead of per account | ten tests, `One_email_per_account_listing_every_ticket_it_holds` among them |
+| The window closes one tick early (`<` for `<=`) | `Exactly_a_lead_time_away_is_already_due` |
+| The worker lets a failing look escape | `A_look_that_fails_is_logged_rather_than_taking_the_host_down` |
+| UTC printed instead of Türkiye time | both Türkiye-time tests |
+
+One order is deliberately not pinned by the suite: claiming *before* sending. Swapped, a send
+that fails is still caught and the row is still written, so every in-memory test stays green -
+the difference only shows when the process dies between the two steps, which is argued in
+ADR-0213 rather than simulated.

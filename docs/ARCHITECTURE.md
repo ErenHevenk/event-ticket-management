@@ -67,6 +67,9 @@ Everything that touches the outside world, implementing the interfaces above:
 - `RealTime` - the SignalR hub and the notifier that pushes to it.
 - `Ai` - the language model client, its options, and the prompt factory.
 - `Services` - the clock, password hashing, QR rendering.
+- `Reminders` - `EventReminderWorker`, the one `BackgroundService`: a timer that sends
+  `SendDueEventRemindersCommand` in a scope of its own, so even work nobody requested goes
+  through a handler (ADR-0213).
 
 ### API
 
