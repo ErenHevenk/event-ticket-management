@@ -25,6 +25,7 @@ public interface IApplicationDbContext
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<IdempotencyKey> IdempotencyKeys { get; }
+    DbSet<EventReminder> EventReminders { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

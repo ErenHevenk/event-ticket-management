@@ -1831,6 +1831,104 @@ refusal nobody can act on. Split, the refusal is actionable: the column is there
 fills it, migrating again succeeds. On an empty events table both run straight through, which
 is the case #195 was written for.
 
+## ADR-0213 - Event reminders are sent by a timer in the API process, claimed before they are sent
+
+**Status:** accepted
+
+The **Event reminder notifications** bonus (`ROADMAP.md`), claimed in #230. A ticket holder is
+emailed before their event, through `IEmailSender` (ADR-0017) - the same interface the ticket
+email (ADR-0308) and the approval email already use.
+
+### What was decided with the product owner
+
+- **24 hours before the start.** `EventReminderRules.DefaultLeadTime`, overridable as
+  `EventReminders:LeadTime`.
+- **A late buyer is reminded at once, not skipped.** The window stays open from 24 hours before
+  until the start itself, so somebody who buys six hours before gets the reminder on the next
+  look - even though their ticket email has only just arrived. The subject therefore says
+  *starts Thu 8 Oct, 13:00*, never *tomorrow*.
+- **Email only, no screen and no opt-out.**
+
+### Who, and what they are told
+
+Everybody who still holds a seat - an `Active` or `CheckedIn` ticket - at an event that is
+still going ahead: `Published` or `RegistrationClosed`. A cancelled ticket is neither reminded
+nor listed; a draft, a cancelled event and a completed one remind nobody.
+
+**One email per account per event**, listing every ticket that account holds, and addressed to
+the account - the shape ADR-0308 chose for a party of friends, for the reason it gave: a friend
+has no account and no email on file (ADR-0019).
+
+**The place reads as the event page shows it:** the venue, then its address. Not the address
+and then `venues.city` as well - an address already ends in its province, and the first live
+run printed *Pendik, İstanbul, İstanbul*. That run also found the body wrapped by hand in the
+source, which broke *at Main Auditorium,* away from its own address; *When:* and *Where:* now
+sit on lines of their own. Both are pinned in `EventReminderEmailTests`, and neither could have
+been found without reading the `.eml` the running API wrote.
+
+**The time is Türkiye time, as a fixed UTC+03:00.** Every venue is in one of the 81 provinces
+(ADR-0210), so the event's own local time is Türkiye's, and Türkiye has had no daylight saving
+since 2016. A fixed offset rather than `TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")`,
+so the email cannot depend on whether a container image ships a tz database.
+
+### Where it runs: a hosted service, not a separate process or a job library
+
+`EventReminderWorker` is a `BackgroundService` in Infrastructure, registered with the rest of
+`AddInfrastructure`. On a `PeriodicTimer` (`EventReminders:PollInterval`, five minutes) it
+sends `SendDueEventRemindersCommand` in a scope of its own, and the handler decides everything.
+It looks once as soon as the host starts, which is after `InitialiseDatabaseAsync` has
+migrated. It is the first thing in the application that runs without a request.
+
+**Rejected: Hangfire, Quartz or another scheduler library.** Each brings storage tables,
+a dashboard and a dependency for one recurring task that needs none of them. A timer and a
+query are enough when the query is the source of truth: nothing is scheduled per event, so
+nothing needs cancelling when an event moves or is called off - the next look simply sees the
+event as it now is.
+
+**Rejected: a separate worker process or container.** It would need its own configuration, its
+own Compose service and its own deployment, for a feature whose whole cost is one query every
+five minutes.
+
+A failing look is logged and the next tick tries again. An exception escaping a
+`BackgroundService` stops the host by default, and a database that blinked must not take the
+API down with it.
+
+### At most once: the row is committed before the email is sent
+
+`event_reminders` holds one row per `(event_id, user_id, event_start_date)`, with a unique
+index on the three. For each account that is due, the handler adds the row, commits it, and
+only then sends.
+
+- **A process that dies between the commit and the send loses that one reminder.** The other
+  order - send, then record - would send it again on every restart until the row finally
+  landed. A reminder that never arrives costs little; the same one arriving three times makes
+  every email from this address look like noise.
+- **A send that fails is logged and not retried**, the line `ApproveEventCommandHandler` already
+  draws: a notification failing cannot undo committed work, and one dead transport must not
+  stop every other ticket holder from hearing about their event.
+- **One commit per reminder, not one batch**, so a unique-index refusal costs only the reminder
+  somebody else already claimed. That is also what makes two instances safe: only one insert
+  can win, and the loser sends nothing. Compose runs one API today, so this is the backstop,
+  not the everyday path - the handler's own "already sent" check is. Watched working against
+  PostgreSQL with that check switched off (docs/TESTING.md): every claim was refused with
+  `23505`, recognised, and skipped, and nothing was sent. **EF Core logs the refused insert at
+  `fail:` before the handler catches it**, so a real race leaves two error lines per lost
+  claim in the log. That is EF's own logging, not a failure of the look, and a single instance
+  never takes this path.
+
+**The start date is part of the key.** A Published event's dates can still be edited
+(`EventRules.IsEditable`), and a reminder that said *Thursday at 13:00* is wrong once the event
+moves to Saturday. The new start is a new key, so the moved event is reminded again when its
+own window opens. A cancellation sends nothing - telling people an event is off is a different
+email, and not this bonus.
+
+### The query narrows, the rule decides
+
+The events query uses only plain comparisons - two statuses and a date range - and
+`EventReminderRules.IsDue` decides after the rows are materialised. The in-memory provider runs
+any `Where` it is given (docs/TESTING.md), so a rule written into the query would pass the
+handler tests whether or not PostgreSQL agreed with it.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

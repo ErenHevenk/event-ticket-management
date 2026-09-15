@@ -1,11 +1,11 @@
 # Data model
 
-PostgreSQL 18. Eighteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
+PostgreSQL 18. Nineteen migrations, in order: `InitialSchema`, `AddWaitlistEntries`,
 `AddCityToVenue`, `AddEventRejectionReason`, `AddPasswordResetTokens`,
 `AddEventRequiredFields`, `AddAttendeeSnapshotToTickets`, `AddCartItems`, `AddEventPrice`,
 `AddProfileFieldsToUsers`, `AddCategorySlugAndVocabulary`, `AddTicketPriceSnapshot`,
 `AddCities`, `AddFavourites`, `RenameCityPlateCodeToOrdinal`, `AddEventPhotographs`,
-`RequireEventPhotographs`, `DropWaitlistEntries`.
+`RequireEventPhotographs`, `DropWaitlistEntries`, `AddEventReminders`.
 
 Counted from the migrations folder itself, not carried forward from whatever the last edit
 said - this line has drifted before.
@@ -379,6 +379,42 @@ event leaves nothing behind it is worth keeping.
 already is - two taps on the heart from a slow connection is the ordinary way to try to write
 the row twice. Watched rejecting a duplicate `(user_id, event_id)` against the container before
 being trusted.
+
+### `event_reminders` - Intern 2
+
+One reminder email to one account about one event (the Event reminder notifications bonus,
+ADR-0213). Written by the scheduler, never by a request.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | surrogate key |
+| `event_id` | uuid | FK events, `Cascade` |
+| `user_id` | uuid | FK users, `Restrict` |
+| `event_start_date` | timestamptz | the event's start at the moment the reminder was claimed |
+| `sent_date` | timestamptz | when it was claimed, immediately before the send |
+
+```sql
+CREATE UNIQUE INDEX ux_event_reminders_event_user_start
+    ON event_reminders (event_id, user_id, event_start_date);
+CREATE INDEX ix_event_reminders_user_id ON event_reminders (user_id);
+```
+
+**A row means "claimed", and it is committed before the email is sent.** That is what makes a
+reminder go out at most once: a restart, or a second instance, finds the row and sends
+nothing. A send that fails after the commit is logged and not retried - see ADR-0213 for why
+that order and not the other.
+
+**`event_start_date` is part of the key**, not a copy kept for show. A Published event's dates
+can still be edited, so a reminder about the old start says nothing about the new one; the new
+start is a new key, and the moved event is reminded again when its own window opens.
+
+**The unique index is the backstop for a race, not the everyday check** - the handler reads the
+rows first and skips what is already there. Watched rejecting a duplicate
+`(event_id, user_id, event_start_date)` against the container, and watched being caught and
+skipped by the handler with its own check switched off (docs/TESTING.md).
+
+**`Cascade` on the event, `Restrict` on the user**, the split `favourites` and `cart_items`
+make: a reminder about an event that no longer exists is not a record anybody needs.
 
 ## Seed data
 
