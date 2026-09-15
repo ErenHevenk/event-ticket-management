@@ -16,13 +16,22 @@ import { PagedResult } from '../../../core/api/paged-result';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
-import { Category, categoryLabel } from '../../categories/categories.models';
+import {
+  Category,
+  categoryLabel,
+  eventCategoryLabel,
+} from '../../categories/categories.models';
 import { City } from '../../cities/cities.models';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { EventsApiService } from '../events-api.service';
 import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
-import { coverUrlFor } from '../../home/cover-showcase/cover-showcase';
+import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
+
+/** The portrait poster beside each row (ADR-0212), never the wide cover. */
+function posterUrlFor(event: EventListItem): string | null {
+  return event.posterImageUrl?.trim() || null;
+}
 
 /**
  * The public event list: search, category filter, paging.
@@ -33,7 +42,7 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, FavouriteButton],
+  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge, FavouriteButton],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })
@@ -69,6 +78,10 @@ export class EventList {
   /** ADR-0208: the shipped ten translate, anything an Admin typed reads as typed. */
   protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
 
+  /** The card reads the same label as the tile that led to it (ADR-0208). */
+  protected readonly eventCategoryLabel = (event: EventListItem) =>
+    eventCategoryLabel(this.i18n, event);
+
   /** Free rather than a formatted zero, and the same answer the detail gives. */
   protected readonly priceLabel = (event: EventListItem) =>
     eventPriceLabel(this.i18n, event.price);
@@ -76,25 +89,25 @@ export class EventList {
   /** Free events wear the badge on the photograph; paid ones carry the figure in the body. */
   protected readonly isFree = (event: EventListItem) => event.price === 0;
 
-  /** The wide banner photograph, never the portrait poster (ADR-0212). */
-  protected readonly coverUrlFor = coverUrlFor;
+  /** The portrait poster, never the wide cover (ADR-0212). */
+  protected readonly posterUrlFor = posterUrlFor;
 
   /** Dead URLs this screen has already seen, so a filter reload does not paint them again. */
-  private readonly failedCoverUrls = signal<ReadonlySet<string>>(new Set());
+  private readonly failedPosterUrls = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly coverFailed = (event: EventListItem) => {
-    const url = coverUrlFor(event);
-    return url !== null && this.failedCoverUrls().has(url);
+  protected readonly posterFailed = (event: EventListItem) => {
+    const url = posterUrlFor(event);
+    return url !== null && this.failedPosterUrls().has(url);
   };
 
   /** A dead URL after creation is still possible; drop the photograph area entirely. */
-  protected onCoverError(event: EventListItem): void {
-    const url = coverUrlFor(event);
+  protected onPosterError(event: EventListItem): void {
+    const url = posterUrlFor(event);
     if (url === null) {
       return;
     }
 
-    this.failedCoverUrls.update((failed) => new Set([...failed, url]));
+    this.failedPosterUrls.update((failed) => new Set([...failed, url]));
   }
 
   /** The provinces something is on in, from the API (#177). */
