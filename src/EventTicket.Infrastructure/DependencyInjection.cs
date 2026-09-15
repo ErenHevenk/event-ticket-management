@@ -5,6 +5,7 @@ using EventTicket.Infrastructure.Captcha;
 using EventTicket.Infrastructure.Email;
 using EventTicket.Infrastructure.Persistence;
 using EventTicket.Infrastructure.RealTime;
+using EventTicket.Infrastructure.Reminders;
 using EventTicket.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +58,16 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(EmailOptions.SectionName));
         services.AddSingleton<IEmailSender, FileEmailSender>();
         services.AddSingleton<IAppUrlProvider, AppUrlProvider>();
+
+        // ADR-0213. Validated at startup, so a zero or negative interval is a refusal to start
+        // rather than a PeriodicTimer throwing from inside a background thread later.
+        services.AddOptions<EventReminderOptions>()
+            .Bind(configuration.GetSection(EventReminderOptions.SectionName))
+            .Validate(
+                reminders => reminders.LeadTime > TimeSpan.Zero && reminders.PollInterval > TimeSpan.Zero,
+                "EventReminders:LeadTime and EventReminders:PollInterval must both be positive.")
+            .ValidateOnStart();
+        services.AddHostedService<EventReminderWorker>();
 
         return services;
     }

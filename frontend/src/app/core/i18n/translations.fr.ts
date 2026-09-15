@@ -1,7 +1,6 @@
 import type { Dictionary } from './dictionary';
 
 const fr: Dictionary = {
-    'header.searchPlaceholder': 'Rechercher des événements…',
 
     'checkout.payment.simulationNotice':
       "Ceci est une simulation. Aucun paiement réel n'est effectué et les données de carte ne quittent jamais votre navigateur.",
@@ -24,21 +23,12 @@ const fr: Dictionary = {
     'checkout.payment.outcome.declined': 'Refusée',
     'checkout.payment.outcome.expiredCard': 'Carte expirée',
     'checkout.payment.outcome.providerError': 'Erreur du prestataire',
-    'header.search': 'Rechercher',
     'header.allCategories': 'Toutes les catégories',
     'header.allCities': 'Toutes les villes',
     'header.language': 'Langue',
     'header.signIn': 'Se connecter',
     'header.signUp': "S'inscrire",
     'header.signOut': 'Se déconnecter',
-    'header.categories': 'Catégories',
-    'header.whatLabel': 'Quoi ?',
-    'header.whereLabel': 'Où ?',
-    'header.whenLabel': 'Quand ?',
-    'header.dateFilter.today': "Aujourd'hui",
-    'header.dateFilter.weekend': 'Ce week-end',
-    'header.dateFilter.thisWeek': 'Cette semaine',
-    'header.dateFilter.thisMonth': 'Ce mois-ci',
 
     'role.Participant': 'Participant',
     'role.Organizer': 'Organisateur',

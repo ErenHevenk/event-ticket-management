@@ -244,7 +244,9 @@ Every item is one branch and one pull request. Tick them as they merge.
       before the split rather than after: category and city filtering exist end to end, buying
       for several people is #78, and the discovery panel's date row is wired, not built.
       **All five parts are closed** — #106 (favourites in #176; the date row gave way to
-      #107's Upcoming/Past filter), #107, #108 (#164), #109 (#114) and #110 (#187)
+      #107's Upcoming/Past filter, and the header's discovery panel itself was removed in #231,
+      leaving the events page's own filter bar as the one search), #107, #108 (#164), #109 (#114)
+      and #110 (#187)
 
 - [x] **Attendee details — the whole feature (#75).** An organizer picks which details
       registration collects; a participant fills in a profile once, autofills from it, and may
@@ -371,7 +373,7 @@ reviewing somebody's open pull request.
 | Dark mode | **done** - Intern 3, ADR-0301 |
 | Docker Compose running **the API as well as** PostgreSQL | **done** - Intern 4, ADR-0401 |
 | Ticket email | **done** - Intern 3, ADR-0308 |
-| Event reminder notifications | **in progress - `ziyaberkalas`** |
+| Event reminder notifications | **done** - Intern 2, ADR-0213: an email to every ticket holder 24 hours before the start, sent once per start date |
 | Waitlist | **removed** - built (ADR-0302), then taken back out by product decision (#234, ADR-0314) |
 | CSV/Excel export of attendees | **done** - Intern 3, ADR-0303 |
 | Simple organizer reports | **done** - Intern 3, ADR-0304 |

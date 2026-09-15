@@ -28,6 +28,11 @@ import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 
+/** The portrait poster beside each row (ADR-0212), never the wide cover. */
+function posterUrlFor(event: EventListItem): string | null {
+  return event.posterImageUrl?.trim() || null;
+}
+
 /**
  * The public event list: search, category filter, paging.
  *
@@ -80,6 +85,30 @@ export class EventList {
   /** Free rather than a formatted zero, and the same answer the detail gives. */
   protected readonly priceLabel = (event: EventListItem) =>
     eventPriceLabel(this.i18n, event.price);
+
+  /** Free events wear the badge on the photograph; paid ones carry the figure in the body. */
+  protected readonly isFree = (event: EventListItem) => event.price === 0;
+
+  /** The portrait poster, never the wide cover (ADR-0212). */
+  protected readonly posterUrlFor = posterUrlFor;
+
+  /** Dead URLs this screen has already seen, so a filter reload does not paint them again. */
+  private readonly failedPosterUrls = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly posterFailed = (event: EventListItem) => {
+    const url = posterUrlFor(event);
+    return url !== null && this.failedPosterUrls().has(url);
+  };
+
+  /** A dead URL after creation is still possible; drop the photograph area entirely. */
+  protected onPosterError(event: EventListItem): void {
+    const url = posterUrlFor(event);
+    if (url === null) {
+      return;
+    }
+
+    this.failedPosterUrls.update((failed) => new Set([...failed, url]));
+  }
 
   /** The provinces something is on in, from the API (#177). */
   private readonly citiesOnOffer = signal<City[]>([]);

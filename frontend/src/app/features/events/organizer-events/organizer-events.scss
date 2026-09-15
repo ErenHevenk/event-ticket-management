@@ -4,8 +4,12 @@
   padding: 1.5rem 1rem 3rem;
 }
 
+// Wraps so the new-event button drops under the heading when the two do not fit side by side.
+// A heading cannot shrink below its longest word, so without it the button ran off the page:
+// 40px at 390 wide in German ("Meine Veranstaltungen" beside "Neue Veranstaltung").
 .mine__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;

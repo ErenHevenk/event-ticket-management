@@ -24,6 +24,7 @@ public interface IApplicationDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<EventReminder> EventReminders { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
