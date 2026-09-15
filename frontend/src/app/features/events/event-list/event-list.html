@@ -110,30 +110,40 @@
   <ul class="events__grid">
     @for (event of items(); track event.id) {
       <li class="card events__card">
-        <div class="events__card-head">
+        @if (!coverFailed(event)) {
+          <div class="events__media">
+            <img
+              class="events__cover"
+              [src]="coverUrlFor(event)"
+              alt=""
+              (error)="onCoverError(event)" />
+
+            @if (isFree(event)) {
+              <span class="badge badge--published events__price-badge">{{ i18n.t('event.free') }}</span>
+            }
+
+            @if (canFavourite()) {
+              <div class="events__favourite">
+                <app-favourite-button [eventId]="event.id" />
+              </div>
+            }
+          </div>
+        }
+
+        <div class="events__body">
           <a class="card__title events__title" [routerLink]="['/events', event.id]">
             {{ event.title }}
           </a>
-          <div class="events__card-head-actions">
-            <app-event-status-badge [status]="event.status" />
-            @if (canFavourite()) {
-              <app-favourite-button [eventId]="event.id" />
-            }
-          </div>
-        </div>
 
-        <p class="events__meta">
-          {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} –
-          {{ event.endDate | date: 'HH:mm' }}
-        </p>
-        <p class="events__meta">
-          {{ i18n.t('eventList.venueCategory', {
-            venue: event.venueName,
-            category: eventCategoryLabel(event)
-          }) }}
-        </p>
-        <p class="events__meta">{{ i18n.t('eventList.seats', { count: event.capacity }) }}</p>
-        <p class="events__price">{{ priceLabel(event) }}</p>
+          <p class="events__meta">
+            {{ event.startDate | date: 'EEE d MMM y, HH:mm' }} –
+            {{ event.endDate | date: 'HH:mm' }}
+          </p>
+
+          @if (!isFree(event)) {
+            <p class="events__price">{{ priceLabel(event) }}</p>
+          }
+        </div>
       </li>
     }
   </ul>
