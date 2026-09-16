@@ -4,11 +4,15 @@
   padding: 1.5rem 1rem 0;
 }
 
-/* The event grid alone is allowed to read wider than the showcase column above it. */
+/* The event grid alone is allowed to read wider than the showcase column above it. Opaque on
+   purpose: body now carries a background photo site-wide, and this section - the heading, the
+   filter bar, the grid - reads solid the way it always did rather than showing that photo
+   through its own gaps. */
 .home__catalogue {
   max-width: 105rem;
   margin: 0 auto;
   padding: 0 0.5rem 3rem;
+  background: var(--colour-background);
 }
 
 // #232: the showcase reads edge-to-edge, flush against the header, the way the header itself
