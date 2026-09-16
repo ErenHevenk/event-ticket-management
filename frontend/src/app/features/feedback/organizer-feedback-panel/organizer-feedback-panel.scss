@@ -1,10 +1,9 @@
+// No background needed here - everything this component renders lives inside .card
+// (styles.scss), which already carries its own.
 :host {
   display: block;
   max-width: 46rem;
   margin: 0 auto;
-  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
-  // solid against it the way it always did rather than showing that photo through its own gaps.
-  background: var(--colour-background);
 }
 
 .overview {

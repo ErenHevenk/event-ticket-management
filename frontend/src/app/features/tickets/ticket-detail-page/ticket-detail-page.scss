@@ -6,8 +6,6 @@
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
-  // Opaque on purpose: body carries the page photograph.
-  background: var(--colour-background);
 }
 
 /* `app-ticket-intro` is `position: fixed`, covering the browser viewport rather than this
@@ -379,11 +377,12 @@
 
 .ticket-detail__note {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .ticket-detail__note--error {
-  color: var(--colour-danger);
+  color: #ffb4ae;
 }
 
 /* What the QR is for and what cancelling does - out of the stub itself so the pass stays the

@@ -1,13 +1,19 @@
 .my-tickets {
   max-width: 40rem;
   margin: 0 auto;
-  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
-  // solid against it the way it always did rather than showing that photo through its own gaps.
-  background: var(--colour-background);
+}
+
+// No card behind the title or these notes - body carries the page photograph directly, the
+// same white-on-photo treatment the showcase title uses. .event-group__head below already
+// carries its own background.
+.my-tickets > h1 {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .my-tickets__note {
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .my-tickets__list {
@@ -74,6 +80,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--colour-border);
   border-radius: 0.5rem;
+  background: var(--colour-surface);
   text-decoration: none;
   color: inherit;
 }

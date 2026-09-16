@@ -1,13 +1,20 @@
 .checkout {
   max-width: 48rem;
   margin: 0 auto;
-  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
-  // solid against it the way it always did rather than showing that photo through its own gaps.
-  background: var(--colour-background);
+}
+
+// No card behind the title, the notes, or the step indicator - body carries the page
+// photograph directly, the same white-on-photo treatment the showcase title uses. Every card
+// this page already builds (.checkout-line, .checkout__summary, .checkout__receipt-group, the
+// shared .note--error) keeps its own background regardless.
+.checkout > h1 {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .checkout__note {
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 /*
@@ -25,7 +32,8 @@
   list-style: none;
   counter-reset: checkout-step;
   font-size: 0.9rem;
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .checkout__steps li::before {
@@ -34,7 +42,7 @@
 }
 
 .checkout__step--current {
-  color: var(--colour-text);
+  color: #fff;
   font-weight: 600;
 }
 
@@ -222,6 +230,11 @@
   gap: 0.5rem;
 }
 
+.checkout__summary .checkout__total {
+  color: var(--colour-text);
+  text-shadow: none;
+}
+
 .checkout__total,
 .checkout__pay-total,
 .checkout__receipt-total {
@@ -231,6 +244,11 @@
   margin: 0;
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
+  // .checkout__pay and .checkout__receipt have no card of their own behind this line - body
+  // carries the page photograph directly there. .checkout__summary below overrides it back:
+  // that one already has its own opaque background.
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .checkout__actions,
@@ -247,7 +265,14 @@
   max-width: 26rem;
 }
 
-.checkout__free-note,
+// .checkout__declined already carries .note--error's own opaque background (styles.scss) -
+// only the free-total note sits directly on the photograph.
+.checkout__free-note {
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+}
+
 .checkout__declined {
   margin: 0;
 }
@@ -258,14 +283,23 @@
   gap: 0.75rem;
 }
 
+// The receipt's own heading and summary lines - .checkout__receipt-group below already
+// carries its own background.
+.checkout__receipt > h2 {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+}
+
 .checkout__receipt-summary {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
 }
 
 .checkout__receipt-card {
   font-size: 0.9rem;
-  color: var(--colour-text-muted);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
   font-variant-numeric: tabular-nums;
 }
 

@@ -2,9 +2,14 @@
   max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
-  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
-  // solid against it the way it always did rather than showing that photo through its own gaps.
-  background: var(--colour-background);
+}
+
+// The only text this page ever puts directly on the photograph - .detail__card below is
+// already opaque, and .note (styles.scss) carries its own background.
+.detail__back {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  font-weight: 600;
 }
 
 .detail__head {
