@@ -170,6 +170,121 @@ Never four tickets (one party's three plus a stray from the loser), never zero -
 whole party rolls back together, which is what "all or none" has to mean for a party racing a
 stranger's, not just a party racing itself the way the cap-exceeded column above does.
 
+**The `Idempotency-Key` header (ADR-0313) is raced too** - `tools/race-checkout-idempotency.py`,
+the same shape as the races above: real JWTs, two requests fired from a thread pool both started
+before either is awaited, real rows checked in Postgres afterward. A capacity-2 event, so a
+legitimate second purchase would have had room if something were not the thing stopping it -
+isolating this from `IRowLock`'s own oversell protection, already proven above. Both requests
+carry the identical attendee, since a retry resends the same body.
+
+```
+checkout idempotency, 5 trials (same participant, same Idempotency-Key, both started together, capacity 2)
+
+  201/201 -> 1 ticket(s) in the database  ok - the key decided it
+  201/409 -> 1 ticket(s) in the database  ok - the key decided it
+  201/409 -> 1 ticket(s) in the database  ok - the key decided it
+  409/201 -> 1 ticket(s) in the database  ok - the key decided it
+  409/201 -> 1 ticket(s) in the database  ok - the key decided it
+
+... 5 of 5 clean, the key decided every one of them
+```
+
+That is the with-key column as the script prints it. The column without a key followed with
+`... 5 of 5 refused by the duplicate-attendee guard`, and the run exited `0`.
+
+**Found in review, the same day #185 (a duplicate-attendee guard, independent of any key) and
+this branch first met on `develop`: neither column proved what its own label said, and a plain
+ticket count could not tell.** #185 refuses a resubmit that repeats the same attendee outright,
+`409 DUPLICATE_ATTENDEE`, whether or not it carries a key - so the "without one" column's loser
+is refused by that guard now, not by a missing key, and no longer leaves two tickets behind the
+way it used to before #185 existed. That is not a regression in either PR; it means this column
+no longer demonstrates a double-booking a key would have to prevent, only that a plain retry is
+refused (the with-key column is what shows what changes once a caller sends one).
+
+More seriously, the *same* guard can decide the "with the key" column's loser too, and a ticket
+count of 1 cannot tell that apart from the key itself deciding it: both leave exactly one active
+ticket behind. Caught in review (`IdempotencyBehavior`'s registration commented out in
+`DependencyInjection.cs`, rebuilt, API restarted, reverted after): the unmutated script's own
+verdict came back unchanged, `5 of 5 clean, never bought twice`, exit `0`. With the mechanism
+this column exists to prove entirely absent, the harness could not tell.
+
+Fixed by classifying each trial on the loser's actual `errorCode` rather than the ticket count
+alone (`classify_with_key_trial()`): only `IDEMPOTENCY_KEY_IN_FLIGHT`, or both requests coming
+back `201` replaying the same ticket, count as the key deciding the trial - and the database
+must still hold exactly one ticket.
+
+**Found in the next review: excluding the `DUPLICATE_ATTENDEE` losers from the count let a claim
+that only worked some of the time pass.** With the key, a loser cannot reach that guard while
+the mechanism works: the claim is committed before the handler runs, and losing the claim race
+is answered `IDEMPOTENCY_KEY_IN_FLIGHT`. With the claim's unique index dropped on a throwaway
+database, the harness printed `2 of 2 clean, the key decided every one of them (3 of 5 decided by
+#185's duplicate-attendee guard instead, not counted)` and exited `0`. Such a loser now counts
+against the key. Run against a throwaway database, restarting the API before each run for the
+rate limit:
+
+| run | with the key | exit |
+| --- | --- | --- |
+| as committed | `5 of 5 clean, the key decided every one of them` | `0` |
+| `IdempotencyBehavior` registration commented out in `Application/DependencyInjection.cs` | `0 of 5 clean (5 of 5 refused by #185's duplicate-attendee guard, not the key)` | `2` |
+| code as committed, `ix_idempotency_keys_user_id_request_name_key` dropped | `3 of 5 clean (2 of 5 refused by #185's duplicate-attendee guard, not the key)` | `2` |
+| that index recreated as the migration defines it | `5 of 5 clean, the key decided every one of them` | `0` |
+
+The third run is the one to repeat after touching the claim: removing the whole mechanism is
+the easy case, and a partly working one is what the old count missed.
+
+**Found in review: this script and `Checkout`'s rate limit (ADR-0312) collide, and the script
+used to read the collision as the wrong finding.** Each column used to run 6 trials of two
+concurrent requests against one shared participant - 24 requests in well under a minute, against
+a ceiling of ten. Once #215 landed, the later trials in a run came back `429/429`, zero tickets
+either way, and the old logic read that zero straight off the ticket count: the "with the key"
+column printed it as `** unexpected, bought twice **` (an active-ticket count of zero is not
+one, which is all that branch checked), and the "without one" column printed it as
+`only one ticket` (zero is not two, either) - both wrong, and both indistinguishable in the
+output from a real finding.
+
+Two changes: each column is now 5 trials (10 requests, exactly the ceiling) against its **own**
+participant, so the two columns no longer draw from one shared budget; and a trial where either
+request comes back `429` is printed as its own outcome, `rate limited, not counted`, before the
+old ticket-count branches ever run. Proven by forcing the exact collision the fix targets -
+running the whole script twice back to back, inside one minute, so the second run's requests
+land on a window the first run already spent:
+
+```
+second run, seconds after the first - every trial in both columns
+  429/429 -> rate limited, not counted   (x5, "with the key" column)
+  429/429 -> rate limited, not counted   (x5, "without one" column)
+
+... 0 of 0 clean (5 of 5 rate limited, not counted)
+... 0 of 0 bought twice - the gap ADR-0313's header exists to close (5 of 5 rate limited, not counted)
+```
+
+The exit code for that second run is `2`, not `0` - "nothing here was actually verified" rather
+than a silent pass. Wait a minute between back-to-back runs, the same as any other script
+sharing these participants (`tools/rehearse.ps1`).
+
+A response replayed after completion was checked by hand, sequentially rather than
+concurrently, since a clean pass/fail table does not distinguish "replayed" from "ran twice and
+got lucky": the same key resubmitted with the exact same order returns the identical ticket id
+and `purchaseId` as the first attempt, with no second row in `tickets` - confirmed against a
+running instance, not only asserted in `IdempotencyBehaviorTests.cs`'s in-memory version of the
+same check. A key reused with a *different* order between the two calls answers
+`IDEMPOTENCY_KEY_REUSED` and leaves the original claim untouched, checked the same way.
+
+**A replay reflects the ticket's current state, not a snapshot of its first answer** - the
+reason the row stores ticket ids and re-reads them live rather than storing the response
+(ADR-0313). Checked against a running instance: checkout with a key, cancel the ticket that
+came back, then resend the exact same request under the exact same key.
+
+```
+checkout          -> 201, ticket status "Active"
+cancel that ticket -> 204
+replay (same key)  -> 201, same ticket id, status "Cancelled"
+```
+
+The stored row itself was inspected too: `ticket_ids` holds `["<the one ticket id>"]` and
+nothing else - no attendee name, no QR image, confirming the redesign actually stopped storing
+them rather than only saying so.
+
 ## Rate limits are checked by hand, against a running server
 
 `Microsoft.AspNetCore.RateLimiting`'s fixed window keeps its counters in memory, keyed by

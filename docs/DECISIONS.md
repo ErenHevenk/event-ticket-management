@@ -4040,6 +4040,154 @@ this one extends.
   needs to add `UseForwardedHeaders` (and trust only that proxy's `X-Forwarded-For`) in the
   same change, not discover this note afterward.
 
+## ADR-0313 - An `Idempotency-Key` header, not a client-generated request id folded into every body
+
+**Status:** accepted
+
+Checkout and event registration both issue tickets from a `POST`, and nothing before this
+stopped a resubmitted request from genuinely buying a second time - a double-tapped button, a
+mobile network that retries a timed-out request itself, or a participant who sees no
+confirmation and presses Pay again. Neither is the race `IRowLock` already guards: two
+*different* requests correctly contending for the same seat is working as designed, and two
+copies of the *same* request each succeeding is the actual gap.
+
+#185 landed after this ADR was first written and independently closes the identical-attendee
+case of that gap: since #185, a resubmit that repeats the same attendee is refused outright,
+`409 DUPLICATE_ATTENDEE`, whether or not it carries a key. What a key still changes is *how*
+that resubmit is answered. Without one, the caller's second attempt is a plain refusal - correct,
+but indistinguishable from a first-time mistake, and the caller has to go find the ticket their
+first attempt already bought. With one, the same resubmit gets that original ticket back instead,
+`201` again, a live re-read rather than a new refusal - and a resubmit that is truly concurrent
+with the first, rather than merely resubmitted after it, gets `409 IDEMPOTENCY_KEY_IN_FLIGHT`
+instead of racing the attendee guard for the answer.
+
+**A header, carried optionally into the command rather than made a required body field.**
+`CheckoutCommand`/`RegisterForEventCommand` both gained an optional `IdempotencyKey` (default
+`null`) implementing a new `IIdempotentRequest` marker interface, read from the `Idempotency-Key`
+HTTP header by their controllers. Absent, both commands behave exactly as they did before this
+ADR - every existing caller, and every other command, is untouched. This is deliberately the
+opposite shape from a required field: making it mandatory would have meant a breaking change to
+two contracts for a caller that does not need it yet, and the frontend is the only caller there
+is today.
+
+**One pipeline behavior, not four handler edits.** `IdempotencyBehavior<TRequest, TResponse>`
+sits in the MediatR pipeline, registered in `DependencyInjection.AddApplication` between
+`ValidationBehavior` and `AuditLoggingBehavior` - after validation, so a request that fails
+validation never claims a key; before audit logging, so a replayed response is returned before
+the handler or `AuditLoggingBehavior` ever run, and nothing is recorded twice for one purchase.
+Neither `CheckoutCommandHandler` nor `RegisterForEventCommandHandler` know this exists.
+
+**The claim is a row, not an in-memory lock.** `IdempotencyKey` (`UserId`, `RequestName`, `Key`,
+`RequestHash`, `CompletedAt` nullable, `TicketIds`) with a unique index on
+`(UserId, RequestName, Key)` - the same shape `PasswordResetToken` already established for "one
+row, looked up by exact value, a nullable timestamp for whether it is spent." Scoped to the
+caller and the request type, so the same key value sent by two different users, or reused for a
+different kind of request, claims a different row rather than colliding.
+
+**Three outcomes for a key that already has a row, and only one of them replays:**
+
+- **Completed, same request body** (matched by `RequestHash`, a SHA-256 of the serialized
+  request) - a replay, rebuilt from `TicketIds` rather than a stored response (see below). The
+  handler never runs a second time.
+- **Completed, different request body** - refused, `IDEMPOTENCY_KEY_REUSED`. The key means "the
+  same attempt," not "a token that authorizes anything sent under it" - reusing one for a
+  different order is a caller bug the API says so about rather than silently answering for the
+  wrong request.
+- **Not yet completed** (`CompletedAt` still null) - refused, `IDEMPOTENCY_KEY_IN_FLIGHT`. A
+  concurrent duplicate arrived while the first attempt was still being handled; there is nothing
+  yet to replay.
+
+**A replay is rebuilt from the ticket ids the first attempt issued, not a stored copy of the
+response.** The row keeps only `TicketIds` (a JSON array of `Guid`) - not the earlier design,
+which stored `JsonSerializer.Serialize(response)` whole: every attendee's name, date of birth,
+gender and nationality, and the QR image that gets its holder through the door, kept a second
+time with nothing ever expiring it. Found in review: ADR-0019 §5's rule for these details is to
+hold less of it, not to hold it more carefully, and a stored response also meant a replay could
+answer `"status": "Active"` for a ticket cancelled since the first attempt. `IdempotencyBehavior`
+now rebuilds a replay by sending `GetTicketDetailsQuery` for each stored id - the same query
+`GET /api/tickets/{id}` already uses - so a replay reads the ticket live and reflects whatever
+its current state actually is. This is why only requests answering with
+`IReadOnlyList<TicketDetailsDto>` can use this behavior today: `IdentifyForReplay` has to know
+the shape well enough to extract an id from it, and `CheckoutCommand`/`RegisterForEventCommand`
+are the only two that do. A third idempotent request with a different response shape needs this
+behavior taught how to identify and rebuild it - deliberately not a silent fallback to storing
+the response wholesale again, which is the thing this redesign moved away from.
+
+**Claiming a brand-new key races the same way a duplicate cart line already does** - two
+requests reading "no row yet" and both inserting is answered by the unique index, not by a
+lock: the behavior inserts and saves immediately, and a second copy
+losing that race gets `IdempotencyPersistenceConflicts.MapDuplicateClaimRace` mapping the
+`23505` straight to `IDEMPOTENCY_KEY_IN_FLIGHT`, the same refusal the pre-check above answers
+with when it wins the read. Checked live rather than only reasoned about - see
+`tools/race-checkout-idempotency.py` in `docs/TESTING.md`.
+
+**Freeing a key after a failed attempt uses raw SQL, not the tracked `DbSet`.** When `next()`
+throws, `IApplicationDbContext.DeleteIdempotencyKeyAsync` deletes the claimed row directly
+(`DELETE FROM idempotency_keys WHERE id = ...`) rather than `context.IdempotencyKeys.Remove(...)`
+followed by another `SaveChangesAsync`. The handler that just threw may have left other entities
+staged on the same tracked `DbContext` - mid-way through `TicketRegistrar`, before `IRowLock`'s
+own transaction rolled back - and a second `SaveChangesAsync` through the change tracker would
+try to flush those too, on a connection whose transaction state the behavior does not control.
+Raw SQL touches exactly the one row this behavior owns and nothing else. Not provable against
+the in-memory test database, which does not support relational raw SQL at all -
+`EventTicket.Tests`' `TestApplicationDbContext` overrides the method with an equivalent tracked
+delete for that reason alone, and the real path is proven live the same way `PostgresRowLock`'s
+locking is.
+
+**The frontend generates the key, once per checkout attempt.** `CheckoutPage.toPayment()` calls
+`generateIdempotencyKey()` when the participant reaches the card step, `place()` sends whatever
+was minted, and it is cleared on `backToDetails()` and once an order succeeds - so retrying the
+*same* attempt (a network hiccup, a double-tap on Pay) resends the same key, while a refused
+order that sends the participant back to details and forward again mints a fresh one for what is,
+from the caller's own side, a new attempt. `RegisterForEventCommand`'s own header support exists
+on the backend for the same reason `CaptchaOptions` (ADR-0311) exists ahead of a provider: the
+free-registration screen already has its own double-click guard (`RegisterButton`'s synchronous
+`busy()` check) and nothing forced it to grow a second mechanism for the same problem today - the
+header is there, wired and tested, the day something does.
+
+**`generateIdempotencyKey()` falls back to `crypto.getRandomValues` when `crypto.randomUUID` is
+missing.** Found in review: `crypto.randomUUID()` needs a secure context - HTTPS, or
+`localhost` - and is `undefined` anywhere else on plain HTTP (an address on the local network, a
+hostname). Without a fallback, `toPayment()` would throw there and nobody could reach the
+payment step at all. `crypto.getRandomValues` carries no such restriction, so a v4-shaped UUID
+is built from sixteen random bytes by hand instead - the version and variant bits are the only
+two bytes that matter for shape, the rest is just hex formatting.
+
+### What this does not decide
+
+- **Expiring an abandoned claim.** A row whose owning request crashed between claiming the key
+  and either finishing or freeing it (a killed process, a dropped connection) sits with
+  `CompletedAt` null forever, and every retry with that key answers `IDEMPOTENCY_KEY_IN_FLIGHT`
+  indefinitely rather than eventually being allowed through. Not handled here - it needs a
+  decision about how long "in flight" is allowed to mean, and this ADR does not make one.
+- **A second way a claim can outlive its request.** The point above covers a crash between
+  claim and completion. Symmetrically, if the *final* `SaveChangesAsync` - the one that writes
+  `CompletedAt` and `TicketIds`, after the handler has already committed the tickets - itself
+  fails (a dropped connection at exactly that moment), the tickets exist but the claim is
+  stuck `IDEMPOTENCY_KEY_IN_FLIGHT` forever, the same open question as the first case and not
+  a new one this ADR answers either.
+- **`RequestHash` is a plain `SHA-256` of the whole request, identity number included.** Not
+  the number itself, but an eleven-digit number with the rest of the request body known (event
+  id, name, everything but the number) is cheap to recover offline by hashing every candidate
+  and comparing - fast enough on ordinary hardware to not need the actual database, only a
+  captured hash. Two ways to close it were considered and both deferred rather than picked
+  under review pressure: an HMAC over the same bytes with a server-side key defeats offline
+  brute-forcing, but Application has no server secret it is allowed to reach for (the JWT
+  signing key lives in Infrastructure, and reaching past that boundary for this would be the
+  same layering violation `IAppUrlProvider` exists to avoid elsewhere); stripping `idNumber`
+  from the hash source before hashing avoids the new dependency, but weakens what "reused"
+  actually catches - two requests differing *only* in the id number would then hash equal and
+  replay the first one's ticket instead of being refused as reused, silently accepting a
+  changed identity number under an unchanged key. Both are real trade-offs, not obviously
+  better than the other, and are left for whoever picks a provider for ADR-0311's CAPTCHA seam
+  to revisit at the same time - that work already has to decide where a first real server
+  secret lives.
+- **Wiring the frontend header into event registration.** The backend command and controller
+  both accept one; no screen sends it yet.
+- **A distributed claim.** The unique index is what actually serializes two concurrent claims;
+  nothing here assumes single-instance in the way ADR-0312's in-memory rate limiter does, but
+  nothing here has been run against more than one API instance either.
+
 ## ADR-0314 - The waitlist is removed, not hidden, and `CancelTicketCommandHandler` loses its lock along with it
 
 **Status:** accepted

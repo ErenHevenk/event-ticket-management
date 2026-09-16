@@ -34,6 +34,12 @@ public static class DependencyInjection
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
+        // Claims or replays an Idempotency-Key before anything else runs, for the requests
+        // that opt in via IIdempotentRequest - registered after validation (an invalid request
+        // never claims a key) and before AuditLoggingBehavior (a replayed response never
+        // records a second audit entry for the same purchase). See ADR-0313.
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
+
         // One AuditTrail per request: a handler records onto it through IAuditTrail, and
         // AuditLoggingBehavior - registered after validation, so nothing is recorded for a
         // request that never reaches its handler - reads the same instance back out once
