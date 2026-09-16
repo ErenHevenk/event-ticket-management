@@ -1,3 +1,20 @@
+// The page photograph belongs to this page alone - every other route draws its lead text,
+// labels and empty states straight onto body, with no opaque surface behind them (ADR-0301's
+// own ~15:1 body-text figure assumes that flat colour), so on any of those routes the photo
+// would sit directly under text never designed to be read over one, dropping contrast as low
+// as 1.01:1 in review - caught by measuring, not by looking at the one page this was built on.
+// A fixed layer scoped to this component rather than body's own background: it exists only
+// while this page is mounted, so no other route ever requests the image, and unlike
+// background-attachment: fixed it does not repaint on every scroll frame (2 paints across 3s
+// of scrolling measured here, against several thousand the body-level version cost).
+:host::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--page-photo) center / cover no-repeat;
+}
+
 .home {
   max-width: 60rem;
   margin: 0 auto;
@@ -5,8 +22,8 @@
 }
 
 /* The event grid alone is allowed to read wider than the showcase column above it. Opaque on
-   purpose: body now carries a background photo site-wide, and this section - the heading, the
-   filter bar, the grid - reads solid the way it always did rather than showing that photo
+   purpose: the page photograph above sits behind this page, and this section - the heading,
+   the filter bar, the grid - reads solid the way it always did rather than showing that photo
    through its own gaps. */
 .home__catalogue {
   max-width: 105rem;

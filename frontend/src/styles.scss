@@ -31,6 +31,11 @@
   // instead - an unfilled star is --colour-border-strong, which is recessive in both themes.
   --colour-rating: #f5a623;
 
+  // The home page's own background photograph. A token rather than a second set of theme
+  // selectors, so the dark block below swaps it along with everything else - see home-page.scss
+  // for why this stays scoped to that one page rather than living on body.
+  --page-photo: url("/backgrounds/hero-bg-light.jpg");
+
   --radius: 8px;
 }
 
@@ -62,6 +67,7 @@
   --colour-neutral-surface: #2a2c30;
   --colour-info: #7fa8f0;
   --colour-info-surface: #16233d;
+  --page-photo: url("/backgrounds/hero-bg-dark.jpg");
 }
 
 @media (prefers-color-scheme: dark) {
@@ -80,24 +86,11 @@
 
 body {
   margin: 0;
-  background: var(--colour-background) url("/backgrounds/hero-bg-light.jpg") center / cover
-    no-repeat fixed;
+  background: var(--colour-background);
   color: var(--colour-text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
-}
-
-// Each theme carries its own image, picked for that theme's own contrast rather than one photo
-// stretched across both.
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body {
-    background-image: url("/backgrounds/hero-bg-dark.jpg");
-  }
-}
-
-:root[data-theme="dark"] body {
-  background-image: url("/backgrounds/hero-bg-dark.jpg");
 }
 
 h1,
