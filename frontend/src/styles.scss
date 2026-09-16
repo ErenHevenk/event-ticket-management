@@ -31,6 +31,11 @@
   // instead - an unfilled star is --colour-border-strong, which is recessive in both themes.
   --colour-rating: #f5a623;
 
+  // Front-door cover while the photograph is in flight. Same in both themes on
+  // purpose: the overlay header sits on a photo with a dark scrim, so a light
+  // surface here reads as a white flash on the way to `/`.
+  --colour-hero-placeholder: #241041;
+
   --radius: 8px;
 }
 
@@ -384,4 +389,23 @@ header.app-header.app-header--over-hero {
 
 app-root:has(.app-header--over-hero) .app-main {
   padding-top: 0;
+}
+
+// Hide the outgoing screen while any route is loading so My Events, Reports, and the rest
+// never paint the previous page for a frame.
+.app-main--nav-hidden {
+  visibility: hidden;
+}
+
+// Heading *to* `/`: the overlay is already on (headerOverHero), and hiding the whole
+// main would flash the cream page behind it. Keep the box, hide the outgoing child,
+// and fill the cover's footprint so the bar sits on a dark stand-in until home paints.
+header.app-header.app-header--over-hero + .app-main.app-main--nav-hidden {
+  visibility: visible;
+  min-height: min(65vh, 34rem);
+  background: var(--colour-hero-placeholder);
+}
+
+header.app-header.app-header--over-hero + .app-main.app-main--nav-hidden > :not(router-outlet) {
+  visibility: hidden;
 }

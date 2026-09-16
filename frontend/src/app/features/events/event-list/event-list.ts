@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 
@@ -45,6 +46,9 @@ export class EventList {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
+
+  /** On `/` the cover carries the headline; the list is catalogue-only. */
+  readonly showHero = input(true);
 
   /**
    * Favouriting is Participant-only (FavouritesController), so the heart is offered only to

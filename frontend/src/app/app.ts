@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
-import { headerOverHero } from './core/layout/header-over-hero';
+import { headerOverHero, syncHeaderOverHero } from './core/layout/header-over-hero';
+import { CoverShowcaseCache } from './features/home/cover-showcase/cover-showcase';
 import { ThemeService } from './core/theme/theme.service';
 import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
@@ -20,8 +21,47 @@ export class App {
   protected readonly i18n = inject(TranslationService);
   protected readonly languages = LANGUAGES;
   protected readonly headerOverHero = headerOverHero;
+  /** Hides the outlet while any navigation is in flight so the previous screen never flashes. */
+  protected readonly mainHiddenDuringRouteNav = signal(false);
 
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+
+    syncHeaderOverHero(this.router.url);
+    // Start the cover fetch on every screen so returning to `/` already has photographs.
+    inject(CoverShowcaseCache).load().subscribe();
+
+    const navigationSubscription = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        // Always hide the outgoing screen and align the header with the *destination*.
+        // Leaving Events visible until NavigationEnd is what still read as a flash on
+        // the way to `/`: the catalogue sits there, then the cover pops in. Overlaying
+        // while that catalogue is hidden is safe — styles.scss paints a cover-coloured
+        // stand-in rather than a blank cream page.
+        syncHeaderOverHero(event.url);
+        this.mainHiddenDuringRouteNav.set(true);
+        this.languageMenuOpen.set(false);
+        this.accountMenuOpen.set(false);
+        this.cdr.detectChanges();
+        return;
+      }
+
+      if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        syncHeaderOverHero(this.router.url);
+        this.mainHiddenDuringRouteNav.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+
+    destroyRef.onDestroy(() => navigationSubscription.unsubscribe());
+  }
 
   /**
    * The screens this role can reach, from the same list the home page reads. Every route

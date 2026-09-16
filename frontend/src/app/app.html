@@ -176,6 +176,6 @@
   </div>
 </header>
 
-<main class="app-main">
+<main class="app-main" [class.app-main--nav-hidden]="mainHiddenDuringRouteNav()">
   <router-outlet />
 </main>

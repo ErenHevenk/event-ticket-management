@@ -604,6 +604,12 @@ export class EventForm {
 
   private load(id: string): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
+    this.errorDetail.set(null);
+    this.fieldErrors.set({});
+    this.existing.set(null);
+    this.form.enable({ emitEvent: false });
+    this.form.reset(undefined, { emitEvent: false });
 
     this.api
       .byId(id)

@@ -8,6 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { EventListItem } from '../../events/events.models';
 import {
   CoverShowcase,
+  CoverShowcaseCache,
   SHOWCASE_CAP,
   SHOWCASE_INTERVAL_MS,
   coverUrlFor,
@@ -94,6 +95,7 @@ describe('CoverShowcase', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    TestBed.inject(CoverShowcaseCache).clear();
     fixture.destroy();
     http.verify();
   });
@@ -108,8 +110,18 @@ describe('CoverShowcase', () => {
   }
 
   it('asks GET /api/events for the eight soonest published upcoming events', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cover-showcase--placeholder')).not.toBeNull();
+
     flush([]);
     expect(fixture.nativeElement.querySelector('.cover-showcase')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.cover-showcase--placeholder')).toBeNull();
+  });
+
+  it('reserves cover space while the catalogue is loading', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cover-showcase--placeholder')).not.toBeNull();
+    flush([]);
   });
 
   it('renders nothing when the catalogue is empty', () => {
@@ -228,6 +240,19 @@ describe('CoverShowcase', () => {
 
     expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain('Has photo');
     expect(fixture.nativeElement.querySelector('.cover-showcase__edge')).toBeNull();
+  });
+
+  it('paints the last covers immediately when the front door remounts', () => {
+    flush([event({ id: 'jazz-1', title: 'Jazz Night' })]);
+    fixture.destroy();
+
+    fixture = TestBed.createComponent(CoverShowcase);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.cover-showcase__title')?.textContent).toContain(
+      'Jazz Night',
+    );
+    expect(fixture.nativeElement.querySelector('.cover-showcase--placeholder')).toBeNull();
   });
 
   it('clears the interval when the component is destroyed', () => {

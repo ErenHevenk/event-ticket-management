@@ -12,6 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { NavigationStart, Router } from '@angular/router';
+import { filter } from 'rxjs';
 
 export interface FieldSelectOption {
   readonly value: string;
@@ -47,6 +49,7 @@ export interface FieldSelectOption {
 })
 export class FieldSelect implements ControlValueAccessor {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly optionsPanel = viewChild<ElementRef<HTMLUListElement>>('optionsPanel');
 
@@ -113,7 +116,12 @@ export class FieldSelect implements ControlValueAccessor {
       });
     });
 
+    const navigationSubscription = this.router.events
+      .pipe(filter((event): event is NavigationStart => event instanceof NavigationStart))
+      .subscribe(() => this.close());
+
     this.destroyRef.onDestroy(() => {
+      navigationSubscription.unsubscribe();
       this.unbindPanelReposition();
       this.restorePanelToHost();
     });
