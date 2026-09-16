@@ -54,7 +54,8 @@ describe('MyTicketsPage', () => {
   let http: HttpTestingController;
 
   const text = (): string => fixture.nativeElement.textContent ?? '';
-  const eventHeads = (): HTMLButtonElement[] =>
+  // A lone-ticket event's head is an <a>; anything else's is a <button> - both share the class.
+  const eventHeads = (): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('.ticket-card__head'));
   const ticketRows = (): NodeListOf<HTMLAnchorElement> =>
     fixture.nativeElement.querySelectorAll('.ticket-stub__link');
@@ -126,7 +127,9 @@ describe('MyTicketsPage', () => {
   it('several events each get their own row, collapsed until opened', async () => {
     create();
 
-    http.expectOne(MINE_URL).flush([OTHER_EVENT_TICKET, TICKET]);
+    // Event A (TICKET + FRIEND_TICKET) has two tickets, so it stays an expand/collapse card
+    // even though there are several events - only a *lone* ticket becomes a direct link.
+    http.expectOne(MINE_URL).flush([TICKET, FRIEND_TICKET, OTHER_EVENT_TICKET]);
     await fixture.whenStable();
 
     expect(eventHeads()).toHaveLength(2);
@@ -135,16 +138,17 @@ describe('MyTicketsPage', () => {
     eventHeads()[0].click();
     await fixture.whenStable();
 
-    expect(ticketRows()).toHaveLength(1);
+    expect(ticketRows()).toHaveLength(2);
   });
 
   it('closing an open event hides its tickets again', async () => {
     create();
 
-    http.expectOne(MINE_URL).flush([TICKET]);
+    http.expectOne(MINE_URL).flush([TICKET, FRIEND_TICKET]);
     await fixture.whenStable();
 
-    expect(ticketRows()).toHaveLength(1);
+    // The only event held, so it opens by itself.
+    expect(ticketRows()).toHaveLength(2);
 
     eventHeads()[0].click();
     await fixture.whenStable();
@@ -152,13 +156,27 @@ describe('MyTicketsPage', () => {
     expect(ticketRows()).toHaveLength(0);
   });
 
-  it("links each ticket row to that ticket's detail page", async () => {
+  it('a lone ticket for an event is a direct link to that ticket, not an expand step', async () => {
     create();
 
     http.expectOne(MINE_URL).flush([TICKET]);
     await fixture.whenStable();
 
+    const head = eventHeads()[0];
+    expect(head.tagName).toBe('A');
+    expect(head.getAttribute('href')).toBe(`/tickets/${TICKET.id}`);
+    expect(head.hasAttribute('aria-expanded')).toBe(false);
+    expect(ticketRows()).toHaveLength(0);
+  });
+
+  it("links each ticket row to that ticket's detail page, for an event holding more than one", async () => {
+    create();
+
+    http.expectOne(MINE_URL).flush([TICKET, FRIEND_TICKET]);
+    await fixture.whenStable();
+
     expect(ticketRows()[0].getAttribute('href')).toBe(`/tickets/${TICKET.id}`);
+    expect(ticketRows()[1].getAttribute('href')).toBe(`/tickets/${FRIEND_TICKET.id}`);
   });
 
   it('shows an empty-state note when the caller holds no tickets', async () => {

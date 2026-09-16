@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
@@ -46,11 +47,13 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
  * The participant's own tickets, grouped by event - several tickets to the same event (a
  * friend registration, or several separate ones) collapse into one row that opens to show
  * each ticket, its own status and its own QR link, rather than a flat list repeating the
- * event title once per ticket (#78).
+ * event title once per ticket (#78). A group holding exactly one ticket skips that expand
+ * step entirely: the card is a direct link to the ticket itself, since there is nothing to
+ * choose between and opening it would only ever reveal the one row to click again.
  */
 @Component({
   selector: 'app-my-tickets-page',
-  imports: [LocalisedDatePipe, RouterLink],
+  imports: [LocalisedDatePipe, NgTemplateOutlet, RouterLink],
   templateUrl: './my-tickets-page.html',
   styleUrl: './my-tickets-page.scss',
 })

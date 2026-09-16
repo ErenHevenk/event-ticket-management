@@ -10,69 +10,87 @@
       <ul class="my-tickets__list">
         @for (group of groups; track group.eventId) {
           <li class="ticket-card">
-            <button
-              type="button"
-              class="ticket-card__head"
-              (click)="toggleEvent(group.eventId)"
-              [attr.aria-expanded]="isOpen(group.eventId)"
-            >
-              @if (!coverFailed(group)) {
-                <img
-                  class="ticket-card__cover"
-                  [src]="group.eventCoverImageUrl"
-                  alt=""
-                  (error)="onCoverError(group)" />
+            @if (group.tickets.length === 1) {
+              <!-- One ticket, nothing to choose between - straight to it, not an expand step
+                   that only ever reveals a single row to click again. A real link, not a
+                   click handler that calls the router: full keyboard/middle-click/open-in-tab
+                   support for free, the same reason every other navigation in this app is one. -->
+              <a class="ticket-card__head" [routerLink]="['/tickets', group.tickets[0].id]">
+                <ng-container
+                  [ngTemplateOutlet]="cardFace"
+                  [ngTemplateOutletContext]="{ group, chevron: '›' }"
+                />
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="ticket-card__head"
+                (click)="toggleEvent(group.eventId)"
+                [attr.aria-expanded]="isOpen(group.eventId)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="cardFace"
+                  [ngTemplateOutletContext]="{ group, chevron: '▾', open: isOpen(group.eventId) }"
+                />
+              </button>
+
+              @if (isOpen(group.eventId)) {
+                <span class="ticket-card__perforation" aria-hidden="true"></span>
+
+                <ul class="ticket-card__stubs">
+                  @for (ticket of group.tickets; track ticket.id) {
+                    <li class="ticket-stub">
+                      <a class="ticket-stub__link" [routerLink]="['/tickets', ticket.id]">
+                        <span
+                          class="ticket-stub__accent ticket-stub__accent--{{ ticket.status.toLowerCase() }}"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="ticket-stub__name">{{ ticket.attendeeName }}</span>
+                        <span class="ticket-stub__number">{{ ticket.ticketNumber }}</span>
+                        <span
+                          class="ticket-stub__status ticket-stub__status--{{ ticket.status.toLowerCase() }}"
+                        >
+                          {{ i18n.t('ticketStatus.' + ticket.status) }}
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
               }
-              <span class="ticket-card__scrim" aria-hidden="true"></span>
-
-              <span class="ticket-card__body">
-                <span class="ticket-card__title">{{ group.eventTitle }}</span>
-                <span class="ticket-card__meta">
-                  <span class="ticket-card__date">{{ group.eventStartDate | date: 'medium' }}</span>
-                  <span class="ticket-card__count">
-                    {{
-                      i18n.t(
-                        group.tickets.length === 1
-                          ? 'myTickets.ticketCountOne'
-                          : 'myTickets.ticketCountOther',
-                        { count: group.tickets.length }
-                      )
-                    }}
-                  </span>
-                </span>
-              </span>
-
-              <span class="ticket-card__chevron" [class.ticket-card__chevron--open]="isOpen(group.eventId)">
-                ▾
-              </span>
-            </button>
-
-            @if (isOpen(group.eventId)) {
-              <span class="ticket-card__perforation" aria-hidden="true"></span>
-
-              <ul class="ticket-card__stubs">
-                @for (ticket of group.tickets; track ticket.id) {
-                  <li class="ticket-stub">
-                    <a class="ticket-stub__link" [routerLink]="['/tickets', ticket.id]">
-                      <span
-                        class="ticket-stub__accent ticket-stub__accent--{{ ticket.status.toLowerCase() }}"
-                        aria-hidden="true"
-                      ></span>
-                      <span class="ticket-stub__name">{{ ticket.attendeeName }}</span>
-                      <span class="ticket-stub__number">{{ ticket.ticketNumber }}</span>
-                      <span
-                        class="ticket-stub__status ticket-stub__status--{{ ticket.status.toLowerCase() }}"
-                      >
-                        {{ i18n.t('ticketStatus.' + ticket.status) }}
-                      </span>
-                    </a>
-                  </li>
-                }
-              </ul>
             }
           </li>
         }
       </ul>
+
+      <!-- The photo/scrim/title/meta shared by both the direct-link and the expand-toggle head -
+           only the wrapping element (a vs button) and the chevron differ between them. -->
+      <ng-template #cardFace let-group="group" let-chevron="chevron" let-open="open">
+        @if (!coverFailed(group)) {
+          <img
+            class="ticket-card__cover"
+            [src]="group.eventCoverImageUrl"
+            alt=""
+            (error)="onCoverError(group)" />
+        }
+        <span class="ticket-card__scrim" aria-hidden="true"></span>
+
+        <span class="ticket-card__body">
+          <span class="ticket-card__title">{{ group.eventTitle }}</span>
+          <span class="ticket-card__meta">
+            <span class="ticket-card__date">{{ group.eventStartDate | date: 'medium' }}</span>
+            <span class="ticket-card__count">
+              {{
+                i18n.t(
+                  group.tickets.length === 1 ? 'myTickets.ticketCountOne' : 'myTickets.ticketCountOther',
+                  { count: group.tickets.length }
+                )
+              }}
+            </span>
+          </span>
+        </span>
+
+        <span class="ticket-card__chevron" [class.ticket-card__chevron--open]="open">{{ chevron }}</span>
+      </ng-template>
     }
   } @else {
     <p class="my-tickets__note">{{ i18n.t('myTickets.loading') }}</p>
