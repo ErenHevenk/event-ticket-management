@@ -8,6 +8,7 @@ import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { chooseFieldSelect } from '../../../core/forms/field-select/field-select.spec-helper';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
 import { EventForm } from './event-form';
 import { LANGUAGES } from '../../../core/i18n/languages';
@@ -91,10 +92,7 @@ describe('EventForm', () => {
   }
 
   function choose(selector: string, value: string): void {
-    const field = element<HTMLSelectElement>(selector);
-    field.value = value;
-    field.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseFieldSelect(fixture.nativeElement, selector, value, () => fixture.detectChanges());
   }
 
   it('is on the form at all', () => {
@@ -104,7 +102,7 @@ describe('EventForm', () => {
   });
 
   it('passes the category name, not the id', () => {
-    choose('select#categoryId', 'category-2');
+    choose('#categoryId', 'category-2');
 
     expect(assistant().category()).toBe('Music');
   });
@@ -159,8 +157,8 @@ describe('EventForm', () => {
     // They exist to ask for a description; they are not event fields. If they ever reached
     // the request, the API would reject the body, which is a confusing way to find out.
     type('input#title', 'Istanbul Angular Summit');
-    choose('select#categoryId', 'category-1');
-    choose('select#venueId', 'venue-1');
+    choose('#categoryId', 'category-1');
+    choose('#venueId', 'venue-1');
     type('input#startDate', '2026-10-15T10:00');
     type('input#endDate', '2026-10-15T14:00');
     type('input#registrationStartDate', '2026-09-15T00:00');
@@ -193,8 +191,8 @@ describe('EventForm', () => {
   describe('when it cannot save what it has', () => {
     function fillEverything(): void {
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#startDate', '2026-10-15T10:00');
       type('input#endDate', '2026-10-15T14:00');
       type('input#registrationStartDate', '2026-09-15T00:00');
@@ -309,8 +307,8 @@ describe('EventForm', () => {
   describe('where a save lands', () => {
     function fillTheForm(): void {
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#startDate', '2026-10-15T10:00');
       type('input#endDate', '2026-10-15T14:00');
       type('input#registrationStartDate', '2026-09-15T00:00');
@@ -386,8 +384,8 @@ describe('EventForm', () => {
       };
 
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#capacity', '100');
       type('input#coverImageUrl', 'https://cdn.example.com/events/cover.jpg');
       type('input#posterImageUrl', 'https://cdn.example.com/events/poster.jpg');
@@ -513,8 +511,8 @@ describe('EventForm', () => {
 
     function fillTheForm(): void {
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#startDate', '2026-10-15T10:00');
       type('input#endDate', '2026-10-15T14:00');
       type('input#registrationStartDate', '2026-09-15T00:00');
@@ -736,8 +734,8 @@ describe('EventForm', () => {
   describe('the ticket price', () => {
     function fillTheForm(): void {
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#startDate', '2026-10-15T10:00');
       type('input#endDate', '2026-10-15T14:00');
       type('input#registrationStartDate', '2026-09-15T00:00');
@@ -825,8 +823,8 @@ describe('EventForm', () => {
 
     function fillTheForm(): void {
       type('input#title', 'Istanbul Angular Summit');
-      choose('select#categoryId', 'category-1');
-      choose('select#venueId', 'venue-1');
+      choose('#categoryId', 'category-1');
+      choose('#venueId', 'venue-1');
       type('input#startDate', '2026-10-15T10:00');
       type('input#endDate', '2026-10-15T14:00');
       type('input#registrationStartDate', '2026-09-15T00:00');

@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { chooseFieldSelect } from '../../../core/forms/field-select/field-select.spec-helper';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { Cart, CartLine } from '../../cart/cart.models';
@@ -109,14 +110,19 @@ describe('CheckoutPage', () => {
   const rows = (): HTMLElement[] => Array.from(root().querySelectorAll('.checkout-line'));
   const attendees = (row: HTMLElement): HTMLElement[] =>
     Array.from(row.querySelectorAll('.checkout-attendee'));
-  const field = (block: HTMLElement, name: string): HTMLInputElement | HTMLSelectElement =>
+  const field = (block: HTMLElement, name: string): HTMLInputElement | HTMLButtonElement =>
     block.querySelector(`[formcontrolname="${name}"]`)!;
   const continueButton = (): HTMLButtonElement =>
     root().querySelector('.checkout__summary button[type="submit"]')!;
 
-  function typeInto(control: HTMLInputElement | HTMLSelectElement, value: string): void {
+  function typeInto(control: HTMLInputElement | HTMLButtonElement, value: string): void {
+    if (control.getAttribute('role') === 'combobox') {
+      chooseFieldSelect(root(), `#${control.id}`, value, () => fixture.detectChanges());
+      return;
+    }
+
     control.value = value;
-    control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
+    control.dispatchEvent(new Event('input'));
   }
 
   /** Fills every drawn field on every attendee, so the form is valid enough to move on. */
@@ -124,12 +130,12 @@ describe('CheckoutPage', () => {
     for (const row of rows()) {
       for (const [index, block] of attendees(row).entries()) {
         for (const control of Array.from(
-          block.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[formcontrolname]'),
+          block.querySelectorAll<HTMLInputElement | HTMLButtonElement>('[formcontrolname]'),
         )) {
           const name = control.getAttribute('formcontrolname')!;
 
-          if (control.tagName === 'SELECT') {
-            typeInto(control, (control as HTMLSelectElement).options[1].value);
+          if (control.getAttribute('role') === 'combobox') {
+            typeInto(control, name === 'gender' ? 'Female' : 'UnitedKingdom');
           } else if (name === 'dateOfBirth') {
             typeInto(control, '1990-01-01');
           } else {
@@ -341,8 +347,8 @@ describe('CheckoutPage', () => {
     expect((field(mine, 'firstName') as HTMLInputElement).value).toBe('Pat');
     expect((field(mine, 'surname') as HTMLInputElement).value).toBe('Participant');
     expect((field(mine, 'dateOfBirth') as HTMLInputElement).value).toBe('1995-04-01');
-    expect((field(mine, 'gender') as HTMLSelectElement).value).toBe('Female');
-    expect((field(mine, 'nationality') as HTMLSelectElement).value).toBe('UnitedKingdom');
+    expect((field(mine, 'gender') as HTMLButtonElement).textContent?.trim()).toBe('Female');
+    expect((field(mine, 'nationality') as HTMLButtonElement).textContent?.trim()).toBe('United Kingdom');
 
     // The profile answers with a mask and nothing else (ADR-0104), so there is nothing to copy.
     expect((field(mine, 'idNumber') as HTMLInputElement).value).toBe('');

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
+import { headerOverHero } from './core/layout/header-over-hero';
 import { ThemeService } from './core/theme/theme.service';
 import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
@@ -18,6 +19,7 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly i18n = inject(TranslationService);
   protected readonly languages = LANGUAGES;
+  protected readonly headerOverHero = headerOverHero;
 
   private readonly router = inject(Router);
 

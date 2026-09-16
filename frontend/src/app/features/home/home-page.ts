@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { Destination, destinationsFor } from '../../core/navigation/navigation';
 import { UserRole } from '../../core/auth/user-role';
+import { headerOverHero } from '../../core/layout/header-over-hero';
 import { EventList } from '../events/event-list/event-list';
 import { CoverShowcase } from './cover-showcase/cover-showcase';
 
@@ -42,7 +43,13 @@ const SHORTCUT_ROLES: ReadonlySet<UserRole> = new Set(['Staff', 'Organizer', 'Ad
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(TranslationService);
+
+  constructor() {
+    headerOverHero.set(true);
+    this.destroyRef.onDestroy(() => headerOverHero.set(false));
+  }
 
   /**
    * The same destinations `destinationsFor` already computes for the header nav - not a

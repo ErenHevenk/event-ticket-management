@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,6 +23,7 @@ import { EventsApiService } from '../events-api.service';
 import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
 import { coverUrlFor } from '../../home/cover-showcase/cover-showcase';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
+import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 
 /**
  * The public event list: search, category filter, paging.
@@ -33,7 +34,7 @@ import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 @Component({
   selector: 'app-event-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, FavouriteButton],
+  imports: [FieldSelect, FormsModule, LocalisedDatePipe, ReactiveFormsModule, RouterLink, FavouriteButton],
   templateUrl: './event-list.html',
   styleUrl: './event-list.scss',
 })
@@ -68,6 +69,25 @@ export class EventList {
 
   /** ADR-0208: the shipped ten translate, anything an Admin typed reads as typed. */
   protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
+
+  protected readonly categoryOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('header.allCategories') },
+    ...this.categories().map((category) => ({
+      value: category.id,
+      label: this.categoryLabel(category),
+    })),
+  ]);
+
+  protected readonly cityOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('header.allCities') },
+    ...this.cities().map((cityOption) => ({ value: cityOption, label: cityOption })),
+  ]);
+
+  protected readonly timeframeOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('eventList.anyTime') },
+    { value: 'Upcoming', label: this.i18n.t('eventList.upcoming') },
+    { value: 'Past', label: this.i18n.t('eventList.past') },
+  ]);
 
   /** Free rather than a formatted zero, and the same answer the detail gives. */
   protected readonly priceLabel = (event: EventListItem) =>

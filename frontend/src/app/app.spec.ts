@@ -3,8 +3,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { headerOverHero } from './core/layout/header-over-hero';
 
 /**
  * The shell, and the suite's floor.
@@ -20,7 +21,27 @@ describe('App', () => {
     // to localStorage and never clean up after themselves. Without this, whichever test
     // happens to run after one of theirs inherits a signed-in session and this suite's
     // outcome depends on file execution order instead of on what App actually renders.
-    localStorage.clear();
+    // Node 22+ leaves `localStorage` undefined unless `--localstorage-file` is set.
+    // jsdom provides one; this stub covers the isolate worker that has neither.
+    if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
+      const store = new Map<string, string>();
+      vi.stubGlobal('localStorage', {
+        get length() {
+          return store.size;
+        },
+        clear: () => store.clear(),
+        getItem: (key: string) => store.get(key) ?? null,
+        key: (index: number) => [...store.keys()][index] ?? null,
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+      });
+    } else {
+      globalThis.localStorage.clear();
+    }
 
     // App also injects ThemeService, which reads matchMedia at construction time - jsdom
     // does not implement it, so every test here needs the stub in place before createComponent.
@@ -43,6 +64,10 @@ describe('App', () => {
         provideHttpClientTesting(),
       ],
     });
+  });
+
+  afterEach(() => {
+    headerOverHero.set(false);
   });
 
   /** AuthService reads the claims without verifying them, so an unsigned token is enough. */
@@ -265,5 +290,25 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('paints the ghost wash on every screen', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    expect(header.classList.contains('app-header--over-hero')).toBe(false);
+  });
+
+  it('pins the header over the cover only on the front door', async () => {
+    headerOverHero.set(true);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    expect(header.classList.contains('app-header--over-hero')).toBe(true);
   });
 });
