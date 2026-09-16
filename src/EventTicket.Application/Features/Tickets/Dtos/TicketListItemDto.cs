@@ -8,6 +8,14 @@ public sealed record TicketListItemDto(
     Guid EventId,
     string EventTitle,
     DateTimeOffset EventStartDate,
+
+    /// <summary>
+    /// The cover, not the poster - this groups into a wide card per event, the same reason
+    /// <c>EventListItemDto</c> and <c>FavouriteDto</c> both chose the cover for their own list
+    /// rows (ADR-0212). Already in the same joined <c>Event</c> row <c>EventTitle</c> reads
+    /// from, so this costs no extra query.
+    /// </summary>
+    string EventCoverImageUrl,
     string TicketNumber,
 
     /// <summary>Who this ticket is for - the account holder unless it was registered for a friend.</summary>

@@ -28,6 +28,8 @@ export interface TicketListItem {
   eventId: string;
   eventTitle: string;
   eventStartDate: string;
+  /** The event's cover, not the poster - a wide card per event, same choice as the event grid. */
+  eventCoverImageUrl: string;
   ticketNumber: string;
   attendeeName: string;
   status: TicketStatus;

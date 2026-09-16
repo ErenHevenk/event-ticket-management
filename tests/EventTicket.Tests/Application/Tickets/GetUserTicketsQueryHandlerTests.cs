@@ -30,6 +30,20 @@ public class GetUserTicketsQueryHandlerTests
     }
 
     [Fact]
+    public async Task Returns_the_events_own_cover_photograph()
+    {
+        var now = FakeClock.DefaultNow;
+        await using var context = Arrange((ParticipantId, "EVT-2026-000001", TicketStatus.Active, now));
+
+        var handler = HandlerFor(context);
+
+        var result = await handler.Handle(new GetUserTicketsQuery(), CancellationToken.None);
+
+        var ticket = Assert.Single(result);
+        Assert.Equal("https://cdn.example.com/events/cover.jpg", ticket.EventCoverImageUrl);
+    }
+
+    [Fact]
     public async Task Does_not_return_another_users_tickets()
     {
         var now = FakeClock.DefaultNow;

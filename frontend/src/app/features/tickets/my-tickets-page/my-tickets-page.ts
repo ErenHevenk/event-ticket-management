@@ -10,6 +10,7 @@ export interface EventTicketGroup {
   eventId: string;
   eventTitle: string;
   eventStartDate: string;
+  eventCoverImageUrl: string;
   tickets: TicketListItem[];
 }
 
@@ -33,6 +34,7 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
       eventId: ticket.eventId,
       eventTitle: ticket.eventTitle,
       eventStartDate: ticket.eventStartDate,
+      eventCoverImageUrl: ticket.eventCoverImageUrl,
       tickets: [ticket],
     });
   }
@@ -66,6 +68,16 @@ export class MyTicketsPage {
 
   /** Which event rows are open. A single event's tickets are worth opening by default. */
   protected readonly openEventIds = signal<ReadonlySet<string>>(new Set());
+
+  /** Dead cover URLs seen this visit, the same drop-rather-than-placeholder handling event-list uses. */
+  private readonly failedCoverUrls = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly coverFailed = (group: EventTicketGroup) =>
+    this.failedCoverUrls().has(group.eventCoverImageUrl);
+
+  protected onCoverError(group: EventTicketGroup): void {
+    this.failedCoverUrls.update((failed) => new Set([...failed, group.eventCoverImageUrl]));
+  }
 
   constructor() {
     this.ticketApi.mine().subscribe({

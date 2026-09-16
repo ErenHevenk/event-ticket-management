@@ -18,6 +18,7 @@ const TICKET: TicketListItem = {
   eventId: EVENT_A_ID,
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
+  eventCoverImageUrl: 'https://cdn.example.com/events/meetup-cover.jpg',
   ticketNumber: 'EVT-2026-482913',
   attendeeName: 'Pat Participant',
   status: 'Active',
@@ -29,6 +30,7 @@ const FRIEND_TICKET: TicketListItem = {
   eventId: EVENT_A_ID,
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
+  eventCoverImageUrl: 'https://cdn.example.com/events/meetup-cover.jpg',
   ticketNumber: 'EVT-2026-482914',
   attendeeName: 'Alex Friend',
   status: 'Active',
@@ -40,6 +42,7 @@ const OTHER_EVENT_TICKET: TicketListItem = {
   eventId: EVENT_B_ID,
   eventTitle: 'Rooftop Jazz Night',
   eventStartDate: '2026-09-20T19:00:00+00:00',
+  eventCoverImageUrl: 'https://cdn.example.com/events/jazz-cover.jpg',
   ticketNumber: 'EVT-2026-000001',
   attendeeName: 'Pat Participant',
   status: 'CheckedIn',
@@ -52,9 +55,9 @@ describe('MyTicketsPage', () => {
 
   const text = (): string => fixture.nativeElement.textContent ?? '';
   const eventHeads = (): HTMLButtonElement[] =>
-    Array.from(fixture.nativeElement.querySelectorAll('.event-group__head'));
+    Array.from(fixture.nativeElement.querySelectorAll('.ticket-card__head'));
   const ticketRows = (): NodeListOf<HTMLAnchorElement> =>
-    fixture.nativeElement.querySelectorAll('.ticket-row__link');
+    fixture.nativeElement.querySelectorAll('.ticket-stub__link');
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -82,6 +85,31 @@ describe('MyTicketsPage', () => {
     expect(eventHeads()).toHaveLength(1);
     expect(text()).toContain('Angular and .NET Meetup');
     expect(text()).toContain('2 tickets');
+  });
+
+  it("shows the event's own cover photograph on its card", async () => {
+    create();
+
+    http.expectOne(MINE_URL).flush([TICKET]);
+    await fixture.whenStable();
+
+    const image = fixture.nativeElement.querySelector('.ticket-card__cover') as HTMLImageElement;
+    expect(image.src).toBe(TICKET.eventCoverImageUrl);
+  });
+
+  it('drops the cover photograph area when it fails to load, rather than an empty box', async () => {
+    create();
+
+    http.expectOne(MINE_URL).flush([TICKET]);
+    await fixture.whenStable();
+
+    const image = fixture.nativeElement.querySelector('.ticket-card__cover') as HTMLImageElement;
+    image.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.ticket-card__cover')).toBeNull();
+    // The card still opens and reads fine without a photograph.
+    expect(text()).toContain('Angular and .NET Meetup');
   });
 
   it('a single event opens by itself, showing both attendees', async () => {
