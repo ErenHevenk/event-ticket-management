@@ -1,6 +1,12 @@
 .my-tickets {
   max-width: 44rem;
   margin: 0 auto;
+  // Opaque on purpose: once the site-wide background photograph lands (feat/i3-hero-background-
+  // images), body carries a page photograph everywhere. The title and the load/empty notes sit
+  // right on this element with no card of their own behind them, so it needs its own solid
+  // backing the same as every other page's root - the ticket cards below already carry
+  // --colour-surface regardless.
+  background: var(--colour-background);
 }
 
 .my-tickets__note {
