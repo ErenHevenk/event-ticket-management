@@ -84,49 +84,27 @@
   box-sizing: border-box;
 }
 
+// The photo, at full strength - no tint, no opacity trick. Every routed page's own root
+// element carries its own opaque background (each feature's stylesheet, the same
+// `background: var(--colour-background)` treatment .home__catalogue already used) so text
+// never actually sits on top of the photo; the photo shows in the frame .app-main's own
+// padding leaves around each page, and in the margin either side of a page whose column is
+// narrower than the viewport - exactly the way it already read on the home page, just
+// everywhere rather than one route. That is what keeps contrast intact without diluting the
+// image: the fix is giving text an opaque backdrop, not making the photo harder to see.
+// No background-attachment: fixed - Ziya's review measured that costing several thousand
+// repaint tasks across one scroll pass on a single page; site-wide, that cost would land on
+// every page instead.
 body {
   margin: 0;
-  background: var(--colour-background);
+  background-image: var(--page-photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   color: var(--colour-text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
-}
-
-// Site-wide, at the lead's direction, after the home-page-only version above - restricting it
-// to one page was itself a fix for the reason this dilutes it so heavily rather than reusing
-// the earlier full-strength image directly: Ziya's review measured contrast collapsing to
-// ~1:1 in places where text sits with nothing opaque behind it before body, since none of the
-// routed components draws its own background. The blend ratio isn't a guess: run
-// tools/check-background-contrast.py, which alpha-blends each theme's tint over every pixel of
-// that theme's own photo and reports the worst WCAG contrast ratio against every text token that
-// can sit directly on body. 90% solid failed light-theme --colour-text-muted (4.40:1, under the
-// 4.5:1 AA threshold); 94% cleared every token but left dark-theme --colour-primary at 4.48:1,
-// still failing, and 4.51:1 one step later at 95% is too thin a margin on a worst-single-pixel
-// bound to trust. 96% clears every token in both themes with real headroom (worst case 4.54:1)
-// and is the ratio actually shipped - rerun the script after changing either photo or this
-// value. No background-attachment: fixed this time either - the same review measured that
-// costing several thousand repaint tasks across one scroll pass on a single page; site-wide,
-// that cost would land on every page instead.
-@mixin page-photo-background($tint) {
-  background-image: linear-gradient(rgba($tint, 96%), rgba($tint, 96%)), var(--page-photo);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-
-body {
-  @include page-photo-background(#faf6ef); // light theme's own --colour-background
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body {
-    @include page-photo-background(#14111c); // dark theme's own --colour-background
-  }
-}
-
-:root[data-theme="dark"] body {
-  @include page-photo-background(#14111c);
 }
 
 h1,

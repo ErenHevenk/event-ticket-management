@@ -5,6 +5,9 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
+  // solid against it the way it always did rather than showing that photo through its own gaps.
+  background: var(--colour-background);
 }
 
 .categories__head h1 {

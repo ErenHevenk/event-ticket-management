@@ -6,6 +6,8 @@
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
+  // Opaque on purpose: body carries the page photograph.
+  background: var(--colour-background);
 }
 
 /* `app-ticket-intro` is `position: fixed`, covering the browser viewport rather than this

@@ -2,6 +2,9 @@
   max-width: 60rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
+  // Opaque on purpose: body carries the page photograph (styles.scss), and this page reads
+  // solid against it the way it always did rather than showing that photo through its own gaps.
+  background: var(--colour-background);
 }
 
 // Wraps so the new-event button drops under the heading when the two do not fit side by side.
