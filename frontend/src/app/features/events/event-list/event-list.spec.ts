@@ -189,6 +189,21 @@ describe('EventList', () => {
     expect(text()).not.toContain('Cinema');
   });
 
+  it('keeps the page title when the router binds showHero as undefined', () => {
+    fixture.componentRef.setInput('showHero', undefined);
+    load();
+
+    expect(text()).toContain('Events');
+    expect(fixture.nativeElement.querySelector('.events__hero')).not.toBeNull();
+  });
+
+  it('hides the page title when the home catalogue asks it to', () => {
+    fixture.componentRef.setInput('showHero', false);
+    load();
+
+    expect(fixture.nativeElement.querySelector('.events__hero')).toBeNull();
+  });
+
   it('shows each card cover photograph', () => {
     load();
 

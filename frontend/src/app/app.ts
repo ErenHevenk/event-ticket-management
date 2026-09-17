@@ -46,6 +46,9 @@ export class App {
         if (pathChanged) {
           this.mainHiddenDuringRouteNav.set(true);
         }
+        // Router events run outside the zoneless CD cycle. A signal write here would
+        // otherwise paint on the *next* turn, which is the frame that still showed the
+        // outgoing screen (and the overlay header a tick late). Force this turn.
         this.cdr.detectChanges();
         return;
       }

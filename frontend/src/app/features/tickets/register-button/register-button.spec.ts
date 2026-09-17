@@ -497,12 +497,13 @@ describe('RegisterButton', () => {
     await fixture.whenStable();
 
     const card = attendeeCards()[0];
-    expect(card.querySelector('#gender-0-list')).toBeNull();
+    // The open list is body-mounted so overflow:hidden bars cannot clip it.
+    expect(document.querySelector('#gender-0-list')).toBeNull();
 
     card.querySelector<HTMLButtonElement>('#gender-0')!.click();
     await fixture.whenStable();
 
-    const list = card.querySelector('#gender-0-list');
+    const list = document.querySelector('#gender-0-list');
     expect(list).not.toBeNull();
     expect(list!.textContent).toContain('Female');
     expect(list!.textContent).toContain('Male');
@@ -514,7 +515,7 @@ describe('RegisterButton', () => {
     female.click();
     await fixture.whenStable();
 
-    expect(card.querySelector('#gender-0-list')).toBeNull();
+    expect(document.querySelector('#gender-0-list')).toBeNull();
     expect(card.querySelector('#gender-0')!.textContent).toContain('Female');
   });
 

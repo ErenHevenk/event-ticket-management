@@ -47,8 +47,16 @@ export class EventList {
   private readonly auth = inject(AuthService);
   protected readonly i18n = inject(TranslationService);
 
-  /** On `/` the cover carries the headline; the list is catalogue-only. */
-  readonly showHero = input(true);
+  /**
+   * On `/` the cover carries the headline; the list is catalogue-only.
+   *
+   * `withComponentInputBinding` writes `undefined` for every input the `/events` route has
+   * no param for, which would overwrite this default and hide the title. Anything other
+   * than an explicit `false` still means show.
+   */
+  readonly showHero = input(true, {
+    transform: (value: boolean | undefined) => value !== false,
+  });
 
   /**
    * Favouriting is Participant-only (FavouritesController), so the heart is offered only to
