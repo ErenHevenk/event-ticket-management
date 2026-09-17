@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+
+:host.field-select--open {
+  z-index: 20;
+}
+
+/* Default form fields keep the combobox chrome; custom triggerClass supplies its own. */
+.field-select__trigger.field__control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-select__trigger.field__control::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.5rem;
+  flex: none;
+  border-right: 2px solid var(--colour-text-muted);
+  border-bottom: 2px solid var(--colour-text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+:host.field-select--open:not(.field-select--custom-trigger) .field-select__trigger.field__control {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+:host.field-select--open:not(.field-select--custom-trigger) .field-select__trigger.field__control::after {
+  transform: translateY(0.15rem) rotate(-135deg);
+}
+
+:host.field-select--custom-trigger .field-select__trigger {
+  margin: 0;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.field-select__trigger--placeholder {
+  color: var(--colour-text-muted);
+}
+
+.field-select__options {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.2rem;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 10%);
+}
+
+.field-select__options--visible {
+  visibility: visible;
+  pointer-events: auto;
+  animation: field-select-fade 0.12s ease-out;
+}
+
+.field-select__option {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-select__option:hover,
+.field-select__option:focus-visible {
+  background: var(--colour-background);
+}
+
+.field-select__option--chosen {
+  font-weight: 600;
+}
+
+@keyframes field-select-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-select__options {
+    animation: none;
+  }
+
+  .field-select__trigger.field__control::after {
+    transition: none;
+  }
+}

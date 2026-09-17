@@ -1,4 +1,6 @@
-<header class="app-header">
+<header
+  class="app-header"
+  [class.app-header--over-hero]="headerOverHero()">
   <div class="app-header__row">
   <a class="app-header__brand" routerLink="/">
     <svg class="app-header__logo" viewBox="0 0 32 24" fill="none" aria-hidden="true">
@@ -174,6 +176,6 @@
   </div>
 </header>
 
-<main class="app-main">
+<main class="app-main" [class.app-main--nav-hidden]="mainHiddenDuringRouteNav()">
   <router-outlet />
 </main>

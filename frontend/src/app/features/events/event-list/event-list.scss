@@ -76,28 +76,6 @@
   pointer-events: none;
 }
 
-.events__filter-control {
-  font: inherit;
-  font-size: 0.88rem;
-  padding: 0.7rem 1rem;
-  border: none;
-  // Not `transparent`: the closed control still looks the same, sitting on
-  // .events__filters' own surface colour, but a <select>'s open list is a
-  // separate native surface that does not inherit "transparent" from here -
-  // it falls back to the OS's own white, and dark-theme text on that white
-  // is nearly unreadable. An explicit colour needs an explicit background
-  // to open a list against, in both themes.
-  background-color: var(--colour-surface);
-  color: var(--colour-text);
-  cursor: pointer;
-}
-
-.events__filter-control--search {
-  width: 100%;
-  padding-left: 2.3rem;
-  cursor: text;
-}
-
 /* The two bounds are one control, so they sit in one cell with a dash between them rather
    than as two pill segments a reader has to work out belong together. */
 .events__filter--price {
@@ -105,34 +83,38 @@
   padding-right: 0.4rem;
 }
 
-.events__filter-control--price {
-  width: 5.5rem;
-  padding-right: 0.3rem;
-  cursor: text;
-}
-
-/* The spinners are useless at these widths and steal the room the number needs. */
-.events__filter-control--price::-webkit-outer-spin-button,
-.events__filter-control--price::-webkit-inner-spin-button {
-  appearance: none;
-  margin: 0;
-}
-
-.events__filter-control--price {
-  appearance: textfield;
-}
-
 .events__filter-dash {
   color: var(--colour-text-muted);
   font-size: 0.88rem;
 }
 
-.events__filter-control::placeholder {
-  color: var(--colour-text-muted);
+/*
+  Filter selects use app-field-select for the open list only. The trigger surface lives in
+  styles.scss so it reaches inside the child component; the caret stays on the filter cell.
+*/
+.events__filter > app-field-select {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
 }
 
-.events__filter-control:focus-visible {
-  outline: none;
+.events__filter:not(.events__filter--search):not(.events__filter--price) {
+  position: relative;
+}
+
+.events__filter:not(.events__filter--search):not(.events__filter--price)::after {
+  content: '';
+  position: absolute;
+  right: 0.85rem;
+  top: 50%;
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-top: -0.25rem;
+  border-right: 2px solid var(--colour-text-muted);
+  border-bottom: 2px solid var(--colour-text-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .events__filters:focus-within {

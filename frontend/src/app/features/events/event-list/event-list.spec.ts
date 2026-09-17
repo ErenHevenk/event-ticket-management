@@ -7,6 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { chooseFieldSelect, fieldSelectOptionLabels } from '../../../core/forms/field-select/field-select.spec-helper';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventList } from './event-list';
 
@@ -150,17 +151,17 @@ describe('EventList', () => {
   }
 
   function selectTimeframe(value: string): void {
-    const select = fixture.nativeElement.querySelector('#event-timeframe') as HTMLSelectElement;
-
-    // Assigning a value the select has no option for leaves it empty, which is not what "the
-    // URL said Yesterday" looks like - so the option is added first.
-    if (!Array.from(select.options).some((option) => option.value === value)) {
-      select.add(new Option(value, value));
+    const known = new Set(['', 'Upcoming', 'Past']);
+    if (!known.has(value)) {
+      // A mangled query param can carry anything; the UI only offers the three above.
+      (fixture.componentInstance as unknown as { onTimeframeChange(value: string): void }).onTimeframeChange(
+        value,
+      );
+      fixture.detectChanges();
+      return;
     }
 
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseFieldSelect(fixture.nativeElement, '#event-timeframe', value, () => fixture.detectChanges());
   }
 
   function queryParams(): Record<string, string> {
@@ -186,6 +187,21 @@ describe('EventList', () => {
     expect(text()).toContain('Istanbul Angular Summit');
     expect(text()).not.toContain('Main Auditorium');
     expect(text()).not.toContain('Cinema');
+  });
+
+  it('keeps the page title when the router binds showHero as undefined', () => {
+    fixture.componentRef.setInput('showHero', undefined);
+    load();
+
+    expect(text()).toContain('Events');
+    expect(fixture.nativeElement.querySelector('.events__hero')).not.toBeNull();
+  });
+
+  it('hides the page title when the home catalogue asks it to', () => {
+    fixture.componentRef.setInput('showHero', false);
+    load();
+
+    expect(fixture.nativeElement.querySelector('.events__hero')).toBeNull();
   });
 
   it('shows each card cover photograph', () => {
@@ -425,15 +441,10 @@ describe('EventList', () => {
 
   describe('the city filter', () => {
     const cityOptions = (): string[] =>
-      Array.from(
-        fixture.nativeElement.querySelectorAll('#event-city option') as NodeListOf<HTMLOptionElement>,
-      ).map((option) => option.textContent!.trim());
+      fieldSelectOptionLabels(fixture.nativeElement, '#event-city', () => fixture.detectChanges());
 
     const chooseCity = (value: string): void => {
-      const select = fixture.nativeElement.querySelector('#event-city') as HTMLSelectElement;
-      select.value = value;
-      select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
+      chooseFieldSelect(fixture.nativeElement, '#event-city', value, () => fixture.detectChanges());
     };
 
     it('offers only the provinces something is actually scheduled in', () => {
@@ -462,6 +473,18 @@ describe('EventList', () => {
 
       expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.get('city'))
         .toBe('İstanbul');
+    });
+
+    it('keeps the current cards while a new filter is loading', () => {
+      load();
+
+      chooseCity('İstanbul');
+      fixture.detectChanges();
+
+      expect(text()).toContain('Istanbul Angular Summit');
+      expect(text()).not.toContain('Loading events');
+
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
     });
 
     it('sends no city parameter at all for "all cities"', () => {

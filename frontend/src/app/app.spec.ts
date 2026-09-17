@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { headerOverHero } from './core/layout/header-over-hero';
+
+@Component({ template: '', standalone: true })
+class StubPage {}
 
 /**
  * The shell, and the suite's floor.
@@ -20,7 +24,27 @@ describe('App', () => {
     // to localStorage and never clean up after themselves. Without this, whichever test
     // happens to run after one of theirs inherits a signed-in session and this suite's
     // outcome depends on file execution order instead of on what App actually renders.
-    localStorage.clear();
+    // Node 22+ leaves `localStorage` undefined unless `--localstorage-file` is set.
+    // jsdom provides one; this stub covers the isolate worker that has neither.
+    if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
+      const store = new Map<string, string>();
+      vi.stubGlobal('localStorage', {
+        get length() {
+          return store.size;
+        },
+        clear: () => store.clear(),
+        getItem: (key: string) => store.get(key) ?? null,
+        key: (index: number) => [...store.keys()][index] ?? null,
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+      });
+    } else {
+      globalThis.localStorage.clear();
+    }
 
     // App also injects ThemeService, which reads matchMedia at construction time - jsdom
     // does not implement it, so every test here needs the stub in place before createComponent.
@@ -38,11 +62,31 @@ describe('App', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        provideRouter([]),
+        provideRouter([
+          { path: '', component: StubPage },
+          { path: 'events', component: StubPage },
+          { path: 'sign-in', component: StubPage },
+          { path: 'sign-up', component: StubPage },
+          { path: 'profile', component: StubPage },
+          { path: 'tickets/mine', component: StubPage },
+          { path: 'favourites/mine', component: StubPage },
+          { path: 'cart', component: StubPage },
+          { path: 'organizer/events', component: StubPage },
+          { path: 'organizer/events/new', component: StubPage },
+          { path: 'organizer/reports', component: StubPage },
+          { path: 'admin/approvals', component: StubPage },
+          { path: 'check-in', component: StubPage },
+          { path: 'admin/venues', component: StubPage },
+          { path: 'admin/categories', component: StubPage },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
+  });
+
+  afterEach(() => {
+    headerOverHero.set(false);
   });
 
   /** AuthService reads the claims without verifying them, so an unsigned token is enough. */
@@ -265,5 +309,188 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('paints the ghost wash on every screen', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    expect(header.classList.contains('app-header--over-hero')).toBe(false);
+  });
+
+  it('pins the header over the cover only on the front door', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    expect(header.classList.contains('app-header--over-hero')).toBe(true);
+  });
+
+  it('drops the overlay header as soon as navigation leaves the front door', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = () =>
+      fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    const main = () => fixture.nativeElement.querySelector('.app-main') as HTMLElement;
+
+    expect(header().classList.contains('app-header--over-hero')).toBe(true);
+
+    const navigation = router.navigateByUrl('/events');
+    fixture.detectChanges();
+
+    expect(header().classList.contains('app-header--over-hero')).toBe(false);
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(true);
+
+    await navigation;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+  });
+
+  it('hides Events and pins the overlay as soon as navigation heads home', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = () =>
+      fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    const main = () => fixture.nativeElement.querySelector('.app-main') as HTMLElement;
+
+    expect(header().classList.contains('app-header--over-hero')).toBe(false);
+
+    const navigation = router.navigateByUrl('/');
+    fixture.detectChanges();
+
+    expect(header().classList.contains('app-header--over-hero')).toBe(true);
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(true);
+
+    await navigation;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(header().classList.contains('app-header--over-hero')).toBe(true);
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+  });
+
+  it('applies the overlay in the same turn home lands, not a frame later', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = () =>
+      fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+    let overlayClassOnEnd = false;
+    const subscription = router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && event.urlAfterRedirects.split('?')[0] === '/') {
+        overlayClassOnEnd = header().classList.contains('app-header--over-hero');
+      }
+    });
+
+    await router.navigateByUrl('/');
+    subscription.unsubscribe();
+
+    expect(overlayClassOnEnd).toBe(true);
+  });
+
+  it('arrives on home with the overlay from every header destination', async () => {
+    const router = TestBed.inject(Router);
+    const destinations = [
+      '/events',
+      '/sign-in',
+      '/sign-up',
+      '/profile',
+      '/tickets/mine',
+      '/favourites/mine',
+      '/cart',
+      '/organizer/events',
+      '/organizer/events/new',
+      '/organizer/reports',
+      '/admin/approvals',
+      '/check-in',
+      '/admin/venues',
+      '/admin/categories',
+    ];
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = () => fixture.nativeElement.querySelector('.app-header') as HTMLElement;
+
+    for (const path of destinations) {
+      await router.navigateByUrl(path);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(header().classList.contains('app-header--over-hero')).toBe(false);
+
+      await router.navigateByUrl('/');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(header().classList.contains('app-header--over-hero')).toBe(true);
+    }
+  });
+
+  it('hides the outlet during organizer navigation too', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/organizer/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const main = () => fixture.nativeElement.querySelector('.app-main') as HTMLElement;
+
+    const navigation = router.navigateByUrl('/organizer/reports');
+    fixture.detectChanges();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(true);
+
+    await navigation;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+  });
+
+  it('does not hide the catalogue when only the filter query string changes', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const main = () => fixture.nativeElement.querySelector('.app-main') as HTMLElement;
+    const navigation = router.navigateByUrl('/events?city=Istanbul');
+    fixture.detectChanges();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+
+    await navigation;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
   });
 });

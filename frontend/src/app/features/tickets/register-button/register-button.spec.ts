@@ -497,24 +497,25 @@ describe('RegisterButton', () => {
     await fixture.whenStable();
 
     const card = attendeeCards()[0];
-    expect(card.querySelector('#gender-list-0')).toBeNull();
+    // The open list is body-mounted so overflow:hidden bars cannot clip it.
+    expect(document.querySelector('#gender-0-list')).toBeNull();
 
     card.querySelector<HTMLButtonElement>('#gender-0')!.click();
     await fixture.whenStable();
 
-    const list = card.querySelector('#gender-list-0');
+    const list = document.querySelector('#gender-0-list');
     expect(list).not.toBeNull();
     expect(list!.textContent).toContain('Female');
     expect(list!.textContent).toContain('Male');
     expect(list!.textContent).toContain('Prefer not to say');
 
-    const female = Array.from(list!.querySelectorAll('button')).find((b) =>
+    const female = Array.from(list!.querySelectorAll<HTMLButtonElement>('.field-select__option')).find((b) =>
       b.textContent?.includes('Female'),
     )!;
     female.click();
     await fixture.whenStable();
 
-    expect(card.querySelector('#gender-list-0')).toBeNull();
+    expect(document.querySelector('#gender-0-list')).toBeNull();
     expect(card.querySelector('#gender-0')!.textContent).toContain('Female');
   });
 

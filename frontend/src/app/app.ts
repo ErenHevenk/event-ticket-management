@@ -1,7 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
+import { headerOverHero, syncHeaderOverHero, urlPath } from './core/layout/header-over-hero';
+import { CoverShowcaseCache } from './features/home/cover-showcase/cover-showcase';
 import { ThemeService } from './core/theme/theme.service';
 import { FlagIcon } from './core/i18n/flag-icon';
 import { LANGUAGES, Language } from './core/i18n/languages';
@@ -18,8 +20,52 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly i18n = inject(TranslationService);
   protected readonly languages = LANGUAGES;
+  protected readonly headerOverHero = headerOverHero;
+  /** Hides the outlet while any navigation is in flight so the previous screen never flashes. */
+  protected readonly mainHiddenDuringRouteNav = signal(false);
 
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+
+    syncHeaderOverHero(this.router.url);
+    // Start the cover fetch on every screen so returning to `/` already has photographs.
+    inject(CoverShowcaseCache).load().subscribe();
+
+    const navigationSubscription = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        // Hide the outgoing screen only when the path itself changes. The event list
+        // writes filters into the query string with replaceUrl; treating that as a
+        // route change blanked the catalogue for a frame (the "filter flash").
+        const pathChanged = urlPath(this.router.url) !== urlPath(event.url);
+        syncHeaderOverHero(event.url);
+        this.languageMenuOpen.set(false);
+        this.accountMenuOpen.set(false);
+        if (pathChanged) {
+          this.mainHiddenDuringRouteNav.set(true);
+        }
+        // Router events run outside the zoneless CD cycle. A signal write here would
+        // otherwise paint on the *next* turn, which is the frame that still showed the
+        // outgoing screen (and the overlay header a tick late). Force this turn.
+        this.cdr.detectChanges();
+        return;
+      }
+
+      if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        syncHeaderOverHero(this.router.url);
+        this.mainHiddenDuringRouteNav.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+
+    destroyRef.onDestroy(() => navigationSubscription.unsubscribe());
+  }
 
   /**
    * The screens this role can reach, from the same list the home page reads. Every route
