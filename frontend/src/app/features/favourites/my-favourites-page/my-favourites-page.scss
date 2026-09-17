@@ -13,16 +13,26 @@
 // white-on-photo treatment the showcase title uses. Each .favourites__card below is a .card.
 .favourites__hero h1 {
   margin-bottom: 0.35rem;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+  margin-inline: auto;
 }
 
 .favourites__slogan {
   margin: 0;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-size: 1.1rem;
   font-weight: 600;
+  margin-inline: auto;
 }
 
 .favourites__grid {

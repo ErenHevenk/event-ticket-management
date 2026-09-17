@@ -7,8 +7,12 @@
 // The only text this page ever puts directly on the photograph - .detail__card below is
 // already opaque, and .note (styles.scss) carries its own background.
 .detail__back {
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-weight: 600;
 }
 

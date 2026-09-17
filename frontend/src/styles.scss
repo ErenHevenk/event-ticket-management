@@ -31,10 +31,16 @@
   // instead - an unfilled star is --colour-border-strong, which is recessive in both themes.
   --colour-rating: #f5a623;
 
-  // The home page's own background photograph. A token rather than a second set of theme
-  // selectors, so the dark block below swaps it along with everything else - see home-page.scss
-  // for why this stays scoped to that one page rather than living on body.
+  // The page photograph behind every route (see body below). A token rather than a second set of
+  // theme selectors, so the dark block below swaps it along with everything else.
   --page-photo: url("/backgrounds/hero-bg-light.jpg");
+  // Text drawn straight onto the photograph rather than onto a card. Light theme's photo is pale,
+  // so it takes dark text with a light halo; the dark block swaps both for white on a dark shadow.
+  --colour-on-photo: var(--colour-text);
+  --shadow-on-photo: 0 0 2px rgb(255 255 255 / 90%), 0 0 12px rgb(255 255 255 / 70%);
+  // A halo alone does not hold 4.5:1 for thin text over the photo's saturated corner, so light theme
+  // also puts a translucent plate of the page ground under each line. Dark theme needs none.
+  --scrim-on-photo: rgb(250 246 239 / 72%);
 
   --radius: 8px;
 }
@@ -68,6 +74,9 @@
   --colour-info: #7fa8f0;
   --colour-info-surface: #16233d;
   --page-photo: url("/backgrounds/hero-bg-dark.jpg");
+  --colour-on-photo: #fff;
+  --shadow-on-photo: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  --scrim-on-photo: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -84,19 +93,15 @@
   box-sizing: border-box;
 }
 
-// The photo, at full strength - no tint, no opacity trick. Every routed page's own root
-// element carries its own opaque background (each feature's stylesheet, the same
-// `background: var(--colour-background)` treatment .home__catalogue already used) so text
-// never actually sits on top of the photo; the photo shows in the frame .app-main's own
-// padding leaves around each page, and in the margin either side of a page whose column is
-// narrower than the viewport - exactly the way it already read on the home page, just
-// everywhere rather than one route. That is what keeps contrast intact without diluting the
-// image: the fix is giving text an opaque backdrop, not making the photo harder to see.
-// No background-attachment: fixed - Ziya's review measured that costing several thousand
-// repaint tasks across one scroll pass on a single page; site-wide, that cost would land on
-// every page instead.
+// The photo, at full strength, behind every route. Pages keep no opaque panel of their own: cards,
+// notes and fields already carry one, and the few lines that sit on the photo directly (a page's
+// heading, its lead, a back link) use --colour-on-photo and --shadow-on-photo. background-color
+// stays underneath as the ground while the photo loads, or if it never does - without it the
+// canvas is the browser's white, and dark theme's white text disappears on it. No
+// background-attachment: fixed: it repaints the whole viewport on every scroll step.
 body {
   margin: 0;
+  background-color: var(--colour-background);
   background-image: var(--page-photo);
   background-position: center;
   background-size: cover;

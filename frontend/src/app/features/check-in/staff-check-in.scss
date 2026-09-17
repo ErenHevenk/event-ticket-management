@@ -11,14 +11,22 @@
 // manual form below all already carry their own background.
 .door__head h1 {
   margin: 0 0 0.35rem;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .door__lead {
   margin: 0;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .door__camera {
@@ -58,8 +66,12 @@
 // Manual entry starts life collapsed to just the input row (.field__control is already
 // opaque); .door__manual--focus below is where it grows a background of its own.
 .door__manual .field__label {
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .door__manual--focus {
@@ -74,6 +86,9 @@
 .door__manual--focus .field__label {
   color: var(--colour-text);
   text-shadow: none;
+  background-color: transparent;
+  box-shadow: none;
+  width: auto;
 }
 
 .door__manual-lead {
@@ -83,8 +98,12 @@
 
 .door__last {
   margin: 0;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .admission {
