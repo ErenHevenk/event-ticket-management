@@ -6,6 +6,7 @@ import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { headerOverHero } from './core/layout/header-over-hero';
+import { siteFooterHidden } from './core/layout/site-footer';
 
 @Component({ template: '', standalone: true })
 class StubPage {}
@@ -76,6 +77,7 @@ describe('App', () => {
           { path: 'organizer/reports', component: StubPage },
           { path: 'admin/approvals', component: StubPage },
           { path: 'check-in', component: StubPage },
+          { path: 'events/:eventId/dashboard', component: StubPage },
           { path: 'admin/venues', component: StubPage },
           { path: 'admin/categories', component: StubPage },
         ]),
@@ -87,6 +89,7 @@ describe('App', () => {
 
   afterEach(() => {
     headerOverHero.set(false);
+    siteFooterHidden.set(false);
   });
 
   /** AuthService reads the claims without verifying them, so an unsigned token is enough. */
@@ -125,6 +128,18 @@ describe('App', () => {
     // Every screen in the application is rendered through this one outlet. If it stops
     // being here, no route can draw anything, and no route test would explain why.
     expect(element.querySelector('router-outlet')).not.toBeNull();
+    expect(element.querySelector('.app-footer')).not.toBeNull();
+    expect(element.querySelector('.app-footer__tagline')).not.toBeNull();
+    expect(element.querySelectorAll('.app-footer__column').length).toBeGreaterThan(0);
+  });
+
+  it('shows role-based footer columns when signed in', async () => {
+    signIn('Participant');
+    const element = await render();
+
+    expect(element.textContent).toContain('My account');
+    expect(element.querySelector('a[href="/tickets/mine"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/favourites/mine"]')).not.toBeNull();
   });
 
   it('shows sign-in and sign-up links when nobody is signed in', async () => {
@@ -208,7 +223,9 @@ describe('App', () => {
     await fixture.whenStable();
 
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('a[href="/profile"]')).toBeNull();
+    const header = element.querySelector('.app-header') as HTMLElement;
+    expect(header.querySelector('a[href="/profile"]')).toBeNull();
+    expect(element.querySelector('.app-footer a[href="/profile"]')).not.toBeNull();
 
     element.querySelector<HTMLButtonElement>('.app-header__avatar')!.click();
     await fixture.whenStable();
@@ -471,6 +488,35 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+  });
+
+  it('hides the site footer on check-in and the live dashboard', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const footer = () => fixture.nativeElement.querySelector('.app-footer');
+
+    await router.navigateByUrl('/events');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(footer()).not.toBeNull();
+
+    await router.navigateByUrl('/check-in');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(footer()).toBeNull();
+
+    await router.navigateByUrl('/events/0199a1b2-c3d4-7e5f-8a9b-000000000001/dashboard');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(footer()).toBeNull();
+
+    await router.navigateByUrl('/sign-in');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(footer()).not.toBeNull();
   });
 
   it('does not hide the catalogue when only the filter query string changes', async () => {

@@ -22,6 +22,14 @@
   color: var(--colour-text);
 }
 
+// Forgot-password nests the form inside the card rather than making the form the card
+// (sign-in/sign-up). Without this the submit button and the back link share one row.
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .auth-card--centered {
   text-align: center;
   align-items: center;

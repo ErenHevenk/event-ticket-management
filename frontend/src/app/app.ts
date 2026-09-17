@@ -2,7 +2,10 @@ import { ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } fr
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
+import { AppFooter } from './core/layout/app-footer';
+import { BrandLogo } from './core/layout/brand-logo';
 import { headerOverHero, syncHeaderOverHero, urlPath } from './core/layout/header-over-hero';
+import { siteFooterHidden, syncSiteFooter } from './core/layout/site-footer';
 import { CoverShowcaseCache } from './features/home/cover-showcase/cover-showcase';
 import { ThemeService } from './core/theme/theme.service';
 import { FlagIcon } from './core/i18n/flag-icon';
@@ -10,7 +13,7 @@ import { LANGUAGES, Language } from './core/i18n/languages';
 import { TranslationService } from './core/i18n/translation.service';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FlagIcon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FlagIcon, AppFooter, BrandLogo],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -21,6 +24,7 @@ export class App {
   protected readonly i18n = inject(TranslationService);
   protected readonly languages = LANGUAGES;
   protected readonly headerOverHero = headerOverHero;
+  protected readonly siteFooterHidden = siteFooterHidden;
   /** Hides the outlet while any navigation is in flight so the previous screen never flashes. */
   protected readonly mainHiddenDuringRouteNav = signal(false);
 
@@ -31,6 +35,7 @@ export class App {
     const destroyRef = inject(DestroyRef);
 
     syncHeaderOverHero(this.router.url);
+    syncSiteFooter(this.router.url);
     // Start the cover fetch on every screen so returning to `/` already has photographs.
     inject(CoverShowcaseCache).load().subscribe();
 
@@ -41,6 +46,7 @@ export class App {
         // route change blanked the catalogue for a frame (the "filter flash").
         const pathChanged = urlPath(this.router.url) !== urlPath(event.url);
         syncHeaderOverHero(event.url);
+        syncSiteFooter(event.url);
         this.languageMenuOpen.set(false);
         this.accountMenuOpen.set(false);
         if (pathChanged) {
@@ -59,6 +65,7 @@ export class App {
         event instanceof NavigationError
       ) {
         syncHeaderOverHero(this.router.url);
+        syncSiteFooter(this.router.url);
         this.mainHiddenDuringRouteNav.set(false);
         this.cdr.detectChanges();
       }
