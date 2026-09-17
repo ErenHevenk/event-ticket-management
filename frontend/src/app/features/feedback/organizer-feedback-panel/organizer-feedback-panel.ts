@@ -146,6 +146,14 @@ export class OrganizerFeedbackPanel {
     this.summaryError.set(null);
     this.listError.set(null);
 
+    if (page === 1) {
+      this.summary.set(null);
+      this.page.set(null);
+      this.assistState.set('idle');
+      this.assistText.set('');
+      this.assistFailure.set(null);
+    }
+
     this.feedbackApi.summary(eventId).subscribe({
       next: (summary) => {
         if (token === this.loadToken) {

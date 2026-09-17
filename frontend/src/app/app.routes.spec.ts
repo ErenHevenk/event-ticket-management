@@ -8,7 +8,7 @@ import {
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
 import { UserRole } from './core/auth/user-role';
@@ -24,6 +24,29 @@ import { environment } from '../environments/environment';
  */
 
 const EVENT_ID = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+
+/** Node 22+ isolate workers have no localStorage unless a file is passed; jsdom usually does. */
+function ensureLocalStorage(): void {
+  if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return store.size;
+      },
+      clear: () => store.clear(),
+      getItem: (key: string) => store.get(key) ?? null,
+      key: (index: number) => [...store.keys()][index] ?? null,
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    });
+  } else {
+    globalThis.localStorage.clear();
+  }
+}
 
 /** A token good enough for AuthService, which reads the claims without verifying them. */
 function tokenFor(role: UserRole): string {
@@ -48,7 +71,7 @@ async function navigateAs(role: UserRole, url: string) {
 
 describe('the feedback and assist routes', () => {
   beforeEach(() => {
-    localStorage.clear();
+    ensureLocalStorage();
 
     TestBed.configureTestingModule({
       providers: [
@@ -147,15 +170,15 @@ describe('the feedback and assist routes', () => {
       // was the sign-in screen. The lead's ask was that browsing comes first and signing in is
       // required at the point somebody wants a ticket.
       //
-      // #196 went a step further: the root does not merely link to the events list, it
-      // composes it - app-event-list, the same component /events mounts. #107's own default
-      // (no explicit timeframe reads as Upcoming, and says so in the URL) applies here for the
-      // same reason it applies at /events: it is the same component asking the same question.
+      // #196 went a step further: the root is the shop window. The cover showcase is what
+      // a visitor sees first; the catalogue below waits for those photographs and does not
+      // wear the /events title, so the two screens stay distinct.
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/');
 
-      expect(TestBed.inject(Router).url).toBe('/?timeframe=Upcoming');
-      expect(harness.routeNativeElement!.querySelector('.events__hero')).not.toBeNull();
+      expect(TestBed.inject(Router).url.split('?')[0]).toBe('/');
+      expect(harness.routeNativeElement!.querySelector('app-cover-showcase')).not.toBeNull();
+      expect(harness.routeNativeElement!.querySelector('.events__hero')).toBeNull();
     });
 
     it('offers a signed-out visitor only what they can actually reach', async () => {
@@ -184,7 +207,8 @@ describe('the feedback and assist routes', () => {
 
       expect(text).not.toContain('Welcome back');
       expect(text).not.toContain('Signed in as');
-      expect(harness.routeNativeElement!.querySelector('.events__hero')).not.toBeNull();
+      expect(harness.routeNativeElement!.querySelector('app-cover-showcase')).not.toBeNull();
+      expect(harness.routeNativeElement!.querySelector('.events__hero')).toBeNull();
     });
 
     it('sends a signed-in visitor at the root somewhere they can actually use', async () => {
@@ -215,7 +239,8 @@ describe('the feedback and assist routes', () => {
 
       expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
       expect(element.querySelector('a[href="/check-in"]')).toBeNull();
-      expect(element.querySelector('.events__hero')).not.toBeNull();
+      expect(element.querySelector('app-cover-showcase')).not.toBeNull();
+      expect(element.querySelector('.events__hero')).toBeNull();
     });
 
     it('offers an admin the approval queue', async () => {
@@ -270,6 +295,7 @@ describe('the event routes', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    ensureLocalStorage();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),

@@ -41,16 +41,11 @@
     <div class="form__row">
       <div class="field">
         <label class="field__label" for="categoryId">{{ i18n.t('eventForm.category') }}</label>
-        <select
+        <app-field-select
           id="categoryId"
-          class="field__control"
           formControlName="categoryId"
-          [attr.aria-invalid]="isBad('categoryId') ? 'true' : null">
-          <option value="">{{ i18n.t('eventForm.chooseCategory') }}</option>
-          @for (category of categories(); track category.id) {
-            <option [value]="category.id">{{ categoryLabel(category) }}</option>
-          }
-        </select>
+          [options]="categoryOptions()"
+          [ariaInvalid]="isBad('categoryId') ? 'true' : null" />
         @if (isBad('categoryId')) {
           <p class="field__error">{{ i18n.t('eventForm.categoryError') }}</p>
         }
@@ -58,16 +53,11 @@
 
       <div class="field">
         <label class="field__label" for="venueId">{{ i18n.t('eventForm.venue') }}</label>
-        <select
+        <app-field-select
           id="venueId"
-          class="field__control"
           formControlName="venueId"
-          [attr.aria-invalid]="isBad('venueId') ? 'true' : null">
-          <option value="">{{ i18n.t('eventForm.chooseVenue') }}</option>
-          @for (venue of venues(); track venue.id) {
-            <option [value]="venue.id">{{ venue.name }} ({{ venue.capacity }} seats)</option>
-          }
-        </select>
+          [options]="venueOptions()"
+          [ariaInvalid]="isBad('venueId') ? 'true' : null" />
         @if (selectedVenue(); as venue) {
           <p class="field__hint">
             {{ i18n.t('eventForm.venueHint', { address: venue.address, capacity: venue.capacity }) }}

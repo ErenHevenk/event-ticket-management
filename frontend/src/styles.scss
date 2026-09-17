@@ -42,6 +42,11 @@
   // also puts a translucent plate of the page ground under each line. Dark theme needs none.
   --scrim-on-photo: rgb(250 246 239 / 72%);
 
+  // Front-door cover while the photograph is in flight. Same in both themes on
+  // purpose: the overlay header sits on a photo with a dark scrim, so a light
+  // surface here reads as a white flash on the way to `/`.
+  --colour-hero-placeholder: #241041;
+
   --radius: 8px;
 }
 
@@ -240,4 +245,124 @@ h3 {
 .note--error {
   background: var(--colour-danger-surface);
   color: var(--colour-danger);
+}
+
+/*
+  Event-list filter cells. Global so the same surface reaches app-field-select triggers
+  inside the pill - event-list.scss cannot pierce child encapsulation, which is why the
+  combobox buttons were painting the browser's grey default instead of --colour-surface.
+*/
+.events__filter-control {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.7rem 1rem;
+  border: none;
+  background-color: var(--colour-surface);
+  color: var(--colour-text);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+button.field-select__trigger.events__filter-control {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding-right: 2rem;
+  border-radius: 0;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.events__filter-control--search {
+  width: 100%;
+  padding-left: 2.3rem;
+  cursor: text;
+}
+
+.events__filter-control--price {
+  width: 5.5rem;
+  padding-right: 0.3rem;
+  cursor: text;
+}
+
+.events__filter-control--price::-webkit-outer-spin-button,
+.events__filter-control--price::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.events__filter-control--price {
+  appearance: textfield;
+}
+
+.events__filter-control::placeholder {
+  color: var(--colour-text-muted);
+}
+
+.events__filter-control:focus-visible {
+  outline: none;
+}
+
+/*
+  Ghost brand wash on every screen that carries the app header - Events, My Tickets,
+  sign-in, the rest. Same 32/40/26 mix as the front-door cover, no hairline. app.scss
+  cannot take any more rules (#103); these selectors out-specify the encapsulated opaque
+  `.app-header` surface. `--hdr-*` tokens stay on the header element itself.
+
+  Only `/` adds `--over-hero`: absolute over the photograph with `.app-main` padding
+  removed, so the bar sits on the cover at the top of the page and scrolls away with it.
+  Everywhere else the bar stays in document flow (`relative` here beats `sticky` in
+  app.scss) so it does not follow the viewport.
+*/
+app-root {
+  display: block;
+  position: relative;
+}
+
+header.app-header.app-header {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+    color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+    color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+  );
+  border-bottom: none;
+  position: relative;
+}
+
+header.app-header.app-header--over-hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+app-root:has(.app-header--over-hero) .app-main {
+  padding-top: 0;
+}
+
+// Hide the outgoing screen while any route is loading so My Events, Reports, and the rest
+// never paint the previous page for a frame.
+.app-main--nav-hidden {
+  visibility: hidden;
+}
+
+// Heading *to* `/`: the overlay is already on (headerOverHero), and hiding the whole
+// main would flash the cream page behind it. Keep the box, hide the outgoing child,
+// and fill the cover's footprint so the bar sits on a dark stand-in until home paints.
+header.app-header.app-header--over-hero + .app-main.app-main--nav-hidden {
+  visibility: visible;
+  min-height: min(65vh, 34rem);
+  background: var(--colour-hero-placeholder);
+}
+
+header.app-header.app-header--over-hero + .app-main.app-main--nav-hidden > :not(router-outlet) {
+  visibility: hidden;
 }

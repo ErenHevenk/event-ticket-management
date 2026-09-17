@@ -299,16 +299,11 @@
                         <label class="field__label" [attr.for]="'gender-' + lineIndex + '-' + i">
                           {{ i18n.t('attendeeField.Gender') }}
                         </label>
-                        <select
-                          class="field__control"
+                        <app-field-select
                           [id]="'gender-' + lineIndex + '-' + i"
                           formControlName="gender"
-                        >
-                          <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
-                          @for (value of genderValues; track value) {
-                            <option [value]="value">{{ i18n.t('profile.gender.' + value) }}</option>
-                          }
-                        </select>
+                          [options]="genderOptions()"
+                          [placeholder]="i18n.t('registerButton.selectPlaceholder')" />
                         @if (attendee.controls.gender.touched && attendee.controls.gender.invalid) {
                           <span class="field__error">{{ i18n.t('registerButton.genderRequired') }}</span>
                         }
@@ -320,16 +315,11 @@
                         <label class="field__label" [attr.for]="'nationality-' + lineIndex + '-' + i">
                           {{ i18n.t('attendeeField.Nationality') }}
                         </label>
-                        <select
-                          class="field__control"
+                        <app-field-select
                           [id]="'nationality-' + lineIndex + '-' + i"
                           formControlName="nationality"
-                        >
-                          <option value="" disabled>{{ i18n.t('registerButton.selectPlaceholder') }}</option>
-                          @for (value of nationalityValues; track value) {
-                            <option [value]="value">{{ i18n.t('profile.nationality.' + value) }}</option>
-                          }
-                        </select>
+                          [options]="nationalityOptions()"
+                          [placeholder]="i18n.t('registerButton.selectPlaceholder')" />
                         @if (attendee.controls.nationality.touched && attendee.controls.nationality.invalid) {
                           <span class="field__error">{{ i18n.t('registerButton.nationalityRequired') }}</span>
                         }

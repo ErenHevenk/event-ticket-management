@@ -14,31 +14,37 @@
     <ul class="favourites__grid">
       @for (item of items(); track item.eventId) {
         <li class="card favourites__card">
-          @if (item.imageUrl) {
-            <img class="favourites__image" [src]="item.imageUrl" alt="" />
+          @if (item.imageUrl && !coverFailed(item)) {
+            <div class="favourites__media">
+              <img
+                class="favourites__cover"
+                [src]="item.imageUrl"
+                alt=""
+                (error)="onCoverError(item)" />
+
+              @if (isFree(item)) {
+                <span class="badge badge--published favourites__price-badge">{{ i18n.t('event.free') }}</span>
+              }
+
+              <div class="favourites__favourite">
+                <app-favourite-button [eventId]="item.eventId" />
+              </div>
+            </div>
           }
 
-          <div class="favourites__card-head">
+          <div class="favourites__body">
             <a class="card__title favourites__title" [routerLink]="['/events', item.eventId]">
               {{ item.eventTitle }}
             </a>
-            <app-event-status-badge [status]="item.status" />
-          </div>
 
-          <p class="favourites__meta">
-            {{ item.startDate | date: 'EEE d MMM y, HH:mm' }} –
-            {{ item.endDate | date: 'HH:mm' }}
-          </p>
-          <p class="favourites__meta">
-            {{ i18n.t('eventList.venueCategory', {
-              venue: item.venueName,
-              category: categoryLabel(item)
-            }) }}
-          </p>
-          <p class="favourites__price">{{ priceLabel(item) }}</p>
+            <p class="favourites__meta">
+              {{ item.startDate | date: 'EEE d MMM y, HH:mm' }} –
+              {{ item.endDate | date: 'HH:mm' }}
+            </p>
 
-          <div class="favourites__card-foot">
-            <app-favourite-button [eventId]="item.eventId" />
+            @if (!isFree(item)) {
+              <p class="favourites__price">{{ priceLabel(item) }}</p>
+            }
           </div>
         </li>
       }

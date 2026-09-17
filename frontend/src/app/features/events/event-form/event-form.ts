@@ -20,6 +20,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
+import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category, categoryLabel } from '../../categories/categories.models';
@@ -164,7 +165,7 @@ function coherentSchedule(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-event-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AiDescriptionAssistant, KeyValuePipe, ReactiveFormsModule, RouterLink],
+  imports: [AiDescriptionAssistant, FieldSelect, KeyValuePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './event-form.html',
   styleUrl: './event-form.scss',
 })
@@ -192,6 +193,22 @@ export class EventForm {
 
   /** ADR-0208: the shipped ten read in the chosen language, anything typed reads as typed. */
   protected readonly categoryLabel = (category: Category) => categoryLabel(this.i18n, category);
+
+  protected readonly categoryOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('eventForm.chooseCategory') },
+    ...this.categories().map((category) => ({
+      value: category.id,
+      label: this.categoryLabel(category),
+    })),
+  ]);
+
+  protected readonly venueOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('eventForm.chooseVenue') },
+    ...this.venues().map((venue) => ({
+      value: venue.id,
+      label: `${venue.name} (${venue.capacity} seats)`,
+    })),
+  ]);
 
   protected readonly attendeeFields = ATTENDEE_FIELDS;
   protected readonly isAttendeeFieldOptional = isAttendeeFieldOptional;
@@ -587,6 +604,12 @@ export class EventForm {
 
   private load(id: string): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
+    this.errorDetail.set(null);
+    this.fieldErrors.set({});
+    this.existing.set(null);
+    this.form.enable({ emitEvent: false });
+    this.form.reset(undefined, { emitEvent: false });
 
     this.api
       .byId(id)

@@ -14,9 +14,9 @@
   padding: 0 0.5rem 3rem;
 }
 
-// #232: the showcase reads edge-to-edge, flush against the header, the way the header itself
-// spans the full viewport with nothing above or beside it - while the rest of the page
-// (shortcuts, event grid) keeps .home's own readable column.
+// #232: the showcase reads edge-to-edge under the header, the way the header itself
+// spans the full viewport - while the rest of the page (shortcuts, event grid) keeps
+// .home's own readable column.
 //
 // It has to live OUTSIDE .home rather than as .home's first child: an ancestor's overflow-x/-y
 // (hidden, or - by the CSS spec's own visible/non-visible pairing rule - auto once only one
@@ -27,14 +27,17 @@
 //
 // Sitting outside .home, this element's containing block is .app-main - a full-width block
 // whose only horizontal constraint is its own padding (app.scss). Cancelling that padding
-// directly, rather than the usual width:100vw + margin-left:calc(50% - 50vw) trick, is both
-// simpler and correct here: 100vw counts the vertical scrollbar's own track (15px on Windows,
-// not the "stray fraction of a pixel" a plain rounding guard would suggest), so it overshoots
-// the visible page and crops a slice off both edges - a body-level overflow-x:hidden hides
-// that, but then hides every other page's overflow too, silently, instead of surfacing it as
-// something to fix.
+// on the sides, rather than the usual width:100vw + margin-left:calc(50% - 50vw) trick, is
+// both simpler and correct here: 100vw counts the vertical scrollbar's own track (15px on
+// Windows, not the "stray fraction of a pixel" a plain rounding guard would suggest), so it
+// overshoots the visible page and crops a slice off both edges - a body-level overflow-x:hidden
+// hides that, but then hides every other page's overflow too, silently, instead of surfacing
+// it as something to fix.
+//
+// Top margin is 0 on purpose: the header overlays this block (headerOverHero) instead of
+// stacking above it, so a negative top margin would pull the cover off the viewport.
 .home__showcase-bleed {
-  margin: -1.5rem -1.5rem 0; // .app-main's own padding, top and both sides
+  margin: 0 -1.5rem;
 }
 
 /* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this

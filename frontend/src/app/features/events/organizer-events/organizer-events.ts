@@ -7,11 +7,12 @@ import {
   signal,
 } from '@angular/core';
 
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
+import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../events-api.service';
 import {
@@ -36,7 +37,7 @@ type ActionTarget = 'PendingApproval' | 'RegistrationClosed' | 'Completed' | 'Ca
 @Component({
   selector: 'app-organizer-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
+  imports: [FieldSelect, FormsModule, LocalisedDatePipe, ReactiveFormsModule, RouterLink, EventStatusBadge],
   templateUrl: './organizer-events.html',
   styleUrl: './organizer-events.scss',
 })
@@ -56,6 +57,14 @@ export class OrganizerEvents {
     'Completed',
     'Cancelled',
   ];
+
+  protected readonly statusOptions = computed((): readonly FieldSelectOption[] => [
+    { value: '', label: this.i18n.t('organizerEvents.anyStatus') },
+    ...this.statuses.map((status) => ({
+      value: status,
+      label: this.i18n.t('eventStatus.' + status),
+    })),
+  ]);
 
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly status = signal<EventStatus | ''>('');

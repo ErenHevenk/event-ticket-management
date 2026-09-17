@@ -1,8 +1,10 @@
 <section class="events">
-  <header class="events__hero">
-    <h1>{{ i18n.t('eventList.title') }}</h1>
-    <p class="events__slogan">{{ i18n.t('eventList.slogan') }}</p>
-  </header>
+  @if (showHero()) {
+    <header class="events__hero">
+      <h1>{{ i18n.t('eventList.title') }}</h1>
+      <p class="events__slogan">{{ i18n.t('eventList.slogan') }}</p>
+    </header>
+  }
 
   <div class="events__filters">
     <div class="events__filter events__filter--search">
@@ -20,31 +22,23 @@
     </div>
 
     <div class="events__filter">
-      <select
+      <app-field-select
         id="event-category"
-        class="events__filter-control"
-        [attr.aria-label]="i18n.t('eventList.category')"
-        (change)="onCategoryChange($any($event.target).value)">
-        <option value="" [selected]="categoryId() === ''">{{ i18n.t('header.allCategories') }}</option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id" [selected]="category.id === categoryId()">
-            {{ categoryLabel(category) }}
-          </option>
-        }
-      </select>
+        triggerClass="events__filter-control"
+        [ngModel]="categoryId()"
+        (ngModelChange)="onCategoryChange($event)"
+        [options]="categoryOptions()"
+        [ariaLabel]="i18n.t('eventList.category')" />
     </div>
 
     <div class="events__filter">
-      <select
+      <app-field-select
         id="event-city"
-        class="events__filter-control"
-        [attr.aria-label]="i18n.t('eventList.city')"
-        (change)="onCityChange($any($event.target).value)">
-        <option value="" [selected]="city() === ''">{{ i18n.t('header.allCities') }}</option>
-        @for (cityOption of cities(); track cityOption) {
-          <option [value]="cityOption" [selected]="cityOption === city()">{{ cityOption }}</option>
-        }
-      </select>
+        triggerClass="events__filter-control"
+        [ngModel]="city()"
+        (ngModelChange)="onCityChange($event)"
+        [options]="cityOptions()"
+        [ariaLabel]="i18n.t('eventList.city')" />
     </div>
 
     <div class="events__filter events__filter--price">
@@ -75,19 +69,13 @@
 
     <!-- The timeframe block: this fieldset, one signal and one handler. -->
     <div class="events__filter">
-      <select
+      <app-field-select
         id="event-timeframe"
-        class="events__filter-control"
-        [attr.aria-label]="i18n.t('eventList.timeframe')"
-        (change)="onTimeframeChange($any($event.target).value)">
-        <option value="" [selected]="timeframe() === null">{{ i18n.t('eventList.anyTime') }}</option>
-        <option value="Upcoming" [selected]="timeframe() === 'Upcoming'">
-          {{ i18n.t('eventList.upcoming') }}
-        </option>
-        <option value="Past" [selected]="timeframe() === 'Past'">
-          {{ i18n.t('eventList.past') }}
-        </option>
-      </select>
+        triggerClass="events__filter-control"
+        [ngModel]="timeframe() ?? ''"
+        (ngModelChange)="onTimeframeChange($event)"
+        [options]="timeframeOptions()"
+        [ariaLabel]="i18n.t('eventList.timeframe')" />
     </div>
   </div>
 
@@ -99,7 +87,7 @@
     <p class="note note--error">{{ i18n.t('eventList.loadFailed') }}</p>
   }
 
-  @if (loading()) {
+  @if (loading() && result() === null) {
     <p class="note">{{ i18n.t('eventList.loading') }}</p>
   }
 

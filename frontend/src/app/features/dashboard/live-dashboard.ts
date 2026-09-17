@@ -69,6 +69,9 @@ export class LiveDashboard implements OnDestroy {
   private attach(eventId: string): void {
     this.loading.set(true);
     this.failed.set(null);
+    this.metrics.set(null);
+    this.charts.set([]);
+    this.revenue.set(null);
 
     this.api.load(eventId).subscribe({
       next: (metrics) => {
