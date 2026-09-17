@@ -319,6 +319,42 @@ header.app-header.app-header--over-hero {
   z-index: 10;
 }
 
+// #250: the wash above sits on light theme's own cream ground for every screen but the
+// front door, and the header's own --hdr-* tokens (app.scss) were chosen once for the
+// opaque gradient - pale text over a wash this thin on a light page measured as low as
+// 1.01:1 (31 of 36 header lines failing 4.5:1). Dark theme's ground keeps those same
+// tokens reading fine (worst 5.67:1, measured) and the over-hero header sits on a photo
+// with its own scrim, so only the in-flow, light-theme header swaps to dark text - the
+// dark-theme blocks below just restore today's values explicitly.
+header.app-header.app-header:not(.app-header--over-hero) {
+  --hdr-text: #1c2027;
+  --hdr-text-muted: #3b3350;
+  --hdr-accent: #1c2027;
+  --hdr-control-bg: rgb(0 0 0 / 6%);
+  --hdr-control-bg-hover: rgb(0 0 0 / 10%);
+  --hdr-border: rgb(0 0 0 / 14%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) header.app-header.app-header:not(.app-header--over-hero) {
+    --hdr-text: #eef1f8;
+    --hdr-text-muted: #c9bfe0;
+    --hdr-accent: #ffffff;
+    --hdr-control-bg: rgb(255 255 255 / 8%);
+    --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+    --hdr-border: rgb(255 255 255 / 16%);
+  }
+}
+
+:root[data-theme="dark"] header.app-header.app-header:not(.app-header--over-hero) {
+  --hdr-text: #eef1f8;
+  --hdr-text-muted: #c9bfe0;
+  --hdr-accent: #ffffff;
+  --hdr-control-bg: rgb(255 255 255 / 8%);
+  --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+  --hdr-border: rgb(255 255 255 / 16%);
+}
+
 app-root:has(.app-header--over-hero) .app-main {
   padding-top: 0;
 }
