@@ -12,6 +12,10 @@
   --colour-text-muted: #5d6675;
   --colour-border: #e2e5ea;
   --colour-border-strong: #b7c0cc;
+  // The edge of a form control. A field's fill is the card's own fill, so its border is the only thing
+  // that shows where it is, and that needs 3:1 against both (WCAG 1.4.11). --colour-border stays faint
+  // for the rows and cards it separates, where nothing has to be found.
+  --colour-border-control: #858d9a;
   --colour-surface: #fffdfa;
   --colour-background: #faf6ef;
   --colour-primary: #5b4fcf;
@@ -63,6 +67,7 @@
   --colour-text-muted: #9aa3b2;
   --colour-border: #33373f;
   --colour-border-strong: #6b7280;
+  --colour-border-control: #6b7280;
   --colour-surface: #1e1a26;
   --colour-background: #14111c;
   --colour-primary: #7b70e0;
@@ -160,7 +165,7 @@ h3 {
 .field__control {
   width: 100%;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--colour-border);
+  border: 1px solid var(--colour-border-control);
   border-radius: var(--radius);
   font: inherit;
   color: inherit;
@@ -342,6 +347,42 @@ header.app-header.app-header--over-hero {
   left: 0;
   right: 0;
   z-index: 10;
+}
+
+// #250: the wash above sits on light theme's own cream ground for every screen but the
+// front door, and the header's own --hdr-* tokens (app.scss) were chosen once for the
+// opaque gradient - pale text over a wash this thin on a light page measured as low as
+// 1.01:1 (31 of 36 header lines failing 4.5:1). Dark theme's ground keeps those same
+// tokens reading fine (worst 5.67:1, measured) and the over-hero header sits on a photo
+// with its own scrim, so only the in-flow, light-theme header swaps to dark text - the
+// dark-theme blocks below just restore today's values explicitly.
+header.app-header.app-header:not(.app-header--over-hero) {
+  --hdr-text: #1c2027;
+  --hdr-text-muted: #3b3350;
+  --hdr-accent: #1c2027;
+  --hdr-control-bg: rgb(0 0 0 / 6%);
+  --hdr-control-bg-hover: rgb(0 0 0 / 10%);
+  --hdr-border: rgb(0 0 0 / 14%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) header.app-header.app-header:not(.app-header--over-hero) {
+    --hdr-text: #eef1f8;
+    --hdr-text-muted: #c9bfe0;
+    --hdr-accent: #ffffff;
+    --hdr-control-bg: rgb(255 255 255 / 8%);
+    --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+    --hdr-border: rgb(255 255 255 / 16%);
+  }
+}
+
+:root[data-theme="dark"] header.app-header.app-header:not(.app-header--over-hero) {
+  --hdr-text: #eef1f8;
+  --hdr-text-muted: #c9bfe0;
+  --hdr-accent: #ffffff;
+  --hdr-control-bg: rgb(255 255 255 / 8%);
+  --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+  --hdr-border: rgb(255 255 255 / 16%);
 }
 
 app-root:has(.app-header--over-hero) .app-main {

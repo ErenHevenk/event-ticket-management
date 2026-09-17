@@ -57,7 +57,7 @@
   max-width: 100rem;
   margin: 0 auto 2rem;
   background: var(--colour-surface);
-  border: 1px solid var(--colour-border);
+  border: 1px solid var(--colour-border-control);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
   overflow: hidden;
@@ -68,7 +68,7 @@
   flex: 0 0 auto;
   display: flex;
   align-items: stretch;
-  border-left: 1px solid var(--colour-border);
+  border-left: 1px solid var(--colour-border-control);
 }
 
 .events__filter:first-child {
@@ -148,7 +148,7 @@
 
   .events__filter {
     border-left: none;
-    border-top: 1px solid var(--colour-border);
+    border-top: 1px solid var(--colour-border-control);
     flex-basis: 100%;
   }
 
