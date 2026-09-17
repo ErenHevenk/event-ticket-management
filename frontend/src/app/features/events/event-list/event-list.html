@@ -87,7 +87,7 @@
     <p class="note note--error">{{ i18n.t('eventList.loadFailed') }}</p>
   }
 
-  @if (loading()) {
+  @if (loading() && result() === null) {
     <p class="note">{{ i18n.t('eventList.loading') }}</p>
   }
 

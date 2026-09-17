@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } fr
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { destinationsFor } from './core/navigation/navigation';
-import { headerOverHero, syncHeaderOverHero } from './core/layout/header-over-hero';
+import { headerOverHero, syncHeaderOverHero, urlPath } from './core/layout/header-over-hero';
 import { CoverShowcaseCache } from './features/home/cover-showcase/cover-showcase';
 import { ThemeService } from './core/theme/theme.service';
 import { FlagIcon } from './core/i18n/flag-icon';
@@ -36,15 +36,16 @@ export class App {
 
     const navigationSubscription = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        // Always hide the outgoing screen and align the header with the *destination*.
-        // Leaving Events visible until NavigationEnd is what still read as a flash on
-        // the way to `/`: the catalogue sits there, then the cover pops in. Overlaying
-        // while that catalogue is hidden is safe — styles.scss paints a cover-coloured
-        // stand-in rather than a blank cream page.
+        // Hide the outgoing screen only when the path itself changes. The event list
+        // writes filters into the query string with replaceUrl; treating that as a
+        // route change blanked the catalogue for a frame (the "filter flash").
+        const pathChanged = urlPath(this.router.url) !== urlPath(event.url);
         syncHeaderOverHero(event.url);
-        this.mainHiddenDuringRouteNav.set(true);
         this.languageMenuOpen.set(false);
         this.accountMenuOpen.set(false);
+        if (pathChanged) {
+          this.mainHiddenDuringRouteNav.set(true);
+        }
         this.cdr.detectChanges();
         return;
       }

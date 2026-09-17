@@ -7,9 +7,14 @@ import { signal } from '@angular/core';
  */
 export const headerOverHero = signal(false);
 
+/** Path only, so a filter rewrite (`/events?city=…`) is not treated as leaving the screen. */
+export function urlPath(url: string): string {
+  return url.split('?')[0]?.split('#')[0] ?? '';
+}
+
 /** Whether the primary URL path is the front door (`/`). */
 export function isHomePath(url: string): boolean {
-  const path = url.split('?')[0]?.split('#')[0] ?? '';
+  const path = urlPath(url);
   return path === '' || path === '/';
 }
 

@@ -472,4 +472,25 @@ describe('App', () => {
 
     expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
   });
+
+  it('does not hide the catalogue when only the filter query string changes', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/events');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const main = () => fixture.nativeElement.querySelector('.app-main') as HTMLElement;
+    const navigation = router.navigateByUrl('/events?city=Istanbul');
+    fixture.detectChanges();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+
+    await navigation;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(main().classList.contains('app-main--nav-hidden')).toBe(false);
+  });
 });

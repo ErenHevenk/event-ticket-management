@@ -460,6 +460,18 @@ describe('EventList', () => {
         .toBe('İstanbul');
     });
 
+    it('keeps the current cards while a new filter is loading', () => {
+      load();
+
+      chooseCity('İstanbul');
+      fixture.detectChanges();
+
+      expect(text()).toContain('Istanbul Angular Summit');
+      expect(text()).not.toContain('Loading events');
+
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+    });
+
     it('sends no city parameter at all for "all cities"', () => {
       // An empty string is not the same as no filter: the API would refuse it as a city that
       // names no province.

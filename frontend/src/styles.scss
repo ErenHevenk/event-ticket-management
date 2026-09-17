@@ -365,10 +365,16 @@ button.field-select__trigger.events__filter-control {
   cannot take any more rules (#103); these selectors out-specify the encapsulated opaque
   `.app-header` surface. `--hdr-*` tokens stay on the header element itself.
 
-  Only `/` adds `--over-hero`: fixed over the photograph with `.app-main` padding removed.
-  Everywhere else the bar stays sticky in flow so page titles and lists are not tucked
-  under it - the wash still reads over the page background tone beneath.
+  Only `/` adds `--over-hero`: absolute over the photograph with `.app-main` padding
+  removed, so the bar sits on the cover at the top of the page and scrolls away with it.
+  Everywhere else the bar stays in document flow (`relative` here beats `sticky` in
+  app.scss) so it does not follow the viewport.
 */
+app-root {
+  display: block;
+  position: relative;
+}
+
 header.app-header.app-header {
   background: linear-gradient(
     120deg,
@@ -377,10 +383,11 @@ header.app-header.app-header {
     color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
   );
   border-bottom: none;
+  position: relative;
 }
 
 header.app-header.app-header--over-hero {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
