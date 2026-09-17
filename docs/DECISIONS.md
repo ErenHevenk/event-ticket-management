@@ -1929,6 +1929,53 @@ The events query uses only plain comparisons - two statuses and a date range - a
 any `Where` it is given (docs/TESTING.md), so a rule written into the query would pass the
 handler tests whether or not PostgreSQL agreed with it.
 
+## ADR-0214 - The production build links the stylesheet instead of inlining its critical half
+
+**Status:** accepted
+
+`angular.json`'s production configuration turns off `optimization.styles.inlineCritical`.
+
+By default the production build inlines "critical" CSS into `index.html` and loads the full stylesheet
+asynchronously (`media="print" onload`). To decide what counts as critical it matches every
+selector against the static `index.html`, and in that file `<html>` has no `data-theme`
+attribute. ADR-0301's inline script adds the attribute only when the page runs. So the inlined copy
+kept `:root`'s light tokens and dropped both dark blocks: `:root[data-theme="dark"]`, and the one
+under `prefers-color-scheme: dark`. The inline script set the attribute in time, but nothing in the
+page yet said what dark looked like.
+
+Measured on a production build, `/events` at 1280×800, three runs per case:
+- **The flash.** A visitor with dark chosen, or with a dark OS and no choice, got a light first
+  paint before the stylesheet arrived: 266 ms median (290 ms worst) at an emulated 1.6 Mbit/s /
+  150 ms, and up to 73 ms with no throttling. Light visitors were unaffected.
+- **With the stylesheet linked normally:** 0 ms in all 24 runs, across both themes, both theme
+  sources and both network conditions.
+
+**The cost.** The linked stylesheet blocks rendering, so the first paint of the empty background
+waits for it:
+- At 1.6 Mbit/s: 192-212 ms becomes 444-472 ms. Without throttling: 32-40 ms becomes 40-72 ms.
+- First contentful paint does not move (about 2,340 ms at 1.6 Mbit/s, 84-124 ms without
+  throttling), because the app draws nothing until its script has loaded, and that takes far longer
+  than the 1.2 kB stylesheet.
+
+What a visitor loses is a quarter of a second of empty page colour. For dark visitors that was the
+wrong colour.
+
+**The alternative, also measured.** Keep inlining and add a `<style>` to `index.html` that paints
+dark theme's background colour under the same two selectors:
+- It also measured 0 ms of the wrong theme, and it kept the early first paint (192-208 ms at
+  1.6 Mbit/s).
+- It was not taken, because it fixes the one colour it names and nothing else. The value is a second
+  copy of `--colour-background` with nothing to keep the two in step. Every later theme-dependent
+  rule that reaches the inlined half has the same gap, and one already does:
+  - #243 puts the page photograph on `body` through a themed token.
+  - With inlining, an explicit-dark visitor there downloads the light photo first (requested at
+    194 ms, 50 kB).
+  - With the stylesheet linked, only the dark photo was requested (a trial merge of #243 at
+    1.6 Mbit/s).
+
+If first paint on slow connections ever matters more than this, the way back is the alternative
+above, written as tokens rather than one colour.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
