@@ -117,7 +117,12 @@ describe('EventList', () => {
    * actually ends up in; the earlier ones are answered so the verify in afterEach stays
    * meaningful. Returns null when the filters were refused before anything was sent.
    */
-  function applyFilters(values: { minPrice?: string; maxPrice?: string; timeframe?: string }) {
+  function applyFilters(values: {
+    minPrice?: string;
+    maxPrice?: string;
+    timeframe?: string;
+    date?: string;
+  }) {
     if (values.minPrice !== undefined) {
       input('#event-min-price', values.minPrice);
     }
@@ -128,6 +133,10 @@ describe('EventList', () => {
 
     if (values.timeframe !== undefined) {
       selectTimeframe(values.timeframe);
+    }
+
+    if (values.date !== undefined) {
+      input('#event-date', values.date);
     }
 
     const requests = http.match((r) => r.url === `${api}/api/events`);
@@ -406,6 +415,53 @@ describe('EventList', () => {
       load();
 
       expect(paramsOf(applyFilters({ timeframe: 'Yesterday' })).has('timeframe')).toBe(false);
+    });
+  });
+
+  describe('a specific date', () => {
+    it('sends the whole day as a UTC startingFrom/startingBefore pair, and drops the timeframe', () => {
+      // Upcoming vs. Past is a coarse answer to the same question one exact day answers more
+      // precisely - keeping both would let somebody ask for a Tuesday next month while the
+      // timeframe still said Past, which the API can only ever answer empty.
+      load();
+
+      const params = paramsOf(applyFilters({ date: '2026-11-20' }));
+
+      expect(params.get('startingFrom')).toBe('2026-11-20T00:00:00.000Z');
+      expect(params.get('startingBefore')).toBe('2026-11-21T00:00:00.000Z');
+      expect(params.has('timeframe')).toBe(false);
+    });
+
+    it('clearing the date sends no startingFrom/startingBefore at all', () => {
+      load();
+      applyFilters({ date: '2026-11-20' });
+
+      const params = paramsOf(applyFilters({ date: '' }));
+
+      expect(params.has('startingFrom')).toBe(false);
+      expect(params.has('startingBefore')).toBe(false);
+    });
+
+    it('choosing a timeframe after a date drops the date', async () => {
+      load();
+      applyFilters({ date: '2026-11-20' });
+
+      const params = paramsOf(applyFilters({ timeframe: 'Past' }));
+      await fixture.whenStable();
+
+      expect(params.has('startingFrom')).toBe(false);
+      expect(params.has('startingBefore')).toBe(false);
+      expect(queryParams()['date']).toBeUndefined();
+    });
+
+    it('is in the address bar so a reload keeps it', async () => {
+      load();
+
+      applyFilters({ date: '2026-11-20' });
+      await fixture.whenStable();
+
+      expect(queryParams()['date']).toBe('2026-11-20');
+      expect(queryParams()['timeframe']).toBeUndefined();
     });
   });
 

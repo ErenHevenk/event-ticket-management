@@ -186,6 +186,15 @@ export class EventList {
       : ('Upcoming' as EventTimeframe),
   );
 
+  /**
+   * One exact day, `yyyy-MM-dd` straight from `<input type="date">` - a narrower ask than
+   * the timeframe block above, so the two are kept mutually exclusive rather than combined:
+   * "Past" plus a date next week can only ever answer empty, and that reads as a bug, not as
+   * the filter it actually is. Picking a date clears the timeframe and picking a timeframe
+   * clears the date, in {@link onDateChange} and {@link onTimeframeChange}.
+   */
+  protected readonly date = signal(this.initialParams.get('date') ?? '');
+
   protected readonly page = signal(1);
 
   protected readonly result = signal<PagedResult<EventListItem> | null>(null);
@@ -264,9 +273,18 @@ export class EventList {
     this.load();
   }
 
-  /** The timeframe block. */
+  /** The timeframe block. Mutually exclusive with a chosen date - see {@link date}. */
   protected onTimeframeChange(value: string): void {
     this.timeframe.set(readTimeframe(value));
+    this.date.set('');
+    this.page.set(1);
+    this.load();
+  }
+
+  /** One exact day. Mutually exclusive with the timeframe block - see {@link date}. */
+  protected onDateChange(value: string): void {
+    this.date.set(value);
+    this.timeframe.set(null);
     this.page.set(1);
     this.load();
   }
@@ -299,6 +317,8 @@ export class EventList {
     this.failed.set(false);
     this.syncUrl();
 
+    const day = dateRangeForDay(this.date());
+
     this.api
       .list({
         search: this.search.value.trim() || null,
@@ -307,6 +327,8 @@ export class EventList {
         minPrice,
         maxPrice,
         timeframe: this.timeframe(),
+        startingFrom: day?.startingFrom ?? null,
+        startingBefore: day?.startingBefore ?? null,
         page: this.page(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -347,6 +369,7 @@ export class EventList {
         minPrice: this.minPrice().trim() || null,
         maxPrice: this.maxPrice().trim() || null,
         timeframe: this.timeframe(),
+        date: this.date() || null,
       },
       replaceUrl: true,
     });
@@ -391,4 +414,28 @@ function describeRangeProblem(
 /** Anything that is not one of the two values is no filter at all, including from the URL. */
 function readTimeframe(value: string | null): EventTimeframe | null {
   return value === 'Upcoming' || value === 'Past' ? value : null;
+}
+
+/**
+ * The UTC midnight-to-midnight window for one calendar day, as the two bounds
+ * `GetPublicEventsQuery` already accepts (`startingFrom`/`startingBefore`) - `null` for an
+ * empty or unparseable box, since no date chosen is no filter at all rather than a broken one.
+ */
+function dateRangeForDay(value: string): { startingFrom: string; startingBefore: string } | null {
+  const trimmed = value.trim();
+
+  if (trimmed === '') {
+    return null;
+  }
+
+  const start = new Date(`${trimmed}T00:00:00.000Z`);
+
+  if (Number.isNaN(start.getTime())) {
+    return null;
+  }
+
+  const next = new Date(start);
+  next.setUTCDate(next.getUTCDate() + 1);
+
+  return { startingFrom: start.toISOString(), startingBefore: next.toISOString() };
 }

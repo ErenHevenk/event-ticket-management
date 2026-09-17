@@ -281,6 +281,13 @@ button.field-select__trigger.events__filter-control {
   appearance: textfield;
 }
 
+// A bare <input type="date"> sizes to its own content otherwise, which reads as narrower
+// than every other cell in the pill and the calendar glyph crowds the year.
+.events__filter-control--date {
+  width: 9.5rem;
+  cursor: pointer;
+}
+
 .events__filter-control::placeholder {
   color: var(--colour-text-muted);
 }

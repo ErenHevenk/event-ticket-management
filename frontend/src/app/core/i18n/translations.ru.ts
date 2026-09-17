@@ -385,6 +385,7 @@ const ru: Dictionary = {
     'eventList.anyTime': 'Любое время',
     'eventList.upcoming': 'Предстоящие',
     'eventList.past': 'Прошедшие',
+    'eventList.specificDate': 'Конкретная дата',
     'eventList.priceRangeInverted': 'Верхняя граница цены не может быть ниже нижней.',
     'eventList.priceNegative': 'Цена не может быть отрицательной.',
     'eventList.priceNotANumber': 'Фильтр цены должен быть числом.',
