@@ -11,13 +11,20 @@
   color: var(--colour-on-photo);
   text-shadow: var(--shadow-on-photo);
   background-color: var(--scrim-on-photo);
-  box-shadow: 0 0 0 3px var(--scrim-on-photo);
   border-radius: 3px;
-  width: fit-content;
+}
+
+// The link is inline: padding cancelled by a negative margin, not a box-shadow spread, which
+// leaves a hairline seam along the underline (event-detail.scss has the same).
+.form__back {
+  padding: 3px;
+  margin: -3px;
 }
 
 .form__title {
   margin: 0.5rem 0 1rem;
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  width: fit-content;
 }
 
 .form__row {

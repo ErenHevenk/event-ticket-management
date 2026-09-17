@@ -34,6 +34,16 @@
   gap: 1rem;
 }
 
+// The controls are opaque; their labels sit on the photograph like the heading above.
+.mine__filters .field__label {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 @media (max-width: 40rem) {
   .mine__filters {
     grid-template-columns: 1fr;

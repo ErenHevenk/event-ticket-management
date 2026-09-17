@@ -6,13 +6,16 @@
 
 // The only text this page ever puts directly on the photograph - .detail__card below is
 // already opaque, and .note (styles.scss) carries its own background.
+// An inline link, so the plate grows by padding cancelled with a negative margin rather than by a
+// box-shadow spread: at a fractional offset the spread and the background antialias into a hairline
+// seam, and the underline runs right along it.
 .detail__back {
   color: var(--colour-on-photo);
   text-shadow: var(--shadow-on-photo);
   background-color: var(--scrim-on-photo);
-  box-shadow: 0 0 0 3px var(--scrim-on-photo);
   border-radius: 3px;
-  width: fit-content;
+  padding: 3px;
+  margin: -3px;
   font-weight: 600;
 }
 
