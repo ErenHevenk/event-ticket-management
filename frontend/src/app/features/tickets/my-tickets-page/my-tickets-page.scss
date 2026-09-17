@@ -1,18 +1,30 @@
 .my-tickets {
   max-width: 44rem;
   margin: 0 auto;
-  // Opaque on purpose: once the site-wide background photograph lands (feat/i3-hero-background-
-  // images), body carries a page photograph everywhere. The title and the load/empty notes sit
-  // right on this element with no card of their own behind them, so it needs its own solid
-  // backing the same as every other page's root - the ticket cards below already carry
-  // --colour-surface regardless.
-  background: var(--colour-background);
+}
+
+// No card behind the title or these notes - body carries the page photograph directly, the
+// same on-photo treatment every other route's title uses (see .favourites__hero, event-list).
+// The ticket cards below already carry --colour-surface regardless.
+.my-tickets > h1 {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .my-tickets__note {
-  padding: 2rem 1rem;
-  color: var(--colour-text-muted);
+  padding: 0.6rem 1rem;
   text-align: center;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+  margin-inline: auto;
 }
 
 .my-tickets__list {
