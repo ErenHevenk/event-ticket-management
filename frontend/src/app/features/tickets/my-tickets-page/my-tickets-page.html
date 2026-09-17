@@ -58,6 +58,16 @@
                 </ul>
               }
             }
+
+            @if (canReview(group)) {
+              <!-- Sits outside the head above, which is itself an <a> or a <button> - a nested
+                   interactive element would be invalid there. The event page's own review link
+                   (event-feedback-section.ts) still re-checks the ticket and whether the caller
+                   has already reviewed; this is just the invitation. -->
+              <a class="ticket-card__review" [routerLink]="['/events', group.eventId, 'feedback']">
+                {{ i18n.t('feedback.section.leaveOne') }}
+              </a>
+            }
           </li>
         }
       </ul>

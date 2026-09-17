@@ -12,6 +12,7 @@ export interface EventTicketGroup {
   eventTitle: string;
   eventStartDate: string;
   eventCoverImageUrl: string;
+  eventStatus: TicketListItem['eventStatus'];
   tickets: TicketListItem[];
 }
 
@@ -36,6 +37,7 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
       eventTitle: ticket.eventTitle,
       eventStartDate: ticket.eventStartDate,
       eventCoverImageUrl: ticket.eventCoverImageUrl,
+      eventStatus: ticket.eventStatus,
       tickets: [ticket],
     });
   }
@@ -81,6 +83,16 @@ export class MyTicketsPage {
   protected onCoverError(group: EventTicketGroup): void {
     this.failedCoverUrls.update((failed) => new Set([...failed, group.eventCoverImageUrl]));
   }
+
+  /**
+   * Whether this card offers a "leave a review" link. The route this points to (already
+   * used from the event page - see event-feedback-section.ts) re-checks the ticket itself and
+   * whether the caller has already reviewed; this is just enough to decide whether the
+   * invitation belongs on the card at all - Completed is the only status
+   * FeedbackRules.IsEventReviewable ever allows. The page is Participant-only already, so
+   * there is no role to re-check here the way the event page's own version does.
+   */
+  protected readonly canReview = (group: EventTicketGroup) => group.eventStatus === 'Completed';
 
   constructor() {
     this.ticketApi.mine().subscribe({

@@ -19,6 +19,7 @@ const TICKET: TicketListItem = {
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
   eventCoverImageUrl: 'https://cdn.example.com/events/meetup-cover.jpg',
+  eventStatus: 'Published',
   ticketNumber: 'EVT-2026-482913',
   attendeeName: 'Pat Participant',
   status: 'Active',
@@ -31,6 +32,7 @@ const FRIEND_TICKET: TicketListItem = {
   eventTitle: 'Angular and .NET Meetup',
   eventStartDate: '2026-10-01T09:00:00+00:00',
   eventCoverImageUrl: 'https://cdn.example.com/events/meetup-cover.jpg',
+  eventStatus: 'Published',
   ticketNumber: 'EVT-2026-482914',
   attendeeName: 'Alex Friend',
   status: 'Active',
@@ -43,6 +45,7 @@ const OTHER_EVENT_TICKET: TicketListItem = {
   eventTitle: 'Rooftop Jazz Night',
   eventStartDate: '2026-09-20T19:00:00+00:00',
   eventCoverImageUrl: 'https://cdn.example.com/events/jazz-cover.jpg',
+  eventStatus: 'Completed',
   ticketNumber: 'EVT-2026-000001',
   attendeeName: 'Pat Participant',
   status: 'CheckedIn',
@@ -177,6 +180,28 @@ describe('MyTicketsPage', () => {
 
     expect(ticketRows()[0].getAttribute('href')).toBe(`/tickets/${TICKET.id}`);
     expect(ticketRows()[1].getAttribute('href')).toBe(`/tickets/${FRIEND_TICKET.id}`);
+  });
+
+  it('offers a review link on a card for a completed event', async () => {
+    create();
+
+    http.expectOne(MINE_URL).flush([OTHER_EVENT_TICKET]);
+    await fixture.whenStable();
+
+    const link = fixture.nativeElement.querySelector(
+      '.ticket-card__review',
+    ) as HTMLAnchorElement;
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('href')).toBe(`/events/${EVENT_B_ID}/feedback`);
+  });
+
+  it('offers no review link for an event that has not happened yet', async () => {
+    create();
+
+    http.expectOne(MINE_URL).flush([TICKET]);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.ticket-card__review')).toBeNull();
   });
 
   it('shows an empty-state note when the caller holds no tickets', async () => {

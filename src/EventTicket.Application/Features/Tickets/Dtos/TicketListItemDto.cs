@@ -16,6 +16,14 @@ public sealed record TicketListItemDto(
     /// from, so this costs no extra query.
     /// </summary>
     string EventCoverImageUrl,
+
+    /// <summary>
+    /// Whether this ticket's own "leave a review" invitation can show at all - Completed is
+    /// the only status FeedbackRules.IsEventReviewable ever allows. The submit itself still
+    /// goes through the real eligibility check (ticket status, one review per participant);
+    /// this is just enough for the list to decide whether the invitation belongs on this card.
+    /// </summary>
+    EventStatus EventStatus,
     string TicketNumber,
 
     /// <summary>Who this ticket is for - the account holder unless it was registered for a friend.</summary>

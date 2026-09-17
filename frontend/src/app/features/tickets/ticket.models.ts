@@ -1,3 +1,5 @@
+import { EventStatus } from '../events/events.models';
+
 /** Mirrors TicketStatus. */
 export type TicketStatus = 'Active' | 'Cancelled' | 'CheckedIn';
 
@@ -30,6 +32,8 @@ export interface TicketListItem {
   eventStartDate: string;
   /** The event's cover, not the poster - a wide card per event, same choice as the event grid. */
   eventCoverImageUrl: string;
+  /** Only ever used to decide whether this card offers a "leave a review" link - see the page. */
+  eventStatus: EventStatus;
   ticketNumber: string;
   attendeeName: string;
   status: TicketStatus;
