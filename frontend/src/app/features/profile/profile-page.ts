@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentUserProfile, Gender, Nationality } from '../../core/auth/auth.models';
+import { FieldSelect, FieldSelectOption } from '../../core/forms/field-select/field-select';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { LocalisedDatePipe } from '../../core/i18n/localised-date.pipe';
 
@@ -139,7 +140,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, LocalisedDatePipe],
+  imports: [FieldSelect, ReactiveFormsModule, LocalisedDatePipe],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
 })
@@ -161,6 +162,26 @@ export class ProfilePage implements OnInit {
 
   protected readonly genders = GENDERS;
   protected readonly nationalities = NATIONALITIES;
+
+  protected genderOptions(): readonly FieldSelectOption[] {
+    return [
+      { value: '', label: this.i18n.t('profile.choose') },
+      ...this.genders.map((option) => ({
+        value: option,
+        label: this.i18n.t('profile.gender.' + option),
+      })),
+    ];
+  }
+
+  protected nationalityOptions(): readonly FieldSelectOption[] {
+    return [
+      { value: '', label: this.i18n.t('profile.choose') },
+      ...this.nationalities.map((option) => ({
+        value: option,
+        label: this.i18n.t('profile.nationality.' + option),
+      })),
+    ];
+  }
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],

@@ -7,6 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { fieldSelectOptionLabels } from '../../../core/forms/field-select/field-select.spec-helper';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventListItem, EventStatus } from '../events.models';
 import { OrganizerEvents } from './organizer-events';
@@ -98,9 +99,9 @@ describe('OrganizerEvents', () => {
   it('offers Cancelled as a status filter', () => {
     load('Published');
 
-    const labels = Array.from(
-      fixture.nativeElement.querySelectorAll('#mine-status option') as NodeListOf<HTMLOptionElement>,
-    ).map((option) => option.textContent?.trim());
+    const labels = fieldSelectOptionLabels(fixture.nativeElement, '#mine-status', () =>
+      fixture.detectChanges(),
+    );
 
     expect(labels).toContain('Cancelled');
   });

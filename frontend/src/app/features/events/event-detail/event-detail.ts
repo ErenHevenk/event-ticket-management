@@ -113,6 +113,7 @@ export class EventDetail {
     toObservable(this.id)
       .pipe(
         tap(() => {
+          this.event.set(null);
           this.loading.set(true);
           this.notFound.set(false);
           this.failed.set(false);

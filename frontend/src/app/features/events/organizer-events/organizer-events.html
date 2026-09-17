@@ -19,17 +19,12 @@
 
     <div class="field">
       <label class="field__label" for="mine-status">{{ i18n.t('organizerEvents.status') }}</label>
-      <select
+      <app-field-select
         id="mine-status"
-        class="field__control"
-        (change)="onStatusChange($any($event.target).value)">
-        <option value="" [selected]="status() === ''">{{ i18n.t('organizerEvents.anyStatus') }}</option>
-        @for (option of statuses; track option) {
-          <option [value]="option" [selected]="option === status()">
-            {{ i18n.t('eventStatus.' + option) }}
-          </option>
-        }
-      </select>
+        [ngModel]="status()"
+        (ngModelChange)="onStatusChange($event)"
+        [options]="statusOptions()"
+        [ariaLabel]="i18n.t('organizerEvents.status')" />
     </div>
   </div>
 

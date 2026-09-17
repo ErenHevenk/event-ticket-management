@@ -81,12 +81,10 @@
 
             <label>
               {{ i18n.t('profile.gender') }}
-              <select formControlName="gender">
-                <option value="">{{ i18n.t('profile.choose') }}</option>
-                @for (option of genders; track option) {
-                  <option [value]="option">{{ i18n.t('profile.gender.' + option) }}</option>
-                }
-              </select>
+              <app-field-select
+                formControlName="gender"
+                [options]="genderOptions()"
+                [placeholder]="i18n.t('profile.choose')" />
               @if (serverFieldError('gender'); as fieldError) {
                 <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
               }
@@ -94,12 +92,10 @@
 
             <label>
               {{ i18n.t('profile.nationality') }}
-              <select formControlName="nationality">
-                <option value="">{{ i18n.t('profile.choose') }}</option>
-                @for (option of nationalities; track option) {
-                  <option [value]="option">{{ i18n.t('profile.nationality.' + option) }}</option>
-                }
-              </select>
+              <app-field-select
+                formControlName="nationality"
+                [options]="nationalityOptions()"
+                [placeholder]="i18n.t('profile.choose')" />
               @if (serverFieldError('nationality'); as fieldError) {
                 <span class="field-error">{{ i18n.t(fieldError.key, fieldError.params) }}</span>
               }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/i18n/translation.service';
@@ -42,7 +42,14 @@ const SHORTCUT_ROLES: ReadonlySet<UserRole> = new Set(['Staff', 'Organizer', 'Ad
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
+  private readonly showcase = viewChild(CoverShowcase);
   protected readonly i18n = inject(TranslationService);
+
+  /** Wait for the cover request so the grid does not paint first and read like `/events`. */
+  protected readonly catalogueReady = computed(() => {
+    const showcase = this.showcase();
+    return showcase !== undefined && !showcase.loading();
+  });
 
   /**
    * The same destinations `destinationsFor` already computes for the header nav - not a

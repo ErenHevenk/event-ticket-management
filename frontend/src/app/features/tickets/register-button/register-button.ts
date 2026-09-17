@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
+import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { ALWAYS_COLLECTED_ATTENDEE_FIELDS, AttendeeField } from '../../events/events.models';
 import { GENDER_VALUES, NATIONALITY_VALUES } from '../attendee-value-labels';
@@ -11,8 +12,6 @@ import { Gender, Nationality } from '../ticket.models';
 import { TicketApiService } from '../ticket-api.service';
 
 const MAX_ATTENDEES_PER_REQUEST = 10; // ADR-0306's cap - the server is the last word, this is only to stop an obviously doomed request.
-
-type SelectField = 'gender' | 'nationality';
 
 /**
  * Drop this into the event details page (Intern 2) wherever a participant should be able to
@@ -27,13 +26,9 @@ type SelectField = 'gender' | 'nationality';
 @Component({
   selector: 'app-register-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [FieldSelect, ReactiveFormsModule],
   templateUrl: './register-button.html',
   styleUrl: './register-button.scss',
-  host: {
-    '(document:click)': 'closeSelect()',
-    '(document:keydown.escape)': 'closeSelect()',
-  },
 })
 export class RegisterButton {
   readonly eventId = input.required<string>();
@@ -69,8 +64,19 @@ export class RegisterButton {
   protected readonly selfOfferReady = signal(true);
   protected readonly profileLoading = signal(false);
 
-  /** Which custom listbox is open, if any - native <select> menus cannot match the inputs. */
-  protected readonly openSelect = signal<{ index: number; field: SelectField } | null>(null);
+  protected genderOptions(): readonly FieldSelectOption[] {
+    return GENDER_VALUES.map((value) => ({
+      value,
+      label: this.i18n.t('profile.gender.' + value),
+    }));
+  }
+
+  protected nationalityOptions(): readonly FieldSelectOption[] {
+    return NATIONALITY_VALUES.map((value) => ({
+      value,
+      label: this.i18n.t('profile.nationality.' + value),
+    }));
+  }
 
   /**
    * The array here is a placeholder that fixes the form's *type* and is never shown.
@@ -112,7 +118,6 @@ export class RegisterButton {
     this.form.setControl('attendees', this.fb.array([this.newAttendeeGroup()]));
     this.myselfIndex.set(null);
     this.profileLoading.set(false);
-    this.closeSelect();
     this.rememberWhetherTheyAlreadyRegisteredThemselves();
     this.formOpen.set(true);
   }
@@ -124,7 +129,6 @@ export class RegisterButton {
     this.alreadyRegisteredMyself.set(false);
     this.selfOfferReady.set(true);
     this.profileLoading.set(false);
-    this.closeSelect();
     this.form.setControl('attendees', this.fb.array([this.newAttendeeGroup()]));
   }
 
@@ -133,12 +137,10 @@ export class RegisterButton {
       return;
     }
 
-    this.closeSelect();
     this.attendeesArray.push(this.newAttendeeGroup());
   }
 
   protected removeAttendee(index: number): void {
-    this.closeSelect();
     this.attendeesArray.removeAt(index);
     const mine = this.myselfIndex();
     if (mine === index) {
@@ -186,43 +188,6 @@ export class RegisterButton {
         this.errorMessage.set(this.i18n.t('registerButton.profileLoadFailed'));
       },
     });
-  }
-
-  protected isSelectOpen(index: number, field: SelectField): boolean {
-    const open = this.openSelect();
-    return open !== null && open.index === index && open.field === field;
-  }
-
-  protected toggleSelect(event: Event, index: number, field: SelectField): void {
-    event.stopPropagation();
-    this.openSelect.set(this.isSelectOpen(index, field) ? null : { index, field });
-  }
-
-  protected closeSelect(): void {
-    this.openSelect.set(null);
-  }
-
-  protected chooseSelect(index: number, field: SelectField, value: Gender | Nationality): void {
-    const group = this.attendeesArray.at(index);
-    if (field === 'gender') {
-      group.controls.gender.setValue(value as Gender);
-      group.controls.gender.markAsTouched();
-    } else {
-      group.controls.nationality.setValue(value as Nationality);
-      group.controls.nationality.markAsTouched();
-    }
-
-    this.closeSelect();
-  }
-
-  protected selectLabel(field: SelectField, value: string): string {
-    if (!value) {
-      return this.i18n.t('registerButton.selectPlaceholder');
-    }
-
-    return field === 'gender'
-      ? this.i18n.t('profile.gender.' + value)
-      : this.i18n.t('profile.nationality.' + value);
   }
 
   protected submit(): void {
@@ -277,7 +242,6 @@ export class RegisterButton {
         // place a plain "Register" click always showed its errors.
         this.formOpen.set(false);
         this.myselfIndex.set(null);
-        this.closeSelect();
       },
     });
   }

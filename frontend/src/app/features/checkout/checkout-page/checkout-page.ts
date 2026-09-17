@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription, filter, merge, take } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserProfile } from '../../../core/auth/auth.models';
+import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { formatTry } from '../../../core/i18n/format-try';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { eventCategoryLabel } from '../../categories/categories.models';
@@ -95,7 +96,7 @@ interface CheckoutFailure {
  */
 @Component({
   selector: 'app-checkout-page',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, PaymentCardForm],
+  imports: [DatePipe, FieldSelect, ReactiveFormsModule, RouterLink, PaymentCardForm],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
 })
@@ -108,6 +109,20 @@ export class CheckoutPage {
 
   protected readonly genderValues = GENDER_VALUES;
   protected readonly nationalityValues = NATIONALITY_VALUES;
+
+  protected genderOptions(): readonly FieldSelectOption[] {
+    return GENDER_VALUES.map((value) => ({
+      value,
+      label: this.i18n.t('profile.gender.' + value),
+    }));
+  }
+
+  protected nationalityOptions(): readonly FieldSelectOption[] {
+    return NATIONALITY_VALUES.map((value) => ({
+      value,
+      label: this.i18n.t('profile.nationality.' + value),
+    }));
+  }
   protected readonly maxQuantity = MAX_QUANTITY_PER_LINE;
 
   protected readonly cart = signal<Cart | null>(null);

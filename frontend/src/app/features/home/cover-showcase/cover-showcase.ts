@@ -3,12 +3,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injectable,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { map, Observable, shareReplay, tap } from 'rxjs';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../../events/events-api.service';
 import { EventListItem } from '../../events/events.models';
@@ -33,6 +35,44 @@ export function coverUrlFor(event: EventListItem): string | null {
 }
 
 /**
+ * Last covers shown on `/`. Home remounts the showcase on every visit; without this the
+ * list refetches from empty and the front door flashes the catalogue for a frame.
+ * `load()` is kicked from App so the list is often already here before the visitor
+ * taps the brand.
+ */
+@Injectable({ providedIn: 'root' })
+export class CoverShowcaseCache {
+  private readonly api = inject(EventsApiService);
+  readonly slides = signal<EventListItem[] | null>(null);
+  private request$: Observable<EventListItem[]> | null = null;
+
+  load(): Observable<EventListItem[]> {
+    this.request$ ??= this.createRequest();
+    return this.request$;
+  }
+
+  /** Drops the replay so a test does not inherit the previous fixture's covers. */
+  clear(): void {
+    this.slides.set(null);
+    this.request$ = null;
+  }
+
+  private createRequest() {
+    return this.api
+      .list({
+        timeframe: 'Upcoming',
+        status: 'Published',
+        pageSize: SHOWCASE_CAP,
+      })
+      .pipe(
+        map((page) => page.items.filter((item) => coverUrlFor(item) !== null)),
+        tap((slides) => this.slides.set(slides)),
+        shareReplay(1),
+      );
+  }
+}
+
+/**
  * The rotating cover at the top of `/` (#197). Emir's front-door page (#196) drops this in;
  * the selector and the fact that it loads its own list are the contract, so neither of us
  * waits on the other's markup.
@@ -49,12 +89,13 @@ export function coverUrlFor(event: EventListItem): string | null {
   styleUrl: './cover-showcase.scss',
 })
 export class CoverShowcase {
-  private readonly api = inject(EventsApiService);
+  private readonly cache = inject(CoverShowcaseCache);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(TranslationService);
 
   protected readonly slides = signal<EventListItem[]>([]);
+  readonly loading = signal(true);
   protected readonly index = signal(0);
   protected readonly paused = signal(false);
   protected readonly reducedMotion = signal(false);
@@ -79,21 +120,28 @@ export class CoverShowcase {
     this.reducedMotion.set(this.readReducedMotion());
     this.watchReducedMotion();
 
-    this.api
-      .list({
-        timeframe: 'Upcoming',
-        status: 'Published',
-        pageSize: SHOWCASE_CAP,
-      })
+    const cached = this.cache.slides();
+    if (cached !== null) {
+      this.loading.set(false);
+      this.slides.set(cached);
+      this.syncTimer();
+    }
+
+    this.cache
+      .load()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => {
-          this.slides.set(page.items.filter((item) => coverUrlFor(item) !== null));
+        next: (slides) => {
+          this.loading.set(false);
+          this.slides.set(slides);
           this.index.set(0);
           this.syncTimer();
         },
         error: () => {
-          this.slides.set([]);
+          if (this.cache.slides() === null) {
+            this.loading.set(false);
+            this.slides.set([]);
+          }
           this.stopTimer();
         },
       });
