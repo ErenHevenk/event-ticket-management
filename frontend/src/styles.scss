@@ -12,6 +12,10 @@
   --colour-text-muted: #5d6675;
   --colour-border: #e2e5ea;
   --colour-border-strong: #b7c0cc;
+  // The edge of a form control. A field's fill is the card's own fill, so its border is the only thing
+  // that shows where it is, and that needs 3:1 against both (WCAG 1.4.11). --colour-border stays faint
+  // for the rows and cards it separates, where nothing has to be found.
+  --colour-border-control: #858d9a;
   --colour-surface: #fffdfa;
   --colour-background: #faf6ef;
   --colour-primary: #5b4fcf;
@@ -52,6 +56,7 @@
   --colour-text-muted: #9aa3b2;
   --colour-border: #33373f;
   --colour-border-strong: #6b7280;
+  --colour-border-control: #6b7280;
   --colour-surface: #1e1a26;
   --colour-background: #14111c;
   --colour-primary: #7b70e0;
@@ -135,7 +140,7 @@ h3 {
 .field__control {
   width: 100%;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--colour-border);
+  border: 1px solid var(--colour-border-control);
   border-radius: var(--radius);
   font: inherit;
   color: inherit;
