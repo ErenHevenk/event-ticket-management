@@ -347,12 +347,35 @@ header.app-header.app-header {
   position: relative;
 }
 
+// #255: the wash above is tuned for a known, solid ground - every screen but this one. Over
+// the showcase photo, its 120deg diagonal is exactly as bright as whatever the current cover
+// happens to be at each x-position, so two items a few rem apart can measure a full point of
+// contrast apart from each other, and the whole header moves every time the first event's
+// cover photo changes. A flat, photo-independent scrim underneath (behind the brand wash in
+// the layer order, so its colour still shows through) puts a floor under the darkest that
+// ground can ever be, the same guarantee a solid surface gives every other screen's header.
 header.app-header.app-header--over-hero {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 10;
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+      color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+      color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+    ),
+    rgb(0 0 0 / 78%);
+  // app.scss's --hdr-control-bg/-hover are a *white* tint (a highlight pill against the
+  // solid, already-dark gradient every other header wears). Over the photo that tint
+  // fights the scrim above instead of working with it - the language toggle's own pill
+  // measured the worst of the five items in #255 precisely because it re-lightens the one
+  // patch the rest of this rule just darkened. A dark tint here reads the same "pill" shape
+  // without giving back what the scrim bought.
+  --hdr-control-bg: rgb(0 0 0 / 32%);
+  --hdr-control-bg-hover: rgb(0 0 0 / 46%);
 }
 
 // #250: the wash above sits on light theme's own cream ground for every screen but the
