@@ -200,6 +200,7 @@ const ru: Dictionary = {
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
     'cart.signInToBuy': 'Войдите, чтобы купить',
+    'cart.mostLiked': 'Самые популярные мероприятия',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',
@@ -570,6 +571,12 @@ const ru: Dictionary = {
     'favourites.loading': 'Загрузка…',
     'favourites.add': 'Добавить в избранное',
     'favourites.remove': 'Удалить из избранного',
+    'favourites.othersFavourites': 'Избранное других людей',
+
+    'trendingCarousel.favouritedByOne': '1 человек добавил это в избранное',
+    'trendingCarousel.favouritedBy': '{count} человек добавили это в избранное',
+    'trendingCarousel.previous': 'Назад',
+    'trendingCarousel.next': 'Вперёд',
 
     'myTickets.title': 'Мои билеты',
     'myTickets.loadFailed': 'Не удалось загрузить ваши билеты. Попробуйте перезагрузить страницу.',

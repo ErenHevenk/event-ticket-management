@@ -200,6 +200,7 @@ const tr: Dictionary = {
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',
     'cart.signInToBuy': 'Satın almak için giriş yapın',
+    'cart.mostLiked': 'En çok beğenilen etkinlikler',
     'nav.myEvents.label': 'Etkinliklerim',
     'nav.myEvents.description':
       'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
@@ -561,6 +562,12 @@ const tr: Dictionary = {
     'favourites.loading': 'Yükleniyor…',
     'favourites.add': 'Favorilere ekle',
     'favourites.remove': 'Favorilerden çıkar',
+    'favourites.othersFavourites': 'Diğer insanların favorileri',
+
+    'trendingCarousel.favouritedByOne': '1 kişi favoriledi',
+    'trendingCarousel.favouritedBy': '{count} kişi favoriledi',
+    'trendingCarousel.previous': 'Önceki',
+    'trendingCarousel.next': 'Sonraki',
 
     'myTickets.title': 'Biletlerim',
     'myTickets.loadFailed': 'Biletlerin yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',

@@ -207,6 +207,7 @@ const de: Dictionary = {
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',
     'cart.signInToBuy': 'Zum Kaufen anmelden',
+    'cart.mostLiked': 'Beliebteste Veranstaltungen',
     'nav.myEvents.label': 'Meine Veranstaltungen',
     'nav.myEvents.description':
       'Die Veranstaltungen, die Sie leiten: Entwürfe, veröffentlichte und alles dazwischen.',
@@ -590,6 +591,12 @@ const de: Dictionary = {
     'favourites.loading': 'Wird geladen…',
     'favourites.add': 'Zu Favoriten hinzufügen',
     'favourites.remove': 'Aus Favoriten entfernen',
+    'favourites.othersFavourites': 'Favoriten anderer Nutzer',
+
+    'trendingCarousel.favouritedByOne': '1 Person hat dies favorisiert',
+    'trendingCarousel.favouritedBy': '{count} Personen haben dies favorisiert',
+    'trendingCarousel.previous': 'Zurück',
+    'trendingCarousel.next': 'Weiter',
 
     'myTickets.title': 'Meine Tickets',
     'myTickets.loadFailed':

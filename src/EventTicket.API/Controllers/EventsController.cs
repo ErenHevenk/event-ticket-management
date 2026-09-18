@@ -13,6 +13,7 @@ using EventTicket.Application.Features.Events.Queries.GetEventCities;
 using EventTicket.Application.Features.Events.Queries.GetOrganizerEvents;
 using EventTicket.Application.Features.Events.Queries.GetPendingApprovalEvents;
 using EventTicket.Application.Features.Events.Queries.GetPublicEvents;
+using EventTicket.Application.Features.Events.Queries.GetTrendingEvents;
 using EventTicket.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -83,6 +84,25 @@ public sealed class EventsController : ApiControllerBase
         var cities = await Sender.Send(new GetEventCitiesQuery(), cancellationToken);
 
         return Ok(cities);
+    }
+
+    /// <summary>
+    /// The most-favourited published events, most first. Open to anonymous callers, the same
+    /// public-catalogue reasoning as <see cref="GetAll"/>.
+    ///
+    /// A signed-in caller's own favourites are excluded - the point of this list is what OTHER
+    /// participants like, not a second copy of the caller's own favourites screen.
+    /// </summary>
+    [HttpGet("trending")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<TrendingEventDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TrendingEventDto>>> GetTrending(
+        [FromQuery] int take = 12,
+        CancellationToken cancellationToken = default)
+    {
+        var trending = await Sender.Send(new GetTrendingEventsQuery(take), cancellationToken);
+
+        return Ok(trending);
     }
 
     /// <summary>

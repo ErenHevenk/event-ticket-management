@@ -201,6 +201,7 @@ const en: Dictionary = {
     'cart.increaseToAdd': 'One more ticket to add',
     'cart.quantityToAdd': 'Tickets to add',
     'cart.signInToBuy': 'Sign in to buy',
+    'cart.mostLiked': 'Most liked events',
     'nav.myEvents.label': 'My events',
     'nav.myEvents.description': 'The events you run: drafts, published, and everything in between.',
     'nav.newEvent.label': 'New event',
@@ -560,6 +561,12 @@ const en: Dictionary = {
     'favourites.loading': 'Loading…',
     'favourites.add': 'Add to favourites',
     'favourites.remove': 'Remove from favourites',
+    'favourites.othersFavourites': "Other people's favourites",
+
+    'trendingCarousel.favouritedByOne': '1 person favourited this',
+    'trendingCarousel.favouritedBy': '{count} people favourited this',
+    'trendingCarousel.previous': 'Previous',
+    'trendingCarousel.next': 'Next',
 
     'myTickets.title': 'My tickets',
     'myTickets.loadFailed': 'Your tickets could not be loaded. Try reloading the page.',

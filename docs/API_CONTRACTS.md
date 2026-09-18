@@ -353,6 +353,45 @@ expects back. An empty array is a normal answer: nothing is published yet.
 Display order belongs to the caller. The events list sorts these with Turkish collation, which
 is where the language is known - a bare sort puts Çanakkale and İstanbul after Zonguldak.
 
+### `GET /api/events/trending`
+
+The most-favourited **published** events, most first - the "other people's favourites" row on
+My favourites and the "most liked events" row on the cart. **Anonymous.**
+
+A signed-in caller's own favourites are excluded: the point of this list is what OTHER
+participants like, not a mirror of the caller's own favourites screen. Nothing is excluded for
+an anonymous caller - there is no caller to exclude for.
+
+Only `Published` events can appear, however many people favourited them before or after -
+nothing here can be bought, so nothing unpublished belongs in a list built to sell tickets.
+
+Query: `take` (default 12, clamped to 1-50 rather than refused - a caller asking for an
+unreasonable number gets a reasonable one back).
+
+`200 OK`:
+
+```json
+[
+  {
+    "id": "01a05bd7-0000-7000-8000-000000000030",
+    "title": "Angular and .NET Meetup",
+    "categoryName": "Software",
+    "categorySlug": "software",
+    "venueName": "Main Auditorium",
+    "venueCity": "İstanbul",
+    "startDate": "2026-10-15T09:00:00+00:00",
+    "price": 25,
+    "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+    "favouriteCount": 4
+  }
+]
+```
+
+`favouriteCount` is what the list is sorted by, and the figure the carousel shows as social
+proof ("4 people favourited this"). An empty array is a normal answer: nobody has favourited
+anything published yet, or the caller has already favourited everything anyone else has -
+either way the carousel that calls this hides itself rather than showing an empty row.
+
 ### `GET /api/events/mine`
 
 The events the caller runs, **drafts and cancelled events included**, newest first - the

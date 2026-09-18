@@ -4355,6 +4355,61 @@ message is the whole answer.
   and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
   branch is gone, because the type it matched no longer exists.
 
+## ADR-0315 - A "most favourited" row, built from counts alone, with the caller's own favourites excluded
+
+**Status:** accepted
+
+Taken at the project lead's request: a social-proof row - "other people's favourites" on My
+favourites, "most liked events" on the cart - as a cross-sell nudge, the same shape a shopping
+site's "customers also liked" or "trending now" row is. `GET /api/events/trending` answers it,
+`GetTrendingEventsQueryHandler` groups `favourites` by `EventId` and counts.
+
+### 1. No denormalized counter - the count is computed on read, from `favourites` alone
+
+`Favourite` carries no count anywhere, and none was added. A `GROUP BY EventId` over the table
+is cheap at this scale (the same reasoning `GetEventCitiesQueryHandler` already applies to
+computing its own list live rather than caching it), and a stored counter is a second number
+that can drift from the rows behind it - a classic source of "the count says 4 but only 3 rows
+exist" bugs that this table has no mechanism to catch if the counter and the rows ever disagree.
+Revisit only if this query is ever measured as slow, not before.
+
+### 2. `AllowAnonymous`, the same reasoning as the rest of the public catalogue
+
+`GET /api/events` and `GET /api/events/cities` are both open to a signed-out visitor, on the
+grounds that a catalogue nobody can read until they have an account is a shop with the shutters
+down (`EventsController`'s own doc comment). This row sits next to both of them for the same
+reason - a visitor deciding whether to make an account is exactly who social proof is for.
+
+### 3. The caller's own favourites are excluded, not just deduplicated against them client-side
+
+The row is titled "what OTHER people like" on both screens it appears on. Left in, an event the
+caller already favourited would earn its own recommendation back to them - technically correct
+and instantly recognisable as pointless, the way a shop that suggests you buy the thing already
+in your basket reads as not paying attention. Excluded server-side rather than filtered out of
+a fixed-size list by the frontend afterwards, which could hand back fewer than `take` cards even
+when enough qualify once the caller's own favourites are set aside.
+
+### 4. Only `Published` events, regardless of how many people favourited them before or since
+
+A favourite outlives the event's own status (`Favourite`'s own doc comment: cancelled, sold out,
+still favourited). This row exists to sell tickets, not to record history - nothing that cannot
+be bought belongs in a cross-sell row, however many people liked it while it still could be.
+
+### 5. Ties break on event id, not on whatever order the query plan happens to produce
+
+`OrderByDescending(Count)` alone leaves equally-favourited events - the common case early on,
+before any one event has pulled ahead - in an order nothing pins, including at the `take`
+cut-off, where it decides which tied event is shown at all rather than merely what order it
+shows in. `ThenBy(EventId)` makes a re-run repeat the same row, not a different one.
+
+### What this does not decide
+
+- **Any change to `Favourite` itself, or to the existing `GET /api/favourites/mine` endpoints.**
+  This is a new read over the same table, not a change to what favouriting means or does.
+- **A recommendation engine.** This is a single global ranking (most-favourited, published,
+  not already the caller's own) - nothing here is personalised beyond that one exclusion, and
+  nothing here decides whether it ever should be.
+
 ## ADR-0510 - The page photograph is site-wide, on `body`, with its own pair of on-photo tokens
 
 **Status:** accepted

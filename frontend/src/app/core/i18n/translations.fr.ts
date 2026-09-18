@@ -202,6 +202,7 @@ const fr: Dictionary = {
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',
     'cart.signInToBuy': 'Connectez-vous pour acheter',
+    'cart.mostLiked': 'Événements les plus aimés',
     'nav.myEvents.label': 'Mes événements',
     'nav.myEvents.description':
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',
@@ -582,6 +583,12 @@ const fr: Dictionary = {
     'favourites.loading': 'Chargement…',
     'favourites.add': 'Ajouter aux favoris',
     'favourites.remove': 'Retirer des favoris',
+    'favourites.othersFavourites': "Les favoris d'autres personnes",
+
+    'trendingCarousel.favouritedByOne': '1 personne a ajouté ceci en favori',
+    'trendingCarousel.favouritedBy': '{count} personnes ont ajouté ceci en favori',
+    'trendingCarousel.previous': 'Précédent',
+    'trendingCarousel.next': 'Suivant',
 
     'myTickets.title': 'Mes billets',
     'myTickets.loadFailed': "Vos billets n'ont pas pu être chargés. Essayez de recharger la page.",

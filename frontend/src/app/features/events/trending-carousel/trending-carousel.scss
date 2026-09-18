@@ -1,0 +1,143 @@
+.trending-carousel {
+  margin-top: 2.5rem;
+}
+
+.trending-carousel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.trending-carousel__heading {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.trending-carousel__nav {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.trending-carousel__arrow {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid var(--colour-border);
+  border-radius: 50%;
+  background: var(--colour-surface);
+  color: var(--colour-text);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.trending-carousel__arrow:hover {
+  border-color: var(--colour-border-strong);
+}
+
+.trending-carousel__arrow:focus-visible {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 2px;
+}
+
+.trending-carousel__arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+// Native scroll rather than a windowed array (see the component's own doc comment): this is
+// what gives touch swipe and trackpad scrolling for free, and lets each breakpoint below
+// decide "how many fit" purely by how wide a card is, with no JS paging math to keep in sync.
+.trending-carousel__track {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.trending-carousel__card {
+  flex: 0 0 calc((100% - 2rem) / 3);
+  min-width: 0;
+  scroll-snap-align: start;
+  overflow: hidden;
+  padding: 0;
+}
+
+@media (max-width: 52rem) {
+  .trending-carousel__card {
+    flex-basis: calc((100% - 1rem) / 2);
+  }
+}
+
+@media (max-width: 34rem) {
+  .trending-carousel__card {
+    flex-basis: 82%;
+  }
+}
+
+.trending-carousel__media {
+  position: relative;
+}
+
+.trending-carousel__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--colour-background);
+}
+
+.trending-carousel__price-badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.trending-carousel__favourite {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.trending-carousel__body {
+  padding: 0.65rem 0.8rem 0.85rem;
+}
+
+.trending-carousel__title {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.trending-carousel__title:hover,
+.trending-carousel__title:focus-visible {
+  text-decoration: underline;
+}
+
+.trending-carousel__meta {
+  margin: 0 0 0.35rem;
+  color: var(--colour-text-muted);
+  font-size: 0.82rem;
+}
+
+// The social-proof line the whole row exists to show - --colour-primary rather than muted
+// text, so "N people favourited this" reads as the point of the card, not a footnote under it.
+.trending-carousel__social {
+  margin: 0 0 0.35rem;
+  color: var(--colour-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.trending-carousel__price {
+  margin: 0;
+  font-weight: 600;
+}

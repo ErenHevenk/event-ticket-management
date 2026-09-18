@@ -1,0 +1,72 @@
+@if (visible()) {
+  <section class="trending-carousel">
+    <div class="trending-carousel__head">
+      <h2 class="trending-carousel__heading">{{ heading() }}</h2>
+
+      <div class="trending-carousel__nav">
+        <button
+          type="button"
+          class="trending-carousel__arrow"
+          [attr.aria-label]="i18n.t('trendingCarousel.previous')"
+          [disabled]="!canScroll()"
+          (click)="scrollBy(-1)"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          class="trending-carousel__arrow"
+          [attr.aria-label]="i18n.t('trendingCarousel.next')"
+          [disabled]="!canScroll()"
+          (click)="scrollBy(1)"
+        >
+          ›
+        </button>
+      </div>
+    </div>
+
+    <ul class="trending-carousel__track" #track>
+      @for (item of items(); track item.id) {
+        <li class="card trending-carousel__card">
+          <div class="trending-carousel__media">
+            @if (!coverFailed(item)) {
+              <img
+                class="trending-carousel__cover"
+                [src]="item.coverImageUrl"
+                alt=""
+                (error)="onCoverError(item)" />
+            } @else {
+              <div class="trending-carousel__cover"></div>
+            }
+
+            @if (isFree(item)) {
+              <span class="badge badge--published trending-carousel__price-badge">
+                {{ i18n.t('event.free') }}
+              </span>
+            }
+
+            @if (canFavourite()) {
+              <div class="trending-carousel__favourite">
+                <app-favourite-button [eventId]="item.id" />
+              </div>
+            }
+          </div>
+
+          <div class="trending-carousel__body">
+            <a class="card__title trending-carousel__title" [routerLink]="['/events', item.id]">
+              {{ item.title }}
+            </a>
+
+            <p class="trending-carousel__meta">{{ item.venueName }}, {{ item.venueCity }}</p>
+
+            <p class="trending-carousel__social">{{ favouritedByLabel(item) }}</p>
+
+            @if (!isFree(item)) {
+              <p class="trending-carousel__price">{{ priceLabel(item) }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}

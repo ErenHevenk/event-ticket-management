@@ -101,6 +101,29 @@ describe('CartPage', () => {
     expect(text()).toContain('There is nothing in your cart yet.');
   });
 
+  it('offers the most-liked-events carousel once it has something to show', async () => {
+    await load(cart([]));
+
+    http.expectOne((r) => r.url === `${environment.apiBaseUrl}/api/events/trending`).flush([
+      {
+        id: FIRST_EVENT,
+        title: 'Autumn Live Session',
+        categoryName: 'Concert',
+        categorySlug: 'concert',
+        venueName: 'Main Auditorium',
+        venueCity: 'Istanbul',
+        startDate: '2026-11-10T10:00:00+00:00',
+        price: 150,
+        coverImageUrl: 'https://cdn.example.com/events/cover.jpg',
+        favouriteCount: 3,
+      },
+    ]);
+    await fixture.whenStable();
+
+    expect(text()).toContain('Most liked events');
+    expect(text()).toContain('Autumn Live Session');
+  });
+
   it('shows the server total rather than one it added up itself', async () => {
     // The lines deliberately do not add up to the total the server sent. The screen must
     // print what it was given: if it ever starts summing the lines locally, it will disagree

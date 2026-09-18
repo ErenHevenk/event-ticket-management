@@ -201,6 +201,7 @@ const it: Dictionary = {
     'cart.increaseToAdd': 'Un biglietto in più da aggiungere',
     'cart.quantityToAdd': 'Biglietti da aggiungere',
     'cart.signInToBuy': 'Accedi per acquistare',
+    'cart.mostLiked': 'Eventi più apprezzati',
     'nav.myEvents.label': 'I miei eventi',
     'nav.myEvents.description': 'Gli eventi che gestisci: bozze, pubblicati e tutto il resto.',
     'nav.newEvent.label': 'Nuovo evento',
@@ -572,6 +573,12 @@ const it: Dictionary = {
     'favourites.loading': 'Caricamento…',
     'favourites.add': 'Aggiungi ai preferiti',
     'favourites.remove': 'Rimuovi dai preferiti',
+    'favourites.othersFavourites': 'I preferiti di altre persone',
+
+    'trendingCarousel.favouritedByOne': '1 persona lo ha aggiunto ai preferiti',
+    'trendingCarousel.favouritedBy': '{count} persone lo hanno aggiunto ai preferiti',
+    'trendingCarousel.previous': 'Precedente',
+    'trendingCarousel.next': 'Successivo',
 
     'myTickets.title': 'I miei biglietti',
     'myTickets.loadFailed': 'Impossibile caricare i tuoi biglietti. Prova a ricaricare la pagina.',

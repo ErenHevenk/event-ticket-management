@@ -69,6 +69,22 @@ export interface EventListItem {
   posterImageUrl: string;
 }
 
+/** Mirrors TrendingEventDto: one row of the "most favourited" carousel. */
+export interface TrendingEvent {
+  id: string;
+  title: string;
+  categoryName: string;
+  categorySlug: string | null;
+  venueName: string;
+  venueCity: string;
+  startDate: string;
+  price: number;
+  coverImageUrl: string;
+
+  /** How many participants have this event favourited - the figure the carousel is sorted by. */
+  favouriteCount: number;
+}
+
 /** Mirrors EventDetailDto. */
 export interface EventDetail extends EventListItem {
   description: string | null;
