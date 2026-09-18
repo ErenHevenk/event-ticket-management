@@ -381,6 +381,7 @@ const it: Dictionary = {
     'eventList.loadFailed': "Impossibile caricare l'elenco eventi. Riprova tra poco.",
     'eventList.loading': 'Caricamento eventi…',
     'eventList.empty': 'Nessun evento corrisponde alla tua ricerca.',
+    'eventList.emptyInCity': 'Nessun evento a {city} al momento.',
 
     'eventDetail.backToEvents': '← Tutti gli eventi',
     'eventDetail.loading': 'Caricamento…',

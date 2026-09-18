@@ -18,6 +18,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
 import { Category, categoryLabel } from '../../categories/categories.models';
+import { CitiesApiService } from '../../cities/cities-api.service';
 import { City } from '../../cities/cities.models';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { EventsApiService } from '../events-api.service';
@@ -42,6 +43,7 @@ import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select
 export class EventList {
   private readonly api = inject(EventsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
+  private readonly citiesApi = inject(CitiesApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -129,24 +131,22 @@ export class EventList {
     this.failedCoverUrls.update((failed) => new Set([...failed, url]));
   }
 
-  /** The provinces something is on in, from the API (#177). */
+  /** All 81 provinces (ADR-0210), not only the ones with something scheduled - see {@link cities}. */
   private readonly citiesOnOffer = signal<City[]>([]);
 
   /**
-   * What the filter offers: the provinces something is actually scheduled in.
+   * What the filter offers: every province, not only the ones something is currently
+   * scheduled in.
    *
-   * Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse filter
-   * than one with three, and the API would answer every one of them with an empty page.
+   * This used to be scoped to provinces with a published event (#177), specifically to avoid
+   * seventy-eight empty entries each answering an empty page. Reversed on request: picking an
+   * empty province now says so directly (see {@link emptyMessage}) rather than hiding the
+   * province from the list, so the dropdown reads as a real map of the country instead of a
+   * moving target that gains and loses entries as events are published and finish.
    *
-   * The server decides which those are, from published events rather than from the venue
-   * catalogue. It used to be the intersection of GET /api/cities with the cities of every
-   * venue - which needed an account to read, so a signed-out visitor was offered nothing at
-   * all and the screen looked like a filter that did not filter (#177).
-   *
-   * The ordering is the part that was wrong before. The list was sorted with a bare .sort(),
-   * which is code-point order: Çanakkale and İstanbul came out **after** Zonguldak, at the
-   * bottom of the list, because Ç and İ sit past Z in Unicode. Turkish collation puts them
-   * where somebody scanning the list would look.
+   * The ordering is still worth keeping explicit: a bare `.sort()` is code-point order, and
+   * Çanakkale/İstanbul come out **after** Zonguldak in that ordering, because Ç and İ sit past
+   * Z in Unicode. Turkish collation puts them where somebody scanning the list would look.
    */
   protected readonly cities = computed(() =>
     this.citiesOnOffer()
@@ -225,6 +225,19 @@ export class EventList {
     () => !this.loading() && !this.failed() && this.items().length === 0,
   );
 
+  /**
+   * What the empty note says. Naming the province directly - "No events in Van yet." - reads as
+   * an actual answer to a question somebody asked on purpose; the generic note underneath was
+   * written for a search or a price range coming up empty, which is a different kind of blank.
+   * Only the city is singled out here: it is the one filter that names a place from a fixed,
+   * complete list rather than open text or a range, so "empty" and "not on offer here" are the
+   * same fact for it in a way they are not for the others.
+   */
+  protected readonly emptyMessage = computed(() => {
+    const city = this.city();
+    return city ? this.i18n.t('eventList.emptyInCity', { city }) : this.i18n.t('eventList.empty');
+  });
+
   constructor() {
     this.categoriesApi
       .list()
@@ -235,8 +248,8 @@ export class EventList {
         error: () => this.categories.set([]),
       });
 
-    this.api
-      .cities()
+    this.citiesApi
+      .list()
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (cities) => this.citiesOnOffer.set(cities),

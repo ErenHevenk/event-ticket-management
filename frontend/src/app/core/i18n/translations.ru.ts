@@ -382,6 +382,7 @@ const ru: Dictionary = {
       'Не удалось загрузить список мероприятий. Повторите попытку через некоторое время.',
     'eventList.loading': 'Загрузка мероприятий…',
     'eventList.empty': 'Нет мероприятий, соответствующих вашему запросу.',
+    'eventList.emptyInCity': 'Сейчас в городе {city} нет мероприятий.',
 
     'eventDetail.backToEvents': '← Все мероприятия',
     'eventDetail.loading': 'Загрузка…',

@@ -392,6 +392,7 @@ const de: Dictionary = {
       'Die Veranstaltungsliste konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.',
     'eventList.loading': 'Veranstaltungen werden geladen…',
     'eventList.empty': 'Keine Veranstaltungen entsprechen Ihrer Suche.',
+    'eventList.emptyInCity': 'Derzeit keine Veranstaltungen in {city}.',
 
     'eventDetail.backToEvents': '← Alle Veranstaltungen',
     'eventDetail.loading': 'Wird geladen…',

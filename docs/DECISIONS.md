@@ -4313,3 +4313,36 @@ message is the whole answer.
 - **`PurchaseAttemptLoggingBehavior`'s coverage of `AddToCartCommand`, `RegisterForEventCommand`
   and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
   branch is gone, because the type it matched no longer exists.
+
+## ADR-0510 - The event list's city filter offers every province, and says so when one is empty
+
+**Status:** accepted
+
+Reverses the #177 narrowing: the filter used to offer only provinces with a published event
+(`GET /api/events/cities`), specifically to avoid a dropdown of empty entries each answering an
+empty page. Taken on request, paired with the second half below that was the actual objection
+to the wider list.
+
+### 1. The filter now reads `GET /api/cities` - the same 81-province catalogue everywhere else
+
+Not a new endpoint: `GET /api/cities` (ADR-0210) already existed and already served the venue
+form. `CitiesApiService` was already written to be shared between "the venue form and the event
+list's filter" (its own doc comment said so before this landed) - the event list was simply the
+one caller still on the older, narrower endpoint. `GetEventCitiesQuery`/`GetEventCitiesQueryHandler`
+and `EventsApiService.cities()` are left in place rather than deleted: nothing else calls them
+today, but removing a working, tested endpoint is a separate decision from switching one
+caller's data source, and this one does not need it.
+
+### 2. An empty province says so by name, not with the generic "nothing matches"
+
+`eventList.empty` ("No events match what you are looking for.") was written for a search or a
+price range coming up empty - both open-ended, both plausibly a typo. A picked city is neither:
+it comes from the same fixed, complete list the dropdown offers, so "empty" and "not on offer
+here" are the same fact for it in a way they are not for the others. `eventList.emptyInCity`
+names the city directly ("No events in {city} right now.") whenever one is selected, regardless
+of what else is empty about the result - the generic note is unreachable while a city is chosen.
+
+This is what makes reversing #177 sound rather than just wider: the 77-or-so provinces with
+nothing scheduled now say exactly that, instead of either disappearing from the list (the old
+behaviour) or answering a page that reads like a broken search (what dropping the narrowing
+alone would have produced).

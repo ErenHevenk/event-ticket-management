@@ -104,7 +104,7 @@
   }
 
   @if (isEmpty()) {
-    <p class="note">{{ i18n.t('eventList.empty') }}</p>
+    <p class="note">{{ emptyMessage() }}</p>
   }
 
   <ul class="events__grid">
