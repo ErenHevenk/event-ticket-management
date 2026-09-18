@@ -22,7 +22,7 @@ import { CitiesApiService } from '../../cities/cities-api.service';
 import { City } from '../../cities/cities.models';
 import { FavouriteButton } from '../../favourites/favourite-button/favourite-button';
 import { EventsApiService } from '../events-api.service';
-import { EventListItem, EventTimeframe, eventPriceLabel } from '../events.models';
+import { EventListItem, EventTimeframe, eventPriceLabel, isInPublicCatalogue } from '../events.models';
 import { coverUrlFor } from '../../home/cover-showcase/cover-showcase';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
@@ -379,7 +379,8 @@ export class EventList {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.result.set(result);
+          const items = result.items.filter((event) => isInPublicCatalogue(event.status));
+          this.result.set(items.length === result.items.length ? result : { ...result, items });
           this.loading.set(false);
         },
         error: (error: unknown) => {

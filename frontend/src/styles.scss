@@ -351,12 +351,17 @@ button.field-select__trigger.events__filter-control {
 app-root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
+
+  // Approximate in-flow header block (padding + one wrapped row). Keeps the footer below the
+  // first screen on short pages - empty cart, favourites, tickets - without scroll listeners.
+  --app-header-height: 5.25rem;
 }
 
 .app-main {
   flex: 1 0 auto;
+  min-height: calc(100dvh - var(--app-header-height));
 }
 
 header.app-header.app-header {
@@ -454,6 +459,8 @@ header.app-header.app-header:not(.app-header--over-hero) {
 
 app-root:has(.app-header--over-hero) .app-main {
   padding-top: 0;
+  // The bar is absolute over the cover, so the main column still owns a full viewport.
+  min-height: 100dvh;
 }
 
 // Hide the outgoing screen while any route is loading so My Events, Reports, and the rest
@@ -638,6 +645,87 @@ header.app-header.app-header--over-hero + .app-main.app-main--nav-hidden > :not(
 
 .app-footer__links a:hover,
 .app-footer__links a:focus-visible {
+  color: #fff;
+}
+
+.app-footer__column--contact {
+  min-width: min(100%, 15rem);
+}
+
+.app-footer__contact-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.app-footer__contact-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--footer-panel-border);
+  background: rgb(255 255 255 / 4%);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.app-footer__contact-card:hover,
+.app-footer__contact-card:focus-visible {
+  background: rgb(255 255 255 / 8%);
+  border-color: rgb(255 255 255 / 18%);
+  transform: translateY(-1px);
+}
+
+.app-footer__contact-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(145deg, rgb(250 220 232 / 18%), rgb(232 168 200 / 10%));
+  color: #f4c9dc;
+}
+
+.app-footer__contact-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.app-footer__contact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.app-footer__contact-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--footer-panel-muted);
+}
+
+.app-footer__contact-value {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--footer-panel-text);
+  word-break: break-word;
+}
+
+.app-footer__contact-card:hover .app-footer__contact-value,
+.app-footer__contact-card:focus-visible .app-footer__contact-value {
   color: #fff;
 }
 

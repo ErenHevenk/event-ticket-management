@@ -42,6 +42,11 @@ const it: Dictionary = {
     'footer.organize': 'Organizzatore',
     'footer.administer': 'Amministrazione',
     'footer.atTheDoor': 'All\'ingresso',
+    'footer.contact': 'Contatti',
+    'footer.contactEmailLabel': 'Email',
+    'footer.contactPhoneLabel': 'Telefono',
+    'footer.contactEmail': 'admin@eventticket.local',
+    'footer.contactPhone': '0511 111 11 11',
     'footer.copyright': '© {year} Event & Ticket Management',
 
     'role.Participant': 'Partecipante',

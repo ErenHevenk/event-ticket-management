@@ -220,20 +220,20 @@ describe('the feedback and assist routes', () => {
       expect(TestBed.inject(Router).url).not.toBe('/sign-in');
     });
 
-    it('the root is a home page offering what this role does', async () => {
+    it('lands staff on the home showcase and catalogue, not a role-specific redirect', async () => {
       // It used to redirect to the event list, which is the right screen for a participant
-      // browsing and the wrong one for staff at a door.
+      // browsing and the wrong one for staff at a door. Role destinations live in the header
+      // nav now; the home body is the same showcase plus catalogue for every signed-in role.
       const harness = await navigateAs('Staff', '/');
       const element = harness.routeNativeElement!;
 
-      expect(element.querySelector('a[href="/check-in"]')).not.toBeNull();
+      expect(element.querySelector('app-cover-showcase')).not.toBeNull();
+      expect(element.querySelector('.events__hero')).toBeNull();
+      expect(element.querySelector('a[href="/check-in"]')).toBeNull();
       expect(element.querySelector('a[href="/tickets/mine"]')).toBeNull();
     });
 
-    it('gives a participant the events too, with no shortcut strip of their own', async () => {
-      // The strip is for the three roles that land at a door rather than a screen (#196) - a
-      // Participant's own destinations (tickets, favourites, cart) are one tap from the header
-      // already, and the events list below is the reason they are here at all.
+    it('shows the showcase and catalogue for a participant', async () => {
       const harness = await navigateAs('Participant', '/');
       const element = harness.routeNativeElement!;
 
@@ -243,11 +243,12 @@ describe('the feedback and assist routes', () => {
       expect(element.querySelector('.events__hero')).toBeNull();
     });
 
-    it('offers an admin the approval queue', async () => {
+    it('lands an admin on the same home showcase and catalogue', async () => {
       const harness = await navigateAs('Admin', '/');
       const element = harness.routeNativeElement!;
 
-      expect(element.querySelector('a[href="/admin/approvals"]')).not.toBeNull();
+      expect(element.querySelector('app-cover-showcase')).not.toBeNull();
+      expect(element.querySelector('a[href="/admin/approvals"]')).toBeNull();
     });
 
     it('says so for a URL that matches nothing', async () => {

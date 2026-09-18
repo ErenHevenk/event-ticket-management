@@ -1,9 +1,3 @@
-.home {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 0;
-}
-
 /* The event grid alone is allowed to read wider than the showcase column above it. No
    background of its own - the embedded <app-event-list> (event-list.scss's own .events) is
    the one place that heading and grid actually live, so its own fix covers both this page and
@@ -15,8 +9,7 @@
 }
 
 // #232: the showcase reads edge-to-edge under the header, the way the header itself
-// spans the full viewport - while the rest of the page (shortcuts, event grid) keeps
-// .home's own readable column.
+// spans the full viewport - while the event grid below keeps its own readable column.
 //
 // It has to live OUTSIDE .home rather than as .home's first child: an ancestor's overflow-x/-y
 // (hidden, or - by the CSS spec's own visible/non-visible pairing rule - auto once only one
@@ -38,31 +31,4 @@
 // stacking above it, so a negative top margin would pull the cover off the viewport.
 .home__showcase-bleed {
   margin: 0 -1.5rem;
-}
-
-/* Compact and above the fold (#196) - a row of links, not the full-page grid of cards this
-   replaced. Wraps rather than scrolling sideways: the set is short (at most nine, for an
-   Admin) and a door role reads it standing up, not scanning a horizontal strip end to end. */
-.home__shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1.25rem 0;
-}
-
-.home__shortcut {
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--colour-border);
-  border-radius: 999px;
-  background: var(--colour-surface);
-  color: inherit;
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.home__shortcut:hover,
-.home__shortcut:focus-visible {
-  border-color: var(--colour-primary);
-  color: var(--colour-primary);
 }

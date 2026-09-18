@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { map, Observable, shareReplay, tap } from 'rxjs';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../../events/events-api.service';
-import { EventListItem } from '../../events/events.models';
+import { EventListItem, isInPublicCatalogue } from '../../events/events.models';
 
 /** Lead's number (#197): one cover, then the next. */
 export const SHOWCASE_INTERVAL_MS = 5000;
@@ -65,7 +65,9 @@ export class CoverShowcaseCache {
         pageSize: SHOWCASE_CAP,
       })
       .pipe(
-        map((page) => page.items.filter((item) => coverUrlFor(item) !== null)),
+        map((page) =>
+          page.items.filter((item) => isInPublicCatalogue(item.status) && coverUrlFor(item) !== null),
+        ),
         tap((slides) => this.slides.set(slides)),
         shareReplay(1),
       );

@@ -43,6 +43,11 @@ const de: Dictionary = {
     'footer.organize': 'Veranstalter',
     'footer.administer': 'Administration',
     'footer.atTheDoor': 'An der Tür',
+    'footer.contact': 'Kontakt',
+    'footer.contactEmailLabel': 'E-Mail',
+    'footer.contactPhoneLabel': 'Telefon',
+    'footer.contactEmail': 'admin@eventticket.local',
+    'footer.contactPhone': '0511 111 11 11',
     'footer.copyright': '© {year} Event & Ticket Management',
 
     'role.Participant': 'Teilnehmer',

@@ -42,6 +42,11 @@ const ru: Dictionary = {
     'footer.organize': 'Организатор',
     'footer.administer': 'Администрирование',
     'footer.atTheDoor': 'На входе',
+    'footer.contact': 'Контакты',
+    'footer.contactEmailLabel': 'Эл. почта',
+    'footer.contactPhoneLabel': 'Телефон',
+    'footer.contactEmail': 'admin@eventticket.local',
+    'footer.contactPhone': '0511 111 11 11',
     'footer.copyright': '© {year} Event & Ticket Management',
 
     'role.Participant': 'Участник',

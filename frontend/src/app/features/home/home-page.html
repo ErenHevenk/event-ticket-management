@@ -2,18 +2,6 @@
   <app-cover-showcase />
 </div>
 
-<section class="home">
-  @if (shortcuts().length > 0) {
-    <nav class="home__shortcuts" aria-label="Shortcuts">
-      @for (destination of shortcuts(); track destination.path) {
-        <a class="home__shortcut" [routerLink]="destination.path">
-          {{ i18n.t(destination.label) }}
-        </a>
-      }
-    </nav>
-  }
-</section>
-
 <!-- Wider than .home on purpose: the showcase above keeps the old column; only the catalogue
      grid was asked to grow (#233). Emir's full-width showcase work (#232) is somebody else's. -->
 <section class="home__catalogue">
