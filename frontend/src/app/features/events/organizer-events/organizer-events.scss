@@ -16,14 +16,32 @@
   margin-bottom: 1rem;
 }
 
+// No card behind the heading - body carries the page photograph directly, the same
+// white-on-photo treatment the showcase title uses.
 .mine__head h1 {
   margin: 0;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .mine__filters {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 1rem;
+}
+
+// The controls are opaque; their labels sit on the photograph like the heading above.
+.mine__filters .field__label {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 @media (max-width: 40rem) {

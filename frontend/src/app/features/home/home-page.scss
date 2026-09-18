@@ -4,7 +4,10 @@
   padding: 1.5rem 1rem 0;
 }
 
-/* The event grid alone is allowed to read wider than the showcase column above it. */
+/* The event grid alone is allowed to read wider than the showcase column above it. No
+   background of its own - the embedded <app-event-list> (event-list.scss's own .events) is
+   the one place that heading and grid actually live, so its own fix covers both this page and
+   the standalone /events route rather than doubling up here. */
 .home__catalogue {
   max-width: 105rem;
   margin: 0 auto;

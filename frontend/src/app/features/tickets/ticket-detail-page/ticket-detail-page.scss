@@ -377,11 +377,16 @@
 
 .ticket-detail__note {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .ticket-detail__note--error {
-  color: var(--colour-danger);
+  color: #ffb4ae;
 }
 
 /* What the QR is for and what cancelling does - out of the stub itself so the pass stays the

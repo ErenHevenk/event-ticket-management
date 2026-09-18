@@ -4,13 +4,26 @@
   padding: 1.5rem 1rem 3rem;
 }
 
+// No card behind either line - body carries the page photograph directly, the same
+// white-on-photo treatment the showcase title uses. Each row below is its own .card.
 .queue__head h1 {
   margin: 0 0 0.35rem;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .queue__lead {
   margin: 0 0 1rem;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .queue__row {

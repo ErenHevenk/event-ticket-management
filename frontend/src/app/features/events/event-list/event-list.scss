@@ -7,7 +7,10 @@
 /* --- hero ------------------------------------------------------------------
    A short line under the title, not a paragraph - this is the one screen an
    anonymous, browsing customer actually lands on, so it is the one screen
-   worth a line that sells the idea rather than only naming it. */
+   worth a line that sells the idea rather than only naming it. No card behind
+   either line - body carries the page photograph directly here, the same
+   white-on-photo treatment cover-showcase's own title already uses, rather
+   than a panel wrapping the whole page. */
 
 .events__hero {
   text-align: center;
@@ -16,13 +19,26 @@
 
 .events__hero h1 {
   margin-bottom: 0.35rem;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+  margin-inline: auto;
 }
 
 .events__slogan {
   margin: 0;
-  color: var(--colour-primary);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-size: 1.1rem;
   font-weight: 600;
+  margin-inline: auto;
 }
 
 /* --- filters -----------------------------------------------------------

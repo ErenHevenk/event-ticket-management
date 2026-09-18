@@ -6,13 +6,27 @@
   gap: 1.25rem;
 }
 
+// No card behind these three lines - body carries the page photograph directly, the same
+// white-on-photo treatment the showcase title uses. .door__reader, .admission and the focused
+// manual form below all already carry their own background.
 .door__head h1 {
   margin: 0 0 0.35rem;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .door__lead {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .door__camera {
@@ -49,11 +63,32 @@
   flex: 1;
 }
 
+// Manual entry starts life collapsed to just the input row (.field__control is already
+// opaque); .door__manual--focus below is where it grows a background of its own.
+.door__manual .field__label {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .door__manual--focus {
   padding: 1rem;
   border: 1px solid var(--colour-border-strong);
   border-radius: var(--radius);
   background: var(--colour-surface);
+}
+
+// Once .door__manual--focus supplies its own opaque background above, the label sits on that
+// instead of the photograph and can go back to the normal token colour.
+.door__manual--focus .field__label {
+  color: var(--colour-text);
+  text-shadow: none;
+  background-color: transparent;
+  box-shadow: none;
+  width: auto;
 }
 
 .door__manual-lead {
@@ -63,7 +98,12 @@
 
 .door__last {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .admission {

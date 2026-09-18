@@ -7,14 +7,27 @@
   gap: 1.5rem;
 }
 
+// No card behind the heading or lead - body carries the page photograph directly, the same
+// white-on-photo treatment the showcase title uses.
 .categories__head h1 {
   margin: 0 0 0.4rem;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .categories__lead {
   margin: 0;
   max-width: 60ch;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-size: 0.92rem;
 }
 
@@ -38,9 +51,14 @@
 .categories__list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 1.25rem;
   display: flex;
   flex-direction: column;
+  // Opaque the same way .card is - rows here have no background of their own, unlike the
+  // form above, so this needs its own now that .categories itself no longer carries one.
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
 }
 
 .categories__item {
