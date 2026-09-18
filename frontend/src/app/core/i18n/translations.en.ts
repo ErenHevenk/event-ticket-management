@@ -374,6 +374,7 @@ const en: Dictionary = {
     'eventList.loadFailed': 'The event list could not be loaded. Try again in a moment.',
     'eventList.loading': 'Loading events…',
     'eventList.empty': 'No events match what you are looking for.',
+    'eventList.emptyInCity': 'No events in {city} right now.',
 
     'eventDetail.backToEvents': '← All events',
     'eventDetail.loading': 'Loading…',

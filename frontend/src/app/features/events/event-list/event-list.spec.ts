@@ -17,10 +17,10 @@ import { EventList } from './event-list';
  * language - ADR-0208's whole point, missed one click away from where it was implemented.
  */
 /**
- * What GET /api/events/cities answers: the provinces something is on in, already narrowed by
- * the server (#177). Four rather than the 81, and chosen for the ordering trap - Ç and İ sit
- * past Z in Unicode, so a bare .sort() put Çanakkale and İstanbul below Zonguldak, at the
- * bottom of the dropdown.
+ * What GET /api/cities answers: the full province catalogue (ADR-0210), not narrowed to
+ * provinces with something scheduled. Four rather than the real 81, for brevity - and chosen
+ * for the ordering trap either way: Ç and İ sit past Z in Unicode, so a bare .sort() put
+ * Çanakkale and İstanbul below Zonguldak, at the bottom of the dropdown.
  *
  * Deliberately not in display order: the server answers in the canonical list's order and the
  * screen is what applies Turkish collation, so a fixture already sorted would prove nothing.
@@ -61,7 +61,7 @@ describe('EventList', () => {
     fixture.detectChanges();
 
     http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-    http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
+    http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
 
     http.expectOne((r) => r.url === `${api}/api/events`).flush({
       items: [
@@ -375,7 +375,7 @@ describe('EventList', () => {
       fixture.detectChanges();
 
       http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-      http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
+      http.expectOne((r) => r.url === `${api}/api/cities`).flush(CITIES);
 
       const request = http.expectOne((r) => r.url === `${api}/api/events`);
 
@@ -478,7 +478,9 @@ describe('EventList', () => {
       fixture = TestBed.createComponent(EventList);
       fixture.detectChanges();
       http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
-      http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
+      // No second /api/cities request: CitiesApiService shares and replays the one from
+      // load() above - the same injector, and the same reason the venue form and this
+      // screen only cost one request between them in the real app.
       const request = http.expectOne((r) => r.url === `${api}/api/events`);
 
       expect(request.request.params.has('startingFrom')).toBe(true);
@@ -525,15 +527,16 @@ describe('EventList', () => {
       chooseFieldSelect(fixture.nativeElement, '#event-city', value, () => fixture.detectChanges());
     };
 
-    it('offers only the provinces something is actually scheduled in', () => {
-      // Not all 81. A dropdown of seventy-eight provinces with nothing in them is a worse
-      // filter than one with four, and the API would answer each of them with an empty page.
-      // The narrowing is the server's now, so what this pins is that the screen offers exactly
-      // what it was given and does not put the other 77 back.
+    it('asks the full province catalogue, not just the provinces with something scheduled', () => {
+      // GET /api/cities, not GET /api/events/cities - the same 81-province catalogue the venue
+      // form uses (ADR-0210), reversing the earlier #177 narrowing. load() itself already pins
+      // the URL (a stray call to the old endpoint would leave this request unanswered), so what
+      // this test pins is that whatever the catalogue returns is exactly what is offered - no
+      // client-side re-narrowing back down to "provinces with an event" on top of it.
       load();
 
       expect(cityOptions()).not.toContain('Samsun');
-      expect(cityOptions()).toHaveLength(5); // the four on offer, plus "all cities"
+      expect(cityOptions()).toHaveLength(5); // the four seeded, plus "all cities"
     });
 
     it('orders them the way somebody scanning the list would expect', () => {
@@ -578,6 +581,97 @@ describe('EventList', () => {
 
       expect(http.expectOne((r) => r.url === `${api}/api/events`).request.params.has('city'))
         .toBe(false);
+    });
+
+    it('names the empty province directly rather than the generic message', () => {
+      // Now that the dropdown offers every province rather than only the ones with something
+      // in them, picking an empty one is an expected, everyday outcome - not the same kind of
+      // blank a search or a price range coming up empty is.
+      load();
+
+      chooseCity('Zonguldak');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      expect(text()).toContain('No events in Zonguldak right now.');
+      expect(text()).not.toContain('No events match what you are looking for.');
+    });
+
+    it('falls back to the generic empty message when no city is chosen', () => {
+      // applyFilters() already flushes with an empty page (see its own definition).
+      load();
+
+      applyFilters({ minPrice: '900' });
+
+      expect(text()).toContain('No events match what you are looking for.');
+    });
+
+    it('falls back to the generic message when a search term also narrows the result', async () => {
+      // "No events in Istanbul" is a claim about the province itself - false the moment
+      // something else besides the city could be why this particular query came up empty.
+      // Loaded from a URL rather than typed into the search box: the box debounces for 300ms
+      // of real time with no fake-timer setup in this file, so a link is the reliable way to
+      // land on "city plus search" without waiting on it.
+      load();
+      fixture.destroy();
+      await TestBed.inject(Router).navigateByUrl('/?city=İstanbul&search=zzzzqqq');
+      fixture = TestBed.createComponent(EventList);
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+      // No second /api/cities request: CitiesApiService shares and replays the one from
+      // load() above - same injector, same reason the "date-only link" test above skips it too.
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
+
+    it('falls back to the generic message when the timeframe also narrows the result', () => {
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      applyFilters({ timeframe: 'Past' });
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
+
+    it('falls back to the generic message when a price bound also narrows the result', () => {
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      applyFilters({ minPrice: '900' });
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
+
+    it('falls back to the generic message when a category also narrows the result', () => {
+      // No UI helper for this one - app-field-select's own option labels are the category
+      // names the categories fixture supplies, and this describe block never loads any -
+      // calling the handler directly is the same thing `selectTimeframe`'s own fallback does
+      // for a value the dropdown does not offer.
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      (fixture.componentInstance as unknown as { onCategoryChange(value: string): void })
+        .onCategoryChange('category-1');
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
     });
   });
 });

@@ -1976,6 +1976,47 @@ dark theme's background colour under the same two selectors:
 If first paint on slow connections ever matters more than this, the way back is the alternative
 above, written as tokens rather than one colour.
 
+## ADR-0215 - The event list's city filter offers every province, and says so when one is empty
+
+**Status:** accepted
+
+Reverses the #177 narrowing: the filter used to offer only provinces with a published event
+(`GET /api/events/cities`), specifically to avoid a dropdown of empty entries each answering an
+empty page. Taken at the project lead's request (in conversation, not a linked issue - #177 is
+a closed issue of Ziya's, whose own call the narrowing was), paired with the second half below
+that was the actual objection to the wider list.
+
+### 1. The filter now reads `GET /api/cities` - the same 81-province catalogue everywhere else
+
+Not a new endpoint: `GET /api/cities` (ADR-0210, directly above) already existed and already
+served the venue form. `CitiesApiService` was already written to be shared between "the venue
+form and the event list's filter" (its own doc comment said so before this landed) - the event
+list was simply the one caller still on the older, narrower endpoint.
+`GetEventCitiesQuery`/`GetEventCitiesQueryHandler` and `EventsApiService.cities()` are left in
+place rather than deleted: nothing else calls them today, but removing a working, tested
+endpoint is a separate decision from switching one caller's data source, and this one does not
+need it. Tracked as its own follow-up (#257) rather than done silently here.
+
+### 2. An empty province says so by name, not with the generic "nothing matches" - but only when the city is the only thing narrowing the result
+
+`eventList.empty` ("No events match what you are looking for.") was written for a search or a
+price range coming up empty - both open-ended, both plausibly a typo. A picked city is neither:
+it comes from the same fixed, complete list the dropdown offers, so "empty" and "not on offer
+here" are the same fact for it in a way they are not for the others. `eventList.emptyInCity`
+names the city directly ("No events in {city} right now.") - but only when nothing else is
+narrowing the result (search empty, no category, no price bounds, no date, timeframe at its
+Upcoming default). The first version of this named the city whenever one was chosen at all,
+which review caught as a real bug: `?city=İstanbul&timeframe=Past` names İstanbul as having no
+events while its two Published events sit one filter away, because the *timeframe* is what
+emptied the page, not the city. The sentence is a claim about the province - it is only true
+to make when the city is the only thing the answer could be blamed on.
+
+This is what makes reversing #177 sound rather than just wider: the 77-or-so provinces with
+nothing scheduled now say exactly that, instead of either disappearing from the list (the old
+behaviour) or answering a page that reads like a broken search (what dropping the narrowing
+alone would have produced) - and a province that genuinely does have events is never told
+otherwise by a sentence that only checked one of the filters against it.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted

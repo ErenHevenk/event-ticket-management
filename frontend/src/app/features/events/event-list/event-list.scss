@@ -99,6 +99,16 @@
   padding-right: 0.4rem;
 }
 
+/* The panel drops at exactly the trigger's width by design (field-select), so the trigger has
+   to be wide enough for the longest option. Since the filter offers all 81 provinces,
+   "Afyonkarahisar" and "Kahramanmaraş" are in that list, and an English or German label ("All
+   cities", "Alle Städte") sized the cell narrower than either needs - the panel clipped both
+   mid-word, with no ellipsis, reading like a rendering fault rather than a name that did not
+   fit. */
+.events__filter--city {
+  min-width: 10.5rem;
+}
+
 .events__filter-dash {
   color: var(--colour-text-muted);
   font-size: 0.88rem;
