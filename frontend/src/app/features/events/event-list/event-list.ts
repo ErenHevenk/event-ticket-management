@@ -242,7 +242,7 @@ export class EventList {
   protected readonly emptyMessage = computed(() => {
     const city = this.city();
     const onlyCityNarrows =
-      !this.search.value.trim() &&
+      !this.appliedSearch().trim() &&
       !this.categoryId() &&
       !this.minPrice() &&
       !this.maxPrice() &&
@@ -252,6 +252,17 @@ export class EventList {
       ? this.i18n.t('eventList.emptyInCity', { city })
       : this.i18n.t('eventList.empty');
   });
+
+  /**
+   * The search term the list on screen was actually built from - not what is currently sitting
+   * in the box. `search` is a `FormControl`, and a `FormControl`'s `.value` is not a signal, so
+   * `emptyMessage` above reading it directly never re-runs when somebody types: pick Adana,
+   * then type a search term, and the note kept reading "No events in Adana right now." with the
+   * new term already in the URL, because nothing told the computed anything had changed
+   * (caught in review, #256). Set in {@link load}, the one place that already marks what the
+   * screen is showing results for.
+   */
+  private readonly appliedSearch = signal(this.initialParams.get('search') ?? '');
 
   constructor() {
     this.categoriesApi
@@ -348,6 +359,7 @@ export class EventList {
     this.filterError.set(null);
     this.loading.set(true);
     this.failed.set(false);
+    this.appliedSearch.set(this.search.value);
     this.syncUrl();
 
     const day = dateRangeForDay(this.date());

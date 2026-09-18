@@ -639,5 +639,39 @@ describe('EventList', () => {
       expect(text()).toContain('No events match what you are looking for.');
       expect(text()).not.toContain('No events in İstanbul right now.');
     });
+
+    it('falls back to the generic message when a price bound also narrows the result', () => {
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      applyFilters({ minPrice: '900' });
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
+
+    it('falls back to the generic message when a category also narrows the result', () => {
+      // No UI helper for this one - app-field-select's own option labels are the category
+      // names the categories fixture supplies, and this describe block never loads any -
+      // calling the handler directly is the same thing `selectTimeframe`'s own fallback does
+      // for a value the dropdown does not offer.
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      (fixture.componentInstance as unknown as { onCategoryChange(value: string): void })
+        .onCategoryChange('category-1');
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
   });
 });
