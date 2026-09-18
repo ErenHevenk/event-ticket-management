@@ -393,6 +393,7 @@ const en: Dictionary = {
     'eventList.anyTime': 'Any time',
     'eventList.upcoming': 'Upcoming',
     'eventList.past': 'Past',
+    'eventList.specificDate': 'A specific date',
     'eventList.priceRangeInverted': 'The highest price cannot be below the lowest.',
     'eventList.priceNegative': 'A price cannot be negative.',
     'eventList.priceNotANumber': 'A price filter has to be a number.',

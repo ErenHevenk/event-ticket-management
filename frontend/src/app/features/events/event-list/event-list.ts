@@ -179,12 +179,26 @@ export class EventList {
    *
    * A link that carries `timeframe=` explicitly still wins, so `?timeframe=Past` opens on the
    * past and nothing that was linkable stops being linkable.
+   *
+   * A link that carries `date=` instead also counts as "the URL says otherwise": `syncUrl`
+   * below never writes a null `timeframe` into the address bar, so a date-only link (the shape
+   * picking a date produces) would otherwise come back as `timeframe=Upcoming` on reload and
+   * silently override the date - a past day can then only ever answer an empty page.
    */
   protected readonly timeframe = signal(
-    this.initialParams.has('timeframe')
+    this.initialParams.has('timeframe') || this.initialParams.has('date')
       ? readTimeframe(this.initialParams.get('timeframe'))
       : ('Upcoming' as EventTimeframe),
   );
+
+  /**
+   * One exact day, `yyyy-MM-dd` straight from `<input type="date">` - a narrower ask than
+   * the timeframe block above, so the two are kept mutually exclusive rather than combined:
+   * "Past" plus a date next week can only ever answer empty, and that reads as a bug, not as
+   * the filter it actually is. Picking a date clears the timeframe and picking a timeframe
+   * clears the date, in {@link onDateChange} and {@link onTimeframeChange}.
+   */
+  protected readonly date = signal(this.initialParams.get('date') ?? '');
 
   protected readonly page = signal(1);
 
@@ -264,9 +278,18 @@ export class EventList {
     this.load();
   }
 
-  /** The timeframe block. */
+  /** The timeframe block. Mutually exclusive with a chosen date - see {@link date}. */
   protected onTimeframeChange(value: string): void {
     this.timeframe.set(readTimeframe(value));
+    this.date.set('');
+    this.page.set(1);
+    this.load();
+  }
+
+  /** One exact day. Mutually exclusive with the timeframe block - see {@link date}. */
+  protected onDateChange(value: string): void {
+    this.date.set(value);
+    this.timeframe.set(null);
     this.page.set(1);
     this.load();
   }
@@ -299,6 +322,8 @@ export class EventList {
     this.failed.set(false);
     this.syncUrl();
 
+    const day = dateRangeForDay(this.date());
+
     this.api
       .list({
         search: this.search.value.trim() || null,
@@ -307,6 +332,8 @@ export class EventList {
         minPrice,
         maxPrice,
         timeframe: this.timeframe(),
+        startingFrom: day?.startingFrom ?? null,
+        startingBefore: day?.startingBefore ?? null,
         page: this.page(),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -347,6 +374,7 @@ export class EventList {
         minPrice: this.minPrice().trim() || null,
         maxPrice: this.maxPrice().trim() || null,
         timeframe: this.timeframe(),
+        date: this.date() || null,
       },
       replaceUrl: true,
     });
@@ -391,4 +419,34 @@ function describeRangeProblem(
 /** Anything that is not one of the two values is no filter at all, including from the URL. */
 function readTimeframe(value: string | null): EventTimeframe | null {
   return value === 'Upcoming' || value === 'Past' ? value : null;
+}
+
+/**
+ * The local midnight-to-midnight window for one calendar day, as the two bounds
+ * `GetPublicEventsQuery` already accepts (`startingFrom`/`startingBefore`) - `null` for an
+ * empty or unparseable box, since no date chosen is no filter at all rather than a broken one.
+ *
+ * Built from local midnight, not `T00:00:00.000Z`: the box picks a calendar day as the visitor
+ * sees it, and the cards below render through `LocalisedDatePipe` in the same local time. A UTC
+ * window was off by the caller's own UTC offset - proven with the browser set to Tokyo, where an
+ * event card reading "24 Oct, 05:00" was missing from the 24th and listed under the 23rd instead.
+ */
+function dateRangeForDay(value: string): { startingFrom: string; startingBefore: string } | null {
+  const trimmed = value.trim();
+
+  if (trimmed === '') {
+    return null;
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+
+  if (!match) {
+    return null;
+  }
+
+  const [year, month, day] = match.slice(1).map(Number);
+  const start = new Date(year, month - 1, day);
+  const next = new Date(year, month - 1, day + 1);
+
+  return { startingFrom: start.toISOString(), startingBefore: next.toISOString() };
 }

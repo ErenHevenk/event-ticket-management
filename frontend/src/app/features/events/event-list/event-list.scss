@@ -102,7 +102,10 @@
   position: relative;
 }
 
-.events__filter:not(.events__filter--search):not(.events__filter--price)::after {
+/* Excludes the date cell too: its own native calendar glyph already sits where this caret
+   would land, and at 1280px the caret was drawn right on top of it; on a phone it sat at the
+   row's end, making the whole cell misread as a dropdown. */
+.events__filter:not(.events__filter--search):not(.events__filter--price):not(.events__filter--date)::after {
   content: '';
   position: absolute;
   right: 0.85rem;

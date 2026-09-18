@@ -40,6 +40,11 @@
   // surface here reads as a white flash on the way to `/`.
   --colour-hero-placeholder: #241041;
 
+  // Tells the browser which palette to draw its own native chrome in - the date filter's
+  // calendar glyph is the one control in the app the browser paints itself rather than us.
+  // With nothing set here it always drew black, unreadable on the dark surface below.
+  --colour-scheme: light;
+
   --radius: 8px;
 }
 
@@ -72,6 +77,7 @@
   --colour-neutral-surface: #2a2c30;
   --colour-info: #7fa8f0;
   --colour-info-surface: #16233d;
+  --colour-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -279,6 +285,17 @@ button.field-select__trigger.events__filter-control {
 
 .events__filter-control--price {
   appearance: textfield;
+}
+
+// A bare <input type="date"> sizes to its own content otherwise, which reads as narrower
+// than every other cell in the pill and the calendar glyph crowds the year.
+.events__filter-control--date {
+  width: 9.5rem;
+  cursor: pointer;
+  // The calendar glyph is drawn by the browser, not by us - with no scheme declared it always
+  // painted black, 1.23:1 on the dark surface. --colour-scheme follows the same theme tokens
+  // every other control on this pill already does.
+  color-scheme: var(--colour-scheme);
 }
 
 .events__filter-control::placeholder {

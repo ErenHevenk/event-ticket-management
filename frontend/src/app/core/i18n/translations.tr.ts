@@ -394,6 +394,7 @@ const tr: Dictionary = {
     'eventList.anyTime': 'Her zaman',
     'eventList.upcoming': 'Yaklaşan',
     'eventList.past': 'Geçmiş',
+    'eventList.specificDate': 'Belirli bir tarih',
     'eventList.priceRangeInverted': 'En yüksek fiyat, en düşüğün altında olamaz.',
     'eventList.priceNegative': 'Fiyat negatif olamaz.',
     'eventList.priceNotANumber': 'Fiyat filtresi sayı olmalı.',
