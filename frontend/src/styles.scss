@@ -370,6 +370,21 @@ header.app-header.app-header {
   position: relative;
 }
 
+// The wash above is translucent, and the --hdr-* colours the in-flow header wears were chosen
+// against the ground it used to sit on - "light theme's own cream ground", as the #250 comment
+// below puts it. With the photograph on `body` that ground became the cover photo, and light
+// theme's dark header text landed on its saturated top-left corner: 1.30:1 for the brand name
+// on every route, 1.50:1 on /events, and five of five items failing at 390px.
+//
+// The over-hero header answers this with a flat scrim (#255, above) because it is meant to sit
+// on the photograph. The in-flow header is not - it has always assumed an opaque surface, which
+// is exactly what its text colours were measured against. So give it that surface back rather
+// than re-tuning the text per photograph. The over-hero rule sets its own background, so the
+// front door keeps the scrim and is untouched.
+header.app-header.app-header:not(.app-header--over-hero) {
+  background-color: var(--colour-background);
+}
+
 // #255: the wash above is tuned for a known, solid ground - every screen but this one. Over
 // the showcase photo, its 120deg diagonal is exactly as bright as whatever the current cover
 // happens to be at each x-position, so two items a few rem apart can measure a full point of
