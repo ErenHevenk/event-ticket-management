@@ -20,6 +20,11 @@
   --colour-background: #faf6ef;
   --colour-primary: #5b4fcf;
   --colour-primary-dark: #4638b0;
+  // Text on a control filled with either of the two above. White is right here and wrong in
+  // the dark block: --colour-primary-dark is *lighter* there (see its comment), so white text
+  // on a hovered primary control fell to 2.76:1. The ground moves for the control's sake, so
+  // the text has to move with it.
+  --colour-on-primary: #ffffff;
   --colour-success: #1f8a4c;
   --colour-success-surface: #eaf6ef;
   --colour-danger: #c1362f;
@@ -65,6 +70,7 @@
   --colour-surface: #1e1a26;
   --colour-background: #14111c;
   --colour-primary: #7b70e0;
+  --colour-on-primary: #14111c;
   // Lighter than --colour-primary, not darker: on a dark ground, hover has to
   // brighten toward the surface to stay visible, the opposite of the light
   // theme's relationship between these two tokens.
@@ -204,7 +210,7 @@ h3 {
 .button--primary {
   border-color: var(--colour-primary);
   background: var(--colour-primary);
-  color: #fff;
+  color: var(--colour-on-primary);
 }
 
 .button--primary:hover:not(:disabled) {
