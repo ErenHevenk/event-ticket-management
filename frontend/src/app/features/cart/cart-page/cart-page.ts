@@ -6,6 +6,7 @@ import { TranslationService } from '../../../core/i18n/translation.service';
 import { eventCategoryLabel } from '../../categories/categories.models';
 import { EventStatusBadge } from '../../events/event-status-badge/event-status-badge';
 import { EventStatus } from '../../events/events.models';
+import { TrendingCarousel } from '../../events/trending-carousel/trending-carousel';
 import { CartApiService } from '../cart-api.service';
 import { Cart, CartLine, MAX_QUANTITY_PER_LINE } from '../cart.models';
 
@@ -24,7 +25,7 @@ import { Cart, CartLine, MAX_QUANTITY_PER_LINE } from '../cart.models';
  */
 @Component({
   selector: 'app-cart-page',
-  imports: [DatePipe, RouterLink, EventStatusBadge],
+  imports: [DatePipe, RouterLink, EventStatusBadge, TrendingCarousel],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
 })

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { eventPriceLabel } from '../../events/events.models';
+import { TrendingCarousel } from '../../events/trending-carousel/trending-carousel';
 import { FavouriteButton } from '../favourite-button/favourite-button';
 import { FavouritesStore } from '../favourites-store.service';
 import { Favourite } from '../favourites.models';
@@ -18,7 +19,7 @@ import { Favourite } from '../favourites.models';
 @Component({
   selector: 'app-my-favourites-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalisedDatePipe, RouterLink, FavouriteButton],
+  imports: [LocalisedDatePipe, RouterLink, FavouriteButton, TrendingCarousel],
   templateUrl: './my-favourites-page.html',
   styleUrl: './my-favourites-page.scss',
 })

@@ -10,6 +10,7 @@ import {
   EventStatus,
   EventWriteRequest,
   PublicEventFilters,
+  TrendingEvent,
 } from './events.models';
 
 /**
@@ -31,6 +32,16 @@ export class EventsApiService {
    */
   cities(): Observable<City[]> {
     return this.http.get<City[]>(`${this.base}/cities`);
+  }
+
+  /**
+   * The most-favourited published events, most first - the carousel that appears on My
+   * favourites and on the cart, both as social proof and as a nudge toward something the
+   * caller has not already claimed for themselves.
+   */
+  trending(take = 12): Observable<TrendingEvent[]> {
+    const params = new HttpParams().set('take', take);
+    return this.http.get<TrendingEvent[]>(`${this.base}/trending`, { params });
   }
 
   /** The participant-facing list. Drafts are excluded by the API, not by this. */
