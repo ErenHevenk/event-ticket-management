@@ -3,8 +3,26 @@
   margin: 0 auto;
 }
 
+// No card behind the title, the notes, or the step indicator - body carries the page
+// photograph directly, the same white-on-photo treatment the showcase title uses. Every card
+// this page already builds (.checkout-line, .checkout__summary, .checkout__receipt-group, the
+// shared .note--error) keeps its own background regardless.
+.checkout > h1 {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .checkout__note {
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 /*
@@ -22,7 +40,12 @@
   list-style: none;
   counter-reset: checkout-step;
   font-size: 0.9rem;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .checkout__steps li::before {
@@ -31,7 +54,7 @@
 }
 
 .checkout__step--current {
-  color: var(--colour-text);
+  color: var(--colour-on-photo);
   font-weight: 600;
 }
 
@@ -219,6 +242,14 @@
   gap: 0.5rem;
 }
 
+.checkout__summary .checkout__total {
+  color: var(--colour-text);
+  text-shadow: none;
+  background-color: transparent;
+  box-shadow: none;
+  width: auto;
+}
+
 .checkout__total,
 .checkout__pay-total,
 .checkout__receipt-total {
@@ -228,6 +259,15 @@
   margin: 0;
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
+  // .checkout__pay and .checkout__receipt have no card of their own behind this line - body
+  // carries the page photograph directly there. .checkout__summary below overrides it back:
+  // that one already has its own opaque background.
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .checkout__actions,
@@ -244,7 +284,18 @@
   max-width: 26rem;
 }
 
-.checkout__free-note,
+// .checkout__declined already carries .note--error's own opaque background (styles.scss) -
+// only the free-total note sits directly on the photograph.
+.checkout__free-note {
+  margin: 0;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .checkout__declined {
   margin: 0;
 }
@@ -255,14 +306,35 @@
   gap: 0.75rem;
 }
 
+// The receipt's own heading and summary lines - .checkout__receipt-group below already
+// carries its own background.
+.checkout__receipt > h2 {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .checkout__receipt-summary {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .checkout__receipt-card {
   font-size: 0.9rem;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-variant-numeric: tabular-nums;
 }
 

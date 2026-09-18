@@ -1,3 +1,5 @@
+// No background needed here - everything this component renders lives inside .card
+// (styles.scss), which already carries its own.
 :host {
   display: block;
   max-width: 46rem;

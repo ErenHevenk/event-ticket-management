@@ -377,6 +377,7 @@ const tr: Dictionary = {
     'eventList.loadFailed': 'Etkinlik listesi yüklenemedi. Biraz sonra tekrar deneyin.',
     'eventList.loading': 'Etkinlikler yükleniyor…',
     'eventList.empty': 'Aradığınız kriterlere uyan etkinlik yok.',
+    'eventList.emptyInCity': '{city} için şu anda etkinlik yok.',
 
     'eventDetail.backToEvents': '← Tüm etkinlikler',
     'eventDetail.loading': 'Yükleniyor…',

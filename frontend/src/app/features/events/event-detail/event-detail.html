@@ -1,5 +1,5 @@
 <section class="detail">
-  <p><a routerLink="/events">{{ i18n.t('eventDetail.backToEvents') }}</a></p>
+  <p><a class="detail__back" routerLink="/events">{{ i18n.t('eventDetail.backToEvents') }}</a></p>
 
   @if (loading()) {
     <p class="note">{{ i18n.t('eventDetail.loading') }}</p>

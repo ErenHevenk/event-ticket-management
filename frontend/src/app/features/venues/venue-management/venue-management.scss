@@ -9,17 +9,29 @@
 
 // "Veranstaltungsorte" is one word wider than a 320px window's heading box. The document's
 // lang follows the chosen language, so hyphens: auto breaks it where the browser has a
-// dictionary, and overflow-wrap is the fallback where it has none.
+// dictionary, and overflow-wrap is the fallback where it has none. No card here - body carries
+// the page photograph directly, the same white-on-photo treatment the showcase title uses.
 .venues__head h1 {
   margin: 0 0 0.4rem;
   overflow-wrap: break-word;
   hyphens: auto;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .venues__lead {
   margin: 0;
   max-width: 60ch;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
   font-size: 0.92rem;
 }
 
@@ -58,6 +70,12 @@
 .venues__scroll {
   position: relative;
   overflow-x: auto;
+  // The table itself has no background of its own to fall back on, unlike the form above -
+  // opaque the same way .card is, rather than leaving each row directly on the photograph.
+  padding: 1.25rem;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
 }
 
 .venues__table {

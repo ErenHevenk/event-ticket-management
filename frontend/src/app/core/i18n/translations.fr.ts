@@ -389,6 +389,7 @@ const fr: Dictionary = {
       "La liste des événements n'a pas pu être chargée. Réessayez dans un instant.",
     'eventList.loading': 'Chargement des événements…',
     'eventList.empty': 'Aucun événement ne correspond à votre recherche.',
+    'eventList.emptyInCity': 'Aucun événement à {city} pour le moment.',
 
     'eventDetail.backToEvents': '← Tous les événements',
     'eventDetail.loading': 'Chargement…',

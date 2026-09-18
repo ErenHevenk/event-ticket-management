@@ -1,7 +1,7 @@
 <section class="form">
-  <p><a routerLink="/organizer/events">{{ i18n.t('eventForm.backToMyEvents') }}</a></p>
+  <p><a class="form__back" routerLink="/organizer/events">{{ i18n.t('eventForm.backToMyEvents') }}</a></p>
 
-  <h1>{{ isEditing() ? i18n.t('eventForm.editEventTitle') : i18n.t('eventForm.newEventTitle') }}</h1>
+  <h1 class="form__title">{{ isEditing() ? i18n.t('eventForm.editEventTitle') : i18n.t('eventForm.newEventTitle') }}</h1>
 
   @if (loadFailed()) {
     <p class="note note--error">{{ i18n.t('eventForm.loadFailed') }}</p>

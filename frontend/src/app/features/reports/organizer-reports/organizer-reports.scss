@@ -6,13 +6,26 @@
   margin: 0 auto;
 }
 
+// No card behind either line - body carries the page photograph directly, the same
+// white-on-photo treatment the showcase title uses. Everything below is its own .card.
 .reports__head h1 {
   margin: 0 0 0.35rem;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .reports__lead {
   margin: 0;
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .stats {

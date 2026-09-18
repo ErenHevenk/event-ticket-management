@@ -3,8 +3,25 @@
   margin: 0 auto;
 }
 
+// No card behind the title or these notes - body carries the page photograph directly, the
+// same white-on-photo treatment the showcase title uses. .cart-line and .cart__summary below
+// already carry their own background.
+.cart > h1 {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .cart__note {
-  color: var(--colour-text-muted);
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
 }
 
 .cart__list {

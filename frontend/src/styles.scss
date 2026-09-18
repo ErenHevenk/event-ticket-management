@@ -20,6 +20,11 @@
   --colour-background: #faf6ef;
   --colour-primary: #5b4fcf;
   --colour-primary-dark: #4638b0;
+  // Text on a control filled with either of the two above. White is right here and wrong in
+  // the dark block: --colour-primary-dark is *lighter* there (see its comment), so white text
+  // on a hovered primary control fell to 2.76:1. The ground moves for the control's sake, so
+  // the text has to move with it.
+  --colour-on-primary: #ffffff;
   --colour-success: #1f8a4c;
   --colour-success-surface: #eaf6ef;
   --colour-danger: #c1362f;
@@ -34,6 +39,17 @@
   // it a second value would be change for its own sake. The star it sits against moves
   // instead - an unfilled star is --colour-border-strong, which is recessive in both themes.
   --colour-rating: #f5a623;
+
+  // The page photograph behind every route (see body below). A token rather than a second set of
+  // theme selectors, so the dark block below swaps it along with everything else.
+  --page-photo: url("/backgrounds/hero-bg-light.jpg");
+  // Text drawn straight onto the photograph rather than onto a card. Light theme's photo is pale,
+  // so it takes dark text with a light halo; the dark block swaps both for white on a dark shadow.
+  --colour-on-photo: var(--colour-text);
+  --shadow-on-photo: 0 0 2px rgb(255 255 255 / 90%), 0 0 12px rgb(255 255 255 / 70%);
+  // A halo alone does not hold 4.5:1 for thin text over the photo's saturated corner, so light theme
+  // also puts a translucent plate of the page ground under each line. Dark theme needs none.
+  --scrim-on-photo: rgb(250 246 239 / 72%);
 
   // Front-door cover while the photograph is in flight. Same in both themes on
   // purpose: the overlay header sits on a photo with a dark scrim, so a light
@@ -65,6 +81,7 @@
   --colour-surface: #1e1a26;
   --colour-background: #14111c;
   --colour-primary: #7b70e0;
+  --colour-on-primary: #14111c;
   // Lighter than --colour-primary, not darker: on a dark ground, hover has to
   // brighten toward the surface to stay visible, the opposite of the light
   // theme's relationship between these two tokens.
@@ -78,6 +95,10 @@
   --colour-info: #7fa8f0;
   --colour-info-surface: #16233d;
   --colour-scheme: dark;
+  --page-photo: url("/backgrounds/hero-bg-dark.jpg");
+  --colour-on-photo: #fff;
+  --shadow-on-photo: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
+  --scrim-on-photo: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -94,9 +115,19 @@
   box-sizing: border-box;
 }
 
+// The photo, at full strength, behind every route. Pages keep no opaque panel of their own: cards,
+// notes and fields already carry one, and the few lines that sit on the photo directly (a page's
+// heading, its lead, a back link) use --colour-on-photo and --shadow-on-photo. background-color
+// stays underneath as the ground while the photo loads, or if it never does - without it the
+// canvas is the browser's white, and dark theme's white text disappears on it. No
+// background-attachment: fixed: it repaints the whole viewport on every scroll step.
 body {
   margin: 0;
-  background: var(--colour-background);
+  background-color: var(--colour-background);
+  background-image: var(--page-photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   color: var(--colour-text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
@@ -204,7 +235,7 @@ h3 {
 .button--primary {
   border-color: var(--colour-primary);
   background: var(--colour-primary);
-  color: #fff;
+  color: var(--colour-on-primary);
 }
 
 .button--primary:hover:not(:disabled) {
@@ -339,12 +370,50 @@ header.app-header.app-header {
   position: relative;
 }
 
+// The wash above is translucent, and the --hdr-* colours the in-flow header wears were chosen
+// against the ground it used to sit on - "light theme's own cream ground", as the #250 comment
+// below puts it. With the photograph on `body` that ground became the cover photo, and light
+// theme's dark header text landed on its saturated top-left corner: 1.30:1 for the brand name
+// on every route, 1.50:1 on /events, and five of five items failing at 390px.
+//
+// The over-hero header answers this with a flat scrim (#255, above) because it is meant to sit
+// on the photograph. The in-flow header is not - it has always assumed an opaque surface, which
+// is exactly what its text colours were measured against. So give it that surface back rather
+// than re-tuning the text per photograph. The over-hero rule sets its own background, so the
+// front door keeps the scrim and is untouched.
+header.app-header.app-header:not(.app-header--over-hero) {
+  background-color: var(--colour-background);
+}
+
+// #255: the wash above is tuned for a known, solid ground - every screen but this one. Over
+// the showcase photo, its 120deg diagonal is exactly as bright as whatever the current cover
+// happens to be at each x-position, so two items a few rem apart can measure a full point of
+// contrast apart from each other, and the whole header moves every time the first event's
+// cover photo changes. A flat, photo-independent scrim underneath (behind the brand wash in
+// the layer order, so its colour still shows through) puts a floor under the darkest that
+// ground can ever be, the same guarantee a solid surface gives every other screen's header.
 header.app-header.app-header--over-hero {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 10;
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+      color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+      color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+    ),
+    rgb(0 0 0 / 78%);
+  // app.scss's --hdr-control-bg/-hover are a *white* tint (a highlight pill against the
+  // solid, already-dark gradient every other header wears). Over the photo that tint
+  // fights the scrim above instead of working with it - the language toggle's own pill
+  // measured the worst of the five items in #255 precisely because it re-lightens the one
+  // patch the rest of this rule just darkened. A dark tint here reads the same "pill" shape
+  // without giving back what the scrim bought.
+  --hdr-control-bg: rgb(0 0 0 / 32%);
+  --hdr-control-bg-hover: rgb(0 0 0 / 46%);
 }
 
 // #250: the wash above sits on light theme's own cream ground for every screen but the
