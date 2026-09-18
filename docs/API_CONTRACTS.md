@@ -1130,6 +1130,8 @@ that for the one ticket the participant actually opens.
     "eventId": "01a05bd7-0000-7000-8000-000000000001",
     "eventTitle": "Angular and .NET Meetup",
     "eventStartDate": "2026-10-01T09:00:00+00:00",
+    "eventCoverImageUrl": "https://cdn.example.com/events/cover.jpg",
+    "eventStatus": "Completed",
     "ticketNumber": "EVT-2026-482913",
     "attendeeName": "Pat Participant",
     "status": "Active",
@@ -1141,6 +1143,16 @@ that for the one ticket the participant actually opens.
 `attendeeName` is new - the same snapshot-or-fallback name as the registration response, added
 so a list grouped by event (My tickets, once the screen catches up) can tell whose ticket is
 whose without a second request per row.
+
+`eventCoverImageUrl` is new too - the cover, not the poster, the same choice `GET /api/events`'s
+own list rows and `GET /api/favourites` already made for a card-shaped row (ADR-0212). Never
+null; both of an event's photographs are required.
+
+`eventStatus` is new too - so My Tickets can offer a "leave a review" link straight from a
+ticket's own card once its event is `Completed`, rather than sending the participant to the
+event page to find it. Only enough to decide whether the invitation belongs on the card; the
+submit itself still goes through `POST /api/feedback`'s own eligibility check (a held ticket,
+one review per participant), the same as the event page's own link already does.
 
 ### `GET /api/tickets/{id}`
 

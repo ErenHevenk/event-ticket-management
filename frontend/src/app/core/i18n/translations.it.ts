@@ -400,6 +400,7 @@ const it: Dictionary = {
     'eventList.anyTime': 'Sempre',
     'eventList.upcoming': 'In programma',
     'eventList.past': 'Passati',
+    'eventList.specificDate': 'Una data specifica',
     'eventList.priceRangeInverted': 'Il prezzo massimo non può essere inferiore al minimo.',
     'eventList.priceNegative': 'Un prezzo non può essere negativo.',
     'eventList.priceNotANumber': 'Il filtro prezzo deve essere un numero.',

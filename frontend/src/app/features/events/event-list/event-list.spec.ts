@@ -117,7 +117,12 @@ describe('EventList', () => {
    * actually ends up in; the earlier ones are answered so the verify in afterEach stays
    * meaningful. Returns null when the filters were refused before anything was sent.
    */
-  function applyFilters(values: { minPrice?: string; maxPrice?: string; timeframe?: string }) {
+  function applyFilters(values: {
+    minPrice?: string;
+    maxPrice?: string;
+    timeframe?: string;
+    date?: string;
+  }) {
     if (values.minPrice !== undefined) {
       input('#event-min-price', values.minPrice);
     }
@@ -128,6 +133,10 @@ describe('EventList', () => {
 
     if (values.timeframe !== undefined) {
       selectTimeframe(values.timeframe);
+    }
+
+    if (values.date !== undefined) {
+      input('#event-date', values.date);
     }
 
     const requests = http.match((r) => r.url === `${api}/api/events`);
@@ -406,6 +415,75 @@ describe('EventList', () => {
       load();
 
       expect(paramsOf(applyFilters({ timeframe: 'Yesterday' })).has('timeframe')).toBe(false);
+    });
+  });
+
+  describe('a specific date', () => {
+    it('sends the whole local day as a startingFrom/startingBefore pair, and drops the timeframe', () => {
+      // Upcoming vs. Past is a coarse answer to the same question one exact day answers more
+      // precisely - keeping both would let somebody ask for a Tuesday next month while the
+      // timeframe still said Past, which the API can only ever answer empty.
+      //
+      // Local midnight, not UTC midnight: the cards below render the same day through
+      // LocalisedDatePipe in the browser's own local time, so the window has to agree with
+      // that or the boundary hours of the day are wrong on either end.
+      load();
+
+      const params = paramsOf(applyFilters({ date: '2026-11-20' }));
+
+      expect(params.get('startingFrom')).toBe(new Date(2026, 10, 20).toISOString());
+      expect(params.get('startingBefore')).toBe(new Date(2026, 10, 21).toISOString());
+      expect(params.has('timeframe')).toBe(false);
+    });
+
+    it('clearing the date sends no startingFrom/startingBefore at all', () => {
+      load();
+      applyFilters({ date: '2026-11-20' });
+
+      const params = paramsOf(applyFilters({ date: '' }));
+
+      expect(params.has('startingFrom')).toBe(false);
+      expect(params.has('startingBefore')).toBe(false);
+    });
+
+    it('choosing a timeframe after a date drops the date', async () => {
+      load();
+      applyFilters({ date: '2026-11-20' });
+
+      const params = paramsOf(applyFilters({ timeframe: 'Past' }));
+      await fixture.whenStable();
+
+      expect(params.has('startingFrom')).toBe(false);
+      expect(params.has('startingBefore')).toBe(false);
+      expect(queryParams()['date']).toBeUndefined();
+    });
+
+    it('is in the address bar so a reload keeps it', async () => {
+      load();
+
+      applyFilters({ date: '2026-11-20' });
+      await fixture.whenStable();
+
+      expect(queryParams()['date']).toBe('2026-11-20');
+      expect(queryParams()['timeframe']).toBeUndefined();
+    });
+
+    it('a link that carries only a date does not bring the Upcoming default back with it', async () => {
+      // syncUrl never writes a null timeframe into the address bar, so a date-only link (the
+      // shape picking a date produces) opened on its own with no timeframe param at all - and
+      // no timeframe param otherwise means Upcoming, which a past day can then only answer empty.
+      load();
+      fixture.destroy();
+      await TestBed.inject(Router).navigateByUrl('/?date=2026-09-10');
+      fixture = TestBed.createComponent(EventList);
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+      http.expectOne((r) => r.url === `${api}/api/events/cities`).flush(CITIES);
+      const request = http.expectOne((r) => r.url === `${api}/api/events`);
+
+      expect(request.request.params.has('startingFrom')).toBe(true);
+      expect(request.request.params.has('timeframe')).toBe(false);
+      request.flush(emptyEvents());
     });
   });
 

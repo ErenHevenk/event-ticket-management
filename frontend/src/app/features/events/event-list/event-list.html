@@ -77,6 +77,18 @@
         [options]="timeframeOptions()"
         [ariaLabel]="i18n.t('eventList.timeframe')" />
     </div>
+
+    <!-- One exact day, mutually exclusive with the timeframe block above - see date's own
+         comment in event-list.ts for why the two do not combine. -->
+    <div class="events__filter events__filter--date">
+      <input
+        id="event-date"
+        class="events__filter-control events__filter-control--date"
+        type="date"
+        [value]="date()"
+        [attr.aria-label]="i18n.t('eventList.specificDate')"
+        (change)="onDateChange($any($event.target).value)" />
+    </div>
   </div>
 
   @if (filterError(); as problem) {

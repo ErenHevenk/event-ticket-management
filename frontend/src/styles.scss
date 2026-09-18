@@ -20,6 +20,11 @@
   --colour-background: #faf6ef;
   --colour-primary: #5b4fcf;
   --colour-primary-dark: #4638b0;
+  // Text on a control filled with either of the two above. White is right here and wrong in
+  // the dark block: --colour-primary-dark is *lighter* there (see its comment), so white text
+  // on a hovered primary control fell to 2.76:1. The ground moves for the control's sake, so
+  // the text has to move with it.
+  --colour-on-primary: #ffffff;
   --colour-success: #1f8a4c;
   --colour-success-surface: #eaf6ef;
   --colour-danger: #c1362f;
@@ -51,6 +56,11 @@
   // surface here reads as a white flash on the way to `/`.
   --colour-hero-placeholder: #241041;
 
+  // Tells the browser which palette to draw its own native chrome in - the date filter's
+  // calendar glyph is the one control in the app the browser paints itself rather than us.
+  // With nothing set here it always drew black, unreadable on the dark surface below.
+  --colour-scheme: light;
+
   --radius: 8px;
 }
 
@@ -71,6 +81,7 @@
   --colour-surface: #1e1a26;
   --colour-background: #14111c;
   --colour-primary: #7b70e0;
+  --colour-on-primary: #14111c;
   // Lighter than --colour-primary, not darker: on a dark ground, hover has to
   // brighten toward the surface to stay visible, the opposite of the light
   // theme's relationship between these two tokens.
@@ -87,6 +98,7 @@
   --colour-on-photo: #fff;
   --shadow-on-photo: 0 1px 2px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 55%);
   --scrim-on-photo: transparent;
+  --colour-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -223,7 +235,7 @@ h3 {
 .button--primary {
   border-color: var(--colour-primary);
   background: var(--colour-primary);
-  color: #fff;
+  color: var(--colour-on-primary);
 }
 
 .button--primary:hover:not(:disabled) {
@@ -304,6 +316,17 @@ button.field-select__trigger.events__filter-control {
 
 .events__filter-control--price {
   appearance: textfield;
+}
+
+// A bare <input type="date"> sizes to its own content otherwise, which reads as narrower
+// than every other cell in the pill and the calendar glyph crowds the year.
+.events__filter-control--date {
+  width: 9.5rem;
+  cursor: pointer;
+  // The calendar glyph is drawn by the browser, not by us - with no scheme declared it always
+  // painted black, 1.23:1 on the dark surface. --colour-scheme follows the same theme tokens
+  // every other control on this pill already does.
+  color-scheme: var(--colour-scheme);
 }
 
 .events__filter-control::placeholder {
