@@ -11,6 +11,40 @@ import { TrendingCarousel } from './trending-carousel';
 
 const TRENDING_URL = `${environment.apiBaseUrl}/api/events/trending`;
 
+/**
+ * jsdom does no layout, so every element's clientWidth/scrollWidth is 0 - including the
+ * `<ul #track>` at the moment the component's own afterRenderEffect first measures it, which
+ * happens as soon as it exists, before a test gets a chance to touch that specific instance.
+ * Overriding the prototype's accessor is the only point early enough to affect that first read;
+ * callers must invoke the returned function to put the real accessor back afterwards.
+ */
+function stubTrackOverflow(clientWidth: number, scrollWidth: number): () => void {
+  const proto = HTMLElement.prototype;
+  const original = {
+    clientWidth: Object.getOwnPropertyDescriptor(proto, 'clientWidth'),
+    scrollWidth: Object.getOwnPropertyDescriptor(proto, 'scrollWidth'),
+  };
+
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get: () => clientWidth });
+  Object.defineProperty(proto, 'scrollWidth', { configurable: true, get: () => scrollWidth });
+
+  return () => {
+    // Neither property is normally an own property of HTMLElement.prototype itself (jsdom
+    // defines them further up the chain), so there is nothing to put back - deleting our own
+    // override is what un-shadows the real, inherited one.
+    if (original.clientWidth) {
+      Object.defineProperty(proto, 'clientWidth', original.clientWidth);
+    } else {
+      delete (proto as { clientWidth?: unknown }).clientWidth;
+    }
+    if (original.scrollWidth) {
+      Object.defineProperty(proto, 'scrollWidth', original.scrollWidth);
+    } else {
+      delete (proto as { scrollWidth?: unknown }).scrollWidth;
+    }
+  };
+}
+
 function trendingEvent(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
@@ -25,6 +59,13 @@ function trendingEvent(overrides: Partial<Record<string, unknown>> = {}) {
     favouriteCount: 1,
     ...overrides,
   };
+}
+
+/** jsdom has no ResizeObserver - the component only calls observe/disconnect, never awaits a callback. */
+class ResizeObserverStub {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
 }
 
 /**
@@ -53,6 +94,8 @@ describe('TrendingCarousel', () => {
   }
 
   beforeEach(async () => {
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
+
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -158,28 +201,74 @@ describe('TrendingCarousel', () => {
     expect(fixture.nativeElement.querySelector('app-favourite-button')).not.toBeNull();
   });
 
+  it('keeps the favourite heart and the free badge when the cover image fails to load', async () => {
+    signInAsParticipant();
+    await mount();
+    flushTrending([trendingEvent({ price: 0 })]);
+    await fixture.whenStable();
+    flushOwnFavourites();
+    await fixture.whenStable();
+
+    const img = fixture.nativeElement.querySelector('.trending-carousel__media img') as HTMLImageElement;
+    img.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+
+    const media = fixture.nativeElement.querySelector('.trending-carousel__media') as HTMLElement;
+    expect(media.querySelector('img')).toBeNull();
+    expect(media.querySelector('.trending-carousel__cover')).not.toBeNull();
+    expect(media.querySelector('app-favourite-button')).not.toBeNull();
+    expect(media.textContent).toContain('Free');
+  });
+
   it('scrolls the track forward and back on the arrow buttons', async () => {
+    const restore = stubTrackOverflow(900, 1800);
+    try {
+      await mount();
+      flushTrending([trendingEvent()]);
+      await fixture.whenStable();
+
+      const track = fixture.nativeElement.querySelector('.trending-carousel__track') as HTMLElement;
+      let lastCall: ScrollToOptions | undefined;
+      (track.scrollBy as unknown) = (options: ScrollToOptions) => {
+        lastCall = options;
+      };
+
+      const [previous, next] = fixture.nativeElement.querySelectorAll('.trending-carousel__arrow');
+
+      (next as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(lastCall?.left).toBeGreaterThan(0);
+
+      (previous as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(lastCall?.left).toBeLessThan(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('disables the arrows when the track has nothing to scroll to', async () => {
     await mount();
     flushTrending([trendingEvent()]);
     await fixture.whenStable();
 
-    const track = fixture.nativeElement.querySelector('.trending-carousel__track') as HTMLElement;
-    // jsdom does no layout, so clientWidth is always 0 - given a real one here the same way a
-    // real browser would report the track's actual rendered width.
-    Object.defineProperty(track, 'clientWidth', { value: 900 });
-    let lastCall: ScrollToOptions | undefined;
-    (track.scrollBy as unknown) = (options: ScrollToOptions) => {
-      lastCall = options;
-    };
-
     const [previous, next] = fixture.nativeElement.querySelectorAll('.trending-carousel__arrow');
+    expect((previous as HTMLButtonElement).disabled).toBe(true);
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+  });
 
-    (next as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(lastCall?.left).toBeGreaterThan(0);
+  it('enables the arrows once the track actually overflows', async () => {
+    const restore = stubTrackOverflow(900, 1800);
+    try {
+      await mount();
+      flushTrending([trendingEvent()]);
+      await fixture.whenStable();
 
-    (previous as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(lastCall?.left).toBeLessThan(0);
+      const [previous, next] = fixture.nativeElement.querySelectorAll('.trending-carousel__arrow');
+      expect((previous as HTMLButtonElement).disabled).toBe(false);
+      expect((next as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      restore();
+    }
   });
 });

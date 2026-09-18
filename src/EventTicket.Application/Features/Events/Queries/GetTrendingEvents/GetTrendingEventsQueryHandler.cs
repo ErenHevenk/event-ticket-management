@@ -29,12 +29,17 @@ public sealed class GetTrendingEventsQueryHandler(IApplicationDbContext context,
         // row can win a customer, so unpublished ones are excluded here rather than filtered
         // out of a shorter list afterwards, which could hand back fewer than `take` even when
         // enough published events actually qualify.
+        // `ThenBy(EventId)` breaks ties: nothing else here orders equally-favourited events
+        // consistently, and early on (few favourites cast) most rows tie - without a second
+        // key, both which events appear and their order at the `take` cut-off are whatever the
+        // query plan happens to produce, not something a re-run repeats.
         var ranked = await context.Favourites
             .Where(favourite => favourite.Event!.Status == EventStatus.Published
                 && !ownFavouriteEventIds.Contains(favourite.EventId))
             .GroupBy(favourite => favourite.EventId)
             .Select(group => new { EventId = group.Key, Count = group.Count() })
             .OrderByDescending(group => group.Count)
+            .ThenBy(group => group.EventId)
             .Take(take)
             .ToListAsync(cancellationToken);
 

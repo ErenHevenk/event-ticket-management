@@ -4314,7 +4314,7 @@ message is the whole answer.
   and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
   branch is gone, because the type it matched no longer exists.
 
-## ADR-0510 - A "most favourited" row, built from counts alone, with the caller's own favourites excluded
+## ADR-0315 - A "most favourited" row, built from counts alone, with the caller's own favourites excluded
 
 **Status:** accepted
 
@@ -4353,6 +4353,13 @@ when enough qualify once the caller's own favourites are set aside.
 A favourite outlives the event's own status (`Favourite`'s own doc comment: cancelled, sold out,
 still favourited). This row exists to sell tickets, not to record history - nothing that cannot
 be bought belongs in a cross-sell row, however many people liked it while it still could be.
+
+### 5. Ties break on event id, not on whatever order the query plan happens to produce
+
+`OrderByDescending(Count)` alone leaves equally-favourited events - the common case early on,
+before any one event has pulled ahead - in an order nothing pins, including at the `take`
+cut-off, where it decides which tied event is shown at all rather than merely what order it
+shows in. `ThenBy(EventId)` makes a re-run repeat the same row, not a different one.
 
 ### What this does not decide
 

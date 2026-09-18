@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/i18n/translation.service';
@@ -62,6 +62,14 @@ export class TrendingCarousel {
     this.failedCoverUrls.update((failed) => new Set([...failed, item.coverImageUrl]));
   }
 
+  /**
+   * Whether the track actually has anything to scroll to - false for two cards on a wide
+   * viewport, true for the same two cards at phone width. The arrows stay in the DOM either
+   * way (removing them would jump the heading over) but are disabled rather than clickable
+   * and inert when there is nowhere to go.
+   */
+  protected readonly canScroll = signal(false);
+
   constructor() {
     this.api.trending().subscribe({
       next: (items) => {
@@ -69,6 +77,22 @@ export class TrendingCarousel {
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const element = this.track()?.nativeElement;
+      this.items();
+      if (!element) {
+        this.canScroll.set(false);
+        return;
+      }
+
+      const measure = () => this.canScroll.set(element.scrollWidth > element.clientWidth);
+      measure();
+
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      onCleanup(() => observer.disconnect());
     });
   }
 

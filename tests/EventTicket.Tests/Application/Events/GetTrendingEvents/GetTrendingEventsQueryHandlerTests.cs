@@ -111,6 +111,49 @@ public class GetTrendingEventsQueryHandlerTests
         Assert.Single(trending);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task A_non_positive_take_still_returns_at_least_one(int take)
+    {
+        // Respects_take only ever passes an explicit, already-valid number, so it would stay
+        // green even with the Math.Clamp floor removed entirely - this pins the floor itself:
+        // a caller (or a bug) asking for zero or fewer still gets the smallest useful answer,
+        // one row, rather than an empty list that would hide the row this endpoint exists for.
+        await using var context = Arrange();
+        context.Favourites.AddRange(
+            Favourite(MostFavouritedEventId, callerId: OtherUserId),
+            Favourite(LeastFavouritedEventId, callerId: OtherUserId));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = new GetTrendingEventsQueryHandler(context, new FakeCurrentUser(CallerId, UserRole.Participant));
+
+        var trending = await handler.Handle(new GetTrendingEventsQuery(Take: take), CancellationToken.None);
+
+        Assert.Single(trending);
+    }
+
+    [Fact]
+    public async Task Ties_break_on_event_id_rather_than_being_left_to_the_query_plan()
+    {
+        await using var context = Arrange();
+        context.Favourites.AddRange(
+            Favourite(LeastFavouritedEventId, callerId: OtherUserId),
+            Favourite(MostFavouritedEventId, callerId: OtherUserId));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var handler = new GetTrendingEventsQueryHandler(context, new FakeCurrentUser(CallerId, UserRole.Participant));
+
+        var trending = await handler.Handle(new GetTrendingEventsQuery(), CancellationToken.None);
+
+        var expectedFirst = MostFavouritedEventId.CompareTo(LeastFavouritedEventId) < 0
+            ? MostFavouritedEventId
+            : LeastFavouritedEventId;
+        Assert.Equal(expectedFirst, trending[0].Id);
+    }
+
     [Fact]
     public async Task Carries_the_events_own_shape_so_a_card_needs_no_second_request()
     {

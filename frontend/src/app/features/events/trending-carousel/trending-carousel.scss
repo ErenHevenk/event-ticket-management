@@ -42,6 +42,11 @@
   outline-offset: 2px;
 }
 
+.trending-carousel__arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 // Native scroll rather than a windowed array (see the component's own doc comment): this is
 // what gives touch swipe and trackpad scrolling for free, and lets each breakpoint below
 // decide "how many fit" purely by how wide a card is, with no JS paging math to keep in sync.
