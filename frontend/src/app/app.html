@@ -3,25 +3,7 @@
   [class.app-header--over-hero]="headerOverHero()">
   <div class="app-header__row">
   <a class="app-header__brand" routerLink="/">
-    <svg class="app-header__logo" viewBox="0 0 32 24" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="brandLogoGradient" x1="4" y1="5" x2="28" y2="19" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="var(--colour-primary)" />
-          <stop offset="1" stop-color="var(--colour-primary-dark)" />
-        </linearGradient>
-      </defs>
-      <g transform="rotate(-8 16 12)">
-        <path
-          fill-rule="evenodd"
-          clip-rule="evenodd"
-          d="M7,5 H25 A3,3 0 0 1 28,8 V16 A3,3 0 0 1 25,19 H7 A3,3 0 0 1 4,16 V8 A3,3 0 0 1 7,5 Z
-             M4,12 A3,3 0 1,0 10,12 A3,3 0 1,0 4,12 Z
-             M25,12 A3,3 0 1,0 31,12 A3,3 0 1,0 25,12 Z"
-          fill="url(#brandLogoGradient)"
-        />
-        <line x1="16" y1="8" x2="16" y2="16" stroke="#fff" stroke-width="1.5" stroke-dasharray="1.6 1.8" stroke-linecap="round" opacity="0.85" />
-      </g>
-    </svg>
+    <app-brand-logo class="app-header__logo" />
     <span class="app-header__brand-name">Event &amp; Ticket Management</span>
   </a>
 
@@ -179,3 +161,7 @@
 <main class="app-main" [class.app-main--nav-hidden]="mainHiddenDuringRouteNav()">
   <router-outlet />
 </main>
+
+@if (!siteFooterHidden()) {
+  <app-footer />
+}
