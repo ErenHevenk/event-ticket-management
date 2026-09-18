@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { TicketApiService } from '../ticket-api.service';
@@ -10,6 +11,8 @@ export interface EventTicketGroup {
   eventId: string;
   eventTitle: string;
   eventStartDate: string;
+  eventCoverImageUrl: string;
+  eventStatus: TicketListItem['eventStatus'];
   tickets: TicketListItem[];
 }
 
@@ -33,6 +36,8 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
       eventId: ticket.eventId,
       eventTitle: ticket.eventTitle,
       eventStartDate: ticket.eventStartDate,
+      eventCoverImageUrl: ticket.eventCoverImageUrl,
+      eventStatus: ticket.eventStatus,
       tickets: [ticket],
     });
   }
@@ -44,11 +49,13 @@ function groupByEvent(tickets: readonly TicketListItem[]): EventTicketGroup[] {
  * The participant's own tickets, grouped by event - several tickets to the same event (a
  * friend registration, or several separate ones) collapse into one row that opens to show
  * each ticket, its own status and its own QR link, rather than a flat list repeating the
- * event title once per ticket (#78).
+ * event title once per ticket (#78). A group holding exactly one ticket skips that expand
+ * step entirely: the card is a direct link to the ticket itself, since there is nothing to
+ * choose between and opening it would only ever reveal the one row to click again.
  */
 @Component({
   selector: 'app-my-tickets-page',
-  imports: [LocalisedDatePipe, RouterLink],
+  imports: [LocalisedDatePipe, NgTemplateOutlet, RouterLink],
   templateUrl: './my-tickets-page.html',
   styleUrl: './my-tickets-page.scss',
 })
@@ -66,6 +73,26 @@ export class MyTicketsPage {
 
   /** Which event rows are open. A single event's tickets are worth opening by default. */
   protected readonly openEventIds = signal<ReadonlySet<string>>(new Set());
+
+  /** Dead cover URLs seen this visit, the same drop-rather-than-placeholder handling event-list uses. */
+  private readonly failedCoverUrls = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly coverFailed = (group: EventTicketGroup) =>
+    this.failedCoverUrls().has(group.eventCoverImageUrl);
+
+  protected onCoverError(group: EventTicketGroup): void {
+    this.failedCoverUrls.update((failed) => new Set([...failed, group.eventCoverImageUrl]));
+  }
+
+  /**
+   * Whether this card offers a "leave a review" link. The route this points to (already
+   * used from the event page - see event-feedback-section.ts) re-checks the ticket itself and
+   * whether the caller has already reviewed; this is just enough to decide whether the
+   * invitation belongs on the card at all - Completed is the only status
+   * FeedbackRules.IsEventReviewable ever allows. The page is Participant-only already, so
+   * there is no role to re-check here the way the event page's own version does.
+   */
+  protected readonly canReview = (group: EventTicketGroup) => group.eventStatus === 'Completed';
 
   constructor() {
     this.ticketApi.mine().subscribe({

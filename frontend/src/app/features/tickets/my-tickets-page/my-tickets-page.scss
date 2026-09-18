@@ -1,10 +1,30 @@
 .my-tickets {
-  max-width: 40rem;
+  max-width: 44rem;
   margin: 0 auto;
 }
 
+// No card behind the title or these notes - body carries the page photograph directly, the
+// same on-photo treatment every other route's title uses (see .favourites__hero, event-list).
+// The ticket cards below already carry --colour-surface regardless.
+.my-tickets > h1 {
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+}
+
 .my-tickets__note {
-  color: var(--colour-text-muted);
+  padding: 0.6rem 1rem;
+  text-align: center;
+  color: var(--colour-on-photo);
+  text-shadow: var(--shadow-on-photo);
+  background-color: var(--scrim-on-photo);
+  box-shadow: 0 0 0 3px var(--scrim-on-photo);
+  border-radius: 3px;
+  width: fit-content;
+  margin-inline: auto;
 }
 
 .my-tickets__list {
@@ -13,105 +33,258 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.25rem;
 }
 
-.my-tickets__list--nested {
-  margin-top: 0.75rem;
-}
-
-.event-group {
-  list-style: none;
-}
-
-.event-group__head {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr auto auto auto;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 1rem;
+/* One card per event, its own cover photograph as the header - the same card language the
+   event grid and the ticket's own pass already use, rather than a plain bordered button.
+   Clipped to the card's own rounding: the photo, the perforation and the ticket rows below it
+   all round with it as one shape, not a photo poking past a rounded corner. */
+.ticket-card {
+  overflow: hidden;
   border: 1px solid var(--colour-border);
-  border-radius: 0.5rem;
+  border-radius: 0.85rem;
   background: var(--colour-surface);
-  color: inherit;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition: box-shadow 150ms ease, border-color 150ms ease;
 }
 
-.event-group__head:hover {
+.ticket-card:has(.ticket-card__head:hover) {
   border-color: var(--colour-border-strong);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 10%);
 }
 
-.event-group__title {
-  font-weight: 600;
-  grid-column: 1;
+/* The card clips its own head with overflow: hidden, so the browser's default focus ring draws
+   clipped too - 1.02:1 in dark theme, effectively invisible. Outline the whole card instead,
+   the same :has() pattern the hover state above already uses. */
+.ticket-card:has(.ticket-card__head:focus-visible) {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 2px;
 }
 
-.event-group__date,
-.event-group__count {
-  color: var(--colour-text-muted);
-  font-size: 0.9rem;
-  white-space: nowrap;
+.ticket-card__head:focus-visible {
+  outline: none;
 }
 
-.event-group__chevron {
-  transition: transform 0.15s ease;
+.ticket-card__head {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* The ratio lives here, not on .ticket-card__cover: the cover is removed from the DOM on a
+     load error (template), and the scrim/body below are absolutely positioned, so without a
+     height of its own here the whole head collapses to near-0 and the fallback gradient below
+     never gets the chance to show at a normal card's height. */
+  aspect-ratio: 2.6;
+  /* Shown only if the cover fails to load or is still painting - a plain photograph banner
+     otherwise, but one that still reads as deliberate (title text stays legible) rather than a
+     bare surface if the image never arrives. */
+  background: linear-gradient(135deg, var(--colour-primary), var(--colour-primary-dark));
 }
 
-.event-group__chevron--open {
+.ticket-card__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Same technique as the front-door showcase: a bottom-anchored gradient, strong enough at the
+   title's own height to keep white text legible over whatever the photograph happens to be.
+   Starts at 10% opacity from the top (not fully transparent) so a short card on a phone still
+   clears 4.5:1 at the title's height - measured, see PR #246 review. */
+.ticket-card__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 55%) 45%, rgb(0 0 0 / 85%));
+}
+
+.ticket-card__body {
+  position: absolute;
+  left: 1.25rem;
+  right: 3.25rem;
+  bottom: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: #fff;
+}
+
+.ticket-card__title {
+  margin: 0;
+  font-size: clamp(1.05rem, 2vw + 0.6rem, 1.3rem);
+  font-weight: 650;
+  line-height: 1.25;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+}
+
+.ticket-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.85rem;
+  color: rgb(255 255 255 / 88%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+}
+
+/* Fixed white-on-dark, not the theme tokens - a control sitting on a photograph needs to read
+   the same way in both themes (same reasoning the showcase's own nav buttons use). */
+.ticket-card__chevron {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 38%);
+  color: #fff;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.ticket-card__head:hover .ticket-card__chevron {
+  background: rgb(0 0 0 / 55%);
+}
+
+.ticket-card__chevron--open {
   transform: rotate(-180deg);
 }
 
-.ticket-row__link {
+/* A dashed line reads as "perforation" on its own - an earlier attempt elsewhere in this app
+   (the ticket pass's own stub) drew notch circles at each end for the same idea and found them
+   read as stray dots rather than a tear at this size, so this skips straight to what worked. */
+.ticket-card__perforation {
+  display: block;
+  height: 1px;
+  margin: 0 1.25rem;
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--colour-border-strong) 70%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 12px 1px;
+  background-repeat: repeat-x;
+}
+
+.ticket-card__stubs {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem 0;
+}
+
+.ticket-stub + .ticket-stub {
+  border-top: 1px solid var(--colour-border);
+}
+
+/* Every position explicit below, not left to auto-placement: an item with only its row fixed
+   (the status pill spans both rows) is placed in the first column with both rows free, which
+   was column 1 - it landed on top of the accent bar, ahead of the fully-auto items that were
+   meant to claim it, since a row-definite item is placed before a fully-auto one regardless of
+   which comes first in the markup. Caught in a screenshot, not by reading the rule. */
+.ticket-stub__link {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--colour-border);
-  border-radius: 0.5rem;
-  text-decoration: none;
+  grid-template-columns: 3px 1fr auto;
+  align-items: center;
+  gap: 0.15rem 0.85rem;
+  padding: 0.65rem 1.25rem;
   color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease;
 }
 
-.ticket-row__link:hover {
-  border-color: var(--colour-border-strong);
+.ticket-stub__link:hover,
+.ticket-stub__link:focus-visible {
+  background: var(--colour-background);
 }
 
-.ticket-row__title {
-  font-weight: 600;
+.ticket-stub__accent {
   grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--colour-border-strong);
 }
 
-.ticket-row__status {
+.ticket-stub__accent--active {
+  background: var(--colour-success);
+}
+
+.ticket-stub__accent--checkedin {
+  background: var(--colour-info);
+}
+
+.ticket-stub__accent--cancelled {
+  background: var(--colour-neutral);
+}
+
+.ticket-stub__name {
   grid-column: 2;
   grid-row: 1;
-  justify-self: end;
-  font-size: 0.8rem;
   font-weight: 600;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  height: fit-content;
 }
 
-.ticket-row__status--active {
+.ticket-stub__number {
+  grid-row: 2;
+  grid-column: 2;
+  color: var(--colour-text-muted);
+  font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.ticket-stub__status {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  height: fit-content;
+  white-space: nowrap;
+}
+
+.ticket-stub__status--active {
   background: var(--colour-success-surface);
   color: var(--colour-success);
 }
 
-.ticket-row__status--cancelled {
+.ticket-stub__status--cancelled {
   background: var(--colour-neutral-surface);
   color: var(--colour-neutral);
 }
 
-.ticket-row__status--checkedin {
+.ticket-stub__status--checkedin {
   background: var(--colour-info-surface);
   color: var(--colour-info);
 }
 
-.ticket-row__number {
-  grid-column: 1;
-  color: var(--colour-text-muted);
-  font-size: 0.9rem;
+/* A full-width footer strip rather than another button crowded onto the cover - the head
+   above is already an <a> or a <button>, and this needs to be its own separate link. Clipped
+   to the card's own rounded bottom corners by .ticket-card's own overflow: hidden, being the
+   last thing in it either way (open or collapsed). */
+.ticket-card__review {
+  display: block;
+  padding: 0.6rem 1.25rem;
+  border-top: 1px solid var(--colour-border);
+  background: var(--colour-primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.ticket-card__review:hover,
+.ticket-card__review:focus-visible {
+  background: var(--colour-primary-dark);
 }
