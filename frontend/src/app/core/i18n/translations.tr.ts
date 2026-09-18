@@ -42,6 +42,11 @@ const tr: Dictionary = {
     'footer.organize': 'Organizatör',
     'footer.administer': 'Yönetim',
     'footer.atTheDoor': 'Kapıda',
+    'footer.contact': 'İletişim',
+    'footer.contactEmailLabel': 'E-posta',
+    'footer.contactPhoneLabel': 'Telefon',
+    'footer.contactEmail': 'admin@eventticket.local',
+    'footer.contactPhone': '0511 111 11 11',
     'footer.copyright': '© {year} Event & Ticket Management',
 
     'role.Participant': 'Katılımcı',

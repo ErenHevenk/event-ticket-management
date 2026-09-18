@@ -66,6 +66,56 @@ function footerCtaFor(role: UserRole | null): FooterCta {
               </ul>
             </div>
           }
+
+          <div class="app-footer__column app-footer__column--contact">
+            <h2 class="app-footer__column-title">{{ i18n.t('footer.contact') }}</h2>
+            <ul class="app-footer__contact-list">
+              <li>
+                <a class="app-footer__contact-card" href="mailto:admin@eventticket.local">
+                  <span class="app-footer__contact-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M4 7.2 12 12.8 20 7.2"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round" />
+                      <rect
+                        x="4"
+                        y="6"
+                        width="16"
+                        height="12"
+                        rx="2"
+                        stroke="currentColor"
+                        stroke-width="1.6" />
+                    </svg>
+                  </span>
+                  <span class="app-footer__contact-body">
+                    <span class="app-footer__contact-label">{{ i18n.t('footer.contactEmailLabel') }}</span>
+                    <span class="app-footer__contact-value">{{ i18n.t('footer.contactEmail') }}</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a class="app-footer__contact-card" href="tel:+905111111111">
+                  <span class="app-footer__contact-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M8.2 5.5c.5 1.1 1.1 2.1 1.9 3 .8.9 1.7 1.6 2.8 2.1l1.6-1.6c.3-.3.8-.4 1.2-.2 1.3.5 2.5 1.2 3.6 2.3 1 1 1.8 2.2 2.3 3.5.2.4.1.9-.2 1.2l-1.6 1.6c.2 1.8-.3 3.7-1.4 5.3-1 1.5-2.4 2.8-4 3.7-1.8 1-3.8 1.4-5.8 1.1a17.8 17.8 0 0 1-6.5-2.6A17.8 17.8 0 0 1 3.1 14.3c-.3-2 .1-4 1.1-5.8 1-1.7 2.2-3.1 3.8-4.1 1.6-1 3.4-1.5 5.2-1.3l1.6 1.6c.3.3.4.8.2 1.2-.5 1.1-1.2 2.1-2.1 2.9-.8.8-1.8 1.4-2.9 1.9z"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="app-footer__contact-body">
+                    <span class="app-footer__contact-label">{{ i18n.t('footer.contactPhoneLabel') }}</span>
+                    <span class="app-footer__contact-value">{{ i18n.t('footer.contactPhone') }}</span>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div class="app-footer__bottom">

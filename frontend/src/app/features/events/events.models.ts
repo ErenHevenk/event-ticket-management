@@ -198,6 +198,11 @@ export function holdsTheVenue(status: EventStatus): boolean {
   return status !== 'Draft' && status !== 'Cancelled';
 }
 
+/** Public catalogue only — cancelled events stay off /events and the home showcase. */
+export function isInPublicCatalogue(status: EventStatus): boolean {
+  return status !== 'Cancelled';
+}
+
 /**
  * Mirrors EventRules.Overlaps: each range is half-open, so a workshop ending at 12:00 and a
  * talk starting at 12:00 do not collide. Used only for the warning shown while the form is
