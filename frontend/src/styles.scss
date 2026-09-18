@@ -412,9 +412,27 @@ header.app-header.app-header:not(.app-header--over-hero) {
   --hdr-text: #1c2027;
   --hdr-text-muted: #3b3350;
   --hdr-accent: #1c2027;
-  --hdr-control-bg: rgb(0 0 0 / 6%);
-  --hdr-control-bg-hover: rgb(0 0 0 / 10%);
+  // White, not #250's original black 6%/10%: the text on this pill is dark, so a black tint
+  // pulls the ground *toward* the text's own colour instead of away from it - tried, and it
+  // measured worse (3.54:1) than no change at all. The language toggle's own text sits
+  // directly on this pill, at the header's right edge where the wash's amber stop keeps the
+  // photograph's own brightness closest to untouched, so it needs the extra push furthest.
+  --hdr-control-bg: rgb(255 255 255 / 55%);
+  --hdr-control-bg-hover: rgb(255 255 255 / 70%);
   --hdr-border: rgb(0 0 0 / 14%);
+  // The wash above assumed a solid, cream page ground - true when these tokens were chosen
+  // (#250), and no longer true now that the photograph sits behind every route, not only `/`.
+  // Dark text over whatever the photo happens to be at this route measured as low as 1.30:1.
+  // Same fix as #255's over-hero header one selector up: a flat scrim behind the wash, light
+  // rather than dark because this variant's text is dark, not white.
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+      color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+      color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+    ),
+    rgb(255 255 255 / 92%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -422,9 +440,25 @@ header.app-header.app-header:not(.app-header--over-hero) {
     --hdr-text: #eef1f8;
     --hdr-text-muted: #c9bfe0;
     --hdr-accent: #ffffff;
-    --hdr-control-bg: rgb(255 255 255 / 8%);
-    --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+    // Darker than #250's original white 8%/16%: white text on a white-tinted pill fights
+    // itself the same way the over-hero header's own white pill did against #255 - the
+    // language toggle measured 3.59:1 here with the original tint, over the photo's own
+    // brighter patches. Same direction as the over-hero fix, weaker magnitude: this header's
+    // wash is not carrying a flat scrim of its own the way that one now does.
+    --hdr-control-bg: rgb(0 0 0 / 26%);
+    --hdr-control-bg-hover: rgb(0 0 0 / 38%);
     --hdr-border: rgb(255 255 255 / 16%);
+    // The white flat scrim above is a light-theme fix only, for dark text that needed a
+    // lighter ground - dark theme's white text already read fine against this route's photo
+    // without it (measured 5.00-6.59:1), and the scrim's own rule has no dark-theme guard of
+    // its own, only its custom properties do. Left unrestored here it painted a pale scrim
+    // under white text, which is how a working fix became a 1.02:1 regression one theme over.
+    background: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+      color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+      color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+    );
   }
 }
 
@@ -432,9 +466,15 @@ header.app-header.app-header:not(.app-header--over-hero) {
   --hdr-text: #eef1f8;
   --hdr-text-muted: #c9bfe0;
   --hdr-accent: #ffffff;
-  --hdr-control-bg: rgb(255 255 255 / 8%);
-  --hdr-control-bg-hover: rgb(255 255 255 / 16%);
+  --hdr-control-bg: rgb(0 0 0 / 26%);
+  --hdr-control-bg-hover: rgb(0 0 0 / 38%);
   --hdr-border: rgb(255 255 255 / 16%);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--hdr-bg-start) 32%, transparent) 0%,
+    color-mix(in srgb, var(--hdr-bg-mid) 40%, transparent) 55%,
+    color-mix(in srgb, var(--hdr-bg-end) 26%, transparent) 140%
+  );
 }
 
 app-root:has(.app-header--over-hero) .app-main {

@@ -4313,3 +4313,63 @@ message is the whole answer.
 - **`PurchaseAttemptLoggingBehavior`'s coverage of `AddToCartCommand`, `RegisterForEventCommand`
   and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
   branch is gone, because the type it matched no longer exists.
+
+## ADR-0510 - The page photograph is site-wide, on `body`, with its own pair of on-photo tokens
+
+**Status:** accepted
+
+Started as a home-page-only photograph, confined to a `:host::before` on the home component
+(the PR's own first description). Two rounds later it moved to `body` and now sits behind every
+route - `--page-photo` swaps per theme through the same mixin ADR-0301 already uses for the rest
+of `styles.scss`'s tokens, `body` carries it with `background-color` underneath as a fallback
+ground while it loads or if it never does.
+
+### 1. No opaque panel added under a page's own heading or lead
+
+The alternative tried and rejected: give every page root the same solid `--colour-background`
+plate every page's own content already sits on, so nothing behind the text ever changes. This
+read as 18 near-identical white/near-black rectangles stamped over the photograph, front to
+back on the way to landing here - the opposite of the point, which is that the photograph is
+visible. Kept instead: `.card`, `.note` and `.field__control` already carry their own opaque
+surface (ADR-0301 predates this and never needed to say so, because nothing sat outside one
+before). The **few lines that do** - a page's `<h1>`, its lead paragraph, a back link - draw
+straight onto the photograph.
+
+### 2. Two tokens for those lines, not a literal per screen
+
+`--colour-on-photo` and `--shadow-on-photo`, alongside `--page-photo` in the same mixin.
+Tried first as a literal per component (`color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 85%),
+0 0 12px rgb(0 0 0 / 55%);`, repeated in eighteen files) - keeps whichever theme's value it was
+written under when the page switches, which is exactly what broke first: light theme measured
+1.01:1 with the dark-theme literal still in place. As tokens, both themes' text and shadow
+travel through the same mixin `--page-photo` does, and a route not yet reviewed for this cannot
+silently carry the wrong theme's colour the literal version could.
+
+### 3. Light theme also gets a scrim; dark theme does not
+
+A halo shadow alone reached 4.5:1 in dark theme (measured, worst 15.17:1 on real routes) but not
+in light theme, where the photograph is pale and a dark-on-light halo has less to push against -
+measured as low as 1.01:1 on `/admin/venues` with the halo alone. `--scrim-on-photo` is a
+translucent plate of the page's own ground colour behind each on-photo line in light theme
+(`rgb(250 246 239 / 72%)`), and `transparent` in dark theme, where it is not needed. Doubling the
+shadow itself (a tight near-opaque ring plus a wider soft glow, both themes) closed most of the
+gap; the scrim is what closes the rest without becoming the same opaque panel section 1 rejects -
+it wraps only the text's own `fit-content` box, not the page around it.
+
+### 4. The header gets its own fix, twice, because it is not a page's `<h1>`
+
+Sections 1-3 are for a page's own content, which the header is not: it is a fixed brand
+element with five short, densely-packed lines (`app-header.scss`), not one heading and a lead.
+Both its own variants - `.app-header--over-hero` (issue #255) and the in-flow header every
+other route now carries - get a flat, theme-appropriate scrim behind the same diagonal brand
+wash the header always had, tuned to guarantee a floor under how dark or light the photograph
+can ever leave it, rather than the halo-plus-scrim pair sections 2-3 use for body text. Recorded
+in the CSS itself, next to each fix, rather than repeated here.
+
+### What this does not decide
+
+- **Whether a future route added to the app needs its own on-photo review.** It does, the same
+  way any new UI needs its own contrast check - this ADR fixes the pattern to reach for, not a
+  guarantee that reaching for it is automatic.
+- **The photographs themselves**, their licensing, or their file size - unchanged from the
+  PR's own description, and not a decision this ADR revisits.
