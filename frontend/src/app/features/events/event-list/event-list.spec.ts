@@ -605,5 +605,39 @@ describe('EventList', () => {
 
       expect(text()).toContain('No events match what you are looking for.');
     });
+
+    it('falls back to the generic message when a search term also narrows the result', async () => {
+      // "No events in Istanbul" is a claim about the province itself - false the moment
+      // something else besides the city could be why this particular query came up empty.
+      // Loaded from a URL rather than typed into the search box: the box debounces for 300ms
+      // of real time with no fake-timer setup in this file, so a link is the reliable way to
+      // land on "city plus search" without waiting on it.
+      load();
+      fixture.destroy();
+      await TestBed.inject(Router).navigateByUrl('/?city=İstanbul&search=zzzzqqq');
+      fixture = TestBed.createComponent(EventList);
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === `${api}/api/categories`).flush([]);
+      // No second /api/cities request: CitiesApiService shares and replays the one from
+      // load() above - same injector, same reason the "date-only link" test above skips it too.
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
+
+    it('falls back to the generic message when the timeframe also narrows the result', () => {
+      load();
+
+      chooseCity('İstanbul');
+      http.expectOne((r) => r.url === `${api}/api/events`).flush(emptyEvents());
+      fixture.detectChanges();
+
+      applyFilters({ timeframe: 'Past' });
+
+      expect(text()).toContain('No events match what you are looking for.');
+      expect(text()).not.toContain('No events in İstanbul right now.');
+    });
   });
 });

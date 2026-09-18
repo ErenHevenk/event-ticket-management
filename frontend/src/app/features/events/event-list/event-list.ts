@@ -232,10 +232,25 @@ export class EventList {
    * Only the city is singled out here: it is the one filter that names a place from a fixed,
    * complete list rather than open text or a range, so "empty" and "not on offer here" are the
    * same fact for it in a way they are not for the others.
+   *
+   * Only when the city is the ONLY thing narrowing the result, though (caught in review,
+   * #256). "No events in Istanbul right now." is a claim about the province itself, and with
+   * a search term or a non-default timeframe also applied it can be flatly false - Istanbul
+   * has events, they just did not match the rest of the query. The generic note is the
+   * accurate one whenever something other than the city did the narrowing.
    */
   protected readonly emptyMessage = computed(() => {
     const city = this.city();
-    return city ? this.i18n.t('eventList.emptyInCity', { city }) : this.i18n.t('eventList.empty');
+    const onlyCityNarrows =
+      !this.search.value.trim() &&
+      !this.categoryId() &&
+      !this.minPrice() &&
+      !this.maxPrice() &&
+      !this.date() &&
+      this.timeframe() === 'Upcoming';
+    return city && onlyCityNarrows
+      ? this.i18n.t('eventList.emptyInCity', { city })
+      : this.i18n.t('eventList.empty');
   });
 
   constructor() {
