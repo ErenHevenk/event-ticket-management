@@ -54,6 +54,18 @@
   box-shadow: 0 6px 16px rgb(0 0 0 / 10%);
 }
 
+/* The card clips its own head with overflow: hidden, so the browser's default focus ring draws
+   clipped too - 1.02:1 in dark theme, effectively invisible. Outline the whole card instead,
+   the same :has() pattern the hover state above already uses. */
+.ticket-card:has(.ticket-card__head:focus-visible) {
+  outline: 2px solid var(--colour-primary);
+  outline-offset: 2px;
+}
+
+.ticket-card__head:focus-visible {
+  outline: none;
+}
+
 .ticket-card__head {
   position: relative;
   display: block;
@@ -64,6 +76,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* The ratio lives here, not on .ticket-card__cover: the cover is removed from the DOM on a
+     load error (template), and the scrim/body below are absolutely positioned, so without a
+     height of its own here the whole head collapses to near-0 and the fallback gradient below
+     never gets the chance to show at a normal card's height. */
+  aspect-ratio: 2.6;
   /* Shown only if the cover fails to load or is still painting - a plain photograph banner
      otherwise, but one that still reads as deliberate (title text stays legible) rather than a
      bare surface if the image never arrives. */
@@ -73,18 +90,19 @@
 .ticket-card__cover {
   display: block;
   width: 100%;
-  aspect-ratio: 2.6;
+  height: 100%;
   object-fit: cover;
 }
 
 /* Same technique as the front-door showcase: a bottom-anchored gradient, strong enough at the
-   title's own height to keep white text legible over whatever the photograph happens to be. */
+   title's own height to keep white text legible over whatever the photograph happens to be.
+   Starts at 10% opacity from the top (not fully transparent) so a short card on a phone still
+   clears 4.5:1 at the title's height - measured, see PR #246 review. */
 .ticket-card__scrim {
   position: absolute;
-  inset: auto 0 0;
-  height: 75%;
+  inset: 0;
   pointer-events: none;
-  background: linear-gradient(transparent, rgb(0 0 0 / 78%));
+  background: linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 55%) 45%, rgb(0 0 0 / 85%));
 }
 
 .ticket-card__body {
