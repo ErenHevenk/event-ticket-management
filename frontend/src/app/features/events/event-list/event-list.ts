@@ -179,9 +179,14 @@ export class EventList {
    *
    * A link that carries `timeframe=` explicitly still wins, so `?timeframe=Past` opens on the
    * past and nothing that was linkable stops being linkable.
+   *
+   * A link that carries `date=` instead also counts as "the URL says otherwise": `syncUrl`
+   * below never writes a null `timeframe` into the address bar, so a date-only link (the shape
+   * picking a date produces) would otherwise come back as `timeframe=Upcoming` on reload and
+   * silently override the date - a past day can then only ever answer an empty page.
    */
   protected readonly timeframe = signal(
-    this.initialParams.has('timeframe')
+    this.initialParams.has('timeframe') || this.initialParams.has('date')
       ? readTimeframe(this.initialParams.get('timeframe'))
       : ('Upcoming' as EventTimeframe),
   );
@@ -417,9 +422,14 @@ function readTimeframe(value: string | null): EventTimeframe | null {
 }
 
 /**
- * The UTC midnight-to-midnight window for one calendar day, as the two bounds
+ * The local midnight-to-midnight window for one calendar day, as the two bounds
  * `GetPublicEventsQuery` already accepts (`startingFrom`/`startingBefore`) - `null` for an
  * empty or unparseable box, since no date chosen is no filter at all rather than a broken one.
+ *
+ * Built from local midnight, not `T00:00:00.000Z`: the box picks a calendar day as the visitor
+ * sees it, and the cards below render through `LocalisedDatePipe` in the same local time. A UTC
+ * window was off by the caller's own UTC offset - proven with the browser set to Tokyo, where an
+ * event card reading "24 Oct, 05:00" was missing from the 24th and listed under the 23rd instead.
  */
 function dateRangeForDay(value: string): { startingFrom: string; startingBefore: string } | null {
   const trimmed = value.trim();
@@ -428,14 +438,15 @@ function dateRangeForDay(value: string): { startingFrom: string; startingBefore:
     return null;
   }
 
-  const start = new Date(`${trimmed}T00:00:00.000Z`);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
 
-  if (Number.isNaN(start.getTime())) {
+  if (!match) {
     return null;
   }
 
-  const next = new Date(start);
-  next.setUTCDate(next.getUTCDate() + 1);
+  const [year, month, day] = match.slice(1).map(Number);
+  const start = new Date(year, month - 1, day);
+  const next = new Date(year, month - 1, day + 1);
 
   return { startingFrom: start.toISOString(), startingBefore: next.toISOString() };
 }
