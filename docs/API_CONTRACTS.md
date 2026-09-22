@@ -394,9 +394,10 @@ either way the carousel that calls this hides itself rather than showing an empt
 
 ### `GET /api/events/mine`
 
-The events the caller runs, **drafts and cancelled events included**, newest first - the
-organizer's grid. **Organizer or Admin.** An admin gets every event, called-off ones too.
-`status=Cancelled` filters this list; it is refused on the public catalogue instead.
+The events the caller runs, **drafts included, cancelled events left out**, newest first -
+the organizer's grid. **Organizer or Admin.** An admin gets every event that is still on a
+screen; a called-off one is absent for them too (ADR-0511). `status=Cancelled` answers an
+empty page here. It is refused on the public catalogue instead.
 
 The organizer is taken from the token, so there is no id to pass and none to tamper with.
 
@@ -439,12 +440,12 @@ One event in full. **Anonymous**, with one exception.
 
 | Status | When |
 | --- | --- |
-| `404` | no such event, **or it is a draft / pending approval and the caller is not its organizer or an admin**, **or it is cancelled and the caller neither manages it nor holds a non-cancelled ticket** |
+| `404` | no such event, **or it is cancelled**, **or it is a draft / pending approval and the caller is not its organizer or an admin** |
 
 A draft answers `404` rather than `403` on purpose: a `403` would confirm that a draft with
-that id exists. A cancelled event is off the catalogue, but it is still answered to the
-organizer who called it off, an Admin, and a participant who still holds a seat. Everybody
-else, including an anonymous caller, gets the same `404` an unknown id gets.
+that id exists. A cancelled event answers that same `404` to every caller — the organizer
+who called it off, an Admin, and a participant who still holds a seat (ADR-0511). The row
+stays in the database.
 
 A caller with no token gets that same `404`, not the `401` a missing token usually produces.
 Either code on its own gives nothing away; the two differing would, because then a draft id
@@ -1157,8 +1158,9 @@ succeeded.
 
 ### `GET /api/tickets/mine`
 
-Every ticket the caller holds, newest first. No QR image - `GET /api/tickets/{id}` returns
-that for the one ticket the participant actually opens.
+Every ticket the caller holds, newest first, **except tickets whose event was cancelled**
+(ADR-0511). No QR image - `GET /api/tickets/{id}` returns that for the one ticket the
+participant actually opens.
 
 `200 OK`:
 
@@ -1202,7 +1204,7 @@ Same shape as one entry of the registration response above.
 | Status | When |
 | --- | --- |
 | `403` | the caller does not hold this ticket |
-| `404` | no such ticket |
+| `404` | no such ticket, **or its event was cancelled** (ADR-0511) |
 
 ### `POST /api/tickets/{id}/cancel`
 
@@ -1240,8 +1242,8 @@ EVT-2026-482914,Robin Participant,participant2@eventticket.local,CheckedIn,2026-
 
 Totals across every event the caller runs - **Organizer or Admin.** An admin gets a report
 across every event in the system, the same ownership rule `GET /api/events/mine` already
-applies. Cancelled events stay off this report: they are off the catalogue, and a zeroed
-totals row would be a tombstone rather than a figure. The organizer grid still lists them.
+applies. Cancelled events stay off this report, and off the organizer grid: a called-off
+event is not a totals row (ADR-0511).
 
 `200 OK`:
 
@@ -1362,7 +1364,8 @@ above.
 
 ### `GET /api/favourites/mine`
 
-Every event the caller has favourited, most recently favourited first.
+Every event the caller has favourited, most recently favourited first. A favourite whose
+event was later cancelled is left out (ADR-0511). The favourite row itself is not deleted.
 
 `200 OK`:
 
@@ -1545,9 +1548,10 @@ room is, not how sold-out the event is. `recentCheckIns` is the newest 20, newes
 | Status | When |
 | --- | --- |
 | `403` | the caller is not this event's organizer and not an Admin |
-| `404` | no such event |
+| `404` | no such event, **or it was cancelled** (ADR-0511) |
 
-The live half is in `docs/SIGNALR_CONTRACTS.md`.
+The live half is in `docs/SIGNALR_CONTRACTS.md`. The revenue and distribution reads under
+this path use the same `404`.
 
 ### `GET /api/events/{eventId}/dashboard/distributions`
 
@@ -1620,7 +1624,7 @@ that only asked for names (or an identity number) still answers `"charts": []`.
 | Status | When |
 | --- | --- |
 | `403` | the caller is not this event's organizer and not an Admin |
-| `404` | no such event |
+| `404` | no such event, **or it was cancelled** (ADR-0511) |
 
 ### `GET /api/events/{eventId}/dashboard/revenue`
 
@@ -1652,7 +1656,7 @@ it does not disappear.
 | Status | When |
 | --- | --- |
 | `403` | the caller is not this event's organizer and not an Admin |
-| `404` | no such event |
+| `404` | no such event, **or it was cancelled** (ADR-0511) |
 
 ---
 

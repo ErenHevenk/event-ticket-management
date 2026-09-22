@@ -1,6 +1,7 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
+using EventTicket.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,8 @@ public sealed class GetUserTicketsQueryHandler(IApplicationDbContext context, IC
 
         var rows = await context.Tickets
             .AsNoTracking()
-            .Where(ticket => ticket.UserId == userId)
+            .Where(ticket => ticket.UserId == userId
+                && ticket.Event!.Status != EventStatus.Cancelled)
             .OrderByDescending(ticket => ticket.CreatedDate)
             .Select(ticket => new
             {

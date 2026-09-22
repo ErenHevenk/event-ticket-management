@@ -3,6 +3,7 @@ using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Tickets.Common;
 using EventTicket.Application.Features.Tickets.Dtos;
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,7 @@ public sealed class GetTicketDetailsQueryHandler(
                 EventCategorySlug = ticket.Event!.Category!.Slug,
                 // The cover, not the poster - see TicketDetailsDto.EventCoverImageUrl (#198).
                 EventCoverImageUrl = ticket.Event!.CoverImageUrl,
+                EventStatus = ticket.Event!.Status,
                 VenueName = ticket.Event!.Venue!.Name,
                 VenueAddress = ticket.Event!.Venue!.Address,
                 VenueCity = ticket.Event!.Venue!.City,
@@ -55,6 +57,13 @@ public sealed class GetTicketDetailsQueryHandler(
         if (ticket.UserId != userId)
         {
             throw new ForbiddenAccessException("You can only view your own ticket.");
+        }
+
+        // ADR-0511. The ticket row stays; the screen does not. A called-off event's ticket
+        // answers the same 404 an unknown ticket gets.
+        if (!EventRules.IsOnTheBoard(ticket.EventStatus))
+        {
+            throw new NotFoundException(nameof(Ticket), request.TicketId);
         }
 
         // Masked here, once the row is materialised - not inside the Select above. That

@@ -355,6 +355,9 @@ const tr: Dictionary = {
     'organizerEvents.action.RegistrationClosed': 'Kaydı kapat',
     'organizerEvents.action.Completed': 'Tamamlandı olarak işaretle',
     'organizerEvents.action.Cancelled': 'İptal et',
+    'organizerEvents.confirmCancelPrompt': 'Emin misin?',
+    'organizerEvents.confirmCancelGoBack': 'Geri dön',
+    'organizerEvents.confirmCancelEvent': 'Etkinliği iptal et',
 
     'adminApprovals.title': 'Onaylar',
     'adminApprovals.lead':

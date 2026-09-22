@@ -63,6 +63,18 @@ describe('OrganizerEvents', () => {
     ).map((button) => button.textContent?.trim() ?? '');
   }
 
+  function clickLabel(label: string): void {
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((candidate) => candidate.textContent?.trim() === label);
+
+    if (!button) {
+      throw new Error(`No button labelled ${label}`);
+    }
+
+    button.click();
+  }
+
   it('offers a draft the two moves it has', () => {
     load('Draft');
 
@@ -75,35 +87,67 @@ describe('OrganizerEvents', () => {
     expect(buttonLabels()).toEqual(['Close registration', 'Mark completed', 'Cancel']);
   });
 
-  it.each(['Completed', 'Cancelled'] as EventStatus[])(
-    'offers %s nothing at all',
-    (status) => {
-      // Terminal. Any button here would earn a 409 and nothing else.
-      load(status);
+  it('offers a completed event nothing at all', () => {
+    // Terminal. Any button here would earn a 409 and nothing else.
+    load('Completed');
 
-      expect(buttonLabels()).toEqual([]);
-    },
-  );
+    expect(buttonLabels()).toEqual([]);
+  });
 
-  it.each(['Completed', 'Cancelled'] as EventStatus[])('does not offer to edit %s', (status) => {
-    load(status);
+  it('does not offer to edit a completed event', () => {
+    load('Completed');
 
     const linkLabels = Array.from(
       fixture.nativeElement.querySelectorAll('.mine__actions a') as NodeListOf<HTMLElement>,
     ).map((link) => link.textContent?.trim());
     expect(linkLabels).not.toContain('Edit');
-    // The dashboard stays reachable regardless of status - there is no rule against reading it.
+    // The dashboard stays reachable for an event that is still on the board.
     expect(linkLabels).toContain('Dashboard');
   });
 
-  it('offers Cancelled as a status filter', () => {
-    load('Published');
+  it('does not draw a cancelled event, and does not offer that status as a filter', () => {
+    load('Cancelled');
+
+    expect(text()).not.toContain('Event 0');
 
     const labels = fieldSelectOptionLabels(fixture.nativeElement, '#mine-status', () =>
       fixture.detectChanges(),
     );
 
-    expect(labels).toContain('Cancelled');
+    expect(labels).not.toContain('Cancelled');
+  });
+
+  it('asks before cancelling, and Go Back sends nothing', () => {
+    load('Draft');
+
+    clickLabel('Cancel');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Are you sure?');
+    expect(text()).toContain('Go Back');
+    expect(text()).toContain('Cancel Event');
+    http.expectNone(`${base}/event-0/cancel`);
+
+    clickLabel('Go Back');
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Are you sure?');
+    http.expectNone(`${base}/event-0/cancel`);
+  });
+
+  it('cancels only after Cancel Event is chosen', () => {
+    load('Published');
+
+    clickLabel('Cancel');
+    fixture.detectChanges();
+    clickLabel('Cancel Event');
+
+    const request = http.expectOne(`${base}/event-0/cancel`);
+    expect(request.request.method).toBe('POST');
+    request.flush({});
+
+    http.expectOne((r) => r.url === `${base}/mine`).flush(emptyPage());
+    fixture.detectChanges();
   });
 
   it('offers to edit an event that is still open to it', () => {

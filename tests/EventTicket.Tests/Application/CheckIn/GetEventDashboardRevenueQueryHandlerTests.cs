@@ -89,6 +89,20 @@ public class GetEventDashboardRevenueQueryHandlerTests
             new GetEventDashboardRevenueQuery(Guid.CreateVersion7()), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task A_cancelled_event_is_not_found()
+    {
+        await using var context = Arrange(active: 0, checkedIn: 0, cancelled: 0);
+        var calledOff = context.Events.Single(e => e.Id == EventId);
+        calledOff.Status = EventStatus.Cancelled;
+        await context.SaveChangesAsync();
+
+        var handler = HandlerFor(context, OrganizerId, UserRole.Organizer, new EmptyTicketRevenueSource());
+
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
+            new GetEventDashboardRevenueQuery(EventId), CancellationToken.None));
+    }
+
     private static GetEventDashboardRevenueQueryHandler HandlerFor(
         ApplicationDbContext context,
         Guid userId,

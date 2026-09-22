@@ -4474,3 +4474,32 @@ not "recolour the text for the surface that's there now."
   guarantee that reaching for it is automatic.
 - **The photographs themselves**, their licensing, or their file size - unchanged from #243's
   own description, and not a decision this ADR revisits.
+
+## ADR-0511 - A cancelled event leaves every screen
+
+**Status:** accepted
+
+#184 took a cancelled event off the public catalogue and left it open to three people: the
+organizer who called it off, an Admin, and a participant who still holds a seat. #259 kept
+that split after a review asked for it back. This decision closes the split.
+
+A called-off event is no longer drawn anywhere. My events, My tickets, favourites, the
+organizer report, the live dashboard, and a direct link all treat it as absent. Detail,
+ticket detail, and the three dashboard reads answer the same `404` an unknown id gets, so
+the id does not confirm that a called-off event exists. Lists leave the row out, including
+when the organizer filters My events to `Cancelled`.
+
+The row stays in the database. Tickets, the audit trail, and the room being free again
+still need it. Check-in of a ticket for a called-off event is unchanged: the door already
+refuses a `Cancelled` event with `EVENT_NOT_ADMITTING`. The cart already dropped a cancelled
+line on the server; this decision does not re-add the total in the browser.
+
+Cancelling from My events asks first. The message is "Are you sure?", and the two choices
+are Go Back and Cancel Event. Go Back sends nothing.
+
+### What this does not decide
+
+- **Deleting the row, or refunding a ticket paid for a called-off event.** Neither exists
+  in this product. Hiding the screen is not a refund.
+- **Whether a later screen should show a called-off event again.** It would be a new
+  decision, not a filter this one forgot.

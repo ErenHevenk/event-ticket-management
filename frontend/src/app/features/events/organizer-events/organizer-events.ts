@@ -20,6 +20,7 @@ import {
   EventStatus,
   eventPriceLabel,
   isEditable,
+  isOnTheBoard,
   organizerActions,
 } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
@@ -55,7 +56,6 @@ export class OrganizerEvents {
     'Published',
     'RegistrationClosed',
     'Completed',
-    'Cancelled',
   ];
 
   protected readonly statusOptions = computed((): readonly FieldSelectOption[] => [
@@ -77,6 +77,9 @@ export class OrganizerEvents {
   /** The row an action is running on, so only its buttons go quiet. */
   protected readonly busyId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
+
+  /** The event whose cancel is waiting on the "Are you sure?" message. */
+  protected readonly confirmingCancel = signal<EventListItem | null>(null);
 
   protected readonly items = computed(() => this.result()?.items ?? []);
   protected readonly totalCount = computed(() => this.result()?.totalCount ?? 0);
@@ -126,6 +129,37 @@ export class OrganizerEvents {
   }
 
   protected run(event: EventListItem, target: ActionTarget): void {
+    if (target === 'Cancelled') {
+      this.confirmingCancel.set(event);
+      this.actionError.set(null);
+      return;
+    }
+
+    this.execute(event, target);
+  }
+
+  protected abortCancel(): void {
+    this.confirmingCancel.set(null);
+  }
+
+  protected confirmCancel(): void {
+    const event = this.confirmingCancel();
+    if (!event) {
+      return;
+    }
+
+    this.confirmingCancel.set(null);
+    this.execute(event, 'Cancelled');
+  }
+
+  /** Escape dismisses the confirm the same way Go Back does. */
+  protected onConfirmKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.abortCancel();
+    }
+  }
+
+  private execute(event: EventListItem, target: ActionTarget): void {
     this.busyId.set(event.id);
     this.actionError.set(null);
 
@@ -163,7 +197,17 @@ export class OrganizerEvents {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.result.set(result);
+          const items = result.items.filter((event) => isOnTheBoard(event.status));
+          const dropped = result.items.length - items.length;
+          this.result.set(
+            dropped === 0
+              ? result
+              : {
+                  ...result,
+                  items,
+                  totalCount: Math.max(0, result.totalCount - dropped),
+                },
+          );
           this.loading.set(false);
         },
         error: () => {

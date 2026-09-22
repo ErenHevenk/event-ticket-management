@@ -74,6 +74,19 @@ public class GetUserTicketsQueryHandlerTests
     }
 
     [Fact]
+    public async Task Does_not_list_tickets_for_a_cancelled_event()
+    {
+        var now = FakeClock.DefaultNow;
+        await using var context = ArrangeWithEventStatus(
+            EventStatus.Cancelled,
+            (ParticipantId, "EVT-2026-000001", TicketStatus.Active, now));
+
+        var result = await HandlerFor(context).Handle(new GetUserTicketsQuery(), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
     public async Task Returns_an_empty_list_when_the_caller_holds_no_tickets()
     {
         await using var context = Arrange();
@@ -90,6 +103,11 @@ public class GetUserTicketsQueryHandlerTests
         new(context, new FakeCurrentUser(ParticipantId, UserRole.Participant));
 
     private static ApplicationDbContext Arrange(
+        params (Guid OwnerId, string TicketNumber, TicketStatus Status, DateTimeOffset CreatedDate)[] tickets) =>
+        ArrangeWithEventStatus(EventStatus.Published, tickets);
+
+    private static ApplicationDbContext ArrangeWithEventStatus(
+        EventStatus eventStatus,
         params (Guid OwnerId, string TicketNumber, TicketStatus Status, DateTimeOffset CreatedDate)[] tickets)
     {
         var context = TestDatabase.Create();
@@ -118,7 +136,7 @@ public class GetUserTicketsQueryHandlerTests
             CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
             PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = 100,
-            Status = EventStatus.Published,
+            Status = eventStatus,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),
             RegistrationStartDate = now.AddDays(-10),

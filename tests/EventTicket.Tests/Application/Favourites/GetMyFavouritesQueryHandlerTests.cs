@@ -65,6 +65,46 @@ public class GetMyFavouritesQueryHandlerTests
     }
 
     [Fact]
+    public async Task Does_not_list_a_favourite_whose_event_was_cancelled()
+    {
+        await using var context = Arrange();
+        var now = FakeClock.DefaultNow;
+        var sample = context.Events.First();
+        var cancelledId = Guid.CreateVersion7();
+
+        context.Events.Add(new Event
+        {
+            Id = cancelledId,
+            OrganizerId = sample.OrganizerId,
+            VenueId = sample.VenueId,
+            CategoryId = sample.CategoryId,
+            Title = "Called Off",
+            CoverImageUrl = sample.CoverImageUrl,
+            PosterImageUrl = sample.PosterImageUrl,
+            Capacity = sample.Capacity,
+            Status = EventStatus.Cancelled,
+            StartDate = sample.StartDate,
+            EndDate = sample.EndDate,
+            RegistrationStartDate = sample.RegistrationStartDate,
+            RegistrationEndDate = sample.RegistrationEndDate,
+            CreatedDate = now,
+        });
+        context.Favourites.Add(new Favourite
+        {
+            EventId = cancelledId,
+            UserId = ParticipantId,
+            CreatedDate = now,
+        });
+        await context.SaveChangesAsync();
+
+        var handler = new GetMyFavouritesQueryHandler(context, new FakeCurrentUser(ParticipantId, UserRole.Participant));
+
+        var favourites = await handler.Handle(new GetMyFavouritesQuery(), CancellationToken.None);
+
+        Assert.Empty(favourites);
+    }
+
+    [Fact]
     public async Task Answers_an_empty_list_rather_than_null_for_nobody_favourited_anything()
     {
         await using var context = Arrange();

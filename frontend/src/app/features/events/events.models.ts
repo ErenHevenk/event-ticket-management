@@ -214,9 +214,17 @@ export function holdsTheVenue(status: EventStatus): boolean {
   return status !== 'Draft' && status !== 'Cancelled';
 }
 
-/** Public catalogue only — cancelled events stay off /events and the home showcase. */
-export function isInPublicCatalogue(status: EventStatus): boolean {
+/**
+ * Mirrors EventRules.IsOnTheBoard (ADR-0511). A cancelled event is off every screen, not
+ * only the public catalogue.
+ */
+export function isOnTheBoard(status: EventStatus): boolean {
   return status !== 'Cancelled';
+}
+
+/** Public catalogue — the same hide, named for the list and the home showcase. */
+export function isInPublicCatalogue(status: EventStatus): boolean {
+  return isOnTheBoard(status);
 }
 
 /**

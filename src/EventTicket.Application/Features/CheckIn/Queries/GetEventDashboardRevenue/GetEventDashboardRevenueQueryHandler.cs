@@ -24,6 +24,11 @@ public sealed class GetEventDashboardRevenueQueryHandler(
             .SingleOrDefaultAsync(e => e.Id == request.EventId, cancellationToken)
             ?? throw new NotFoundException(nameof(Domain.Entities.Event), request.EventId);
 
+        if (!EventRules.IsOnTheBoard(@event.Status))
+        {
+            throw new NotFoundException(nameof(Domain.Entities.Event), request.EventId);
+        }
+
         if (currentUser.Role is not { } role || !EventRules.CanBeManagedBy(@event, userId, role))
         {
             throw new ForbiddenAccessException("You can only read the dashboard for your own events.");

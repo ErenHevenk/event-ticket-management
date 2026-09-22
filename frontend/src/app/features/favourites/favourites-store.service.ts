@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { isOnTheBoard } from '../events/events.models';
 import { FavouritesApiService } from './favourites-api.service';
 import { Favourite } from './favourites.models';
 
@@ -58,7 +59,7 @@ export class FavouritesStore {
 
       this.api.mine().subscribe({
         next: (favourites) => {
-          this.favourites.set(favourites);
+          this.favourites.set(this.visibleFavourites(favourites));
           this.loadingSignal.set(false);
         },
         error: () => {
@@ -95,13 +96,17 @@ export class FavouritesStore {
 
     request.subscribe({
       next: (favourites) => {
-        this.favourites.set(favourites);
+        this.favourites.set(this.visibleFavourites(favourites));
         this.setPending(eventId, false);
       },
       // The list is left exactly as it was: `isFavourited` reads it fresh, so the heart
       // reverts to whatever it truthfully still is without a separate rollback step.
       error: () => this.setPending(eventId, false),
     });
+  }
+
+  private visibleFavourites(favourites: Favourite[]): Favourite[] {
+    return favourites.filter((favourite) => isOnTheBoard(favourite.status));
   }
 
   private setPending(eventId: string, isPending: boolean): void {

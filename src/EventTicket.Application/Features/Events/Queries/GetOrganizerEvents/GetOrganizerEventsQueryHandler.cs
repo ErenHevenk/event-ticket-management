@@ -19,7 +19,10 @@ public sealed class GetOrganizerEventsQueryHandler(
     {
         var userId = currentUser.RequireUserId();
 
-        var query = context.Events.AsNoTracking();
+        // ADR-0511. Cancelled events never appear in the organizer grid, even when the
+        // caller asks for that status — a called-off row has no screen left to land on.
+        var query = context.Events.AsNoTracking()
+            .Where(e => e.Status != EventStatus.Cancelled);
 
         // Rule 11: an organizer sees their own, an admin sees all of them.
         if (currentUser.Role is not UserRole.Admin)

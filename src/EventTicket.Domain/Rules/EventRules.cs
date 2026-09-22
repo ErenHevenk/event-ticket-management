@@ -60,6 +60,15 @@ public static class EventRules
     public static bool IsVisibleToParticipants(EventStatus status) =>
         status is not (EventStatus.Draft or EventStatus.PendingApproval or EventStatus.Cancelled);
 
+    /// <summary>
+    /// Whether an event still belongs on any screen. Cancelled is off the board for every
+    /// role — organizer, Admin and ticket holder — so a called-off row cannot linger in My
+    /// events, My tickets, favourites, reports, the dashboard, or a direct link (ADR-0511).
+    /// The row stays in the database; only the read paths that paint a screen refuse it.
+    /// </summary>
+    public static bool IsOnTheBoard(EventStatus status) =>
+        status is not EventStatus.Cancelled;
+
     /// <summary>Rule 8: registration is open only while published and inside the window.</summary>
     public static bool IsRegistrationOpen(Event @event, DateTimeOffset now) =>
         @event.Status is EventStatus.Published

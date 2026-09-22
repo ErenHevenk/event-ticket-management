@@ -359,6 +359,9 @@ const ru: Dictionary = {
     'organizerEvents.action.RegistrationClosed': 'Закрыть регистрацию',
     'organizerEvents.action.Completed': 'Отметить как завершённое',
     'organizerEvents.action.Cancelled': 'Отменить',
+    'organizerEvents.confirmCancelPrompt': 'Вы уверены?',
+    'organizerEvents.confirmCancelGoBack': 'Назад',
+    'organizerEvents.confirmCancelEvent': 'Отменить событие',
 
     'adminApprovals.title': 'Утверждения',
     'adminApprovals.lead':

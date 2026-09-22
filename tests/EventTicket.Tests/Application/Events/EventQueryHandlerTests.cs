@@ -92,15 +92,14 @@ public class EventQueryHandlerTests
     }
 
     [Fact]
-    public async Task A_cancelled_event_is_answered_to_a_participant_who_holds_a_ticket()
+    public async Task A_cancelled_event_is_not_found_by_a_participant_who_holds_a_ticket()
     {
         await using var context = Arrange();
         GiveSeat(context, CancelledId, EventWorld.ParticipantId, TicketStatus.Active);
 
-        var result = await ById(context, EventWorld.ParticipantId, UserRole.Participant)
-            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
-
-        Assert.Equal(EventStatus.Cancelled, result.Status);
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.ParticipantId, UserRole.Participant)
+                .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
     }
 
     [Fact]
@@ -115,25 +114,23 @@ public class EventQueryHandlerTests
     }
 
     [Fact]
-    public async Task A_cancelled_event_is_answered_to_its_own_organizer()
+    public async Task A_cancelled_event_is_not_found_by_its_own_organizer()
     {
         await using var context = Arrange();
 
-        var result = await ById(context, EventWorld.OrganizerId, UserRole.Organizer)
-            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
-
-        Assert.Equal(EventStatus.Cancelled, result.Status);
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.OrganizerId, UserRole.Organizer)
+                .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
     }
 
     [Fact]
-    public async Task A_cancelled_event_is_answered_to_an_admin()
+    public async Task A_cancelled_event_is_not_found_by_an_admin()
     {
         await using var context = Arrange();
 
-        var result = await ById(context, EventWorld.AdminId, UserRole.Admin)
-            .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None);
-
-        Assert.Equal(EventStatus.Cancelled, result.Status);
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ById(context, EventWorld.AdminId, UserRole.Admin)
+                .Handle(new GetEventByIdQuery(CancelledId), CancellationToken.None));
     }
 
     [Fact]
@@ -430,7 +427,7 @@ public class EventQueryHandlerTests
             .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
 
         Assert.Contains(result.Items, e => e.Id == DraftId);
-        Assert.Contains(result.Items, e => e.Id == CancelledId);
+        Assert.DoesNotContain(result.Items, e => e.Id == CancelledId);
         Assert.DoesNotContain(result.Items, e => e.Id == OtherOrganizersId);
     }
 
@@ -453,8 +450,8 @@ public class EventQueryHandlerTests
         var result = await Mine(context, EventWorld.AdminId, UserRole.Admin)
             .Handle(new GetOrganizerEventsQuery(), CancellationToken.None);
 
-        Assert.Equal(4, result.TotalCount);
-        Assert.Contains(result.Items, e => e.Status == EventStatus.Cancelled);
+        Assert.Equal(3, result.TotalCount);
+        Assert.DoesNotContain(result.Items, e => e.Status == EventStatus.Cancelled);
     }
 
     [Fact]
@@ -469,14 +466,14 @@ public class EventQueryHandlerTests
     }
 
     [Fact]
-    public async Task The_organizer_list_can_filter_to_cancelled_events()
+    public async Task The_organizer_list_never_includes_cancelled_events_even_when_filtered()
     {
         await using var context = Arrange();
 
         var result = await Mine(context, EventWorld.OrganizerId, UserRole.Organizer)
             .Handle(new GetOrganizerEventsQuery(Status: EventStatus.Cancelled), CancellationToken.None);
 
-        Assert.Equal(CancelledId, Assert.Single(result.Items).Id);
+        Assert.Empty(result.Items);
     }
 
     // -----------------------------------------------------------------------------------

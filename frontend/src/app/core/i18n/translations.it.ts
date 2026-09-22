@@ -360,6 +360,9 @@ const it: Dictionary = {
     'organizerEvents.action.RegistrationClosed': 'Chiudi iscrizioni',
     'organizerEvents.action.Completed': 'Segna come completato',
     'organizerEvents.action.Cancelled': 'Annulla',
+    'organizerEvents.confirmCancelPrompt': 'Sei sicuro?',
+    'organizerEvents.confirmCancelGoBack': 'Indietro',
+    'organizerEvents.confirmCancelEvent': 'Annulla evento',
 
     'adminApprovals.title': 'Approvazioni',
     'adminApprovals.lead':
