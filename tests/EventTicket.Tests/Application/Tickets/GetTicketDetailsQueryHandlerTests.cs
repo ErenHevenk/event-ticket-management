@@ -47,16 +47,6 @@ public class GetTicketDetailsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Does_not_return_a_ticket_whose_event_was_cancelled()
-    {
-        await using var context = Arrange(EventStatus.Cancelled);
-        var handler = HandlerFor(context);
-
-        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
-            new GetTicketDetailsQuery(TicketId), CancellationToken.None));
-    }
-
-    [Fact]
     public async Task Reports_an_unknown_ticket_as_not_found()
     {
         await using var context = Arrange();
@@ -71,7 +61,7 @@ public class GetTicketDetailsQueryHandlerTests
     private static GetTicketDetailsQueryHandler HandlerFor(ApplicationDbContext context) =>
         new(context, new FakeCurrentUser(ParticipantId, UserRole.Participant), new FakeQrCodeGenerator());
 
-    private static ApplicationDbContext Arrange(EventStatus eventStatus = EventStatus.Published)
+    private static ApplicationDbContext Arrange()
     {
         var context = TestDatabase.Create();
         var now = FakeClock.DefaultNow;
@@ -98,7 +88,7 @@ public class GetTicketDetailsQueryHandlerTests
             CoverImageUrl = "https://cdn.example.com/events/cover.jpg",
             PosterImageUrl = "https://cdn.example.com/events/poster.jpg",
             Capacity = 100,
-            Status = eventStatus,
+            Status = EventStatus.Published,
             StartDate = now.AddDays(10),
             EndDate = now.AddDays(10).AddHours(4),
             RegistrationStartDate = now.AddDays(-10),

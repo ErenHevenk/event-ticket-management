@@ -8,7 +8,7 @@ at once - see ADR-0011.
 
 | # | Rule | Decided in | Guaranteed by | State |
 | --- | --- | --- | --- | --- |
-| 1 | An event no Admin has let through is invisible to participants - a draft **and** a submission waiting for approval. A cancelled event is off **every screen** (catalogue, organizer grid, tickets, favourites, reports, dashboard, and a direct link) for every role. The row stays in the database (ADR-0511) | `EventRules.IsVisibleToParticipants`, `EventRules.IsOnTheBoard` | `Where` in the public list, cities, cart, organizer `mine`, favourites, tickets and reports; detail, ticket detail and the three dashboard reads answer 404 | **done** |
+| 1 | An event no Admin has let through is invisible to participants - a draft **and** a submission waiting for approval. A cancelled event is off the **catalogue** (list, cities, cart, reports) but still open to its organizer, an Admin, and anyone holding a non-cancelled ticket | `EventRules.IsVisibleToParticipants` | `Where` in `GetPublicEventsQueryHandler` and `GetEventCitiesQueryHandler`; `GetEventByIdQueryHandler` answers 404 unless the caller can manage the event or holds a seat; organizer `mine` includes cancelled rows | **done** |
 | 2 | Capacity is never zero or negative | `EventRules.IsCapacityValid`, the create and update validators | `ck_events_capacity_positive` | **done** |
 | 3 | An event cannot be published above its venue capacity | `EventRules.FitsInVenue`, checked on create, update and submission - submitting is where the room is claimed (ADR-0206) | `VenueRules.CanResizeTo` stops the venue shrinking underneath it | **done** |
 | 4 | No ticket once capacity is full | `TicketRules.HasSeatsLeft` | `SELECT ... FOR UPDATE` on the event row, see ADR-0300 | **done** |

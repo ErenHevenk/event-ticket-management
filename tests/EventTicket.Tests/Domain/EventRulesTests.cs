@@ -42,16 +42,6 @@ public class EventRulesTests
         EventStatus status, bool expected) =>
         Assert.Equal(expected, EventRules.IsVisibleToParticipants(status));
 
-    [Theory]
-    [InlineData(EventStatus.Draft, true)]
-    [InlineData(EventStatus.PendingApproval, true)]
-    [InlineData(EventStatus.Published, true)]
-    [InlineData(EventStatus.RegistrationClosed, true)]
-    [InlineData(EventStatus.Completed, true)]
-    [InlineData(EventStatus.Cancelled, false)]
-    public void A_cancelled_event_is_off_the_board_for_every_role(EventStatus status, bool expected) =>
-        Assert.Equal(expected, EventRules.IsOnTheBoard(status));
-
     // --- venue occupancy ----------------------------------------------------------------
 
     [Theory]

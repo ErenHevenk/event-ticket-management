@@ -97,7 +97,7 @@ public class GetOrganizerReportQueryHandlerTests
     }
 
     [Fact]
-    public async Task A_cancelled_event_is_not_listed_and_does_not_count_toward_totals()
+    public async Task A_cancelled_event_is_listed_with_its_revenue_but_excluded_from_overall_occupancy()
     {
         await using var context = Arrange();
         var live = AddEvent(context, EventStatus.Completed, capacity: 10);
@@ -116,9 +116,12 @@ public class GetOrganizerReportQueryHandlerTests
         var result = await Handler(context, OrganizerId, UserRole.Organizer, new StubRevenue(paid))
             .Handle(new GetOrganizerReportQuery(), CancellationToken.None);
 
-        Assert.Equal(1, result.TotalEvents);
-        Assert.DoesNotContain(result.Events, row => row.EventId == cancelled);
-        Assert.Equal(100.00m, result.TotalGrossRevenue);
+        Assert.Equal(2, result.TotalEvents);
+        Assert.Contains(result.Events, row => row.EventId == cancelled);
+        Assert.Equal(350.00m, result.TotalGrossRevenue);
+        Assert.Equal(250.00m, Assert.Single(result.Events, row => row.EventId == cancelled).GrossRevenue);
+        // Cancelled is off the catalogue, not off the books - its seats still must not count
+        // toward the organizer-wide occupancy denominator, the same way Draft's do not.
         Assert.Equal(10, result.TotalCapacity);
     }
 

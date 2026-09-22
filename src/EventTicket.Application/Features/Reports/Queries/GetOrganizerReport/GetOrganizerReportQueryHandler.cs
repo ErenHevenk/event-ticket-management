@@ -18,10 +18,7 @@ public sealed class GetOrganizerReportQueryHandler(
     {
         var userId = currentUser.RequireUserId();
 
-        // ADR-0511. A called-off event is off the report the same way it is off every other
-        // screen — no tombstone row, and its seats and takings do not enter the totals.
-        var eventsQuery = context.Events.AsNoTracking()
-            .Where(@event => @event.Status != EventStatus.Cancelled);
+        var eventsQuery = context.Events.AsNoTracking();
 
         // Rule 11: an organizer sees their own, an admin sees all of them.
         if (currentUser.Role is not UserRole.Admin)
@@ -100,9 +97,8 @@ public sealed class GetOrganizerReportQueryHandler(
                 ? 0d
                 : Math.Round(100d * checkedIn / @event.Capacity, 1, MidpointRounding.AwayFromZero);
 
-            // Draft never opened for sale. Cancelled is already excluded from the query
-            // (ADR-0511); the same clause keeps a called-off row out of the denominator
-            // if one is ever handed to this loop.
+            // Off the catalogue, but tickets and money are still real - same exclusion Draft
+            // already had for occupancy: a called-off event must not drag the average down.
             if (@event.Status is not (EventStatus.Draft or EventStatus.Cancelled))
             {
                 countedCapacity += @event.Capacity;

@@ -87,34 +87,35 @@ describe('OrganizerEvents', () => {
     expect(buttonLabels()).toEqual(['Close registration', 'Mark completed', 'Cancel']);
   });
 
-  it('offers a completed event nothing at all', () => {
-    // Terminal. Any button here would earn a 409 and nothing else.
-    load('Completed');
+  it.each(['Completed', 'Cancelled'] as EventStatus[])(
+    'offers %s nothing at all',
+    (status) => {
+      // Terminal. Any button here would earn a 409 and nothing else.
+      load(status);
 
-    expect(buttonLabels()).toEqual([]);
-  });
+      expect(buttonLabels()).toEqual([]);
+    },
+  );
 
-  it('does not offer to edit a completed event', () => {
-    load('Completed');
+  it.each(['Completed', 'Cancelled'] as EventStatus[])('does not offer to edit %s', (status) => {
+    load(status);
 
     const linkLabels = Array.from(
       fixture.nativeElement.querySelectorAll('.mine__actions a') as NodeListOf<HTMLElement>,
     ).map((link) => link.textContent?.trim());
     expect(linkLabels).not.toContain('Edit');
-    // The dashboard stays reachable for an event that is still on the board.
+    // The dashboard stays reachable regardless of status - there is no rule against reading it.
     expect(linkLabels).toContain('Dashboard');
   });
 
-  it('does not draw a cancelled event, and does not offer that status as a filter', () => {
-    load('Cancelled');
-
-    expect(text()).not.toContain('Event 0');
+  it('offers Cancelled as a status filter', () => {
+    load('Published');
 
     const labels = fieldSelectOptionLabels(fixture.nativeElement, '#mine-status', () =>
       fixture.detectChanges(),
     );
 
-    expect(labels).not.toContain('Cancelled');
+    expect(labels).toContain('Cancelled');
   });
 
   it('asks before cancelling, and Go Back sends nothing', () => {

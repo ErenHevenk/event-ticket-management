@@ -20,7 +20,6 @@ import {
   EventStatus,
   eventPriceLabel,
   isEditable,
-  isOnTheBoard,
   organizerActions,
 } from '../events.models';
 import { EventStatusBadge } from '../event-status-badge/event-status-badge';
@@ -56,6 +55,7 @@ export class OrganizerEvents {
     'Published',
     'RegistrationClosed',
     'Completed',
+    'Cancelled',
   ];
 
   protected readonly statusOptions = computed((): readonly FieldSelectOption[] => [
@@ -197,17 +197,7 @@ export class OrganizerEvents {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          const items = result.items.filter((event) => isOnTheBoard(event.status));
-          const dropped = result.items.length - items.length;
-          this.result.set(
-            dropped === 0
-              ? result
-              : {
-                  ...result,
-                  items,
-                  totalCount: Math.max(0, result.totalCount - dropped),
-                },
-          );
+          this.result.set(result);
           this.loading.set(false);
         },
         error: () => {

@@ -1,6 +1,5 @@
 using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Favourites.Dtos;
-using EventTicket.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventTicket.Application.Features.Favourites;
@@ -21,8 +20,7 @@ internal static class FavouritesReader
         CancellationToken cancellationToken) =>
         await context.Favourites
             .AsNoTracking()
-            .Where(favourite => favourite.UserId == userId
-                && favourite.Event!.Status != EventStatus.Cancelled)
+            .Where(favourite => favourite.UserId == userId)
             .OrderByDescending(favourite => favourite.CreatedDate)
             .Select(favourite => new FavouriteDto(
                 favourite.EventId,

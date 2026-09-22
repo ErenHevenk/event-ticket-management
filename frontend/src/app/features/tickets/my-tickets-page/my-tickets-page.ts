@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslationService } from '../../../core/i18n/translation.service';
-import { isOnTheBoard } from '../../events/events.models';
 import { TicketApiService } from '../ticket-api.service';
 import { TicketListItem } from '../ticket.models';
 import { LocalisedDatePipe } from '../../../core/i18n/localised-date.pipe';
@@ -98,10 +97,9 @@ export class MyTicketsPage {
   constructor() {
     this.ticketApi.mine().subscribe({
       next: (tickets) => {
-        const visible = tickets.filter((ticket) => isOnTheBoard(ticket.eventStatus));
-        this.tickets.set(visible);
-        if (groupByEvent(visible).length === 1) {
-          this.openEventIds.set(new Set([visible[0].eventId]));
+        this.tickets.set(tickets);
+        if (groupByEvent(tickets).length === 1) {
+          this.openEventIds.set(new Set([tickets[0].eventId]));
         }
       },
       error: () => this.loadError.set(true),

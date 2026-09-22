@@ -3,6 +3,7 @@ using EventTicket.Application.Common.Interfaces;
 using EventTicket.Application.Features.Events.Common;
 using EventTicket.Application.Features.Events.Dtos;
 using EventTicket.Domain.Entities;
+using EventTicket.Domain.Enums;
 using EventTicket.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -23,14 +24,6 @@ public sealed class GetEventByIdQueryHandler(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Event), request.Id);
 
-        // ADR-0511. A cancelled event is off every screen, including for the organizer who
-        // called it off, an Admin, and a participant who still holds a seat. The same 404 an
-        // unknown id gets, so the id does not confirm that a called-off event exists.
-        if (!EventRules.IsOnTheBoard(@event.Status))
-        {
-            throw new NotFoundException(nameof(Event), request.Id);
-        }
-
         // Rule 1. The draft belongs to its organizer until they publish it, and to everybody
         // else it does not exist - hence the same 404 an unknown id gets, not a 403.
         //
@@ -43,6 +36,10 @@ public sealed class GetEventByIdQueryHandler(
         if (!EventRules.IsVisibleToParticipants(@event.Status))
         {
             // Draft and pending-approval stay private working copy: organizer and Admin only.
+            // A cancelled event is off the catalogue, but it still happened — the organizer
+            // who called it off, an Admin, and a participant who still holds a seat must be
+            // able to open it. Everybody else, including an anonymous caller, gets the same
+            // 404 an unknown id gets.
             if (currentUser.UserId is not { } userId || currentUser.Role is not { } role)
             {
                 throw new NotFoundException(nameof(Event), request.Id);
@@ -53,9 +50,22 @@ public sealed class GetEventByIdQueryHandler(
                 return @event;
             }
 
+            if (@event.Status is EventStatus.Cancelled
+                && await HoldsASeatAsync(request.Id, userId, cancellationToken))
+            {
+                return @event;
+            }
+
             throw new NotFoundException(nameof(Event), request.Id);
         }
 
         return @event;
     }
+
+    private Task<bool> HoldsASeatAsync(Guid eventId, Guid userId, CancellationToken cancellationToken) =>
+        context.Tickets.AsNoTracking().AnyAsync(
+            ticket => ticket.EventId == eventId
+                && ticket.UserId == userId
+                && ticket.Status != TicketStatus.Cancelled,
+            cancellationToken);
 }
