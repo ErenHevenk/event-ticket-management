@@ -368,6 +368,9 @@ const de: Dictionary = {
     'organizerEvents.action.RegistrationClosed': 'Anmeldung schließen',
     'organizerEvents.action.Completed': 'Als abgeschlossen markieren',
     'organizerEvents.action.Cancelled': 'Stornieren',
+    'organizerEvents.confirmCancelPrompt': 'Sind Sie sicher?',
+    'organizerEvents.confirmCancelGoBack': 'Zurück',
+    'organizerEvents.confirmCancelEvent': 'Event stornieren',
 
     'adminApprovals.title': 'Freigaben',
     'adminApprovals.lead':

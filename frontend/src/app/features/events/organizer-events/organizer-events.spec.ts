@@ -63,6 +63,18 @@ describe('OrganizerEvents', () => {
     ).map((button) => button.textContent?.trim() ?? '');
   }
 
+  function clickLabel(label: string): void {
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((candidate) => candidate.textContent?.trim() === label);
+
+    if (!button) {
+      throw new Error(`No button labelled ${label}`);
+    }
+
+    button.click();
+  }
+
   it('offers a draft the two moves it has', () => {
     load('Draft');
 
@@ -104,6 +116,39 @@ describe('OrganizerEvents', () => {
     );
 
     expect(labels).toContain('Cancelled');
+  });
+
+  it('asks before cancelling, and Go Back sends nothing', () => {
+    load('Draft');
+
+    clickLabel('Cancel');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Are you sure?');
+    expect(text()).toContain('Go Back');
+    expect(text()).toContain('Cancel Event');
+    http.expectNone(`${base}/event-0/cancel`);
+
+    clickLabel('Go Back');
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Are you sure?');
+    http.expectNone(`${base}/event-0/cancel`);
+  });
+
+  it('cancels only after Cancel Event is chosen', () => {
+    load('Published');
+
+    clickLabel('Cancel');
+    fixture.detectChanges();
+    clickLabel('Cancel Event');
+
+    const request = http.expectOne(`${base}/event-0/cancel`);
+    expect(request.request.method).toBe('POST');
+    request.flush({});
+
+    http.expectOne((r) => r.url === `${base}/mine`).flush(emptyPage());
+    fixture.detectChanges();
   });
 
   it('offers to edit an event that is still open to it', () => {

@@ -111,4 +111,31 @@
       </button>
     </nav>
   }
+
+  @if (confirmingCancel(); as event) {
+    <div class="mine__confirm-layer" (keydown)="onConfirmKeydown($event)">
+      <div
+        class="card mine__confirm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-event-prompt">
+        <p id="cancel-event-prompt" class="mine__confirm-prompt">
+          {{ i18n.t('organizerEvents.confirmCancelPrompt') }}
+        </p>
+        <p class="mine__confirm-event">{{ event.title }}</p>
+        <div class="mine__confirm-actions">
+          <button type="button" class="button" (click)="abortCancel()">
+            {{ i18n.t('organizerEvents.confirmCancelGoBack') }}
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            [disabled]="busyId() === event.id"
+            (click)="confirmCancel()">
+            {{ i18n.t('organizerEvents.confirmCancelEvent') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </section>

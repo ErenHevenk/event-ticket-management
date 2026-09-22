@@ -364,6 +364,9 @@ const fr: Dictionary = {
     'organizerEvents.action.RegistrationClosed': 'Fermer les inscriptions',
     'organizerEvents.action.Completed': 'Marquer comme terminé',
     'organizerEvents.action.Cancelled': 'Annuler',
+    'organizerEvents.confirmCancelPrompt': 'Êtes-vous sûr ?',
+    'organizerEvents.confirmCancelGoBack': 'Retour',
+    'organizerEvents.confirmCancelEvent': "Annuler l'événement",
 
     'adminApprovals.title': 'Validations',
     'adminApprovals.lead':
