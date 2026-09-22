@@ -8,6 +8,7 @@ import {
   CurrentUserProfile,
   ForgotPasswordRequest,
   LoginRequest,
+  RegisterOrganizerRequest,
   RegisterRequest,
   ResetPasswordRequest,
   UpdateProfileRequest,
@@ -47,6 +48,12 @@ export class AuthService {
   register(request: RegisterRequest): Observable<void> {
     return this.http
       .post<AuthResult>(`${environment.apiBaseUrl}/api/auth/register`, request)
+      .pipe(tap((result) => this.applyAuthResult(result)), map(() => undefined));
+  }
+
+  registerOrganizer(request: RegisterOrganizerRequest): Observable<void> {
+    return this.http
+      .post<AuthResult>(`${environment.apiBaseUrl}/api/auth/register-organizer`, request)
       .pipe(tap((result) => this.applyAuthResult(result)), map(() => undefined));
   }
 
@@ -215,6 +222,7 @@ function readClaims(token: string): CurrentUser | null {
       name: String(claims['name'] ?? ''),
       email: String(claims['email'] ?? ''),
       role: claims['role'] as UserRole,
+      isApproved: claims['isApproved'] !== 'false',
     };
   } catch {
     return null;

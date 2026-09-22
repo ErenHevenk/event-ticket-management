@@ -20,6 +20,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { AiDescriptionAssistant } from '../../ai/ai-description-assistant/ai-description-assistant';
+import { AuthService } from '../../../core/auth/auth.service';
 import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { CategoriesApiService } from '../../categories/categories-api.service';
@@ -171,6 +172,7 @@ function coherentSchedule(group: AbstractControl): ValidationErrors | null {
 })
 export class EventForm {
   private readonly api = inject(EventsApiService);
+  private readonly auth = inject(AuthService);
   private readonly venuesApi = inject(VenuesApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
   private readonly router = inject(Router);
@@ -374,10 +376,16 @@ export class EventForm {
    */
   protected readonly canSubmit = computed(() => !this.saving());
 
-  /** Only a draft can be sent for approval, so on anything else the button goes away. */
+  /**
+   * Only a draft can be sent for approval, so on anything else the button goes away - and so
+   * does it for an Organizer whose account is still pending admin approval (see
+   * SubmitForApprovalCommandHandler), so a save that would succeed is never followed by a
+   * submit that is certain to 403.
+   */
   protected readonly canSubmitForApproval = computed(() => {
     const current = this.existing();
-    return current === null || current.status === 'Draft';
+    const isDraft = current === null || current.status === 'Draft';
+    return isDraft && (this.auth.currentUser()?.isApproved ?? true);
   });
 
   /**

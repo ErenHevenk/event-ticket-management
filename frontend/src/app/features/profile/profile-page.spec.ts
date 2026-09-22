@@ -23,6 +23,9 @@ const PROFILE: CurrentUserProfile = {
   nationality: 'Turkiye',
   nationalIdNumberMasked: '•••• 8901',
   isProfileComplete: true,
+  organizationName: null,
+  phone: null,
+  isApproved: true,
 };
 
 describe('ProfilePage', () => {

@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResult } from '../../../core/api/paged-result';
+import { AuthService } from '../../../core/auth/auth.service';
 import { FieldSelect, FieldSelectOption } from '../../../core/forms/field-select/field-select';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { EventsApiService } from '../events-api.service';
@@ -43,6 +44,7 @@ type ActionTarget = 'PendingApproval' | 'RegistrationClosed' | 'Completed' | 'Ca
 })
 export class OrganizerEvents {
   private readonly api = inject(EventsApiService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(TranslationService);
 
@@ -115,10 +117,17 @@ export class OrganizerEvents {
 
   /**
    * The moves this event may make next. Taken from the same table the API enforces, so a
-   * button that would answer 409 is never drawn in the first place.
+   * button that would answer 409 is never drawn in the first place - and, for the same
+   * reason, `PendingApproval` is dropped while the organizer's own account is still awaiting
+   * admin approval, since that would answer 403 (SubmitForApprovalCommandHandler).
    */
   protected actionsFor(status: EventStatus): ActionTarget[] {
-    return organizerActions(status) as ActionTarget[];
+    const actions = organizerActions(status) as ActionTarget[];
+    if (this.auth.currentUser()?.isApproved ?? true) {
+      return actions;
+    }
+
+    return actions.filter((action) => action !== 'PendingApproval');
   }
 
   protected labelFor(target: ActionTarget): string {

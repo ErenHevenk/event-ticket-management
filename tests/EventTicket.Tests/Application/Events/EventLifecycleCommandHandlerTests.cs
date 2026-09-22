@@ -143,6 +143,38 @@ public class EventLifecycleCommandHandlerTests
     }
 
     [Fact]
+    public async Task An_unapproved_organizer_cannot_submit_for_approval()
+    {
+        // A freshly self-registered organizer account (see RegisterOrganizerCommandHandler)
+        // can draft, but the room-claiming step past it waits on an Admin approving the
+        // account itself, not just the event.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId));
+
+        var error = await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
+            Publisher(context, isApproved: false).Handle(
+                new SubmitForApprovalCommand(EventId), CancellationToken.None));
+
+        Assert.Contains("pending admin approval", error.Message);
+        Assert.Equal(EventStatus.Draft, context.Events.Single().Status);
+    }
+
+    [Fact]
+    public async Task An_admin_is_never_gated_by_organizer_approval()
+    {
+        // The claim lives on the token, and an Admin's is never false in practice - this
+        // pins that the gate checks the role first, not only the flag.
+        await using var context = EventWorld.Create();
+        context.Seed(EventWorld.NewEvent(id: EventId));
+
+        var result = await Publisher(
+            context, EventWorld.AdminId, UserRole.Admin, isApproved: false).Handle(
+                new SubmitForApprovalCommand(EventId), CancellationToken.None);
+
+        Assert.Equal(EventStatus.PendingApproval, result.Status);
+    }
+
+    [Fact]
     public async Task An_admin_can_submit_anybody_s_event()
     {
         await using var context = EventWorld.Create();
@@ -379,9 +411,10 @@ public class EventLifecycleCommandHandlerTests
         Guid? userId = null,
         UserRole role = UserRole.Organizer,
         FakeRowLock? venueLock = null,
-        AuditTrail? auditTrail = null) =>
+        AuditTrail? auditTrail = null,
+        bool isApproved = true) =>
         new(context,
-            new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role),
+            new FakeCurrentUser(userId ?? EventWorld.OrganizerId, role, isApproved),
             venueLock ?? new FakeRowLock(),
             auditTrail ?? new AuditTrail());
 

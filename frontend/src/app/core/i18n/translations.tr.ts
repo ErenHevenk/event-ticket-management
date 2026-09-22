@@ -92,6 +92,35 @@ const tr: Dictionary = {
     'signUp.errorDuplicate': 'Bu e-posta ile kayıtlı bir hesap zaten var.',
     'signUp.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
     'signUp.errorRateLimited': 'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
+    'signUp.organizerPrompt': 'Etkinlik mi düzenliyorsunuz?',
+    'signUp.organizerLink': 'Organizatör olarak kaydolun',
+
+    'organizerSignUp.title': 'Organizatör olarak kaydol',
+    'organizerSignUp.lead':
+      'Kendi etkinliklerinizi yayınlayın ve yönetin. Yeni organizatör hesapları, etkinlik onaya gönderilmeden önce bir admin tarafından incelenir.',
+    'organizerSignUp.fullName': 'Ad soyad',
+    'organizerSignUp.fullNameRequired': 'Ad soyad gerekli.',
+    'organizerSignUp.organizationName': 'Şirket / organizasyon adı',
+    'organizerSignUp.organizationNameRequired': 'Şirket / organizasyon adı gerekli.',
+    'organizerSignUp.email': 'E-posta',
+    'organizerSignUp.emailInvalid': 'Geçerli bir e-posta adresi girin.',
+    'organizerSignUp.phone': 'Telefon',
+    'organizerSignUp.phoneInvalid': 'Geçerli bir telefon numarası girin.',
+    'organizerSignUp.password': 'Şifre',
+    'organizerSignUp.passwordRule':
+      'En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermeli.',
+    'organizerSignUp.confirmPassword': 'Şifreyi onayla',
+    'organizerSignUp.passwordsMismatch': 'Şifreler eşleşmiyor.',
+    'organizerSignUp.submit': 'Organizatör hesabı oluştur',
+    'organizerSignUp.submitting': 'Hesap oluşturuluyor…',
+    'organizerSignUp.switchPrompt': 'Zaten hesabınız var mı?',
+    'organizerSignUp.switchLink': 'Giriş yap',
+    'organizerSignUp.participantPrompt': 'Etkinliklere katılmak mı istiyorsunuz?',
+    'organizerSignUp.participantLink': 'Katılımcı olarak kaydolun',
+    'organizerSignUp.errorDuplicate': 'Bu e-posta ile kayıtlı bir hesap zaten var.',
+    'organizerSignUp.errorGeneric': 'Bir şeyler ters gitti. Lütfen kısa süre sonra tekrar deneyin.',
+    'organizerSignUp.errorRateLimited':
+      'Çok fazla deneme yaptınız. Lütfen birkaç dakika bekleyip tekrar deneyin.',
 
     'accessDenied.title': 'Erişim engellendi',
     'accessDenied.message': 'Bu sayfayı görüntüleme izniniz yok.',
@@ -200,6 +229,10 @@ const tr: Dictionary = {
     'cart.increaseToAdd': 'Eklenecek bilet sayısını artır',
     'cart.quantityToAdd': 'Eklenecek bilet sayısı',
     'cart.signInToBuy': 'Satın almak için giriş yapın',
+    'cart.mostLiked': 'En çok beğenilen etkinlikler',
+    'nav.organizerDashboard.label': 'Panel',
+    'nav.organizerDashboard.description':
+      'Etkinlikleriniz ve toplamlarınıza hızlı bir bakış, hesabınızın durumu.',
     'nav.myEvents.label': 'Etkinliklerim',
     'nav.myEvents.description':
       'Yönettiğiniz etkinlikler: taslaklar, yayınlananlar ve aradaki her şey.',
@@ -212,6 +245,9 @@ const tr: Dictionary = {
     'nav.approvals.label': 'Onaylar',
     'nav.approvals.description':
       'Karar bekleyen etkinlikler: onaylayın, veya bir gerekçeyle geri gönderin.',
+    'nav.organizers.label': 'Organizatörler',
+    'nav.organizers.description':
+      'Organizatör olarak kaydolan herkes ve hâlâ onay bekleyenler.',
     'nav.venues.label': 'Mekanlar',
     'nav.venues.description': 'Etkinliklerin yapıldığı salonlar ve her birinin kaç kişi aldığı.',
     'nav.categories.label': 'Kategoriler',
@@ -350,6 +386,19 @@ const tr: Dictionary = {
     'organizerEvents.action.Completed': 'Tamamlandı olarak işaretle',
     'organizerEvents.action.Cancelled': 'İptal et',
 
+    'organizerDashboard.title': 'Panel',
+    'organizerDashboard.lead': 'Etkinlikleriniz ve toplamlarınıza hızlı bir bakış.',
+    'organizerDashboard.pendingApproval':
+      'Organizatör hesabınız bir adminin onaylamasını bekliyor. Taslak etkinlik oluşturabilirsiniz, ancak henüz onaya gönderemezsiniz.',
+    'organizerDashboard.loading': 'Yükleniyor…',
+    'organizerDashboard.loadFailed': 'Toplamlarınız yüklenemedi. Biraz sonra tekrar deneyin.',
+    'organizerDashboard.events': 'Etkinlikler',
+    'organizerDashboard.ticketsIssued': 'Kesilen biletler',
+    'organizerDashboard.grossRevenue': 'Brüt gelir',
+    'organizerDashboard.linkMyEvents': 'Etkinliklerim',
+    'organizerDashboard.linkNewEvent': 'Yeni etkinlik',
+    'organizerDashboard.linkReports': 'Raporlar',
+
     'adminApprovals.title': 'Onaylar',
     'adminApprovals.lead':
       'Bu etkinlikler bir karar bekliyor. Onaylamak onları yayınlar; geri göndermek organizatöre taslak olarak iade eder.',
@@ -368,6 +417,21 @@ const tr: Dictionary = {
     'adminApprovals.pageOf': 'Sayfa {page} / {total} etkinlik',
     'adminApprovals.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
 
+    'adminOrganizers.title': 'Organizatörler',
+    'adminOrganizers.lead':
+      'Organizatör olarak kaydolan herkes. Bekleyen bir hesabı onaylayarak etkinlik onaya göndermesine izin verin.',
+    'adminOrganizers.loading': 'Yükleniyor…',
+    'adminOrganizers.loadFailed': 'Dizin yüklenemedi. Biraz sonra tekrar deneyin.',
+    'adminOrganizers.empty': 'Henüz kayıtlı organizatör yok.',
+    'adminOrganizers.approved': 'Onaylandı',
+    'adminOrganizers.pending': 'Onay bekliyor',
+    'adminOrganizers.registeredOn': 'Kayıt tarihi',
+    'adminOrganizers.approve': 'Onayla',
+    'adminOrganizers.previous': 'Önceki',
+    'adminOrganizers.next': 'Sonraki',
+    'adminOrganizers.pageOf': 'Sayfa {page} / {total} organizatör',
+    'adminOrganizers.actionFailedGeneric': 'Bu işe yaramadı. Sayfayı yenileyip tekrar deneyin.',
+
     'eventList.title': 'Etkinlikler',
     'eventList.search': 'Ara',
     'eventList.searchPlaceholder': 'Başlığa göre ara',
@@ -376,6 +440,7 @@ const tr: Dictionary = {
     'eventList.loadFailed': 'Etkinlik listesi yüklenemedi. Biraz sonra tekrar deneyin.',
     'eventList.loading': 'Etkinlikler yükleniyor…',
     'eventList.empty': 'Aradığınız kriterlere uyan etkinlik yok.',
+    'eventList.emptyInCity': '{city} için şu anda etkinlik yok.',
 
     'eventDetail.backToEvents': '← Tüm etkinlikler',
     'eventDetail.loading': 'Yükleniyor…',
@@ -560,6 +625,12 @@ const tr: Dictionary = {
     'favourites.loading': 'Yükleniyor…',
     'favourites.add': 'Favorilere ekle',
     'favourites.remove': 'Favorilerden çıkar',
+    'favourites.othersFavourites': 'Diğer insanların favorileri',
+
+    'trendingCarousel.favouritedByOne': '1 kişi favoriledi',
+    'trendingCarousel.favouritedBy': '{count} kişi favoriledi',
+    'trendingCarousel.previous': 'Önceki',
+    'trendingCarousel.next': 'Sonraki',
 
     'myTickets.title': 'Biletlerim',
     'myTickets.loadFailed': 'Biletlerin yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.',

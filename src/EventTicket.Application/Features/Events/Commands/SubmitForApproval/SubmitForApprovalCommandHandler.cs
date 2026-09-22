@@ -21,6 +21,18 @@ public sealed class SubmitForApprovalCommandHandler(
     {
         var userId = currentUser.RequireUserId();
 
+        // A second, account-level moderation gate ahead of Rule 11 below: a freshly
+        // self-registered organizer can draft, but not put anything in front of an Admin,
+        // until an Admin has approved the account itself. This depends only on the caller,
+        // not on the event, so it is checked before any lookup or lock is taken - a
+        // submission that can never succeed should not pay for either. Admin is never gated
+        // by it.
+        if (currentUser.Role is UserRole.Organizer && !currentUser.IsApproved)
+        {
+            throw new ForbiddenAccessException(
+                "Your organizer account is pending admin approval, so events can't be submitted yet.");
+        }
+
         // Which room to lock has to be known before the lock can be taken, so this read is
         // outside it. Everything the decision rests on is read again inside.
         var venueId = await context.Events

@@ -18,7 +18,10 @@ public sealed record CurrentUserDto(
     Gender? Gender,
     Nationality? Nationality,
     string? NationalIdNumberMasked,
-    bool IsProfileComplete)
+    bool IsProfileComplete,
+    string? OrganizationName,
+    string? Phone,
+    bool IsApproved)
 {
     /// <summary>
     /// The one place a <see cref="User"/> becomes a <see cref="CurrentUserDto"/>, so masking
@@ -35,7 +38,10 @@ public sealed record CurrentUserDto(
         user.Gender,
         user.Nationality,
         MaskIdNumber(user.NationalIdNumber),
-        ProfileRules.IsComplete(user));
+        ProfileRules.IsComplete(user),
+        user.OrganizationName,
+        user.Phone,
+        user.IsApproved);
 
     private static string? MaskIdNumber(string? idNumber)
     {

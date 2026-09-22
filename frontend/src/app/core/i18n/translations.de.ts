@@ -95,6 +95,35 @@ const de: Dictionary = {
     'signUp.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
     'signUp.errorRateLimited':
       'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
+    'signUp.organizerPrompt': 'Veranstalten Sie stattdessen ein Event?',
+    'signUp.organizerLink': 'Als Organisator registrieren',
+
+    'organizerSignUp.title': 'Als Organisator registrieren',
+    'organizerSignUp.lead':
+      'Veröffentlichen und verwalten Sie Ihre eigenen Events. Ein Admin prüft neue Organisatorkonten, bevor Sie ein Event zur Genehmigung einreichen können.',
+    'organizerSignUp.fullName': 'Vollständiger Name',
+    'organizerSignUp.fullNameRequired': 'Der vollständige Name ist erforderlich.',
+    'organizerSignUp.organizationName': 'Firmen- / Organisationsname',
+    'organizerSignUp.organizationNameRequired': 'Der Firmen- / Organisationsname ist erforderlich.',
+    'organizerSignUp.email': 'E-Mail',
+    'organizerSignUp.emailInvalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
+    'organizerSignUp.phone': 'Telefon',
+    'organizerSignUp.phoneInvalid': 'Geben Sie eine gültige Telefonnummer ein.',
+    'organizerSignUp.password': 'Passwort',
+    'organizerSignUp.passwordRule':
+      'Mindestens 8 Zeichen, mit einem Großbuchstaben, einem Kleinbuchstaben und einer Ziffer.',
+    'organizerSignUp.confirmPassword': 'Passwort bestätigen',
+    'organizerSignUp.passwordsMismatch': 'Die Passwörter stimmen nicht überein.',
+    'organizerSignUp.submit': 'Organisatorkonto erstellen',
+    'organizerSignUp.submitting': 'Konto wird erstellt…',
+    'organizerSignUp.switchPrompt': 'Sie haben bereits ein Konto?',
+    'organizerSignUp.switchLink': 'Anmelden',
+    'organizerSignUp.participantPrompt': 'Möchten Sie stattdessen an Events teilnehmen?',
+    'organizerSignUp.participantLink': 'Als Teilnehmer registrieren',
+    'organizerSignUp.errorDuplicate': 'Für diese E-Mail-Adresse besteht bereits ein Konto.',
+    'organizerSignUp.errorGeneric': 'Etwas ist schiefgelaufen. Bitte versuchen Sie es in Kürze erneut.',
+    'organizerSignUp.errorRateLimited':
+      'Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.',
 
     'accessDenied.title': 'Zugriff verweigert',
     'accessDenied.message': 'Sie haben keine Berechtigung, diese Seite anzuzeigen.',
@@ -207,6 +236,10 @@ const de: Dictionary = {
     'cart.increaseToAdd': 'Ein Ticket mehr hinzufügen',
     'cart.quantityToAdd': 'Hinzuzufügende Tickets',
     'cart.signInToBuy': 'Zum Kaufen anmelden',
+    'cart.mostLiked': 'Beliebteste Veranstaltungen',
+    'nav.organizerDashboard.label': 'Übersicht',
+    'nav.organizerDashboard.description':
+      'Ein schneller Blick auf Ihre Veranstaltungen und Summen, und wie es um Ihr Konto steht.',
     'nav.myEvents.label': 'Meine Veranstaltungen',
     'nav.myEvents.description':
       'Die Veranstaltungen, die Sie leiten: Entwürfe, veröffentlichte und alles dazwischen.',
@@ -219,6 +252,9 @@ const de: Dictionary = {
     'nav.approvals.label': 'Freigaben',
     'nav.approvals.description':
       'Veranstaltungen, die auf eine Entscheidung warten: freigeben oder mit Begründung zurücksenden.',
+    'nav.organizers.label': 'Organisatoren',
+    'nav.organizers.description':
+      'Alle, die sich als Organisator registriert haben, und wer noch auf Freigabe wartet.',
     'nav.venues.label': 'Veranstaltungsorte',
     'nav.venues.description':
       'Die Räume, in denen Veranstaltungen stattfinden, und wie viele Personen hineinpassen.',
@@ -363,6 +399,20 @@ const de: Dictionary = {
     'organizerEvents.action.Completed': 'Als abgeschlossen markieren',
     'organizerEvents.action.Cancelled': 'Stornieren',
 
+    'organizerDashboard.title': 'Übersicht',
+    'organizerDashboard.lead': 'Ein schneller Blick auf Ihre Veranstaltungen und Summen.',
+    'organizerDashboard.pendingApproval':
+      'Ihr Organisatorkonto wartet auf die Freigabe durch einen Admin. Sie können Entwürfe erstellen, aber noch keine Veranstaltung zur Freigabe einreichen.',
+    'organizerDashboard.loading': 'Wird geladen…',
+    'organizerDashboard.loadFailed':
+      'Ihre Summen konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.',
+    'organizerDashboard.events': 'Veranstaltungen',
+    'organizerDashboard.ticketsIssued': 'Ausgestellte Tickets',
+    'organizerDashboard.grossRevenue': 'Bruttoumsatz',
+    'organizerDashboard.linkMyEvents': 'Meine Veranstaltungen',
+    'organizerDashboard.linkNewEvent': 'Neue Veranstaltung',
+    'organizerDashboard.linkReports': 'Berichte',
+
     'adminApprovals.title': 'Freigaben',
     'adminApprovals.lead':
       'Diese Veranstaltungen warten auf eine Entscheidung. Freigeben veröffentlicht sie; Zurücksenden gibt sie dem Veranstalter als Entwurf zurück.',
@@ -383,6 +433,23 @@ const de: Dictionary = {
     'adminApprovals.actionFailedGeneric':
       'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
 
+    'adminOrganizers.title': 'Organisatoren',
+    'adminOrganizers.lead':
+      'Alle, die sich als Organisator registriert haben. Geben Sie ein wartendes Konto frei, damit es Veranstaltungen zur Freigabe einreichen kann.',
+    'adminOrganizers.loading': 'Wird geladen…',
+    'adminOrganizers.loadFailed':
+      'Das Verzeichnis konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.',
+    'adminOrganizers.empty': 'Es haben sich noch keine Organisatoren registriert.',
+    'adminOrganizers.approved': 'Freigegeben',
+    'adminOrganizers.pending': 'Freigabe ausstehend',
+    'adminOrganizers.registeredOn': 'Registriert am',
+    'adminOrganizers.approve': 'Freigeben',
+    'adminOrganizers.previous': 'Zurück',
+    'adminOrganizers.next': 'Weiter',
+    'adminOrganizers.pageOf': 'Seite {page} von {total} Organisatoren',
+    'adminOrganizers.actionFailedGeneric':
+      'Das hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+
     'eventList.title': 'Veranstaltungen',
     'eventList.search': 'Suchen',
     'eventList.searchPlaceholder': 'Nach Titel suchen',
@@ -392,6 +459,7 @@ const de: Dictionary = {
       'Die Veranstaltungsliste konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.',
     'eventList.loading': 'Veranstaltungen werden geladen…',
     'eventList.empty': 'Keine Veranstaltungen entsprechen Ihrer Suche.',
+    'eventList.emptyInCity': 'Derzeit keine Veranstaltungen in {city}.',
 
     'eventDetail.backToEvents': '← Alle Veranstaltungen',
     'eventDetail.loading': 'Wird geladen…',
@@ -589,6 +657,12 @@ const de: Dictionary = {
     'favourites.loading': 'Wird geladen…',
     'favourites.add': 'Zu Favoriten hinzufügen',
     'favourites.remove': 'Aus Favoriten entfernen',
+    'favourites.othersFavourites': 'Favoriten anderer Nutzer',
+
+    'trendingCarousel.favouritedByOne': '1 Person hat dies favorisiert',
+    'trendingCarousel.favouritedBy': '{count} Personen haben dies favorisiert',
+    'trendingCarousel.previous': 'Zurück',
+    'trendingCarousel.next': 'Weiter',
 
     'myTickets.title': 'Meine Tickets',
     'myTickets.loadFailed':

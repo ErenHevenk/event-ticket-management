@@ -1,0 +1,66 @@
+.directory {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.directory__head h1 {
+  margin: 0 0 0.35rem;
+}
+
+.directory__lead {
+  margin: 0 0 1rem;
+  color: var(--colour-text-muted);
+}
+
+.directory__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.directory__row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+}
+
+.directory__meta {
+  margin: 0;
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+}
+
+.badge {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge--success {
+  background: var(--colour-success-surface);
+  color: var(--colour-success);
+}
+
+.badge--pending {
+  background: var(--colour-danger-surface);
+  color: var(--colour-danger);
+}
+
+.directory__paging {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.directory__count {
+  color: var(--colour-text-muted);
+  font-size: 0.9rem;
+}

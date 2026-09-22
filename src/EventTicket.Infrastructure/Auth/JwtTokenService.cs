@@ -36,6 +36,7 @@ public sealed class JwtTokenService(
                 [JwtClaimNames.Email] = user.Email,
                 [JwtClaimNames.Name] = user.Name,
                 [JwtClaimNames.Role] = user.Role.ToString(),
+                [JwtClaimNames.IsApproved] = user.IsApproved ? "true" : "false",
             },
         };
 

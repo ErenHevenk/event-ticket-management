@@ -10,4 +10,10 @@ export interface CurrentUser {
   name: string;
   email: string;
   role: UserRole;
+
+  /**
+   * Mirrors the "isApproved" claim. Meaningful only for `Organizer` - gates whether the
+   * account can submit an event for approval yet. Always true for every other role.
+   */
+  isApproved: boolean;
 }

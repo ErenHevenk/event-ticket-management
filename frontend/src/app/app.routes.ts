@@ -20,6 +20,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/sign-up/sign-up-page').then((m) => m.SignUpPage),
   },
   {
+    // Public, unlike every other /organizer/* route below - this is where an account that
+    // does not exist yet comes from.
+    path: 'organizer/sign-up',
+    title: 'Organizer sign up',
+    loadComponent: () =>
+      import('./features/auth/organizer-sign-up/organizer-sign-up-page').then(
+        (m) => m.OrganizerSignUpPage,
+      ),
+  },
+  {
     path: 'forgot-password',
     title: 'Forgot password',
     loadComponent: () =>
@@ -104,6 +114,15 @@ export const routes: Routes = [
         (m) => m.OrganizerReports,
       ),
   },
+  {
+    path: 'organizer/dashboard',
+    title: 'Dashboard',
+    canActivate: [requireRole('Organizer', 'Admin')],
+    loadComponent: () =>
+      import('./features/organizer-dashboard/organizer-dashboard').then(
+        (m) => m.OrganizerDashboard,
+      ),
+  },
 
   // --- Approval queue (Intern 4) -----------------------------------------------------
   {
@@ -112,6 +131,16 @@ export const routes: Routes = [
     canActivate: [requireRole('Admin')],
     loadComponent: () =>
       import('./features/approvals/admin-approvals').then((m) => m.AdminApprovals),
+  },
+  {
+    // A separate account-level queue from the event queue above - see OrganizersController.
+    path: 'admin/organizers',
+    title: 'Organizers',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () =>
+      import('./features/organizers/admin-organizers/admin-organizers').then(
+        (m) => m.AdminOrganizers,
+      ),
   },
 
   // --- Tickets and QR (Intern 3) ------------------------------------------------------

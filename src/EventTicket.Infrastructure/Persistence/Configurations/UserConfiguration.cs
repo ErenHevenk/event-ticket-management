@@ -39,6 +39,16 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.NationalIdNumber)
             .HasMaxLength(50);
 
+        builder.Property(user => user.OrganizationName)
+            .HasMaxLength(200);
+
+        builder.Property(user => user.Phone)
+            .HasMaxLength(30);
+
+        builder.Property(user => user.IsApproved)
+            .IsRequired()
+            .HasDefaultValue(true);
+
         // One account per address. Registration lower-cases with the invariant culture
         // before it gets here, so this index is what actually enforces uniqueness.
         builder.HasIndex(user => user.Email)

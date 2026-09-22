@@ -1,0 +1,70 @@
+<section class="directory">
+  <header class="directory__head">
+    <h1>{{ i18n.t('adminOrganizers.title') }}</h1>
+    <p class="directory__lead">{{ i18n.t('adminOrganizers.lead') }}</p>
+  </header>
+
+  @if (actionError(); as message) {
+    <p class="note note--error">{{ message }}</p>
+  }
+
+  @if (failed()) {
+    <p class="note note--error">{{ i18n.t('adminOrganizers.loadFailed') }}</p>
+  }
+
+  @if (loading()) {
+    <p class="note">{{ i18n.t('adminOrganizers.loading') }}</p>
+  }
+
+  @if (isEmpty()) {
+    <p class="note">{{ i18n.t('adminOrganizers.empty') }}</p>
+  }
+
+  @for (organizer of items(); track organizer.id) {
+    <article class="card directory__row">
+      <div class="directory__row-main">
+        <div class="directory__row-head">
+          <span class="card__title">{{ organizer.name }}</span>
+          @if (organizer.isApproved) {
+            <span class="badge badge--success">{{ i18n.t('adminOrganizers.approved') }}</span>
+          } @else {
+            <span class="badge badge--pending">{{ i18n.t('adminOrganizers.pending') }}</span>
+          }
+        </div>
+
+        <p class="directory__meta">
+          {{ organizer.organizationName }} · {{ organizer.email }} · {{ organizer.phone }}
+        </p>
+        <p class="directory__meta">
+          {{ i18n.t('adminOrganizers.registeredOn') }} {{ organizer.createdDate | date: 'EEE d MMM y' }}
+        </p>
+      </div>
+
+      @if (!organizer.isApproved) {
+        <div class="directory__decide">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="busyId() === organizer.id"
+            (click)="approve(organizer)">
+            {{ i18n.t('adminOrganizers.approve') }}
+          </button>
+        </div>
+      }
+    </article>
+  }
+
+  @if (totalCount() > 0) {
+    <nav class="directory__paging">
+      <button class="button" type="button" [disabled]="!hasPrevious()" (click)="goTo(page() - 1)">
+        {{ i18n.t('adminOrganizers.previous') }}
+      </button>
+      <span class="directory__count">
+        {{ i18n.t('adminOrganizers.pageOf', { page: page(), total: totalCount() }) }}
+      </span>
+      <button class="button" type="button" [disabled]="!hasNext()" (click)="goTo(page() + 1)">
+        {{ i18n.t('adminOrganizers.next') }}
+      </button>
+    </nav>
+  }
+</section>

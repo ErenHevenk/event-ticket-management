@@ -64,6 +64,9 @@ function profile(overrides: Partial<CurrentUserProfile> = {}): CurrentUserProfil
     nationality: 'UnitedKingdom',
     nationalIdNumberMasked: '•••• 8901',
     isProfileComplete: true,
+    organizationName: null,
+    phone: null,
+    isApproved: true,
     ...overrides,
   };
 }

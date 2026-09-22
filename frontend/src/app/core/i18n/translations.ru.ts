@@ -91,6 +91,35 @@ const ru: Dictionary = {
     'signUp.errorDuplicate': 'Аккаунт с таким адресом электронной почты уже существует.',
     'signUp.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
     'signUp.errorRateLimited': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
+    'signUp.organizerPrompt': 'Организуете мероприятие?',
+    'signUp.organizerLink': 'Зарегистрироваться как организатор',
+
+    'organizerSignUp.title': 'Регистрация организатора',
+    'organizerSignUp.lead':
+      'Публикуйте и управляйте своими мероприятиями. Администратор проверяет новые аккаунты организаторов, прежде чем вы сможете отправить мероприятие на утверждение.',
+    'organizerSignUp.fullName': 'Полное имя',
+    'organizerSignUp.fullNameRequired': 'Укажите полное имя.',
+    'organizerSignUp.organizationName': 'Название компании / организации',
+    'organizerSignUp.organizationNameRequired': 'Укажите название компании / организации.',
+    'organizerSignUp.email': 'Электронная почта',
+    'organizerSignUp.emailInvalid': 'Введите действительный адрес электронной почты.',
+    'organizerSignUp.phone': 'Телефон',
+    'organizerSignUp.phoneInvalid': 'Введите действительный номер телефона.',
+    'organizerSignUp.password': 'Пароль',
+    'organizerSignUp.passwordRule':
+      'Не менее 8 символов, с заглавной буквой, строчной буквой и цифрой.',
+    'organizerSignUp.confirmPassword': 'Подтвердите пароль',
+    'organizerSignUp.passwordsMismatch': 'Пароли не совпадают.',
+    'organizerSignUp.submit': 'Создать аккаунт организатора',
+    'organizerSignUp.submitting': 'Создание аккаунта…',
+    'organizerSignUp.switchPrompt': 'Уже есть аккаунт?',
+    'organizerSignUp.switchLink': 'Войти',
+    'organizerSignUp.participantPrompt': 'Хотите просто посещать мероприятия?',
+    'organizerSignUp.participantLink': 'Зарегистрироваться как участник',
+    'organizerSignUp.errorDuplicate': 'Аккаунт с таким адресом электронной почты уже существует.',
+    'organizerSignUp.errorGeneric': 'Что-то пошло не так. Повторите попытку через некоторое время.',
+    'organizerSignUp.errorRateLimited':
+      'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
 
     'accessDenied.title': 'Доступ запрещён',
     'accessDenied.message': 'У вас нет разрешения на просмотр этой страницы.',
@@ -200,6 +229,10 @@ const ru: Dictionary = {
     'cart.increaseToAdd': 'На один билет больше',
     'cart.quantityToAdd': 'Количество билетов',
     'cart.signInToBuy': 'Войдите, чтобы купить',
+    'cart.mostLiked': 'Самые популярные мероприятия',
+    'nav.organizerDashboard.label': 'Панель',
+    'nav.organizerDashboard.description':
+      'Быстрый обзор ваших мероприятий и итогов, а также статус вашего аккаунта.',
     'nav.myEvents.label': 'Мои мероприятия',
     'nav.myEvents.description':
       'Мероприятия, которыми вы управляете: черновики, опубликованные и всё остальное.',
@@ -211,6 +244,9 @@ const ru: Dictionary = {
     'nav.approvals.label': 'Утверждения',
     'nav.approvals.description':
       'Мероприятия, ожидающие решения: утвердите или верните с причиной.',
+    'nav.organizers.label': 'Организаторы',
+    'nav.organizers.description':
+      'Все, кто зарегистрировался как организатор, и кто ещё ожидает утверждения.',
     'nav.venues.label': 'Площадки',
     'nav.venues.description': 'Залы, где проходят события, и сколько человек вмещает каждый.',
     'nav.categories.label': 'Категории',
@@ -354,6 +390,20 @@ const ru: Dictionary = {
     'organizerEvents.action.Completed': 'Отметить как завершённое',
     'organizerEvents.action.Cancelled': 'Отменить',
 
+    'organizerDashboard.title': 'Панель',
+    'organizerDashboard.lead': 'Быстрый обзор ваших мероприятий и итогов.',
+    'organizerDashboard.pendingApproval':
+      'Ваш аккаунт организатора ожидает утверждения администратором. Вы можете создавать черновики мероприятий, но пока не можете отправить их на утверждение.',
+    'organizerDashboard.loading': 'Загрузка…',
+    'organizerDashboard.loadFailed':
+      'Не удалось загрузить ваши итоги. Повторите попытку через некоторое время.',
+    'organizerDashboard.events': 'Мероприятия',
+    'organizerDashboard.ticketsIssued': 'Выдано билетов',
+    'organizerDashboard.grossRevenue': 'Валовой доход',
+    'organizerDashboard.linkMyEvents': 'Мои мероприятия',
+    'organizerDashboard.linkNewEvent': 'Новое мероприятие',
+    'organizerDashboard.linkReports': 'Отчёты',
+
     'adminApprovals.title': 'Утверждения',
     'adminApprovals.lead':
       'Эти мероприятия ждут решения. Утверждение публикует их; возврат отправляет организатору как черновик.',
@@ -373,6 +423,22 @@ const ru: Dictionary = {
     'adminApprovals.pageOf': 'Страница {page} из {total} мероприятий',
     'adminApprovals.actionFailedGeneric': 'Это не сработало. Обновите страницу и попробуйте снова.',
 
+    'adminOrganizers.title': 'Организаторы',
+    'adminOrganizers.lead':
+      'Все, кто зарегистрировался как организатор. Утвердите ожидающий аккаунт, чтобы разрешить отправку мероприятий на утверждение.',
+    'adminOrganizers.loading': 'Загрузка…',
+    'adminOrganizers.loadFailed':
+      'Не удалось загрузить справочник. Повторите попытку через некоторое время.',
+    'adminOrganizers.empty': 'Пока никто не зарегистрировался как организатор.',
+    'adminOrganizers.approved': 'Утверждён',
+    'adminOrganizers.pending': 'Ожидает утверждения',
+    'adminOrganizers.registeredOn': 'Дата регистрации',
+    'adminOrganizers.approve': 'Утвердить',
+    'adminOrganizers.previous': 'Назад',
+    'adminOrganizers.next': 'Вперёд',
+    'adminOrganizers.pageOf': 'Страница {page} из {total} организаторов',
+    'adminOrganizers.actionFailedGeneric': 'Это не сработало. Обновите страницу и попробуйте снова.',
+
     'eventList.title': 'Мероприятия',
     'eventList.search': 'Поиск',
     'eventList.searchPlaceholder': 'Поиск по названию',
@@ -382,6 +448,7 @@ const ru: Dictionary = {
       'Не удалось загрузить список мероприятий. Повторите попытку через некоторое время.',
     'eventList.loading': 'Загрузка мероприятий…',
     'eventList.empty': 'Нет мероприятий, соответствующих вашему запросу.',
+    'eventList.emptyInCity': 'Сейчас в городе {city} нет мероприятий.',
 
     'eventDetail.backToEvents': '← Все мероприятия',
     'eventDetail.loading': 'Загрузка…',
@@ -569,6 +636,12 @@ const ru: Dictionary = {
     'favourites.loading': 'Загрузка…',
     'favourites.add': 'Добавить в избранное',
     'favourites.remove': 'Удалить из избранного',
+    'favourites.othersFavourites': 'Избранное других людей',
+
+    'trendingCarousel.favouritedByOne': '1 человек добавил это в избранное',
+    'trendingCarousel.favouritedBy': '{count} человек добавили это в избранное',
+    'trendingCarousel.previous': 'Назад',
+    'trendingCarousel.next': 'Вперёд',
 
     'myTickets.title': 'Мои билеты',
     'myTickets.loadFailed': 'Не удалось загрузить ваши билеты. Попробуйте перезагрузить страницу.',

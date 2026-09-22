@@ -1,0 +1,43 @@
+<section class="dashboard">
+  <header class="dashboard__head">
+    <h1>{{ i18n.t('organizerDashboard.title') }}</h1>
+    <p class="dashboard__lead">{{ i18n.t('organizerDashboard.lead') }}</p>
+  </header>
+
+  @if (!isApproved()) {
+    <p class="note">{{ i18n.t('organizerDashboard.pendingApproval') }}</p>
+  }
+
+  @if (failed()) {
+    <p class="note note--error">{{ i18n.t('organizerDashboard.loadFailed') }}</p>
+  } @else if (loading()) {
+    <p class="note">{{ i18n.t('organizerDashboard.loading') }}</p>
+  } @else if (report(); as data) {
+    <ul class="stats">
+      <li class="stat">
+        <span class="stat__label">{{ i18n.t('organizerDashboard.events') }}</span>
+        <strong class="stat__value">{{ data.totalEvents }}</strong>
+      </li>
+      <li class="stat">
+        <span class="stat__label">{{ i18n.t('organizerDashboard.ticketsIssued') }}</span>
+        <strong class="stat__value">{{ data.totalTicketsIssued }}</strong>
+      </li>
+      <li class="stat">
+        <span class="stat__label">{{ i18n.t('organizerDashboard.grossRevenue') }}</span>
+        <strong class="stat__value">{{ money(data.totalGrossRevenue) }}</strong>
+      </li>
+    </ul>
+  }
+
+  <nav class="dashboard__links">
+    <a class="card dashboard__link" routerLink="/organizer/events">
+      {{ i18n.t('organizerDashboard.linkMyEvents') }}
+    </a>
+    <a class="card dashboard__link" routerLink="/organizer/events/new">
+      {{ i18n.t('organizerDashboard.linkNewEvent') }}
+    </a>
+    <a class="card dashboard__link" routerLink="/organizer/reports">
+      {{ i18n.t('organizerDashboard.linkReports') }}
+    </a>
+  </nav>
+</section>

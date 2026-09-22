@@ -23,6 +23,14 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface RegisterOrganizerRequest {
+  name: string;
+  organizationName: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -50,6 +58,12 @@ export interface CurrentUserProfile {
   nationalIdNumberMasked: string | null;
   /** #76's gate: registration is refused until this is true. */
   isProfileComplete: boolean;
+  /** Set only for an Organizer, from organizer self-registration. */
+  organizationName: string | null;
+  /** Set only for an Organizer, from organizer self-registration. */
+  phone: string | null;
+  /** Meaningful only for an Organizer - see CurrentUser.isApproved. */
+  isApproved: boolean;
 }
 
 export interface UpdateProfileRequest {

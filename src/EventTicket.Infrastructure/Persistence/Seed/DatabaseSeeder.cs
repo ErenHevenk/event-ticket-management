@@ -144,13 +144,16 @@ public static class DatabaseSeeder
         var hash = passwordHasher.Hash(DevelopmentPassword);
         var now = clock.UtcNow;
 
-        (string Name, string Email, UserRole Role)[] people =
+        (string Name, string Email, UserRole Role, bool IsApproved)[] people =
         [
-            ("System Admin", "admin@eventticket.local", UserRole.Admin),
-            ("Olivia Organizer", "organizer@eventticket.local", UserRole.Organizer),
-            ("Sam Staff", "staff@eventticket.local", UserRole.Staff),
-            ("Pat Participant", "participant1@eventticket.local", UserRole.Participant),
-            ("Robin Participant", "participant2@eventticket.local", UserRole.Participant)
+            ("System Admin", "admin@eventticket.local", UserRole.Admin, true),
+            ("Olivia Organizer", "organizer@eventticket.local", UserRole.Organizer, true),
+            // Unapproved on purpose, so the admin organizer-directory screen has something to
+            // approve out of the box rather than starting empty.
+            ("Noah Pending", "organizer.pending@eventticket.local", UserRole.Organizer, false),
+            ("Sam Staff", "staff@eventticket.local", UserRole.Staff, true),
+            ("Pat Participant", "participant1@eventticket.local", UserRole.Participant, true),
+            ("Robin Participant", "participant2@eventticket.local", UserRole.Participant, true)
         ];
 
         var users = people
@@ -163,6 +166,7 @@ public static class DatabaseSeeder
                 Email = person.Email.ToLowerInvariant(),
                 PasswordHash = hash,
                 Role = person.Role,
+                IsApproved = person.IsApproved,
                 CreatedDate = now
             })
             .ToArray();

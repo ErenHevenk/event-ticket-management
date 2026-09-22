@@ -19,4 +19,10 @@ public static class JwtClaimNames
 
     /// <summary>The single <see cref="Domain.Enums.UserRole"/> the account holds.</summary>
     public const string Role = "role";
+
+    /// <summary>
+    /// "true" or "false", mirroring <see cref="Domain.Entities.User.IsApproved"/>. Absent on a
+    /// token issued before this claim existed - readers treat that the same as "true".
+    /// </summary>
+    public const string IsApproved = "isApproved";
 }

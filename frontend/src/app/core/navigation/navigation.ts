@@ -71,6 +71,12 @@ export const DESTINATIONS: readonly Destination[] = [
     roles: ['Participant'],
   },
   {
+    path: '/organizer/dashboard',
+    label: 'nav.organizerDashboard.label',
+    description: 'nav.organizerDashboard.description',
+    roles: ['Organizer', 'Admin'],
+  },
+  {
     path: '/organizer/events',
     label: 'nav.myEvents.label',
     description: 'nav.myEvents.description',
@@ -92,6 +98,12 @@ export const DESTINATIONS: readonly Destination[] = [
     path: '/admin/approvals',
     label: 'nav.approvals.label',
     description: 'nav.approvals.description',
+    roles: ['Admin'],
+  },
+  {
+    path: '/admin/organizers',
+    label: 'nav.organizers.label',
+    description: 'nav.organizers.description',
     roles: ['Admin'],
   },
   {

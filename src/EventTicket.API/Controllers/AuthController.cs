@@ -5,6 +5,7 @@ using EventTicket.Application.Features.Auth.Commands.Login;
 using EventTicket.Application.Features.Auth.Commands.Logout;
 using EventTicket.Application.Features.Auth.Commands.Refresh;
 using EventTicket.Application.Features.Auth.Commands.Register;
+using EventTicket.Application.Features.Auth.Commands.RegisterOrganizer;
 using EventTicket.Application.Features.Auth.Commands.ResetPassword;
 using EventTicket.Application.Features.Auth.Commands.UpdateCurrentUser;
 using EventTicket.Application.Features.Auth.Dtos;
@@ -30,6 +31,24 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<AuthResultDto>> Register(
         [FromBody] RegisterCommand command, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(command, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// A separate self-service path for an Organizer account - see
+    /// RegisterOrganizerCommandHandler. The account can sign in immediately, same as a
+    /// participant; it starts unapproved, which only gates submitting an event for approval.
+    /// </summary>
+    [HttpPost("register-organizer")]
+    [EnableRateLimiting(RateLimiterPolicies.AuthRegister)]
+    [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<AuthResultDto>> RegisterOrganizer(
+        [FromBody] RegisterOrganizerCommand command, CancellationToken cancellationToken)
     {
         var result = await Sender.Send(command, cancellationToken);
         return Ok(result);

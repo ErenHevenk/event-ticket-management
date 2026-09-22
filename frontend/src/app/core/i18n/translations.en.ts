@@ -92,6 +92,34 @@ const en: Dictionary = {
     'signUp.errorDuplicate': 'An account with this email already exists.',
     'signUp.errorGeneric': 'Something went wrong. Please try again shortly.',
     'signUp.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
+    'signUp.organizerPrompt': 'Organizing an event instead?',
+    'signUp.organizerLink': 'Register as an organizer',
+
+    'organizerSignUp.title': 'Register as an organizer',
+    'organizerSignUp.lead':
+      'Publish and manage your own events. An admin reviews new organizer accounts before you can submit an event for approval.',
+    'organizerSignUp.fullName': 'Full name',
+    'organizerSignUp.fullNameRequired': 'Full name is required.',
+    'organizerSignUp.organizationName': 'Organization name',
+    'organizerSignUp.organizationNameRequired': 'Organization name is required.',
+    'organizerSignUp.email': 'Email',
+    'organizerSignUp.emailInvalid': 'Enter a valid email address.',
+    'organizerSignUp.phone': 'Phone',
+    'organizerSignUp.phoneInvalid': 'Enter a valid phone number.',
+    'organizerSignUp.password': 'Password',
+    'organizerSignUp.passwordRule':
+      'At least 8 characters, with an uppercase letter, a lowercase letter and a digit.',
+    'organizerSignUp.confirmPassword': 'Confirm password',
+    'organizerSignUp.passwordsMismatch': 'Passwords do not match.',
+    'organizerSignUp.submit': 'Create organizer account',
+    'organizerSignUp.submitting': 'Creating account…',
+    'organizerSignUp.switchPrompt': 'Already have an account?',
+    'organizerSignUp.switchLink': 'Sign in',
+    'organizerSignUp.participantPrompt': 'Looking to attend events instead?',
+    'organizerSignUp.participantLink': 'Sign up as a participant',
+    'organizerSignUp.errorDuplicate': 'An account with this email already exists.',
+    'organizerSignUp.errorGeneric': 'Something went wrong. Please try again shortly.',
+    'organizerSignUp.errorRateLimited': 'Too many attempts. Please wait a few minutes and try again.',
 
     'accessDenied.title': 'Access denied',
     'accessDenied.message': "You don't have permission to view this page.",
@@ -201,6 +229,10 @@ const en: Dictionary = {
     'cart.increaseToAdd': 'One more ticket to add',
     'cart.quantityToAdd': 'Tickets to add',
     'cart.signInToBuy': 'Sign in to buy',
+    'cart.mostLiked': 'Most liked events',
+    'nav.organizerDashboard.label': 'Dashboard',
+    'nav.organizerDashboard.description':
+      'A quick look at your events and totals, and where your account stands.',
     'nav.myEvents.label': 'My events',
     'nav.myEvents.description': 'The events you run: drafts, published, and everything in between.',
     'nav.newEvent.label': 'New event',
@@ -211,6 +243,9 @@ const en: Dictionary = {
     'nav.approvals.label': 'Approvals',
     'nav.approvals.description':
       'Events waiting for a decision: approve them, or send them back with a reason.',
+    'nav.organizers.label': 'Organizers',
+    'nav.organizers.description':
+      'Everyone who has registered as an organizer, and who is still waiting to be approved.',
     'nav.venues.label': 'Venues',
     'nav.venues.description': 'The rooms events are held in, and how many people each holds.',
     'nav.categories.label': 'Categories',
@@ -348,6 +383,19 @@ const en: Dictionary = {
     'organizerEvents.action.Completed': 'Mark completed',
     'organizerEvents.action.Cancelled': 'Cancel',
 
+    'organizerDashboard.title': 'Dashboard',
+    'organizerDashboard.lead': 'A quick look at your events and totals.',
+    'organizerDashboard.pendingApproval':
+      'Your organizer account is waiting on an admin to approve it. You can create draft events, but you cannot submit one for approval yet.',
+    'organizerDashboard.loading': 'Loading…',
+    'organizerDashboard.loadFailed': 'Your totals could not be loaded. Try again in a moment.',
+    'organizerDashboard.events': 'Events',
+    'organizerDashboard.ticketsIssued': 'Tickets issued',
+    'organizerDashboard.grossRevenue': 'Gross revenue',
+    'organizerDashboard.linkMyEvents': 'My events',
+    'organizerDashboard.linkNewEvent': 'New event',
+    'organizerDashboard.linkReports': 'Reports',
+
     'adminApprovals.title': 'Approvals',
     'adminApprovals.lead':
       'These events are waiting for a decision. Approving publishes them; sending one back returns it to its organizer as a draft.',
@@ -366,6 +414,21 @@ const en: Dictionary = {
     'adminApprovals.pageOf': 'Page {page} of {total} events',
     'adminApprovals.actionFailedGeneric': 'That did not work. Reload the page and try again.',
 
+    'adminOrganizers.title': 'Organizers',
+    'adminOrganizers.lead':
+      'Everyone who has registered as an organizer. Approve a pending account to let it submit events for approval.',
+    'adminOrganizers.loading': 'Loading…',
+    'adminOrganizers.loadFailed': 'The directory could not be loaded. Try again in a moment.',
+    'adminOrganizers.empty': 'No organizers have registered yet.',
+    'adminOrganizers.approved': 'Approved',
+    'adminOrganizers.pending': 'Pending approval',
+    'adminOrganizers.registeredOn': 'Registered',
+    'adminOrganizers.approve': 'Approve',
+    'adminOrganizers.previous': 'Previous',
+    'adminOrganizers.next': 'Next',
+    'adminOrganizers.pageOf': 'Page {page} of {total} organizers',
+    'adminOrganizers.actionFailedGeneric': 'That did not work. Reload the page and try again.',
+
     'eventList.title': 'Events',
     'eventList.search': 'Search',
     'eventList.searchPlaceholder': 'Search by title',
@@ -374,6 +437,7 @@ const en: Dictionary = {
     'eventList.loadFailed': 'The event list could not be loaded. Try again in a moment.',
     'eventList.loading': 'Loading events…',
     'eventList.empty': 'No events match what you are looking for.',
+    'eventList.emptyInCity': 'No events in {city} right now.',
 
     'eventDetail.backToEvents': '← All events',
     'eventDetail.loading': 'Loading…',
@@ -559,6 +623,12 @@ const en: Dictionary = {
     'favourites.loading': 'Loading…',
     'favourites.add': 'Add to favourites',
     'favourites.remove': 'Remove from favourites',
+    'favourites.othersFavourites': "Other people's favourites",
+
+    'trendingCarousel.favouritedByOne': '1 person favourited this',
+    'trendingCarousel.favouritedBy': '{count} people favourited this',
+    'trendingCarousel.previous': 'Previous',
+    'trendingCarousel.next': 'Next',
 
     'myTickets.title': 'My tickets',
     'myTickets.loadFailed': 'Your tickets could not be loaded. Try reloading the page.',

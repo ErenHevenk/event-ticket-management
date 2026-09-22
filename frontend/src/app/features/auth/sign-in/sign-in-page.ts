@@ -50,8 +50,15 @@ export class SignInPage {
 
     this.auth.signIn(this.form.getRawValue()).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
-        this.router.navigateByUrl(returnUrl);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        if (returnUrl) {
+          this.router.navigateByUrl(returnUrl);
+          return;
+        }
+
+        // No particular page sent the visitor here, so pick the one that fits their role -
+        // an Organizer's front door is the dashboard, everybody else's is the home page.
+        this.router.navigateByUrl(this.auth.role() === 'Organizer' ? '/organizer/dashboard' : '/');
       },
       error: (error: unknown) => {
         this.submitting.set(false);

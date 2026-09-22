@@ -93,6 +93,36 @@ const fr: Dictionary = {
     'signUp.errorDuplicate': 'Un compte existe déjà avec cet e-mail.',
     'signUp.errorGeneric': "Une erreur s'est produite. Veuillez réessayer sous peu.",
     'signUp.errorRateLimited': 'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
+    'signUp.organizerPrompt': 'Vous organisez plutôt un événement ?',
+    'signUp.organizerLink': 'Inscrivez-vous comme organisateur',
+
+    'organizerSignUp.title': "S'inscrire comme organisateur",
+    'organizerSignUp.lead':
+      "Publiez et gérez vos propres événements. Un admin examine les nouveaux comptes organisateur avant que vous puissiez soumettre un événement pour approbation.",
+    'organizerSignUp.fullName': 'Nom complet',
+    'organizerSignUp.fullNameRequired': 'Le nom complet est obligatoire.',
+    'organizerSignUp.organizationName': "Nom de l'entreprise / de l'organisation",
+    'organizerSignUp.organizationNameRequired':
+      "Le nom de l'entreprise / de l'organisation est obligatoire.",
+    'organizerSignUp.email': 'E-mail',
+    'organizerSignUp.emailInvalid': 'Saisissez une adresse e-mail valide.',
+    'organizerSignUp.phone': 'Téléphone',
+    'organizerSignUp.phoneInvalid': 'Saisissez un numéro de téléphone valide.',
+    'organizerSignUp.password': 'Mot de passe',
+    'organizerSignUp.passwordRule':
+      'Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre.',
+    'organizerSignUp.confirmPassword': 'Confirmer le mot de passe',
+    'organizerSignUp.passwordsMismatch': 'Les mots de passe ne correspondent pas.',
+    'organizerSignUp.submit': 'Créer le compte organisateur',
+    'organizerSignUp.submitting': 'Création du compte…',
+    'organizerSignUp.switchPrompt': 'Vous avez déjà un compte ?',
+    'organizerSignUp.switchLink': 'Se connecter',
+    'organizerSignUp.participantPrompt': 'Vous souhaitez plutôt participer à des événements ?',
+    'organizerSignUp.participantLink': 'Inscrivez-vous comme participant',
+    'organizerSignUp.errorDuplicate': 'Un compte existe déjà avec cet e-mail.',
+    'organizerSignUp.errorGeneric': "Une erreur s'est produite. Veuillez réessayer sous peu.",
+    'organizerSignUp.errorRateLimited':
+      'Trop de tentatives. Veuillez patienter quelques minutes et réessayer.',
 
     'accessDenied.title': 'Accès refusé',
     'accessDenied.message': "Vous n'avez pas la permission de voir cette page.",
@@ -202,6 +232,10 @@ const fr: Dictionary = {
     'cart.increaseToAdd': 'Un billet de plus à ajouter',
     'cart.quantityToAdd': 'Billets à ajouter',
     'cart.signInToBuy': 'Connectez-vous pour acheter',
+    'cart.mostLiked': 'Événements les plus aimés',
+    'nav.organizerDashboard.label': 'Tableau de bord',
+    'nav.organizerDashboard.description':
+      'Un aperçu rapide de vos événements et de vos totaux, et où en est votre compte.',
     'nav.myEvents.label': 'Mes événements',
     'nav.myEvents.description':
       'Les événements que vous organisez : brouillons, publiés, et tout ce qui se trouve entre les deux.',
@@ -214,6 +248,9 @@ const fr: Dictionary = {
     'nav.approvals.label': 'Validations',
     'nav.approvals.description':
       "Événements en attente d'une décision : approuvez-les, ou renvoyez-les avec un motif.",
+    'nav.organizers.label': 'Organisateurs',
+    'nav.organizers.description':
+      "Toutes les personnes inscrites comme organisateur, et celles qui attendent encore d'être approuvées.",
     'nav.venues.label': 'Lieux',
     'nav.venues.description':
       'Les salles où se déroulent les événements, et combien de personnes chacune accueille.',
@@ -359,6 +396,20 @@ const fr: Dictionary = {
     'organizerEvents.action.Completed': 'Marquer comme terminé',
     'organizerEvents.action.Cancelled': 'Annuler',
 
+    'organizerDashboard.title': 'Tableau de bord',
+    'organizerDashboard.lead': 'Un aperçu rapide de vos événements et de vos totaux.',
+    'organizerDashboard.pendingApproval':
+      "Votre compte organisateur attend l'approbation d'un admin. Vous pouvez créer des brouillons d'événements, mais vous ne pouvez pas encore en soumettre un pour approbation.",
+    'organizerDashboard.loading': 'Chargement…',
+    'organizerDashboard.loadFailed':
+      "Vos totaux n'ont pas pu être chargés. Réessayez dans un instant.",
+    'organizerDashboard.events': 'Événements',
+    'organizerDashboard.ticketsIssued': 'Billets émis',
+    'organizerDashboard.grossRevenue': 'Revenu brut',
+    'organizerDashboard.linkMyEvents': 'Mes événements',
+    'organizerDashboard.linkNewEvent': 'Nouvel événement',
+    'organizerDashboard.linkReports': 'Rapports',
+
     'adminApprovals.title': 'Validations',
     'adminApprovals.lead':
       "Ces événements attendent une décision. Approuver les publie ; renvoyer les remet à l'organisateur en tant que brouillon.",
@@ -379,6 +430,22 @@ const fr: Dictionary = {
     'adminApprovals.actionFailedGeneric':
       "Cela n'a pas fonctionné. Rechargez la page et réessayez.",
 
+    'adminOrganizers.title': 'Organisateurs',
+    'adminOrganizers.lead':
+      "Toutes les personnes inscrites comme organisateur. Approuvez un compte en attente pour lui permettre de soumettre des événements pour approbation.",
+    'adminOrganizers.loading': 'Chargement…',
+    'adminOrganizers.loadFailed': "L'annuaire n'a pas pu être chargé. Réessayez dans un instant.",
+    'adminOrganizers.empty': "Aucun organisateur ne s'est encore inscrit.",
+    'adminOrganizers.approved': 'Approuvé',
+    'adminOrganizers.pending': "En attente d'approbation",
+    'adminOrganizers.registeredOn': 'Inscrit le',
+    'adminOrganizers.approve': 'Approuver',
+    'adminOrganizers.previous': 'Précédent',
+    'adminOrganizers.next': 'Suivant',
+    'adminOrganizers.pageOf': 'Page {page} sur {total} organisateurs',
+    'adminOrganizers.actionFailedGeneric':
+      "Cela n'a pas fonctionné. Rechargez la page et réessayez.",
+
     'eventList.title': 'Événements',
     'eventList.search': 'Rechercher',
     'eventList.searchPlaceholder': 'Rechercher par titre',
@@ -388,6 +455,7 @@ const fr: Dictionary = {
       "La liste des événements n'a pas pu être chargée. Réessayez dans un instant.",
     'eventList.loading': 'Chargement des événements…',
     'eventList.empty': 'Aucun événement ne correspond à votre recherche.',
+    'eventList.emptyInCity': 'Aucun événement à {city} pour le moment.',
 
     'eventDetail.backToEvents': '← Tous les événements',
     'eventDetail.loading': 'Chargement…',
@@ -581,6 +649,12 @@ const fr: Dictionary = {
     'favourites.loading': 'Chargement…',
     'favourites.add': 'Ajouter aux favoris',
     'favourites.remove': 'Retirer des favoris',
+    'favourites.othersFavourites': "Les favoris d'autres personnes",
+
+    'trendingCarousel.favouritedByOne': '1 personne a ajouté ceci en favori',
+    'trendingCarousel.favouritedBy': '{count} personnes ont ajouté ceci en favori',
+    'trendingCarousel.previous': 'Précédent',
+    'trendingCarousel.next': 'Suivant',
 
     'myTickets.title': 'Mes billets',
     'myTickets.loadFailed': "Vos billets n'ont pas pu être chargés. Essayez de recharger la page.",

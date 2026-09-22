@@ -19,6 +19,23 @@ public class User : BaseEntity
 
     public DateTimeOffset CreatedDate { get; set; }
 
+    /// <summary>
+    /// The organizer's company or organization name. Null for every role but Organizer, which
+    /// collects it at self-registration - see RegisterOrganizerCommand.
+    /// </summary>
+    public string? OrganizationName { get; set; }
+
+    /// <summary>Collected at organizer self-registration alongside <see cref="OrganizationName"/>.</summary>
+    public string? Phone { get; set; }
+
+    /// <summary>
+    /// Gates whether an Organizer may submit an event for approval - see
+    /// SubmitForApprovalCommandHandler. True for every account except a freshly self-registered
+    /// organizer, who starts false until an Admin approves them. Meaningless for non-Organizer
+    /// roles, which are never gated by it.
+    /// </summary>
+    public bool IsApproved { get; set; } = true;
+
     // All four are null until the participant fills them in, and stay nullable on purpose: an
     // account exists from sign-up, which asks for none of them.
     //

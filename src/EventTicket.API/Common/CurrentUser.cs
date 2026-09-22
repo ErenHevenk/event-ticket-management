@@ -34,6 +34,9 @@ public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICur
         }
     }
 
+    public bool IsApproved =>
+        httpContextAccessor.HttpContext?.User.FindFirst(JwtClaimNames.IsApproved)?.Value != "false";
+
     public bool IsAuthenticated =>
         httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false;
 
