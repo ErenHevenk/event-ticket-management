@@ -60,6 +60,10 @@ Every change reaches `develop` through a pull request with at least one review.
 
 ### Who reviews whom
 
+**As of 2026-09-22, only Intern 3 and Intern 4 are still active on the project.** The table
+below is the standing agreement for all five; while it's just the two of us, we review each
+other regardless of what the table below says, per ADR-0018.
+
 | PR author | Reviewer |
 | --- | --- |
 | Intern 1 | Intern 2 |
