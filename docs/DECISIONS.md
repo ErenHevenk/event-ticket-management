@@ -1976,6 +1976,47 @@ dark theme's background colour under the same two selectors:
 If first paint on slow connections ever matters more than this, the way back is the alternative
 above, written as tokens rather than one colour.
 
+## ADR-0215 - The event list's city filter offers every province, and says so when one is empty
+
+**Status:** accepted
+
+Reverses the #177 narrowing: the filter used to offer only provinces with a published event
+(`GET /api/events/cities`), specifically to avoid a dropdown of empty entries each answering an
+empty page. Taken at the project lead's request (in conversation, not a linked issue - #177 is
+a closed issue of Ziya's, whose own call the narrowing was), paired with the second half below
+that was the actual objection to the wider list.
+
+### 1. The filter now reads `GET /api/cities` - the same 81-province catalogue everywhere else
+
+Not a new endpoint: `GET /api/cities` (ADR-0210, directly above) already existed and already
+served the venue form. `CitiesApiService` was already written to be shared between "the venue
+form and the event list's filter" (its own doc comment said so before this landed) - the event
+list was simply the one caller still on the older, narrower endpoint.
+`GetEventCitiesQuery`/`GetEventCitiesQueryHandler` and `EventsApiService.cities()` are left in
+place rather than deleted: nothing else calls them today, but removing a working, tested
+endpoint is a separate decision from switching one caller's data source, and this one does not
+need it. Tracked as its own follow-up (#257) rather than done silently here.
+
+### 2. An empty province says so by name, not with the generic "nothing matches" - but only when the city is the only thing narrowing the result
+
+`eventList.empty` ("No events match what you are looking for.") was written for a search or a
+price range coming up empty - both open-ended, both plausibly a typo. A picked city is neither:
+it comes from the same fixed, complete list the dropdown offers, so "empty" and "not on offer
+here" are the same fact for it in a way they are not for the others. `eventList.emptyInCity`
+names the city directly ("No events in {city} right now.") - but only when nothing else is
+narrowing the result (search empty, no category, no price bounds, no date, timeframe at its
+Upcoming default). The first version of this named the city whenever one was chosen at all,
+which review caught as a real bug: `?city=İstanbul&timeframe=Past` names İstanbul as having no
+events while its two Published events sit one filter away, because the *timeframe* is what
+emptied the page, not the city. The sentence is a claim about the province - it is only true
+to make when the city is the only thing the answer could be blamed on.
+
+This is what makes reversing #177 sound rather than just wider: the 77-or-so provinces with
+nothing scheduled now say exactly that, instead of either disappearing from the list (the old
+behaviour) or answering a page that reads like a broken search (what dropping the narrowing
+alone would have produced) - and a province that genuinely does have events is never told
+otherwise by a sentence that only checked one of the filters against it.
+
 ## ADR-0300 - Capacity is guarded with a row lock, not an optimistic counter
 
 **Status:** accepted
@@ -4313,3 +4354,179 @@ message is the whole answer.
 - **`PurchaseAttemptLoggingBehavior`'s coverage of `AddToCartCommand`, `RegisterForEventCommand`
   and `CheckoutCommand`.** Those three doors are unaffected; only the `JoinWaitlistCommand`
   branch is gone, because the type it matched no longer exists.
+
+## ADR-0315 - A "most favourited" row, built from counts alone, with the caller's own favourites excluded
+
+**Status:** accepted
+
+Taken at the project lead's request: a social-proof row - "other people's favourites" on My
+favourites, "most liked events" on the cart - as a cross-sell nudge, the same shape a shopping
+site's "customers also liked" or "trending now" row is. `GET /api/events/trending` answers it,
+`GetTrendingEventsQueryHandler` groups `favourites` by `EventId` and counts.
+
+### 1. No denormalized counter - the count is computed on read, from `favourites` alone
+
+`Favourite` carries no count anywhere, and none was added. A `GROUP BY EventId` over the table
+is cheap at this scale (the same reasoning `GetEventCitiesQueryHandler` already applies to
+computing its own list live rather than caching it), and a stored counter is a second number
+that can drift from the rows behind it - a classic source of "the count says 4 but only 3 rows
+exist" bugs that this table has no mechanism to catch if the counter and the rows ever disagree.
+Revisit only if this query is ever measured as slow, not before.
+
+### 2. `AllowAnonymous`, the same reasoning as the rest of the public catalogue
+
+`GET /api/events` and `GET /api/events/cities` are both open to a signed-out visitor, on the
+grounds that a catalogue nobody can read until they have an account is a shop with the shutters
+down (`EventsController`'s own doc comment). This row sits next to both of them for the same
+reason - a visitor deciding whether to make an account is exactly who social proof is for.
+
+### 3. The caller's own favourites are excluded, not just deduplicated against them client-side
+
+The row is titled "what OTHER people like" on both screens it appears on. Left in, an event the
+caller already favourited would earn its own recommendation back to them - technically correct
+and instantly recognisable as pointless, the way a shop that suggests you buy the thing already
+in your basket reads as not paying attention. Excluded server-side rather than filtered out of
+a fixed-size list by the frontend afterwards, which could hand back fewer than `take` cards even
+when enough qualify once the caller's own favourites are set aside.
+
+### 4. Only `Published` events, regardless of how many people favourited them before or since
+
+A favourite outlives the event's own status (`Favourite`'s own doc comment: cancelled, sold out,
+still favourited). This row exists to sell tickets, not to record history - nothing that cannot
+be bought belongs in a cross-sell row, however many people liked it while it still could be.
+
+### 5. Ties break on event id, not on whatever order the query plan happens to produce
+
+`OrderByDescending(Count)` alone leaves equally-favourited events - the common case early on,
+before any one event has pulled ahead - in an order nothing pins, including at the `take`
+cut-off, where it decides which tied event is shown at all rather than merely what order it
+shows in. `ThenBy(EventId)` makes a re-run repeat the same row, not a different one.
+
+### What this does not decide
+
+- **Any change to `Favourite` itself, or to the existing `GET /api/favourites/mine` endpoints.**
+  This is a new read over the same table, not a change to what favouriting means or does.
+- **A recommendation engine.** This is a single global ranking (most-favourited, published,
+  not already the caller's own) - nothing here is personalised beyond that one exclusion, and
+  nothing here decides whether it ever should be.
+
+## ADR-0510 - The page photograph is site-wide, on `body`, with its own pair of on-photo tokens
+
+**Status:** accepted
+
+Started as a home-page-only photograph, confined to a `:host::before` on the home component
+(#243's own first description). Two rounds later it moved to `body` and now sits behind every
+route - `--page-photo` swaps per theme through the same mixin ADR-0301 already uses for the rest
+of `styles.scss`'s tokens, `body` carries it with `background-color` underneath as a fallback
+ground while it loads or if it never does.
+
+### 1. No opaque panel added under a page's own heading or lead
+
+The alternative tried and rejected: give every page root the same solid `--colour-background`
+plate every page's own content already sits on, so nothing behind the text ever changes. This
+read as 18 near-identical white/near-black rectangles stamped over the photograph, front to
+back on the way to landing here - the opposite of the point, which is that the photograph is
+visible. Kept instead: `.card`, `.note` and `.field__control` already carry their own opaque
+surface (ADR-0301 predates this and never needed to say so, because nothing sat outside one
+before). The **few lines that do** - a page's `<h1>`, its lead paragraph, a back link - draw
+straight onto the photograph.
+
+### 2. Two tokens for those lines, not a literal per screen
+
+`--colour-on-photo` and `--shadow-on-photo`, alongside `--page-photo` in the same mixin.
+Tried first as a literal per component (`color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 85%),
+0 0 12px rgb(0 0 0 / 55%);`, repeated in eighteen files) - keeps whichever theme's value it was
+written under when the page switches, which is exactly what broke first: light theme measured
+1.01:1 with the dark-theme literal still in place. As tokens, both themes' text and shadow
+travel through the same mixin `--page-photo` does, and a route not yet reviewed for this cannot
+silently carry the wrong theme's colour the literal version could.
+
+### 3. Light theme also gets a scrim; dark theme does not
+
+A halo shadow alone reached 4.5:1 in dark theme (measured, worst 15.17:1 on real routes) but not
+in light theme, where the photograph is pale and a dark-on-light halo has less to push against -
+measured as low as 1.01:1 on `/admin/venues` with the halo alone. `--scrim-on-photo` is a
+translucent plate of the page's own ground colour behind each on-photo line in light theme
+(`rgb(250 246 239 / 72%)`), and `transparent` in dark theme, where it is not needed. Doubling the
+shadow itself (a tight near-opaque ring plus a wider soft glow, both themes) closed most of the
+gap; the scrim is what closes the rest without becoming the same opaque panel section 1 rejects -
+it wraps only the text's own `fit-content` box, not the page around it.
+
+### 4. The header is neither: one variant sits on the photo, the other never did
+
+Sections 1-3 are for a page's own content, which the header is not: it is a fixed brand
+element with five short, densely-packed lines (`app-header.scss`), not one heading and a lead.
+Its two variants diverge instead of sharing one answer. `.app-header--over-hero` (`/` only) is
+meant to sit on the photograph, so it keeps its translucent diagonal wash and gets a flat,
+theme-appropriate scrim behind it (#255) to guarantee a floor under how dark or light the
+photograph can ever leave it - the same halo-vs-scrim tradeoff as section 3, decided the same
+way. The in-flow header (every other route) was never built to sit on a photograph at all - its
+`--hdr-*` text colours were picked against a solid ground from the start (#250), moving the
+photo onto `body` just took that ground out from under it. So it gets that ground back outright
+(`background-color: var(--colour-background)` on the in-flow selector) rather than a second set
+of photo-tuned colours: the one case on this page where the answer is "give the surface back,"
+not "recolour the text for the surface that's there now."
+
+### What this does not decide
+
+- **Whether a future route added to the app needs its own on-photo review.** It does, the same
+  way any new UI needs its own contrast check - this ADR fixes the pattern to reach for, not a
+  guarantee that reaching for it is automatic.
+- **The photographs themselves**, their licensing, or their file size - unchanged from #243's
+  own description, and not a decision this ADR revisits.
+
+## ADR-0316 - Approving an organizer's account is a separate decision from approving their event
+
+**Status:** accepted
+
+Organizer accounts were created only by `DatabaseSeeder`, which does not run outside
+Development - there was no self-service way to become an organizer. Registration now accepts
+a second shape, `POST /api/auth/register-organizer`, that creates a `User` with
+`Role = Organizer` instead of hard-coding `Participant`.
+
+**Why the new account starts unapproved rather than trusted immediately.** ADR-0016 already
+gates the other end of the same worry: nothing an organizer writes reaches a participant
+without an Admin approving the event first. That gate assumes the organizer submitting the
+event is who the team already vetted - true when every Organizer account came from a seed
+script or an Admin typing one in by hand, not true the moment anybody can create one from the
+sign-up page. `User.IsApproved` closes that gap at the account level, defaulting `true` so
+every existing account - seeded or real - is unaffected, and set `false` only by
+`RegisterOrganizerCommandHandler`.
+
+**Why this is a second queue and not a filter on the first.** The event-approval queue
+(`GET /api/events/pending-approval`, `admin-approvals`) answers "should this specific event go
+public" - an Admin reading a title, a description, a schedule. Account approval answers "should
+this person be allowed to run events on this platform at all" - a different question, asked
+once per organizer rather than once per event, and not something the event-approval screen's
+shape has anywhere to show. Bolting a second concept onto `EventStatus` or onto that screen
+would have made both harder to read for no shared benefit; `GET /api/organizers` and
+`POST /api/organizers/{id}/approve` (`OrganizersController`, `admin-organizers`) are their own
+surface instead.
+
+**Why the gate is only on submitting an event, not on signing in or drafting one.** An
+unapproved organizer can sign in immediately and reach `/organizer/dashboard` - the account is
+real, just not yet trusted with anything public. `SubmitForApprovalCommandHandler` is where a
+draft stops being private, so that is where `IsApproved` is checked: an unapproved organizer
+can draft, edit and delete on their own account's word, but the room-claiming, publicly-visible
+step needs an Admin to have looked at the account first, same as ADR-0016 needs one to look at
+the event. Signing in without that check would leave a pending organizer nothing useful to do;
+gating the whole account would make `/organizer/dashboard` pointless to visit before approval.
+
+**Why `IsApproved` rides a JWT claim instead of a fresh database read.** `Role` already
+answers the same kind of question - "what is this caller allowed to do" - from a claim on the
+token rather than a `Users` lookup on every request, and every existing authorization check in
+this codebase trusts that claim for the token's lifetime (`ICurrentUser.Role`, `EventRules
+.CanBeManagedBy`). `IsApproved` follows the same convention rather than becoming the one
+authorization fact in the application that is re-read from the database while everything else
+is not. The consequence is the same one `Role` already has: approving an organizer does not
+retroactively fix an access token issued before the approval - the next refresh or sign-in
+picks it up, same as a role change would.
+
+### What this does not decide
+
+- **A "rejected" organizer-account state, or a reason field for it.** Only pending and
+  approved exist. Rejecting an organizer account outright was not asked for; if it is later,
+  that is a new decision; a bare `IsApproved` becoming a status enum belongs with it.
+- **Whether `RegisterOrganizerCommandHandler` and `RegisterCommandHandler` should share more
+  code.** The two are close to identical - it was flagged in review as worth a shared base if a
+  third registration shape ever appears, not decided here.

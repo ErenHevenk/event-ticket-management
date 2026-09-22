@@ -37,6 +37,7 @@ what it read before.
 | Method | Path | Purpose | Needs a token |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/register` | create a participant account | no |
+| `POST` | `/api/auth/register-organizer` | create an organizer account, unapproved | no |
 | `POST` | `/api/auth/login` | exchange credentials for an access and refresh token | no |
 | `POST` | `/api/auth/refresh` | rotate a refresh token | no |
 | `POST` | `/api/auth/logout` | revoke a refresh token | no |
@@ -58,6 +59,33 @@ endpoint. Password: at least 8 characters, one uppercase letter, one lowercase l
 digit.
 
 `200 OK` with the body shown under `/login` below.
+
+| Status | When |
+| --- | --- |
+| `400` | a field fails validation |
+| `409` | the email is already registered |
+| `429` | more than 5 requests from this IP in 15 minutes - see ADR-0312 |
+
+### `POST /api/auth/register-organizer`
+
+```json
+{
+  "name": "Olivia Organizer",
+  "organizationName": "Riverside Events Co.",
+  "email": "olivia@example.com",
+  "phone": "+90 555 123 45 67",
+  "password": "Passw0rd1"
+}
+```
+
+The organizer counterpart to `/register`: same password rule, same immediate sign-in
+(`200 OK` with the body shown under `/login`), same rate limit and status table. Always
+creates an `Organizer`, never anything else. The account is created with `isApproved: false`
+- see ADR-0316. It can sign in immediately and use everything except submitting an event for
+approval, which needs an Admin to approve the account first (`POST /api/organizers/{id}/approve`
+below).
+
+`phone`: 7-30 characters, digits, spaces, `+`, `-` and parentheses only.
 
 | Status | When |
 | --- | --- |
@@ -126,7 +154,10 @@ because signing out twice is not an error.
   "gender": "Female",
   "nationality": "UnitedKingdom",
   "nationalIdNumberMasked": "•••• 8901",
-  "isProfileComplete": true
+  "isProfileComplete": true,
+  "organizationName": null,
+  "phone": null,
+  "isApproved": true
 }
 ```
 
@@ -135,6 +166,10 @@ profile is completed. `nationalIdNumberMasked` is never the number in full - see
 `gender` is one of `Female` / `Male` / `PreferNotToSay`; `nationality` is one of
 `UnitedKingdom` / `Turkiye` / `Deutschland` / `Russia` / `Italia` / `Other` - the same
 vocabulary the dashboard (#79) charts by, not an open list.
+
+`organizationName` and `phone` are set only by `/register-organizer`, `null` for every other
+role. `isApproved` is meaningful only for an `Organizer` - see ADR-0316 - and is `true` for
+every other role.
 
 ### `PUT /api/auth/me`
 
@@ -219,6 +254,64 @@ The token from the link the forgot-password email carries. Single-use - see ADR-
 | --- | --- |
 | `400` | the new password fails validation |
 | `401` | the token is unknown, expired, or was already used |
+
+---
+
+## Organizer accounts
+
+| Method | Path | Purpose | Needs a token |
+| --- | --- | --- | --- |
+| `GET` | `/api/organizers` | the organizer directory, pending first | yes, Admin |
+| `POST` | `/api/organizers/{id}/approve` | let the account submit events for approval | yes, Admin |
+
+A separate queue from `GET /api/events/pending-approval` and its neighbours below - approving
+an **organizer account** and approving one of their **events** are two different decisions.
+See ADR-0316.
+
+### `GET /api/organizers`
+
+Query: `isApproved` (omit to see everybody), `page` (default 1), `pageSize` (default 20, max
+100). Ordered pending-first, then newest-registered-first within each group.
+
+`200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "id": "01a05bd7-0000-7000-8000-000000000002",
+      "name": "Olivia Organizer",
+      "organizationName": "Riverside Events Co.",
+      "email": "olivia@example.com",
+      "phone": "+90 555 123 45 67",
+      "createdDate": "2026-09-22T09:00:00+00:00",
+      "isApproved": false
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasPrevious": false,
+  "hasNext": false
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | a field fails validation |
+| `403` | the caller is not an Admin |
+
+### `POST /api/organizers/{id}/approve`
+
+No body. `200 OK` with the same shape as one item above, `isApproved: true`. Idempotent - an
+already-approved account answers `200` and does nothing, rather than erroring.
+
+| Status | When |
+| --- | --- |
+| `403` | the caller is not an Admin |
+| `403` | `{id}` is not an Organizer account |
+| `404` | no such account |
 
 ---
 
@@ -352,6 +445,45 @@ expects back. An empty array is a normal answer: nothing is published yet.
 
 Display order belongs to the caller. The events list sorts these with Turkish collation, which
 is where the language is known - a bare sort puts Çanakkale and İstanbul after Zonguldak.
+
+### `GET /api/events/trending`
+
+The most-favourited **published** events, most first - the "other people's favourites" row on
+My favourites and the "most liked events" row on the cart. **Anonymous.**
+
+A signed-in caller's own favourites are excluded: the point of this list is what OTHER
+participants like, not a mirror of the caller's own favourites screen. Nothing is excluded for
+an anonymous caller - there is no caller to exclude for.
+
+Only `Published` events can appear, however many people favourited them before or after -
+nothing here can be bought, so nothing unpublished belongs in a list built to sell tickets.
+
+Query: `take` (default 12, clamped to 1-50 rather than refused - a caller asking for an
+unreasonable number gets a reasonable one back).
+
+`200 OK`:
+
+```json
+[
+  {
+    "id": "01a05bd7-0000-7000-8000-000000000030",
+    "title": "Angular and .NET Meetup",
+    "categoryName": "Software",
+    "categorySlug": "software",
+    "venueName": "Main Auditorium",
+    "venueCity": "İstanbul",
+    "startDate": "2026-10-15T09:00:00+00:00",
+    "price": 25,
+    "coverImageUrl": "https://cdn.example.com/events/meetup-cover.jpg",
+    "favouriteCount": 4
+  }
+]
+```
+
+`favouriteCount` is what the list is sorted by, and the figure the carousel shows as social
+proof ("4 people favourited this"). An empty array is a normal answer: nobody has favourited
+anything published yet, or the caller has already favourited everything anyone else has -
+either way the carousel that calls this hides itself rather than showing an empty row.
 
 ### `GET /api/events/mine`
 
